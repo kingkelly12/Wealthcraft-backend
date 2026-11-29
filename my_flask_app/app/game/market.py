@@ -30,8 +30,10 @@ from app import supabase
 
 logger = logging.getLogger(__name__)
 
-FUNDS = ('bonds', 'mutual_funds', 'special_funds', 'hedge_funds', 'private_capital')
-TRADED = ('stocks', 'crypto', 'forex', 'investments') + FUNDS
+FUNDS = ('bonds', 'funds', 'private_capital')
+# Before funds were one category. Kept so anything still filed under them keeps trading.
+OLD_FUNDS = ('mutual_funds', 'special_funds', 'hedge_funds')
+TRADED = ('stocks', 'crypto', 'forex', 'investments') + FUNDS + OLD_FUNDS
 WEEKS = 52
 MAX_WEEKLY_MOVE = 0.60          # no single ordinary week moves more than this
 PRICE_FLOOR = Decimal('0.01')
@@ -45,14 +47,24 @@ DEFAULTS = {
     # Funds and bonds: drift is price growth only; the rest of their yearly
     # return is paid out as income (assets.monthly_income).
     'bonds': (0.00, 0.04),
+    'funds': (0.07, 0.15),
     'mutual_funds': (0.05, 0.10),
     'special_funds': (0.06, 0.14),
     'hedge_funds': (0.09, 0.08),
     'private_capital': (0.12, 0.15),
 }
 
-# How much of a stock market crash or bull run reaches a fund (bonds: none).
-STOCK_EXPOSURE = {'mutual_funds': 0.6, 'special_funds': 0.5, 'hedge_funds': 0.3, 'private_capital': 0.5}
+# How much of a stock market crash or bull run reaches a fund (bonds: none), when the asset doesn't
+# say (assets.crash_exposure: an index fund 1, gold 0, a hedge fund 0.2).
+STOCK_EXPOSURE = {'funds': 0.8, 'mutual_funds': 0.6, 'special_funds': 0.5, 'hedge_funds': 0.3, 'private_capital': 0.5}
+
+
+def exposure(asset):
+    """Share of a stock crash or boom this asset feels, or None if it isn't a fund."""
+    own = _num(asset.get('crash_exposure'))
+    if own is not None:
+        return own
+    return STOCK_EXPOSURE.get((asset.get('category') or '').lower())
 
 # A shock's headline size is what the benchmark takes: an index fund for
 # stocks, Bitcoin for crypto. Swingier assets are hit harder (see _beta).
@@ -130,15 +142,15 @@ def _applies(event, asset) -> bool:
     if event['category'] == 'meme':
         return is_meme(asset)
     if event['category'] == 'stocks' and cat in STOCK_EXPOSURE:
-        return True
+        return (exposure(asset) or 0) > 0
     return event['category'] == cat           # crashes and bull runs hit meme stocks too
 
 
 def shock_for(event, asset) -> float:
     pct = event['shock_pct']
-    exposure = STOCK_EXPOSURE.get((asset.get('category') or '').lower())
-    if exposure is not None:
-        pct *= exposure
+    share = exposure(asset) if (asset.get('category') or '').lower() in STOCK_EXPOSURE else None
+    if share is not None:
+        pct *= share
     elif event['category'] in ('stocks', 'crypto'):
         pct *= _beta(asset)
     return max(-75.0, pct) / 100
@@ -200,6 +212,35 @@ def price_of(uid, asset) -> Decimal:
         return Decimal(str(asset.get('price') or 0))
     r = supabase.table('player_market_prices').select('price').eq('user_id', str(uid)).eq('asset_id', str(asset['id'])).limit(1).execute().data
     return Decimal(str(r[0]['price'])) if r else Decimal(str(asset.get('price') or 0))
+
+
+MOOD_EVENTS = {
+    'stock_crash': 'Crashing', 'bull_run': 'Booming', 'crypto_winter': 'In a crypto winter',
+    'crypto_boom': 'Crypto is booming', 'meme_squeeze': 'Going wild', 'meme_dump': 'Shaken',
+    'currency_shock': 'Jumpy',
+}
+MOOD_WEEKS = 4          # a crash or boom sets the mood this long
+MOOD_MOVE = 1.5         # % the average share has to move in a week to call it rising or falling
+
+
+def mood(assets, prices, events, week) -> dict:
+    """
+    The market's mood for the Investments header, this game week: a crash or boom from the last few
+    weeks wins (stocks before crypto before the rest); otherwise how shares moved this week.
+    """
+    order = ['stock_crash', 'bull_run', 'crypto_winter', 'crypto_boom', 'meme_squeeze', 'meme_dump', 'currency_shock']
+    fresh = [e for e in events or [] if week - int(e.get('week') or 0) < MOOD_WEEKS and e.get('kind') in MOOD_EVENTS]
+    if fresh:
+        e = sorted(fresh, key=lambda e: (order.index(e['kind']), -int(e.get('week') or 0)))[0]
+        return {'label': MOOD_EVENTS[e['kind']], 'emoji': e.get('emoji') or '🌀', 'tone': 'bad' if (e.get('shock_pct') or 0) < 0 else 'good'}
+    moves = [prices[str(a['id'])]['change_pct'] for a in assets or []
+             if (a.get('category') or '').lower() == 'stocks' and not is_meme(a) and str(a['id']) in prices]
+    avg = sum(moves) / len(moves) if moves else 0.0
+    if avg >= MOOD_MOVE:
+        return {'label': 'Rising', 'emoji': '📈', 'tone': 'good'}
+    if avg <= -MOOD_MOVE:
+        return {'label': 'Falling', 'emoji': '📉', 'tone': 'bad'}
+    return {'label': 'Steady', 'emoji': '⚖️', 'tone': 'neutral'}
 
 
 def recent_events(uid, limit=5) -> list:

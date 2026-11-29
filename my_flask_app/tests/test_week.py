@@ -310,3 +310,30 @@ def test_receipt_falls_back_to_listed_effects_when_a_result_is_missing(client, a
     r = client.post('/api/week/complete/', headers=auth_headers)
     line = r.get_json()['data']['receipt']['cards'][0]
     assert line['cash'] == deck['cards'][0]['choices'][0]['cash'] == 20
+
+
+# --- life events only go to players they fit ------------------------------------------------------
+
+def test_life_events_only_go_to_players_they_fit():
+    fits = week_service._event_fits
+    jobless = {'job': False, 'rental': False, 'vehicle': False, 'student_loan': False, 'payday': False}
+    assert fits({'requires': None}, jobless)
+    for req in ('job', 'rental', 'vehicle', 'student_loan', 'payday'):
+        assert not fits({'requires': req}, jobless)
+        assert fits({'requires': req}, {**jobless, req: True})
+
+
+def test_the_deck_skips_office_events_for_a_player_without_a_job(client, auth_headers, player, fake_supabase):
+    _life_event(fake_supabase, 'office')
+    fake_supabase.rows('life_events')[-1].update(title='Friday 4PM Meeting', requires='job')
+    cards = _get(client, auth_headers)['deck']['cards']
+    assert not [c for c in cards if c['kind'] == 'life_event']
+
+
+def test_what_the_deck_knows_about_the_player(fake_supabase, user_id, player):
+    fake_supabase.rows('liabilities').append({'id': 'sl', 'user_id': user_id, 'name': 'Student loan', 'remaining_balance': 20000})
+    fake_supabase.rows('player_liabilities').append({'id': 'car', 'player_id': user_id, 'is_active': True,
+                                                     'liability_items': {'category': 'vehicle'}})
+    ctx = week_service._player_context(user_id, week=4)
+    assert ctx['student_loan'] and ctx['vehicle'] and ctx['payday']          # week 4 is payday
+    assert not week_service._player_context(user_id, week=5)['payday']

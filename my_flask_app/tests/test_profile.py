@@ -84,3 +84,40 @@ def test_update_rejects_invalid_username(client, auth_headers, user_id):
     _create(client, auth_headers)
     res = client.put(f'/api/profile/{user_id}/', json={'username': 'bad name!'}, headers=auth_headers)
     assert res.status_code == 400
+
+
+STORE = 'https://example.supabase.co/storage/v1/object/public/avatars'
+
+
+def test_update_accepts_own_uploaded_photo(client, auth_headers, user_id):
+    _create(client, auth_headers)
+    url = f'{STORE}/{user_id}/1732900000000.jpg'
+    res = client.put(f'/api/profile/{user_id}/', json={'profile_picture_url': url}, headers=auth_headers)
+    assert res.status_code == 200
+    assert res.get_json()['profile_picture_url'] == url
+
+
+def test_update_accepts_google_picture(client, auth_headers, user_id):
+    _create(client, auth_headers)
+    url = 'https://lh3.googleusercontent.com/a/ACg8ocK=s96-c'
+    res = client.put(f'/api/profile/{user_id}/', json={'profile_picture_url': url}, headers=auth_headers)
+    assert res.status_code == 200
+
+
+def test_update_rejects_other_photo_links(client, auth_headers, user_id):
+    """Other players' phones load this link, so it can't point anywhere we don't control."""
+    _create(client, auth_headers)
+    for url in (
+        'https://tracker.example.com/me.png',
+        'http://example.supabase.co/storage/v1/object/public/avatars/' + user_id + '/a.jpg',
+        f'https://example.supabase.co.evil.com/storage/v1/object/public/avatars/{user_id}/a.jpg',
+        f'https://evil.com/storage/v1/object/public/avatars/{user_id}/a.jpg',
+        f'{STORE}/{uuid.uuid4()}/someone-elses.jpg',
+        f'{STORE}/{user_id}/../other/a.jpg',
+        f'{STORE}/{user_id}%2F..%2F..%2Fx.jpg',
+        'https://googleusercontent.com.evil.com/a.png',
+        'javascript:alert(1)',
+        'file:///sdcard/a.jpg',
+    ):
+        res = client.put(f'/api/profile/{user_id}/', json={'profile_picture_url': url}, headers=auth_headers)
+        assert res.status_code == 400, url

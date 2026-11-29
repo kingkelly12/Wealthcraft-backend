@@ -1,0 +1,184 @@
+# The Group Chat Poll | neutral | BarChart | |
+Your group chat made a poll for a dinner date. 11 people voted "maybe". Nobody voted "yes".
+- Book anyway | 0 | 0 | 4 | 0 | You book for six. Four come. It's the best dinner of the year. Polls are dead to you.
+- Vote "maybe" too | 0 | 0 | -2 | 0 | The dinner never happens. The poll is still open. It will be open forever.
+
+# Engagement Season | neutral | Gem | |
+Three friends got engaged this month. Each one wants you to "help plan the hen party".
+- Say yes to all three | 0 | 0 | -5 | 0 | You now run three group chats called "HENS 🐔". You dream in spreadsheets of prosecco.
+- Pick one and be honest | 0 | 0 | 3 | 0 | The other two understand. One sends a passive-aggressive heart. That's fair.
+
+# The Gender Reveal | neutral | Baby | |
+Your cousin's gender reveal involves a smoke cannon, a drone and a 20-minute speech.
+- Go and cheer | 25 | 0 | 3 | 0 | $25 gift. The smoke is pink. The drone crashes in a hedge. Best party of the year.
+- Watch the livestream | 0 | 0 | 1 | 0 | You watch from bed. Someone's uncle livestreams the hedge incident in 4K.
+
+# Your Ex Got a Glow-Up | challenge | Sparkles | |
+Your ex is thriving: new job, new haircut, new person, new dog. You found out at 1am.
+- Close the app and sleep | 0 | 0 | 3 | 0 | You sleep. You wake up. You realise you're also thriving, just quieter.
+- Investigate further | 0 | 0 | -6 | 0 | You end up on the new person's cousin's holiday photos from 2019. It's 3am. You hate this.
+
+# Too Many Birthday Dinners | challenge | Cake | |
+Four friends have birthdays this month. Each one booked a different expensive restaurant.
+- Go to all four | 240 | 0 | 4 | 0 | $240 of birthday dinners. You love your friends. Your bank account is reconsidering.
+- Do a joint birthday picnic | 30 | 0 | 6 | 0 | You suggest one big picnic. $30 of snacks. Everyone loves it. You are a genius of friendship.
+
+# Friend Group Breakup | emergency | Users | |
+Two friends in your group had a fight. Now there are two group chats. You're in both.
+- Stay neutral | 0 | 0 | -3 | 0 | You say "I love you both" in both chats. Everyone thinks you're on the other side.
+- Organise a peace dinner | 40 | 0 | 4 | 0 | $40 of pizza. They argue for an hour, then laugh about it. The original chat is back.
+
+# The Plus-One Request | neutral | UserPlus | |
+A friend asks if they can bring "a few people" to your birthday drinks. The few people are eleven.
+- Say the more the merrier | 0 | 0 | 4 | 0 | You make three new friends. One of them knows a good mechanic. Life is networking.
+- Keep it small | 0 | 0 | 1 | 0 | Small and cosy. You can hear each other talk. Nobody fights over the last chair.
+
+# The Dinner Party | opportunity | ChefHat | |
+You want to host your first proper dinner party. You own four plates and one good pan.
+- Host it properly | 70 | 0 | 6 | 0 | $70 of food. The pasta is perfect. People stay until 1am. You're a host now.
+- Make it a potluck | 10 | 0 | 5 | 0 | Everyone brings something. There are three lasagnes. Perfect, honestly.
+
+# Godparent Duties | neutral | Baby | |
+Your best friend asked you to be their baby's godparent. You cried. Now there's a christening outfit to buy.
+- Buy the outfit and a gift | 90 | 0 | 6 | 0 | $90. The baby wears it for 12 minutes before covering it in milk. You hold the baby. Worth it.
+- Promise to be there in spirit | 0 | 0 | -3 | 0 | They say "of course!" Your name is in the speech. You were there in spirit and not in photos.
+
+# The Family Group Chat Typo | emergency | MessageCircle | |
+You meant to send "love you all" to the family chat. You sent "love you all, except Uncle Ray".
+- Apologise to Uncle Ray | 0 | 0 | -2 | 0 | Uncle Ray says "I always knew." He sends a thumbs up. Family is weird.
+- Double down | 0 | 0 | 3 | 0 | Your cousins agree with you. Uncle Ray leaves the chat. The chat is calmer.
+
+# Sunday Dinner at Mum's | opportunity | Home | |
+Your mum is making your favourite dinner on Sunday. She expects you there, and she's made extra to take home.
+- Go | 0 | 0 | 6 | 0 | Three plates, two containers to take home and an hour of gossip. You eat well all week.
+- Say you're busy | 0 | 0 | -3 | 0 | She sends a photo of the food. Then a photo of your empty chair. Mums are artists.
+
+# The Family Reunion | challenge | Users | |
+The family reunion is in another town. The bus costs $45 and everyone will ask about your love life.
+- Go and face them | 45 | 0 | 4 | 0 | Seven aunties, three questions about marriage and so much good food. You leave with leftovers.
+- Send a video message | 0 | 0 | -2 | 0 | They play it on a TV in the hall. It freezes on your worst face. It stays there all night.
+
+# Little Cousin Wants Advice | neutral | GraduationCap | |
+Your little cousin just started university and wants your advice. They think you're very wise.
+- Give honest advice | 0 | 0 | 4 | 0 | "Don't use credit cards. Call your mum. Eat something green." They write it down. You feel ancient.
+- Tell them to "live a little" | 0 | 0 | -1 | 0 | They live a little too much. Your aunt calls you to ask what you said.
+
+# The Group Holiday Spreadsheet | challenge | Sheet | |
+Your friend made a spreadsheet for the group holiday. It has 14 tabs and a "vibe score" column.
+- Commit and pay the deposit | 150 | 0 | 5 | 0 | $150 deposit. You're going. The spreadsheet says the vibe score is 9.2. Accurate.
+- Say "next year" | 0 | 0 | -2 | 0 | Next year comes. You say it again. The spreadsheet remembers.
+
+# Matching Tattoos? | challenge | PenTool | |
+Your best friend wants matching tattoos. They're thinking "a little cartoon sandwich".
+- Get the sandwich | 80 | 0 | 5 | 0 | $80. It's tiny and perfect. You both laugh every time you see it. No regrets, yet.
+- Suggest matching bracelets | 15 | 0 | 3 | 0 | $15 bracelets. Less permanent, still cute. The sandwich idea lives on in your hearts.
+
+# Your Parents Joined Social Media | neutral | Smartphone | |
+Your dad posted his first video: 45 seconds of his thumb and a voiceover saying "is this on?".
+- Teach him | 0 | 0 | 5 | 0 | He now posts daily. His videos about his garden have more views than yours. You're proud and jealous.
+- Pretend you didn't see | 0 | 0 | -1 | 0 | He sends it to you directly. Twelve times. With the caption "did you see this?".
+
+# Friend Asks for a Reference | neutral | FileText | |
+A friend asks you to be a reference for a job. You worked together for one week, five years ago.
+- Say yes, enthusiastically | 0 | 0 | 3 | 0 | The recruiter calls. You say lovely things. They get the job. They owe you a dinner.
+- Say you can't really judge | 0 | 0 | -1 | 0 | They understand. They still don't invite you to their birthday.
+
+# The Wedding Speech | challenge | Mic | |
+You're the best person at a wedding. You have to give a speech in front of 150 people and the bride's very strict father.
+- Practise for a week | 0 | 0 | 6 | 0 | You nail it. A grandma asks for your number to book you for her own birthday.
+- Improvise | 0 | 0 | -5 | 0 | You mention "the Vegas incident" by mistake. The strict father now knows about the Vegas incident.
+
+# Baby Names Debate | neutral | Baby | |
+Your sister wants to name her baby "Nevaeh-Skye". She's asking for your "honest opinion".
+- Give your honest opinion | 0 | 0 | -2 | 0 | She names the baby Nevaeh-Skye anyway. She now calls you "the critic".
+- Say it's beautiful | 0 | 0 | 2 | 0 | She's thrilled. The baby is lovely. The name is... a name.
+
+# Dog Sitting for a Weekend | opportunity | Dog | |
+Your neighbour needs someone to look after their golden retriever for the weekend. They'll pay $60.
+- Say yes | 0 | 60 | 6 | 0 | $60 and a dog who follows you to the toilet. Best weekend in months.
+- Say no | 0 | 0 | -1 | 0 | You hear the dog crying through the wall. You feel guilty all weekend.
+
+# The Joke You Missed | neutral | Laugh | |
+Your friend's partner tells a long joke at dinner. You missed the punchline. Everyone's laughing.
+- Laugh along | 0 | 0 | 1 | 0 | You laugh a beat too late. They notice. They tell the joke again just for you.
+- Ask them to repeat it | 0 | 0 | 3 | 0 | They repeat it slowly. It's actually funny. You laugh for real. Everyone's happy.
+
+# The Long-Distance Friend | neutral | Globe | |
+Your best friend moved abroad. It's 3am their time when it's 6pm yours. Your calls are getting shorter.
+- Schedule a weekly call | 0 | 0 | 5 | 0 | Sunday 10am your time, 7am theirs. They join in bed with coffee. It's the best hour of the week.
+- Just send memes | 0 | 0 | -2 | 0 | The memes are good. You miss their voice. You'll call. Probably.
+
+# The Neighbour Wants to Chat | neutral | DoorOpen | |
+Your elderly neighbour always catches you in the hallway for "a quick chat". It's never quick.
+- Have a proper chat | 0 | 0 | 5 | 0 | 40 minutes. She tells you about the 1970s and gives you a jar of jam. Best part of your week.
+- Pretend you're on a call | 0 | 0 | -2 | 0 | You talk to nobody about nothing until she goes in. You feel like a terrible person.
+
+# The Ex's Mum Says Hi | emergency | Hand | |
+Your ex's mum spotted you at the supermarket. She's coming over. She has a trolley and determination.
+- Say hi warmly | 0 | 0 | 2 | 0 | She hugs you, says "we miss you" and asks if you're eating. You leave with a hug and a cabbage.
+- Hide behind the cereal | 0 | 0 | -3 | 0 | She finds you. She always finds you. She saw everything.
+
+# A Friend Needs a Lift | neutral | Car | vehicle |
+Your friend needs a lift to the airport. Their flight is at 6am. You'd need to leave at 3:45am.
+- Drive them | 12 | 0 | 4 | 0 | $12 of petrol. They buy you breakfast. You see a sunrise. You don't regret it.
+- Book them a taxi | 0 | 0 | -2 | 0 | They say "no worries". Their tone says "worries". Their holiday photos don't include you.
+
+# The Birthday Present Budget | challenge | Gift | |
+Your partner's birthday is next week. They said "don't get me anything". You know that's a test.
+- Plan something thoughtful | 60 | 0 | 6 | 0 | $60 and a handwritten card. They cry. You win. Never believe "don't get me anything".
+- Believe them | 0 | 0 | -5 | 0 | You get nothing. They get you a present on your birthday. You'll be paying for this one for years.
+
+# The Third Wheel | neutral | Bike | |
+Your two best friends started dating each other. You're now invited to "couple things" as the plus one.
+- Go and be fun | 0 | 0 | 3 | 0 | You're the best part of their dates now. They argue about who loves you more.
+- Find your own plans | 0 | 0 | 2 | 0 | You join a book club. You find two new friends and a crush. Balance.
+
+# The Housewarming | neutral | Home | |
+Your friend's housewarming invite says "bring a plant or a bottle". Everyone brings a plant. The flat is a jungle.
+- Bring a fancy candle | 20 | 0 | 3 | 0 | $20. Yours is the only candle. They light it immediately. You're the favourite guest.
+- Bring nothing and help clean up | 0 | 0 | 2 | 0 | You wash 40 glasses. They say "you're a legend". The plants watch silently.
+
+# Social Media Detox Announcement | neutral | PowerOff | |
+Your friend posted "Taking a break from social media! 🌿" They've posted four times since.
+- Comment "welcome back 😂" | 0 | 0 | 2 | 0 | They laugh. They also delete the comment. Respect.
+- Stay quiet | 0 | 0 | 1 | 0 | You say nothing. You screenshot everything for the group chat. That's love.
+
+# The Friend Who Is Always Late | challenge | Clock | |
+Your friend said they're "five minutes away". You can see on the map they're still at home.
+- Order without them | 0 | 0 | 3 | 0 | You start dinner. They arrive 40 minutes later and say "you didn't wait?". You didn't wait.
+- Wait patiently | 0 | 0 | -3 | 0 | You read the whole menu four times. You know the wine list better than the waiter.
+
+# Karaoke Night | opportunity | Mic | |
+The group chat says karaoke tonight. Last time you sang, a stranger filmed it.
+- Sing a power ballad | 15 | 0 | 6 | 0 | $15 entry. You hit the high note. Maybe. A stranger buys you a drink. Legend.
+- Just hold the tambourine | 15 | 0 | 3 | 0 | You support from the back. Every great band needs a tambourine.
+
+# The Book Club | neutral | Book | |
+You joined a book club. The book is 700 pages. The meeting is in a week. You've read the back.
+- Read it in one week | 0 | 0 | -2 | 0 | You finish at 4am the night before. You have opinions. You fight about the ending. Great night.
+- Watch a video summary | 0 | 0 | 2 | 0 | You nod confidently. Someone asks about chapter 12. You say "very powerful". It works.
+
+# Your Friend's Gig | neutral | Music | |
+Your friend's band is playing a gig. Tickets are $15. The band is called "Lukewarm Tuesday".
+- Go and support | 15 | 0 | 4 | 0 | They're... loud. You scream for an encore. They play the same song again. You love them.
+- Say you have plans | 0 | 0 | -2 | 0 | They post a photo of the crowd. There are seven people. You can tell they counted.
+
+# The Ancestry Test | neutral | Dna | |
+Your aunt bought everyone DNA tests for Christmas. Yours says you're 4% "unknown".
+- Take the results seriously | 0 | 0 | 3 | 0 | You find a distant cousin in another country. They send you a photo of their goat. You're family now.
+- Make it a family joke | 0 | 0 | 4 | 0 | The family now calls you "the 4%". It's on a mug. You have the mug.
+
+# The Lost Phone at a Party | emergency | Smartphone | |
+You lost your phone at a party. It's somewhere in a house full of 40 people and a cat.
+- Call it from a friend's phone | 0 | 0 | 3 | 0 | It's in the fridge. Nobody knows why. The cat knows why.
+- Leave and buy a new one | 300 | 0 | -4 | 0 | $300 for a new phone. The host finds the old one in the fridge the next morning.
+
+# Dating App Fatigue | challenge | HeartOff | |
+You've swiped for an hour. You matched with your dentist, your cousin's ex and a man holding a fish.
+- Delete the app for a month | 0 | 0 | 5 | 0 | You meet someone in a queue at the bakery. Old-fashioned. Slightly terrifying. Lovely.
+- Pay for the premium version | 30 | 0 | -2 | 0 | $30 to see who liked you. It's the fish man. It's always the fish man.
+
+# The Wedding RSVP | neutral | Mail | |
+A friend's wedding invite asks for your "meal choice: chicken, fish or vegan". The wedding is in 11 months.
+- Reply now | 0 | 0 | 2 | 0 | Chicken. Done. You feel organised for once.
+- Leave it for later | 0 | 0 | -2 | 0 | The bride calls you personally. You choose fish by panic. You don't like fish.

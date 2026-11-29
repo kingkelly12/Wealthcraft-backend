@@ -1,0 +1,189 @@
+# The Couples Costume | neutral | Ghost | | 10-24..11-01 Halloween 🎃
+Your friends are doing a group costume: "the cast of a reality dating show". You've been assigned "the villain".
+- Commit to the villain | 35 | 0 | 6 | 0 | $35 of fake tan and a dramatic sunglasses moment. You win best costume. You stay in character too long.
+- Wear cat ears | 5 | 0 | 1 | 0 | $5 cat ears. You're the fourth cat at the party. The cats form an alliance.
+
+# The Pumpkin Spice Return | neutral | Coffee | | 09-15..10-31 Spooky season 🎃
+The pumpkin spice latte is back. It costs $6.50 and it's 30°C outside.
+- Order one | 6.5 | 0 | 4 | 0 | It tastes like autumn and sugar. You take a photo next to some leaves. Basic and proud.
+- Wait until it's cold | 0 | 0 | 1 | 0 | You wait for the right moment. The moment never comes. It's still warm in November.
+
+# The Haunted House Date | challenge | Skull | | 10-24..11-01 Halloween 🎃
+Your date suggests a haunted house attraction. You're scared of hallways, never mind haunted ones.
+- Go in brave | 28 | 0 | 4 | 0 | $28. You scream louder than anyone in history. Your date can't stop laughing. Second date booked.
+- Suggest a scary film instead | 0 | 0 | 2 | 0 | Scary film at home. You hide behind a cushion. Your date pretends not to notice. It's cute.
+
+# Trick or Treaters | neutral | Candy | | 10-28..11-01 Halloween 🎃
+Twelve kids knocked on your door. You have one cereal bar and a lemon.
+- Run to the shop for sweets | 15 | 0 | 4 | 0 | $15 of sweets. A tiny dinosaur says "thank you, sir" and roars. Your heart melts.
+- Turn the lights off | 0 | 0 | -2 | 0 | You sit in the dark like a ghost. Which is, technically, on theme.
+
+# The Costume Shop Panic | emergency | Shirt | | 10-29..11-01 Halloween 🎃
+It's the day before the Halloween party. The costume shop has two costumes left: a giant hot dog and a sexy tax form.
+- Be the hot dog | 30 | 0 | 5 | 0 | $30. You can't sit down all night. Everyone wants a photo with the hot dog. You're a star.
+- Wear a sheet with eye holes | 0 | 0 | 2 | 0 | A classic ghost. Three doors defeat you. Spooky in an unexpected way.
+
+# Festival Ticket Panic | challenge | Ticket | | 05-01..07-31 Festival season 🎪
+Festival tickets go on sale at 9am. Your friends want to go. Tickets are $180 and you're 4,000th in the queue.
+- Buy the ticket | 180 | 0 | 7 | 0 | $180. Three days of music, mud and a tent that leaks. You'll remember it forever. Mostly.
+- Watch the livestream | 0 | 0 | -1 | 0 | You watch the headliner from your sofa with crisps. Better toilets. Worse vibes.
+
+# The Festival Outfit | neutral | Shirt | | 05-01..07-31 Festival season 🎪
+Everyone at the festival will be wearing glitter, cowboy boots and "boho vibes". You own trainers and a hoodie.
+- Buy a festival outfit | 60 | 0 | 4 | 0 | $60 of glitter and fringe. You look amazing for three hours. Then it rains.
+- Go as yourself | 0 | 0 | 3 | 0 | Hoodie and trainers. You're warm and dry when the rain starts. Everyone wants to be you.
+
+# Summer Body Panic | challenge | Sun | | 05-15..06-30 Summer is coming ☀️
+It's May. Your phone says "Summer body in 30 days!" Your body is currently a winter body.
+- Sign up for a summer bootcamp | 90 | 0 | 2 | 0 | $90. You run up a hill at 6am with strangers. Your summer body is a tired body. Still a body.
+- Decide every body is a summer body | 0 | 0 | 5 | 0 | You put on your swimsuit and go to the beach. It's lovely. The sea doesn't judge.
+
+# The Heatwave Picnic | opportunity | Sun | | 06-01..08-31 Summer ☀️
+It's the hottest day of the year. Your friends want a picnic in the park.
+- Bring the snacks | 25 | 0 | 6 | 0 | $25 of snacks. Watermelon, crisps and an ice lolly emergency. Perfect afternoon.
+- Stay inside with a fan | 0 | 0 | -1 | 0 | You and the fan have a quiet day. You see the picnic photos. You feel the sunburn you didn't get.
+
+# Summer Holiday Dupe | neutral | Plane | | 06-01..08-31 Summer ☀️
+A video says you can go to "a dupe destination": the same beaches as the famous island but half the price.
+- Book the dupe holiday | 450 | 0 | 8 | 0 | $450. Same sea, same sand, fewer influencers. You come back relaxed and smug.
+- Staycation in the garden | 0 | 0 | 2 | 0 | You put up a paddling pool and call it "the resort". Five stars, one guest.
+
+# The Beach Day Sunburn | emergency | Sun | | 06-01..08-31 Summer ☀️
+You forgot sun cream. You now have a white stripe where your watch was. It's in the shape of a frown.
+- Buy aloe and stay in | 10 | 0 | 0 | 0 | $10 of aloe. You're a cold, sticky person for three days.
+- Wear it proudly | 0 | 0 | -3 | 0 | You tell everyone it's a "fashion tan line". Nobody believes you. Your skin peels in public.
+
+# Back to School Shopping | neutral | Backpack | | 08-15..09-15 Back to school 🎒
+The shops are full of back-to-school stuff. You're an adult, but the stationery is calling to you.
+- Buy fancy notebooks | 25 | 0 | 5 | 0 | $25 of notebooks and pens. You write one to-do list. It's the most beautiful to-do list ever.
+- Use the free pens from the bank | 0 | 0 | 1 | 0 | They write. They mostly write. You are a mature adult who doesn't need stationery.
+
+# The September Reset | opportunity | Calendar | | 09-01..09-20 Back to school 🎒
+September feels like a new year. You want a new routine, a new hobby and a new you.
+- Sign up for an evening class | 120 | 0 | 6 | 0 | $120 pottery class. Your first bowl is a plate. Your fourth is a bowl. You're an artist.
+- Make a free plan | 0 | 0 | 3 | 0 | You write down three goals. You keep one. That's better than last year.
+
+# The Little Sibling's First Day | neutral | School | | 08-25..09-15 Back to school 🎒
+Your little sibling starts secondary school. Your parents want you to give them "a pep talk".
+- Give a real pep talk | 0 | 0 | 5 | 0 | "Be kind, eat lunch, don't do anything for likes." They roll their eyes. They'll remember.
+- Buy them a cool backpack | 40 | 0 | 4 | 0 | $40. They're the coolest kid on day one. They text you a thank-you with too many emojis.
+
+# Dry January | challenge | GlassWater | | 01-01..01-31 Dry January 🥤
+You've signed up for Dry January. It's January 3rd. Your friends booked a cocktail night.
+- Order mocktails all night | 24 | 0 | 5 | 0 | $24 of fancy mocktails. You remember everything. That's both good and bad.
+- Rebrand it "Damp January" | 30 | 0 | 2 | 0 | $30 and one cocktail "for the vibe". By Friday you're on "Moist January".
+
+# Blue Monday | neutral | CloudRain | | 01-14..01-24 Winter blues 🌧️
+It's apparently the most depressing day of the year. It's raining. Your toast fell butter side down.
+- Plan something to look forward to | 0 | 0 | 5 | 0 | You plan a weekend away for March. Just planning it feels like sunshine.
+- Go back to bed | 0 | 0 | -2 | 0 | You hide under the blanket until noon. Blue Monday wins this round.
+
+# The January Gym Rush | neutral | Dumbbell | | 01-01..01-31 New Year 🎆
+The gym is full of people with brand-new trainers and resolutions. You've been going since October.
+- Welcome them | 0 | 0 | 3 | 0 | You show a beginner how the squat rack works. They're still coming in March. You made a friend.
+- Wait for February | 0 | 0 | 1 | 0 | By February 14th, the gym is empty again. Your squat rack has returned to you.
+
+# Galentine's Brunch | opportunity | Heart | | 02-10..02-15 Valentine's 💘
+Your friends planned a Valentine's brunch for friends only. There are pink pancakes involved.
+- Go to brunch | 30 | 0 | 6 | 0 | $30 of pink pancakes and a lot of compliments. The best date you've had all year.
+- Stay home | 0 | 0 | -1 | 0 | You get 40 brunch photos. One has a heart-shaped waffle. You feel the waffle-shaped hole.
+
+# The Valentine's Gift Panic | emergency | Gift | | 02-12..02-15 Valentine's 💘
+It's February 13th. You forgot to get a Valentine's present. The garage only has flowers and a teddy holding a fish.
+- Buy the fish teddy | 18 | 0 | 2 | 0 | $18. They laugh so hard they cry. The fish teddy becomes a family member.
+- Make a card yourself | 0 | 0 | 4 | 0 | A handmade card with a drawing of the two of you as potatoes. They frame it.
+
+# Mother's Day | opportunity | Flower | | 05-01..05-14 Mother's Day 💐
+Mother's Day is Sunday. The flower shop prices have doubled. Mum says "don't spend money on me".
+- Flowers and lunch | 70 | 0 | 7 | 0 | $70. She pretends to be annoyed you spent money. She posts the flowers four times.
+- Cook her breakfast | 10 | 0 | 6 | 0 | Burnt toast and the good coffee. She says it's the best breakfast ever. Mums lie beautifully.
+
+# Father's Day Gift | neutral | Gift | | 06-10..06-21 Father's Day 👔
+Your dad says he "doesn't want anything" for Father's Day. He mentions a fancy barbecue tool three times.
+- Buy the barbecue tool | 35 | 0 | 5 | 0 | $35. He uses it immediately, in the rain, on sausages. He's never been happier.
+- Write him a letter | 0 | 0 | 5 | 0 | He reads it twice, says "very nice" and walks away. Your mum says he cried in the garden.
+
+# The November 1st Candy Sale | opportunity | Candy | | 11-01..11-07 Halloween 🎃
+The day after Halloween, the supermarket is selling giant bags of sweets for 75% off.
+- Buy three bags | 9 | 0 | 5 | 0 | $9 of chocolate. You eat it for breakfast for a week. You regret nothing. Your dentist regrets a lot.
+- Walk past like an adult | 0 | 0 | 1 | 0 | You resist. You go back the next day. They're gone. Growth hurts.
+
+# The Year in Photos | neutral | Image | | 12-15..12-31 Year in review 🎧
+Your phone made a "year in photos" video with dramatic music. 40% of it is screenshots of memes.
+- Make your own highlights reel | 0 | 0 | 5 | 0 | You realise it was actually a good year. You cry a bit. You post it.
+- Watch it and cringe | 0 | 0 | -1 | 0 | The video ends with a blurry photo of your thumb. A fitting end to the year.
+
+# The Office Christmas Jumper | neutral | Shirt | job | 12-01..12-20 Festive season 🎄
+It's Christmas jumper day at work. Your manager is wearing a jumper that lights up and plays a song.
+- Buy a jumper | 25 | 0 | 5 | 0 | $25. Yours has a reindeer that looks a bit drunk. You win "most festive". There's a chocolate prize.
+- Wear a red shirt and say it's festive | 0 | 0 | 0 | 0 | Your manager's jumper plays "Jingle Bells" right next to your desk. All day.
+
+# The Advent Calendar | neutral | Calendar | | 11-25..12-10 Festive season 🎄
+Advent calendars now come with skincare, cheese and even socks. The fancy one is $90.
+- Buy the fancy one | 90 | 0 | 5 | 0 | $90. Day one: a tiny face cream. Day two: a smaller face cream. Day 24: you've moisturised a lot.
+- Buy the chocolate one | 5 | 0 | 4 | 0 | $5. You eat days one to six on December 1st. Tradition.
+
+# The Christmas Shopping Crowds | challenge | ShoppingBag | | 12-10..12-24 Festive season 🎄
+It's December 23rd. The shops are packed. You still need four presents.
+- Brave the shops | 120 | 0 | -3 | 0 | $120. You get everything after being elbowed by a man carrying a giant teddy. Victory.
+- Give vouchers | 100 | 0 | 2 | 0 | $100 of online vouchers. Done in five minutes on the sofa. Not romantic, but very efficient.
+
+# The Christmas Family Quiz | neutral | Puzzle | | 12-20..12-31 Festive season 🎄
+Your uncle has organised a Christmas family quiz with a trophy. He takes it extremely seriously.
+- Play to win | 0 | 0 | 5 | 0 | You win on a tie-break question about 1980s snooker. The trophy is now yours. The rivalry begins.
+- Help the kids' team | 0 | 0 | 4 | 0 | The kids win. Your uncle demands a recount. The kids celebrate on the sofa.
+
+# The Secret Santa Swap | neutral | Gift | | 12-01..12-24 Festive season 🎄
+Your friends are doing a "white elephant" swap: wrap something weird under $20, then steal each other's gifts.
+- Bring something hilarious | 15 | 0 | 6 | 0 | You bring a mug that says "World's Okayest Friend". It gets stolen four times. A legendary item.
+- Bring something useful | 20 | 0 | 2 | 0 | A nice candle. Nobody steals it. You take home a rubber chicken. That's the game.
+
+# The New Year's Resolution App | neutral | Target | | 12-31..01-15 New Year 🎆
+You downloaded an app to track your resolutions. It has a streak counter and a very disappointed cartoon cat.
+- Pay for the premium version | 30 | 0 | 2 | 0 | $30. The cat is still disappointed, but now in HD.
+- Use a notebook | 0 | 0 | 4 | 0 | One notebook, three resolutions. No cartoon cat. You're doing great.
+
+# April Fools Office Prank | neutral | Laugh | job | 03-30..04-02 April Fools 🃏
+Your colleague announced in the team chat that the office is getting a "nap pod". Half the team believed it.
+- Make the nap pod real | 15 | 0 | 6 | 0 | $15 of blankets in the storage room. The team uses it every day. HR doesn't know.
+- Expose the prank | 0 | 0 | 1 | 0 | You ruin it. Your colleague says "you're no fun". You are a little bit fun.
+
+# The Fake Lottery Win | neutral | Ticket | | 03-30..04-02 April Fools 🃏
+Your friend texted "I WON THE LOTTERY!!!" with a photo of a lot of cash. It's April 1st somewhere.
+- Celebrate with them | 0 | 0 | 3 | 0 | "April Fools!" You laugh. You also check your own ticket. You also didn't win.
+- Ask for a loan | 0 | 0 | 4 | 0 | "Since you're rich, can I borrow $500?" They panic. You win April Fools this year.
+
+# End of the Tax Year | challenge | FileText | | 04-01..04-15 Tax season 🧾
+Your friend says you can "save on tax" by putting money in a special savings account before the deadline.
+- Read up on it properly | 0 | 0 | 4 | 0 | You find a tax-free savings account. Your future self sends a thank-you note.
+- Panic and do nothing | 0 | 0 | -3 | 0 | The deadline passes. You'll definitely do it next year. You said that last year.
+
+# Black Friday Price Check | opportunity | Search | | 11-20..12-02 Black Friday 🛍️
+The "Black Friday deal" on headphones says 50% off. A website shows it was the same price last week.
+- Report the fake deal | 0 | 0 | 4 | 0 | You post the price history. 400 people thank you. You've become a consumer rights warrior.
+- Buy them anyway | 120 | 0 | 2 | 0 | $120. They're nice headphones. You were tricked, but the bass is incredible.
+
+# The Return Queue | challenge | Undo | | 12-26..01-10 After Christmas 🎁
+You got three jumpers for Christmas. All the wrong size. The return queue is out the door.
+- Queue for an hour | 0 | 60 | -2 | 0 | An hour of queuing and $60 of store credit. You buy a jumper in your size. It's the same jumper.
+- Regift them next year | 0 | 0 | 2 | 0 | You put them in a "regifting drawer". It's a strategic investment.
+
+# Boxing Day Sales | challenge | Tag | | 12-26..12-31 After Christmas 🎁
+The sales started at 6am. A TV is half price. You don't need a TV. Your mum thinks you do.
+- Buy the TV | 280 | 0 | 4 | 0 | $280. It's huge. You watch one film on it and fall asleep. You love it.
+- Buy leftover chocolate instead | 8 | 0 | 3 | 0 | $8 of half-price chocolate. Better value per smile.
+
+# The Pancake Day Flip | neutral | ChefHat | | 02-10..03-10 Pancake Day 🥞
+It's pancake day. You've decided to flip a pancake like a TV chef.
+- Go for the big flip | 0 | 0 | 4 | 0 | It lands on the ceiling. It stays on the ceiling. It's a story you'll tell forever.
+- Make American pancakes, no flip | 4 | 0 | 3 | 0 | $4 of blueberries. Fluffy, safe and delicious. A risk-free life.
+
+# Earth Day Pledge | opportunity | Globe | | 04-18..04-25 Earth Day 🌍
+For Earth Day your friends are pledging to use less plastic. One of them bought 40 bamboo straws.
+- Buy a reusable coffee cup | 15 | 0 | 4 | 0 | $15. Cafés give you a small discount. The cup pays for itself in a month. The planet nods.
+- Pledge to walk more | 0 | 0 | 3 | 0 | You walk to work twice that week. Your legs hurt. Your conscience feels great.
+
+# Diwali Lights | opportunity | Sparkles | | 10-15..11-15 Diwali 🪔
+Your friend invites you to their Diwali celebration. There'll be food, sparklers and an aunty who'll ask about your job.
+- Go and bring sweets | 20 | 0 | 7 | 0 | $20 of sweets. The lights are beautiful, the food is better, and the aunty approves of your job.
+- Stay home | 0 | 0 | -1 | 0 | You see the photos. The sparklers look magical. Next year.

@@ -15,7 +15,7 @@ class Profile(db.Model):
     credit_score = db.Column(db.Integer, default=650)
     wealth_level = db.Column(db.String(50), default='Beginner')
     experience_points = db.Column(db.Integer, default=0)
-    profile_picture_url = db.Column(db.Text, default='https://example.com/default-profile.png')
+    profile_picture_url = db.Column(db.Text, nullable=True)  # none until they upload one; the app shows their character
     trading_profits = db.Column(db.Numeric(15, 2), default=0)
     income_sources_count = db.Column(db.Integer, default=1)
     monthly_savings = db.Column(db.Numeric(15, 2), default=0)

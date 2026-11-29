@@ -152,17 +152,24 @@ def _check_life(uid, week):
 
 # --- deck ---------------------------------------------------------------------
 
-def _player_context(uid: str) -> dict:
+def _player_context(uid: str, week=None) -> dict:
     from app.game import cast, roommates
-    jobs, rentals, roommate, owns, balance, rel = parallel(
+    jobs, rentals, roommate, owns, balance, rel, items, loans = parallel(
         lambda: supabase.table('jobs').select('id').eq('user_id', uid).eq('is_current', True).limit(1).execute(),
         lambda: supabase.table('player_rentals').select('id').eq('player_id', uid).eq('is_active', True).limit(1).execute(),
         lambda: roommates.roommate_name(uid),
         lambda: supabase.table('player_homes').select('id').eq('player_id', uid).eq('is_active', True).eq('lives_in', True).limit(1).execute(),
         lambda: BalanceService.get_current_balance(uid),
         lambda: cast.relationships(uid),
+        lambda: supabase.table('player_liabilities').select('liability_items(category)').eq('player_id', uid).eq('is_active', True).execute(),
+        lambda: supabase.table('liabilities').select('name').eq('user_id', uid).gt('remaining_balance', 0).execute(),
     )
+    from app.game import economy
     return {
+        # For life events (life_events.requires): a car or motorbike, a student loan, a payday week.
+        'vehicle': any((economy.item_of(i).get('category') or '').lower() == 'vehicle' for i in items.data or []),
+        'student_loan': any((l.get('name') or '').lower() == 'student loan' for l in loans.data or []),
+        'payday': bool(week and week_meta(week)['is_payday_week']),
         'job': bool(jobs.data),
         # Living in a home you own: no landlord cards, no "move back home" cards.
         'owner': bool(owns.data),
@@ -191,6 +198,15 @@ def _eligible(card, ctx) -> bool:
     if who and 'max_rel' in card and ctx['rel'].get(who, 50) > card['max_rel']:
         ok = False
     return ok
+
+
+def _event_fits(event, ctx) -> bool:
+    """A life event only goes to players it fits (life_events.requires): no office drama without a job."""
+    req = event.get('requires')
+    if not req:
+        return True
+    return bool({'job': ctx.get('job'), 'rental': ctx.get('rental'), 'vehicle': ctx.get('vehicle'),
+                 'student_loan': ctx.get('student_loan'), 'payday': ctx.get('payday')}.get(req, True))
 
 
 def _everyday_card(card, ctx=None) -> dict:
@@ -317,7 +333,7 @@ def _life_event_cards(uid, rng, ctx, want):
 
     now, today = datetime.now(timezone.utc), _today()
     by_id = {e['id']: e for e in all_events}           # pending ones are always answerable
-    events = [e for e in all_events if released(e, now) and in_season(e, today)]
+    events = [e for e in all_events if released(e, now) and in_season(e, today) and _event_fits(e, ctx)]
 
     for p in pending:
         event = by_id.get(p['life_event_id'])
@@ -357,7 +373,7 @@ def build_deck(user_id: str, week: int) -> list:
     """Deal a week: 1-2 life events and everyday cards, shuffled. Deterministic per (player, week)."""
     uid = str(user_id)
     rng = random.Random(f'{uid}:{week}')
-    ctx = _player_context(uid)
+    ctx = _player_context(uid, week)
 
     want_events = 1 if rng.random() < 0.5 else MAX_LIFE_EVENTS
     cards = _life_event_cards(uid, rng, ctx, want_events)

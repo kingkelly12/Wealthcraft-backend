@@ -1,0 +1,174 @@
+# Quiet Quitting Accusation | challenge | Briefcase | job |
+Your manager says your "energy has changed". You've just been doing exactly your job, no more.
+- Keep doing exactly your job | 0 | 0 | 3 | 0 | You leave at 5pm on the dot. The building does not collapse. Your evenings are yours again.
+- Volunteer for a new project | 0 | 0 | -5 | 0 | The project is "Rethinking Rethinking". You have three new meetings a week about it.
+
+# The Mouse Jiggler | emergency | Mouse | job |
+IT announced they can now see when your laptop "goes idle". Your colleague bought a gadget that wiggles the mouse.
+- Buy one too | 12 | 0 | -3 | 0 | It works until IT sends a memo titled "About Those Little Gadgets". Your name is not in it. Yet.
+- Just do your work | 0 | 0 | 2 | 0 | Shockingly, this also keeps your laptop awake.
+
+# Hot Desk Hunger Games | challenge | Monitor | job |
+The office went "hot desk". There are 40 people and 26 desks. It's 9:04am.
+- Arrive at 7:30 tomorrow | 0 | 0 | -3 | 0 | You get the window desk. You also see the cleaner's private dance routine. Worth it, almost.
+- Work from the kitchen | 0 | 0 | 2 | 0 | You sit next to the snack drawer all day. Productivity: low. Morale: high.
+
+# The All-Hands Pizza | neutral | Users | job |
+The CEO's all-hands meeting has the slide "We're a family". The next slide is "Restructuring".
+- Ask a brave question | 0 | 0 | 3 | 0 | You ask "what does restructuring mean for us?" The room goes silent. Three colleagues buy you coffee after.
+- Eat the free pizza quietly | 0 | 0 | 0 | 0 | The pizza is cold. The vibes are colder. Family dinner, corporate style.
+
+# AI Is Coming for Your Job | challenge | Bot | job |
+Your company bought an AI tool. Your manager says it'll "help you", while looking at you a bit too long.
+- Learn the tool properly | 0 | 0 | 4 | 25 | You become the office expert. You get a small bump: $25 more a month, and everyone asks you how to use it.
+- Ignore it and hope | 0 | 0 | -4 | 0 | The AI now writes the reports you used to write. You're in a meeting about "role evolution".
+
+# Corporate Wellness Week | neutral | HeartPulse | job |
+HR's wellness week includes a "mindful breathing" email and a 30-minute yoga session at your desk. Deadlines are unchanged.
+- Join the desk yoga | 0 | 0 | 3 | 0 | You do one downward dog between two calls. It helps more than you'll admit.
+- Reply "I'm too busy to be well" | 0 | 0 | -3 | 0 | HR forwards your reply to your manager with the subject line "Concerning".
+
+# LinkedIn Thought Leader | neutral | Briefcase | job |
+Your colleague posted on LinkedIn: "My toddler spilled juice today. Here's what it taught me about B2B sales."
+- Like it, ironically | 0 | 0 | 2 | 0 | It goes viral. Your like is on it forever. Your name is now associated with juice.
+- Write your own post | 0 | 0 | -2 | 0 | "Here's what my sandwich taught me about leadership." Four likes. Two are bots.
+
+# The Unpaid Trial Task | challenge | ClipboardList | |
+A company asks you to complete a "small trial task" for an interview. It's basically their whole marketing plan.
+- Do it anyway | 0 | 0 | -5 | 0 | 14 hours of work. They "go another direction". Six weeks later your plan is on their website.
+- Ask to be paid for it | 0 | 0 | 3 | 0 | They stop replying. You keep your 14 hours. Your plan stays yours.
+
+# Bring Your Dog to Work Day | neutral | Dog | job |
+It's "bring your dog to work" day. You have no dog. Everyone else's dog is in the meeting room.
+- Borrow a neighbour's dog | 0 | 0 | 6 | 0 | The dog sleeps on your feet for six hours. It's the best working day of your life.
+- Work from home | 0 | 0 | 1 | 0 | You see the dog photos in the group chat. There's one with a dog in a tie.
+
+# The Camera-Off Meeting | neutral | VideoOff | job |
+Twelve people on a call, all cameras off. Someone has been talking for 40 minutes. Nobody knows who.
+- Speak up | 0 | 0 | 2 | 0 | "Sorry, who is this?" It's the CEO. They laugh. The meeting ends early. Hero.
+- Do your laundry | 0 | 0 | 4 | 0 | Two loads done. You say "great point" at the end. Everyone agrees with you.
+
+# Promotion by Email | opportunity | Mail | job |
+You get an email: "Congratulations on your new role!" Nobody told you about a new role.
+- Reply asking about pay | 0 | 0 | 2 | 80 | It was real. HR "forgot". You get the role and $80 more a month. You always read your emails now.
+- Assume it's spam | 0 | 0 | -3 | 0 | You delete it. Your colleague gets the role a week later. Read your emails.
+
+# Fire Drill at 9am | neutral | Siren | job |
+The fire alarm goes off. It's a drill. It's raining. You're in socks.
+- Grab your shoes and coat | 0 | 0 | 1 | 0 | You stand in the car park for 25 minutes with a fire warden who loves his job.
+- Stand outside in socks | 0 | 0 | -4 | 0 | Wet socks for the rest of the day. You become a cautionary tale.
+
+# Teams Status Watcher | challenge | Circle | job |
+Your manager asked why your status went "away" for 11 minutes yesterday. You were in the toilet.
+- Tell the truth | 0 | 0 | 2 | 0 | "I was in the toilet." There's a long pause. They never ask again.
+- Leave a video playing | 0 | 0 | -3 | 0 | Your laptop stays green forever. You start feeling watched by your own screen.
+
+# The Leaving Speech | neutral | Mic | job |
+Your favourite colleague is leaving. They asked you to give a speech at the leaving drinks. Tomorrow.
+- Write a heartfelt speech | 0 | 0 | 5 | 0 | Two people cry. One of them is your manager. You've found your calling.
+- Wing it | 0 | 0 | -3 | 0 | You tell a story that wasn't for this audience. The leaving drinks become legendary for the wrong reasons.
+
+# The Office Birthday Cake | neutral | Cake | job |
+There is cake in the kitchen for someone's birthday. You don't know whose. You've never met them.
+- Take a slice and sign the card | 0 | 0 | 3 | 0 | "Happy birthday, legend!" You have no idea who they are. The cake is good.
+- Leave it alone | 0 | 0 | -1 | 0 | By 3pm the cake is gone. Someone says "it was so moist". You'll never know.
+
+# Expense Report Hell | challenge | Receipt | job |
+You need to file 23 receipts from a work trip. Six are lost. One is a napkin.
+- File them properly | 0 | 120 | -3 | 0 | Two evenings of scanning, and $120 comes back. The napkin is rejected.
+- Leave it till next quarter | 0 | 0 | -2 | 0 | The deadline passes. Your money is now a fun fact for the finance team.
+
+# Coffee Chat With the CEO | opportunity | Coffee | job |
+You were picked at random for "coffee with the CEO". There are three of you and one CEO.
+- Pitch your idea | 0 | 0 | 5 | 40 | They love it. They say "let's explore it". A month later it's real, and you get $40 a month more.
+- Nod and drink your coffee | 0 | 0 | 1 | 0 | The CEO talks about their marathon training for 40 minutes. The coffee is good.
+
+# Return to Office Sandwich | neutral | Sandwich | job |
+The office has a new $11 "artisan" sandwich. Your sandwich from home is a slice of cheese and a promise.
+- Buy the artisan sandwich | 11 | 0 | 3 | 0 | It has seventeen ingredients, eight of them are microgreens. Delicious, though.
+- Eat your sad sandwich | 0 | 0 | -1 | 0 | It's fine. It's always fine. One day, you'll pack a better lunch.
+
+# The Bad Calendar Invite | emergency | Calendar | job |
+You sent a 7am meeting invite to the whole department by mistake. 40 people have accepted.
+- Cancel with an apology | 0 | 0 | -2 | 0 | "Sorry all! Wrong time zone." 22 people reply "no worries". Three reply "this is the second time".
+- Host the meeting | 0 | 0 | 3 | 0 | You make it a 7am "breakfast catch-up". People bring pastries. It's weirdly lovely.
+
+# Imposter Syndrome Monday | challenge | Brain | job |
+You're in a meeting with people who use "leverage" as a verb. You're sure everyone can tell you don't belong.
+- Speak up anyway | 0 | 0 | 4 | 0 | You make one good point. Someone says "great insight". You were never an imposter.
+- Stay quiet for a year | 0 | 0 | -4 | 0 | You realise 80% of the room also felt like imposters. You all wasted a year.
+
+# Overemployed | challenge | Laptop | job |
+A colleague confesses they secretly work two full-time remote jobs at once. They want you to try it.
+- Get a second job | 0 | 0 | -8 | 150 | Two laptops, two managers, two stand-ups at 9:30. You make $150 more a month and sleep in fragments.
+- Stick with one job | 0 | 0 | 2 | 0 | You have one manager. One is plenty.
+
+# The Work Trip | opportunity | Plane | job |
+Your company is sending you to a conference in another city. Flights and hotel paid. Lanyards included.
+- Go and network | 0 | 0 | 6 | 0 | You collect 40 business cards and one real friend. The hotel breakfast was incredible.
+- Skip it, too busy | 0 | 0 | -2 | 0 | Your colleague goes, meets the CEO in the lift and gets your next promotion.
+
+# The Ergonomic Chair | neutral | Armchair | job |
+Your back hurts from working at the kitchen table. A proper chair costs $250. Your company might pay for it.
+- Ask your manager | 0 | 0 | 4 | 0 | They say yes immediately. You learn that asking is free and wildly underrated.
+- Buy a cushion | 15 | 0 | 1 | 0 | The cushion helps for two days. Then it becomes a fancy pancake.
+
+# Pay Transparency | challenge | Scale | job |
+Your new colleague, in the same role, accidentally mentions their salary. It's a lot more than yours.
+- Ask for a raise | 0 | 0 | 3 | 100 | You bring the numbers. Your manager says "let me see". Two weeks later, $100 more a month.
+- Stay angry in silence | 0 | 0 | -6 | 0 | You glare at the printer for two weeks. The printer doesn't get you a raise.
+
+# Team Lunch Order | neutral | Pizza | job |
+You're in charge of the team lunch order. There are 12 people and 14 dietary requirements.
+- Order a bit of everything | 0 | 0 | -2 | 0 | Someone still gets the wrong thing. It's always the same person. It's always Brian.
+- Let everyone order themselves | 0 | 0 | 3 | 0 | Chaos, but nobody blames you. Delegation is a superpower.
+
+# Burnout Warning | emergency | BatteryLow | job |
+You cried in the work toilet at 2pm on a Tuesday. You're not sure why. You're not sure about anything.
+- Take a day off | 0 | 0 | 8 | 0 | You sleep 11 hours and walk in the park. Work survives. You might, too.
+- Push through | 0 | 0 | -8 | 0 | You finish the task. You also cry on the bus. It's adding up.
+
+# The Secret Salary Spreadsheet | neutral | Sheet | job |
+Someone started an anonymous spreadsheet where employees share their salaries. It's going round the office.
+- Add yours | 0 | 0 | 3 | 0 | You discover you're paid fairly. You also discover what the manager earns. Food for thought.
+- Read it but don't add | 0 | 0 | -2 | 0 | You read it 40 times. You feel informed and slightly guilty.
+
+# The Holiday Rota | challenge | Calendar | job |
+Everyone wants the same two weeks off. Your manager says "sort it out between you".
+- Take the less popular week | 0 | 0 | 2 | 0 | You go when it's cheaper. You come back to a team that owes you.
+- Fight for the good week | 0 | 0 | -4 | 0 | You win. Three colleagues stop sharing their snacks with you.
+
+# Sandwich Thief | emergency | AlertTriangle | job |
+Someone ate your lunch from the office fridge. Your name was on it. In capital letters.
+- Leave a passive-aggressive note | 0 | 0 | 2 | 0 | "TO WHOEVER ATE MY SANDWICH: I HOPE IT WAS WORTH IT." It's a meme by lunchtime.
+- Buy another lunch and sulk | 12 | 0 | -2 | 0 | $12 and a lingering suspicion of everyone in Accounts.
+
+# Work Anniversary Post | neutral | Award | job |
+Your work app reminds everyone it's your two-year anniversary. 40 people say "congrats!". You got nothing else.
+- Ask what two years means | 0 | 0 | 2 | 30 | HR "has a look". A small loyalty raise: $30 more a month. Squeaky wheels.
+- Accept the emojis | 0 | 0 | 1 | 0 | Forty party poppers. You can't spend them, but they're nice.
+
+# The Long Commute | challenge | Bus | job |
+Your commute is 75 minutes each way. You've listened to every true crime podcast in existence.
+- Learn a language on the way | 0 | 0 | 4 | 0 | Six months later, you can order coffee in Italian. You have never been to Italy.
+- Doomscroll the whole way | 0 | 0 | -3 | 0 | You know every celebrity scandal. You've forgotten your own name.
+
+# The Desk Plant Gift | neutral | Leaf | job |
+Your new manager gave everyone a desk plant "to boost morale". Yours is already brown.
+- Nurse it back to health | 5 | 0 | 3 | 0 | $5 of plant food. It thrives. Your manager calls you "nurturing" in your review.
+- Swap it with a colleague's | 0 | 0 | 2 | 0 | Your plant is green now. Their plant is brown. You'll take this to the grave.
+
+# The Interview Outfit | challenge | Shirt | |
+You have a job interview tomorrow. Your only blazer has a mystery stain from 2022.
+- Buy a new outfit | 80 | 0 | 4 | 0 | $80 and you look like someone who has their life together. You almost believe it.
+- Hide the stain with a scarf | 0 | 0 | -1 | 0 | You wear a scarf in July. Nobody asks. Everybody wonders.
+
+# The Recruiter's Message | opportunity | Mail | |
+A recruiter messages: "I came across your profile and think you'd be perfect for a role." It's a job you did five years ago.
+- Reply anyway | 0 | 0 | 1 | 0 | You end up on a 20-minute call where they say "synergy" seven times. No job, but a great story.
+- Ignore it | 0 | 0 | 1 | 0 | They send it three more times. They are very sure about you.
+
+# Ghosted by an Employer | challenge | Ghost | |
+You had three interviews with a company. They said "we'll be in touch". That was five weeks ago.
+- Send a polite follow-up | 0 | 0 | 2 | 0 | They reply: "the role was filled internally". At least you know.
+- Refresh your inbox forever | 0 | 0 | -4 | 0 | You check 30 times a day. The only email is a newsletter you never subscribed to.

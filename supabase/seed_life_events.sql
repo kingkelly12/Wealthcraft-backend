@@ -1891,14 +1891,14 @@ update life_events set impact_sanity = 0 where title in (
 -- 1. Doorbuster Deal (season: Black Friday (11-20 to 12-02))
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, season_start, season_end, season_label, season_emoji, pack)
-    SELECT 'Doorbuster Deal', 'A TV is 60% off for the first 20 people in the queue. The queue started at 4am. It is 3:50am and you are, for some reason, awake.', 'challenge', 0, 0, 0, 0, 'ShoppingBag', true, '11-20', '12-02', 'Black Friday', '🛍️', 'Black Friday'
+    SELECT 'Doorbuster Deal', 'A TV is 60% off for the first 20 people in the queue. The doors open at 6am, and people have been queuing since 2am. It is 3:50am and you are, for some reason, awake.', 'challenge', 0, 0, 0, 0, 'ShoppingBag', true, '11-20', '12-02', 'Black Friday', '🛍️', 'Black Friday'
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Doorbuster Deal')
     RETURNING id
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Join the queue', 'You''re person nineteen. You carry a 65-inch TV home on the bus. Your arms will never forgive you.', 350, 0, 1, 3, 0),
-    ('Go back to sleep', 'You sleep until 10. The same TV is on sale online at 9:58. Nice try, capitalism.', 0, 0, 2, 4, 0)
+    ('Go back to sleep', 'You sleep until 10. The doorbuster TVs sold out by 6:02, and the website''s "deal" is $20 off. You''re rested, which is worth more.', 0, 0, 2, 4, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
 -- 2. Abandoned Cart (season: Black Friday (11-20 to 12-02))
@@ -3399,3 +3399,3093 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
 COMMIT;
+
+-- ===========================================================================
+-- Life event review (same as migration 20261220000000_life_event_review.sql)
+-- ===========================================================================
+-- Life event review: fixes to wording, money that contradicted the text, events shown to
+-- players they don't fit, duplicates and year-round events that belong to a season.
+-- Safe to re-run. Also appended to seed_life_events.sql, so a fresh database gets it too.
+
+-- ---------------------------------------------------------------------------
+-- 1. Who an event fits. The weekly deck only deals an event to players it fits
+--    (week_service._event_fits): job = has a main job or gig, rental = rents or
+--    lives with a roommate, vehicle = owns a car or motorbike, student_loan = owes
+--    a student loan, payday = only in a payday week.
+-- ---------------------------------------------------------------------------
+alter table public.life_events add column if not exists requires text;
+alter table public.life_events drop constraint if exists life_events_requires_check;
+alter table public.life_events add constraint life_events_requires_check
+  check (requires is null or requires in ('job', 'rental', 'vehicle', 'student_loan', 'payday'));
+
+update public.life_events set requires = 'job' where title in (
+  '"Quick call?"', '"You''re the One With a Job"', 'Air Fryer Evangelist', 'Autocorrect Betrayal',
+  'Camera On, Unexpectedly', 'Coffee Machine Down', 'Coworker Oversharing', 'End-of-Year Party',
+  'Forgot to Mute', 'Free Pizza (Terms Apply)', 'Free Sample Festival', 'Free Snacks', 'Friday 4PM Meeting',
+  'Headhunted', 'Jargon Overload', 'Keyboard Prank', 'Mid-Year Review', 'Office Plant Politics',
+  'Open-Plan Microwave', 'Paid Twice', 'Performance Review', 'Pizza Party', 'Printer Jam', 'Project Phoenix',
+  'Promotion, No Raise', 'Snarky Reply-All', 'Reply All Apocalypse', 'Reply Guy Manager', 'Reply-All Apocalypse',
+  'Return to Office Mandate', 'Same Outfit', 'Secret Santa', 'Team-Building Weekend', 'The "Quick Sync"',
+  'The "Voluntold" Committee', 'The 9 PM "Urgent" Email', 'The AI Wrote It', 'The Group Gift',
+  'The Haunted Printer', 'The Office Fridge', 'The Office Jackpot Pool', 'The Retirement Email',
+  'The Salary Negotiation', 'The Spoon Documentary', 'Train Strike', 'Work Bestie Is Leaving',
+  'Wrong Group Chat', 'Zoom Cat Filter');
+update public.life_events set requires = 'rental'
+  where title in ('Rent Increase', 'Landlord Inspection', 'The Ceiling Stain', 'Energy Bill Shock', 'The Flat Viewing');
+update public.life_events set requires = 'vehicle'
+  where title in ('The Check Engine Light', 'Flat Tyre', 'The Parking Ticket', 'Gridlock');
+update public.life_events set requires = 'student_loan' where title = 'The Student Loan Email';
+update public.life_events set requires = 'payday'
+  where title in ('Payday Treat Logic', 'Payday Fake-Out', 'Payday Group Dinner');
+
+-- ---------------------------------------------------------------------------
+-- 2. Year-round events that only make sense at one time of year.
+-- ---------------------------------------------------------------------------
+update public.life_events set season_start = '11-20', season_end = '12-02', season_label = 'Black Friday', season_emoji = '🛍️', pack = 'Black Friday'
+  where title = 'Black Friday';
+update public.life_events set season_start = '12-01', season_end = '12-24', season_label = 'Festive season', season_emoji = '🎄', pack = 'Festive season'
+  where title = 'Secret Santa';
+update public.life_events set season_start = '12-26', season_end = '01-31', season_label = 'New Year', season_emoji = '🎆', pack = 'New Year'
+  where title = 'New Year, New Gym';
+
+-- ---------------------------------------------------------------------------
+-- 3. Near-duplicates: the same story told twice. The better-written one stays.
+--    (Retired, not deleted: players' past answers still point at them.)
+-- ---------------------------------------------------------------------------
+update public.life_events set is_active = false where title in (
+  'Bad Haircut',              -- same as "Just a Trim"
+  'Splitting the Bill',       -- same as "Let's Just Split It"
+  'Split the Bill Evenly?',   -- same as "Let's Just Split It"
+  'WebMD Doom',               -- same as "3am Symptom Search"
+  'Dentist Shame',            -- same as "The Dentist Floss Question"
+  'The Fourteenth Revision',  -- same as "Freelance Scope Creep"
+  'Gym Cancellation',         -- same as "The Subscription Vampire"
+  'Therapy vs. Savings'       -- same as "The Therapy Waitlist"
+);
+-- Two different events had almost the same title.
+update public.life_events set title = 'Snarky Reply-All' where title = 'Reply All Apocalypse';
+
+-- ---------------------------------------------------------------------------
+-- 4. Wording that didn't add up.
+-- ---------------------------------------------------------------------------
+update public.life_events set description = 'Three great dates, then silence.' where title = 'Ghosted';
+update public.life_events set description = 'You sneezed and pulled a muscle in your back. You''re in your twenties. Your back is 75.' where title = '25 Going on 75';
+update public.life_events set description = 'An email says you''ve won a $1,000 gift card. You never entered anything. It is April Fools'' week.' where title = 'Too Good to Be True';
+update public.life_events set description = 'New year, new you. You''ve written eleven resolutions, and you''re eating cold pizza.' where title = 'Eleven Resolutions';
+update public.life_events set description = 'Your neighbour borrowed your ladder nine months ago. You have needed it twice since.' where title = 'The Ladder';
+update public.life_events set description = 'A neighbour asks if you could walk their two huskies a couple of evenings a week. They pay $15 a walk.' where title = 'Dog Walking Side Gig';
+update public.life_events set description = 'Your landlord wants an extra $200 this month for "building improvements". The building looks the same.' where title = 'Rent Increase';
+update public.life_events set description = 'You''re minding a friend''s cat. It is slowly pushing a full glass of water towards the edge of the table, looking at you.' where title = 'Cat vs. Glass';
+update public.life_events set description = 'You''re dog-sitting for your parents and the dog ate a sock. A whole sock. He looks proud.' where title = 'The Vet Bill';
+
+update public.life_event_choices c set outcome_description = v.outcome
+from public.life_events e, (values
+  ('Awkward Date', 'Endure', 'Two hours about their ex, and you pay half.'),
+  ('Heatwave', 'Buy an air conditioner', 'Bliss. Then the power bill comes: about $25 more a month, for good.'),
+  ('Coffee Machine Down', 'Café every day', 'Two weeks of excellent coffee and two weeks of $6 receipts. Then the machine is fixed.'),
+  ('The Family TV', 'Drive over and set it up', 'Two hours, a $25 round trip, and you get fed like royalty. Fair trade.'),
+  ('Rent Increase', 'Negotiate', 'You ask which improvements. He has no answer. The charge is quietly dropped.'),
+  ('Mystery Charge', 'Dispute it', 'It was a fake charge. The bank refunds the $49.99 and sends you a new card. You feel like a detective.'),
+  ('The Tipping Screen', 'Tap 25% and die inside', 'The barista says "have a great day!" with real warmth. You paid $1.25 for warmth.'),
+  ('The "Buy Now Pay Later" Trap', 'Split it up!', 'Four easy payments of $50. They all arrive before the gadget stops being exciting.'),
+  ('The Subscription Vampire', 'Keep ''em', 'You keep paying, $45 a month. One day you will go. Probably. Maybe.'),
+  ('The Retirement Email', 'Sign up', 'Your employer matches every contribution, so your take-home barely moves and your pension quietly grows. Future you does a little dance.')
+) as v(title, label, outcome)
+where c.life_event_id = e.id and e.title = v.title and c.choice_label = v.label;
+
+-- ---------------------------------------------------------------------------
+-- 5. Money that contradicted the story.
+-- ---------------------------------------------------------------------------
+-- Disputing a charge the game never took paid you $50 out of thin air.
+update public.life_event_choices c set cost = 0, benefit = 0
+from public.life_events e where c.life_event_id = e.id and e.title = 'Mystery Charge' and c.choice_label = 'Dispute it';
+-- A 25% tip on a bottle of water is $1.25, not $4.
+update public.life_event_choices c set cost = 1.25
+from public.life_events e where c.life_event_id = e.id and e.title = 'The Tipping Screen' and c.choice_label = 'Tap 25% and die inside';
+-- Four payments of $50, but only the first was ever charged.
+update public.life_event_choices c set cost = 200
+from public.life_events e where c.life_event_id = e.id and e.title = 'The "Buy Now Pay Later" Trap' and c.choice_label = 'Split it up!';
+-- "You keep paying" a monthly subscription: a monthly cost, not one payment.
+update public.life_event_choices c set cost = 0, impact_income = -45
+from public.life_events e where c.life_event_id = e.id and e.title = 'The Subscription Vampire' and c.choice_label = 'Keep ''em';
+-- The sensible choice cost $60 a month forever, for a pension the game doesn't have.
+update public.life_event_choices c set impact_income = 0
+from public.life_events e where c.life_event_id = e.id and e.title = 'The Retirement Email' and c.choice_label = 'Sign up';
+
+-- ===========================================================================
+-- New life events (same as migration 20261221000000_new_life_events.sql)
+-- ===========================================================================
+-- =============================================================================
+-- 228 new life events (written in scripts/events/new/*.txt; generated by
+-- scripts/events/build_new_events.py). Live as soon as this runs.
+-- Needs the "requires" column (migration 20261220000000_life_event_review.sql).
+-- Safe to re-run: events are skipped by title.
+-- =============================================================================
+
+begin;
+
+-- 1. Delulu Is the Solulu
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Delulu Is the Solulu', 'Your horoscope app says this is "your month for abundance". Your bank app disagrees.', 'neutral', 0, 0, 0, 0, 'Sparkles', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Delulu Is the Solulu')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Manifest harder', 'You write "I am a magnet for money" on a sticky note. A $2 coin falls out of your jacket. The universe heard you, a little.', 0, 0, 1, 3, 0),
+    ('Make a budget instead', 'Less mystical, more maths. Abundance arrives at $40 a week.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 2. Situationship Status
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Situationship Status', 'Six months of "what are we?" They just called you "my friend" in an Instagram story.', 'challenge', 0, 0, 0, 0, 'Heart', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Situationship Status')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask for a label', 'They say they''re "not in a labels space right now". You are now in a no-them space. Healthy, eventually.', 0, 0, 1, -3, 0),
+    ('Keep it vague', 'Another month of good mornings and no plans. Your group chat has stopped asking.', 0, 0, 2, -5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 3. Main Character Walk
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Main Character Walk', 'The sun is out, your playlist is perfect and you feel like the lead in a film nobody is watching.', 'opportunity', 0, 0, 0, 0, 'Headphones', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Main Character Walk')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take the long way home', 'Forty minutes of slow-motion confidence. A stranger compliments your coat. Cinema.', 0, 0, 1, 6, 0),
+    ('Stay in and scroll', 'You watch other people''s main-character walks. Supporting role energy.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 4. Girl Dinner
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Girl Dinner', 'Dinner tonight is three crackers, a pickle, half a cheese stick and "vibes".', 'neutral', 0, 0, 0, 0, 'Utensils', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Girl Dinner')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Commit to girl dinner', 'It is a charcuterie board of things that were about to expire. Iconic and slightly sad.', 0, 0, 1, 2, 0),
+    ('Order a proper meal', '$24 of noodles. Your body says thank you in a language you''d forgotten.', 24, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 5. The Dupe
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Dupe', 'A creator found a $28 "dupe" of a $240 handbag. The comments say you can''t tell the difference.', 'opportunity', 0, 0, 0, 0, 'ShoppingBag', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Dupe')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the dupe', 'You can tell the difference. Nobody else can. You live in that gap now.', 28, 0, 1, 4, 0),
+    ('Buy nothing', 'The cheapest bag is the one you don''t buy. A creator somewhere is crying.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 6. De-influenced
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'De-influenced', 'A creator spends ten minutes telling you NOT to buy things. You feel strangely seen.', 'opportunity', 0, 0, 0, 0, 'ThumbsDown', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'De-influenced')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Unfollow three shopping accounts', 'Your feed is quieter. Your cart is empty. Your soul is slightly richer.', 0, 0, 1, 4, 0),
+    ('Buy what they de-influenced', 'They said it was overrated. You had to see. It was overrated.', 60, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 7. Stanley Cup Season
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Stanley Cup Season', 'Everyone at the gym has the same giant tumbler. It holds 1.2 litres and a personality.', 'neutral', 0, 0, 0, 0, 'Coffee', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Stanley Cup Season')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy one', 'You drink more water than ever. You also refill it like it''s a sport.', 45, 0, 1, 3, 0),
+    ('Use your old bottle', 'It''s dented, has a festival sticker from 2019 and holds water just fine.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 8. Ring Light Rental
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Ring Light Rental', 'Your friend wants to borrow your ring light for "content". It''s the third time this month.', 'opportunity', 0, 0, 0, 0, 'Video', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Ring Light Rental')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Charge a small fee', '$15 and a shout-out in the caption. You''re basically a production company now.', 0, 15, 1, 2, 0),
+    ('Lend it for free', 'It comes back with lip gloss on it. Friendship is maintained. The light is not.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 9. Wordle Streak Panic
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Wordle Streak Panic', 'Your daily word game streak is at 211 days. It''s 11:56pm and you haven''t played.', 'neutral', 0, 0, 0, 0, 'Puzzle', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Wordle Streak Panic')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Play it in four minutes', 'You get it in five. Streak alive. You will tell people about this.', 0, 0, 1, 4, 0),
+    ('Let it die', '211 days, gone. You consider writing a eulogy. You do write a eulogy.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 10. The Duolingo Owl
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Duolingo Owl', 'The language app owl has sent 14 notifications today. The last one just said "...".', 'neutral', 0, 0, 0, 0, 'Bird', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Duolingo Owl')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Do a lesson', 'You learn how to say "the boy eats an apple". You will never need it. You feel cultured.', 0, 0, 1, 3, 0),
+    ('Delete the app', 'The owl emails you instead. It''s very calm. That''s what scares you.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 11. Your Year in Review
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Your Year in Review', 'Your music app''s year in review says your top song was played 1,412 times. It''s a lullaby.', 'neutral', 0, 0, 0, 0, 'Music', true, null, '11-28', '12-10', 'Year in review', '🎧', 'Year in review'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Year in Review')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Post it proudly', 'Your friends call you "baby energy". Three of them admit the same song is in their top five.', 0, 0, 1, 5, 0),
+    ('Hide it forever', 'You post a fake one with cooler songs. You get caught by a single screenshot.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 12. Hinge Prompt Crisis
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Hinge Prompt Crisis', 'Your dating profile asks: "A shower thought I recently had". You have never had a thought in the shower.', 'neutral', 0, 0, 0, 0, 'MessageCircle', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Hinge Prompt Crisis')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Write something honest', '"Is shampoo just soup for hair?" Four matches. One of them is a chef.', 0, 0, 1, 3, 0),
+    ('Copy one off the internet', 'Three people message: "lol I''ve seen that one before". You delete the app for a day.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 13. AI Wrote Your Cover Letter
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'AI Wrote Your Cover Letter', 'You asked an AI to write your job application. It called you "a visionary synergist with a passion for excellence".', 'opportunity', 0, 0, 0, 0, 'Bot', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'AI Wrote Your Cover Letter')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Send it as is', 'The recruiter replies "lol". You don''t know if that''s good.', 0, 0, 1, -2, 0),
+    ('Rewrite it yourself', 'It sounds like you. You get an interview. You were the visionary all along.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 14. The Chatbot Therapist
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Chatbot Therapist', 'It''s 2am and you''re telling an AI about your feelings. It just said "that sounds really hard".', 'neutral', 0, 0, 0, 0, 'Bot', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Chatbot Therapist')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Keep talking', 'It''s surprisingly kind. You go to sleep feeling lighter and slightly worried about the future.', 0, 0, 1, 2, 0),
+    ('Text a real friend', 'They''re awake too. Of course they are. You talk until the birds start.', 0, 0, 2, 5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 15. Screenshot Leak
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Screenshot Leak', 'You screenshotted a group chat to send to your friend. You sent it to the group chat.', 'emergency', 0, 0, 0, 0, 'Image', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Screenshot Leak')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Own it', '"Yes, I said that. And I stand by it." Two people agree. One leaves. The chat survives.', 0, 0, 1, -2, 0),
+    ('Claim you were hacked', 'Nobody believes you. Your "hacker" uses your exact emoji style.', 0, 0, 2, -6, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 16. The Unboxing
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Unboxing', 'You filmed yourself unboxing a parcel for "content". It was socks. Regular socks.', 'neutral', 0, 0, 0, 0, 'Package', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Unboxing')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Post it anyway', '2,000 views. A sock brand comments "🔥". You are now a sock influencer.', 0, 0, 1, 3, 0),
+    ('Delete it', 'The socks are lovely. The internet will never know.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 17. Comment Section War
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Comment Section War', 'A stranger on the internet says your favourite show "fell off after season two". You have typed four paragraphs.', 'challenge', 0, 0, 0, 0, 'MessageSquare', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Comment Section War')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Send it', 'Forty replies, three insults, one block. You were right. It doesn''t matter.', 0, 0, 1, -4, 0),
+    ('Close the app', 'You walk away. They are still wrong. You are at peace.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 18. Parasocial Breakup
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Parasocial Breakup', 'Your favourite creator just announced they''re "taking a break from the internet". You have never met them.', 'emergency', 0, 0, 0, 0, 'HeartCrack', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Parasocial Breakup')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Grieve openly', 'You tell your friends. They are worried, but mostly for you.', 0, 0, 1, -2, 0),
+    ('Find a new creator', 'Within an hour you have a new favourite. Loyalty is dead. Content is forever.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 19. Your Phone Is Listening
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Your Phone Is Listening', 'You mentioned hiking boots once, out loud. Your feed is now 100% hiking boots.', 'neutral', 0, 0, 0, 0, 'Mic', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Phone Is Listening')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the boots', 'You hike once. The boots are great. The feed moves on to tents.', 110, 0, 1, 2, 0),
+    ('Say "I love savings accounts" loudly', 'Your feed fills with high-interest savings ads. Your phone is now your financial adviser.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 20. Live Shopping Trap
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Live Shopping Trap', 'A live shopping stream says "only 3 left!" in a scary voice. You don''t even know what the item is.', 'challenge', 0, 0, 0, 0, 'ShoppingCart', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Live Shopping Trap')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy it', 'It''s a pillow that looks like bread. It arrives in six weeks. It is, honestly, a great pillow.', 35, 0, 1, -2, 0),
+    ('Leave the stream', 'It''s still "only 3 left" three days later. It was never only 3.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 21. The Cheap Haul App
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Cheap Haul App', 'Your cart on a super-cheap shopping app has 47 items. The total is $63. Something is wrong.', 'challenge', 0, 0, 0, 0, 'Package', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Cheap Haul App')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Check out', 'Half the clothes fit a doll. The phone case is great. The "gold" ring turns your finger green.', 63, 0, 1, 2, 0),
+    ('Delete the cart', 'You save $63 and your finger stays its natural colour.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 22. Viral Recipe Fail
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Viral Recipe Fail', 'A viral recipe promises "the best pasta of your life in 5 minutes". It took 45 and set off the alarm.', 'neutral', 0, 0, 0, 0, 'ChefHat', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Viral Recipe Fail')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Post the fail', 'Your failure gets more likes than their success. You''ve found your niche.', 0, 0, 1, 4, 0),
+    ('Order pizza and pretend', 'You plate the pizza nicely. Nobody needs to know.', 22, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 23. The Group Photo
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Group Photo', 'The group photo is great for everyone except you. You are mid-blink, mid-word, mid-sneeze.', 'neutral', 0, 0, 0, 0, 'Camera', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Group Photo')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask for a retake', 'Retake 14. Everyone hates you. Your face finally works.', 0, 0, 1, 2, 0),
+    ('Let them post it', 'It becomes the group chat''s profile picture. Forever.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 24. Notification Avalanche
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Notification Avalanche', 'You turned your phone off for one hour. You have 312 notifications. Two are important.', 'neutral', 0, 0, 0, 0, 'Bell', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Notification Avalanche')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Read them all', 'Mostly a group chat deciding on a restaurant. They went without you.', 0, 0, 1, -3, 0),
+    ('Clear all', 'You missed one important one. It wasn''t that important.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 25. The Algorithm Knows
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Algorithm Knows', 'Your video feed has served you 30 videos about people quitting their jobs to live in a van.', 'neutral', 0, 0, 0, 0, 'Brain', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Algorithm Knows')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Look at vans', 'A van costs $40,000. You close the tab. The feed respects your decision.', 0, 0, 1, 1, 0),
+    ('Tell the app "not interested"', 'It now shows you people quitting their jobs to live on boats. Progress.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 26. Pickleball Invite
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Pickleball Invite', 'Your friends have discovered pickleball. They talk about it like a religion.', 'opportunity', 0, 0, 0, 0, 'Trophy', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Pickleball Invite')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Join them', '$30 for a paddle. You lose 11-0 to a 70-year-old named Gloria. You''re hooked.', 30, 0, 1, 6, 0),
+    ('Stay a non-believer', 'They pity you. Gloria would too.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 27. Run Club Dating Scene
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Run Club Dating Scene', 'Everyone says run clubs are the new dating apps. You can barely run to the bus.', 'opportunity', 0, 0, 0, 0, 'Activity', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Run Club Dating Scene')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Join anyway', 'New trainers, $40. You run 3k and get a number. It''s for a physio.', 40, 0, 1, 5, 0),
+    ('Stick to the apps', 'You swipe on someone in a run club T-shirt. They''re probably at run club.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 28. Matcha Era
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Matcha Era', 'Your café now has a $7 iced matcha with oat milk and "vanilla cold foam". Everyone is holding one.', 'neutral', 0, 0, 0, 0, 'Coffee', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Matcha Era')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Order one', 'It tastes like grass and money. You understand the hype, sort of.', 7, 0, 1, 3, 0),
+    ('Stay loyal to coffee', 'You and your $2.50 filter coffee are the last of a dying breed.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 29. The Viral Dubai Chocolate
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Viral Dubai Chocolate', 'The shop has one bar left of the viral pistachio chocolate. It''s $18. For one bar.', 'neutral', 0, 0, 0, 0, 'Gift', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Viral Dubai Chocolate')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy it', 'It crunches. It''s incredible. You share it with no one.', 18, 0, 1, 5, 0),
+    ('Make a version at home', 'It looks like a crime scene. It tastes about 70% as good. That''s a win.', 9, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 30. Collectable Toy Hunt
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Collectable Toy Hunt', 'Everyone wants the little blind-box monster toy. You don''t know why. You need one anyway.', 'challenge', 0, 0, 0, 0, 'Box', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Collectable Toy Hunt')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy three blind boxes', 'You get the same one three times. You are now a trader on a forum.', 66, 0, 1, 3, 0),
+    ('Admire it from afar', 'It''s ugly-cute. You''ll live without it. Probably.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 31. Sleepmaxxing
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Sleepmaxxing', 'The internet says you need mouth tape, a magnesium drink and a weighted blanket to sleep properly.', 'neutral', 0, 0, 0, 0, 'Moon', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Sleepmaxxing')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the starter kit', 'You sleep 8 hours. It might be the kit. It might be the fact that you went to bed at 10.', 85, 0, 1, 3, 0),
+    ('Just go to bed earlier', 'Free and effective. The algorithm is furious.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 32. Protein Everything
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Protein Everything', 'The supermarket now sells protein crisps, protein water and protein ice cream. You just wanted bread.', 'neutral', 0, 0, 0, 0, 'Dumbbell', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Protein Everything')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Join the protein era', '$20 of "high protein" snacks. You feel strong. You are not stronger.', 20, 0, 1, 2, 0),
+    ('Buy the bread', 'Simple bread. No promises. A good sandwich.', 3, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 33. 75 Hard, Day 4
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT '75 Hard, Day 4', 'You started a 75-day fitness challenge. Two workouts a day, a gallon of water, no treats. It''s day 4.', 'challenge', 0, 0, 0, 0, 'Flame', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = '75 Hard, Day 4')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Keep going', 'Day 9: you drink water in your sleep. Day 12: you are a different, damper person.', 0, 0, 1, -2, 0),
+    ('Rebrand it as "75 Soft"', 'One walk a day, plenty of water, treats allowed. You finish all 75. Champion.', 0, 0, 2, 5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 34. Silent Walking Trend
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Silent Walking Trend', 'The internet discovered walking without headphones. They''re calling it "silent walking".', 'opportunity', 0, 0, 0, 0, 'Footprints', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Silent Walking Trend')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Try it', 'You hear birds. You have three thoughts. One of them is good.', 0, 0, 1, 5, 0),
+    ('Walk with a podcast', 'You learn about a 1970s scandal. You also step in something.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 35. The Sunday Reset
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Sunday Reset', 'The internet''s "Sunday reset" means cleaning, meal prep, a face mask and journalling. It''s 6pm.', 'opportunity', 0, 0, 0, 0, 'Sparkles', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Sunday Reset')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Do a mini reset', 'Clean sheets, a $15 food shop for the week and an early night. Monday doesn''t know what hit it.', 15, 0, 1, 5, 0),
+    ('Watch reset videos instead', 'You watch other people reset for two hours. Your flat remains unreset.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 36. Dopamine Decor
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Dopamine Decor', 'Every flat online is suddenly bright pink and green with wavy mirrors. Yours is beige.', 'neutral', 0, 0, 0, 0, 'Palette', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Dopamine Decor')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy one wavy mirror', 'One mirror. Your whole flat now has a personality. It''s slightly unhinged.', 75, 0, 1, 4, 0),
+    ('Stay beige', 'Beige is timeless. Beige is calm. Beige is fine.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 37. Plant Shop Spiral
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Plant Shop Spiral', 'You went in for a $5 succulent. You came out holding a $65 "rare" plant called a "variegated monstera".', 'neutral', 0, 0, 0, 0, 'Leaf', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Plant Shop Spiral')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Keep it alive at all costs', '$20 of plant food and a humidity meter. It grows one leaf. You throw a party.', 20, 0, 1, 4, 0),
+    ('Return it', 'The shop says no returns on "living art". You now own living art.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 38. The Influencer Restaurant
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Influencer Restaurant', 'The restaurant every creator posts about serves "deconstructed" pizza. It''s $32 and comes in a jar.', 'challenge', 0, 0, 0, 0, 'Utensils', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Influencer Restaurant')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go for the content', 'The jar is beautiful. The pizza is in a jar. You get one great photo and buy chips on the way home.', 32, 0, 1, 3, 0),
+    ('Go to the normal pizza place', 'The pizza is round. It comes on a plate. It is perfect.', 14, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 39. Thrift Flip
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Thrift Flip', 'You found a $6 jacket at a charity shop. A video says you can "flip" it to look like designer streetwear.', 'opportunity', 0, 0, 0, 0, 'Scissors', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Thrift Flip')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Flip it', 'You add patches and sell it online for $45. You''re a fashion house now. A tiny one.', 6, 45, 1, 4, 0),
+    ('Just wear it', 'It''s a great jacket. You get three compliments in one day.', 6, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 40. Aesthetic Desk Setup
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Aesthetic Desk Setup', 'Your feed is full of perfect desks: LED strips, a tiny plant and a $90 keyboard that sounds like rain.', 'neutral', 0, 0, 0, 0, 'Monitor', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Aesthetic Desk Setup')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the keyboard', 'Every email now sounds like ASMR. You type for fun. You''ve never been so productive at nothing.', 90, 0, 1, 4, 0),
+    ('Clean your desk instead', 'You find three mugs, a lost earring and your sense of calm.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 41. Quiet Quitting Accusation
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Quiet Quitting Accusation', 'Your manager says your "energy has changed". You''ve just been doing exactly your job, no more.', 'challenge', 0, 0, 0, 0, 'Briefcase', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Quiet Quitting Accusation')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Keep doing exactly your job', 'You leave at 5pm on the dot. The building does not collapse. Your evenings are yours again.', 0, 0, 1, 3, 0),
+    ('Volunteer for a new project', 'The project is "Rethinking Rethinking". You have three new meetings a week about it.', 0, 0, 2, -5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 42. The Mouse Jiggler
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Mouse Jiggler', 'IT announced they can now see when your laptop "goes idle". Your colleague bought a gadget that wiggles the mouse.', 'emergency', 0, 0, 0, 0, 'Mouse', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Mouse Jiggler')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy one too', 'It works until IT sends a memo titled "About Those Little Gadgets". Your name is not in it. Yet.', 12, 0, 1, -3, 0),
+    ('Just do your work', 'Shockingly, this also keeps your laptop awake.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 43. Hot Desk Hunger Games
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Hot Desk Hunger Games', 'The office went "hot desk". There are 40 people and 26 desks. It''s 9:04am.', 'challenge', 0, 0, 0, 0, 'Monitor', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Hot Desk Hunger Games')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Arrive at 7:30 tomorrow', 'You get the window desk. You also see the cleaner''s private dance routine. Worth it, almost.', 0, 0, 1, -3, 0),
+    ('Work from the kitchen', 'You sit next to the snack drawer all day. Productivity: low. Morale: high.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 44. The All-Hands Pizza
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The All-Hands Pizza', 'The CEO''s all-hands meeting has the slide "We''re a family". The next slide is "Restructuring".', 'neutral', 0, 0, 0, 0, 'Users', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The All-Hands Pizza')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask a brave question', 'You ask "what does restructuring mean for us?" The room goes silent. Three colleagues buy you coffee after.', 0, 0, 1, 3, 0),
+    ('Eat the free pizza quietly', 'The pizza is cold. The vibes are colder. Family dinner, corporate style.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 45. AI Is Coming for Your Job
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'AI Is Coming for Your Job', 'Your company bought an AI tool. Your manager says it''ll "help you", while looking at you a bit too long.', 'challenge', 0, 0, 0, 0, 'Bot', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'AI Is Coming for Your Job')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Learn the tool properly', 'You become the office expert. You get a small bump: $25 more a month, and everyone asks you how to use it.', 0, 0, 1, 4, 25),
+    ('Ignore it and hope', 'The AI now writes the reports you used to write. You''re in a meeting about "role evolution".', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 46. Corporate Wellness Week
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Corporate Wellness Week', 'HR''s wellness week includes a "mindful breathing" email and a 30-minute yoga session at your desk. Deadlines are unchanged.', 'neutral', 0, 0, 0, 0, 'HeartPulse', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Corporate Wellness Week')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Join the desk yoga', 'You do one downward dog between two calls. It helps more than you''ll admit.', 0, 0, 1, 3, 0),
+    ('Reply "I''m too busy to be well"', 'HR forwards your reply to your manager with the subject line "Concerning".', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 47. LinkedIn Thought Leader
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'LinkedIn Thought Leader', 'Your colleague posted on LinkedIn: "My toddler spilled juice today. Here''s what it taught me about B2B sales."', 'neutral', 0, 0, 0, 0, 'Briefcase', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'LinkedIn Thought Leader')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Like it, ironically', 'It goes viral. Your like is on it forever. Your name is now associated with juice.', 0, 0, 1, 2, 0),
+    ('Write your own post', '"Here''s what my sandwich taught me about leadership." Four likes. Two are bots.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 48. The Unpaid Trial Task
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Unpaid Trial Task', 'A company asks you to complete a "small trial task" for an interview. It''s basically their whole marketing plan.', 'challenge', 0, 0, 0, 0, 'ClipboardList', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Unpaid Trial Task')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Do it anyway', '14 hours of work. They "go another direction". Six weeks later your plan is on their website.', 0, 0, 1, -5, 0),
+    ('Ask to be paid for it', 'They stop replying. You keep your 14 hours. Your plan stays yours.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 49. Bring Your Dog to Work Day
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Bring Your Dog to Work Day', 'It''s "bring your dog to work" day. You have no dog. Everyone else''s dog is in the meeting room.', 'neutral', 0, 0, 0, 0, 'Dog', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Bring Your Dog to Work Day')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Borrow a neighbour''s dog', 'The dog sleeps on your feet for six hours. It''s the best working day of your life.', 0, 0, 1, 6, 0),
+    ('Work from home', 'You see the dog photos in the group chat. There''s one with a dog in a tie.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 50. The Camera-Off Meeting
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Camera-Off Meeting', 'Twelve people on a call, all cameras off. Someone has been talking for 40 minutes. Nobody knows who.', 'neutral', 0, 0, 0, 0, 'VideoOff', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Camera-Off Meeting')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Speak up', '"Sorry, who is this?" It''s the CEO. They laugh. The meeting ends early. Hero.', 0, 0, 1, 2, 0),
+    ('Do your laundry', 'Two loads done. You say "great point" at the end. Everyone agrees with you.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 51. Promotion by Email
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Promotion by Email', 'You get an email: "Congratulations on your new role!" Nobody told you about a new role.', 'opportunity', 0, 0, 0, 0, 'Mail', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Promotion by Email')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Reply asking about pay', 'It was real. HR "forgot". You get the role and $80 more a month. You always read your emails now.', 0, 0, 1, 2, 80),
+    ('Assume it''s spam', 'You delete it. Your colleague gets the role a week later. Read your emails.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 52. Fire Drill at 9am
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Fire Drill at 9am', 'The fire alarm goes off. It''s a drill. It''s raining. You''re in socks.', 'neutral', 0, 0, 0, 0, 'Siren', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Fire Drill at 9am')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Grab your shoes and coat', 'You stand in the car park for 25 minutes with a fire warden who loves his job.', 0, 0, 1, 1, 0),
+    ('Stand outside in socks', 'Wet socks for the rest of the day. You become a cautionary tale.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 53. Teams Status Watcher
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Teams Status Watcher', 'Your manager asked why your status went "away" for 11 minutes yesterday. You were in the toilet.', 'challenge', 0, 0, 0, 0, 'Circle', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Teams Status Watcher')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Tell the truth', '"I was in the toilet." There''s a long pause. They never ask again.', 0, 0, 1, 2, 0),
+    ('Leave a video playing', 'Your laptop stays green forever. You start feeling watched by your own screen.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 54. The Leaving Speech
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Leaving Speech', 'Your favourite colleague is leaving. They asked you to give a speech at the leaving drinks. Tomorrow.', 'neutral', 0, 0, 0, 0, 'Mic', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Leaving Speech')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Write a heartfelt speech', 'Two people cry. One of them is your manager. You''ve found your calling.', 0, 0, 1, 5, 0),
+    ('Wing it', 'You tell a story that wasn''t for this audience. The leaving drinks become legendary for the wrong reasons.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 55. The Office Birthday Cake
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Office Birthday Cake', 'There is cake in the kitchen for someone''s birthday. You don''t know whose. You''ve never met them.', 'neutral', 0, 0, 0, 0, 'Cake', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Office Birthday Cake')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take a slice and sign the card', '"Happy birthday, legend!" You have no idea who they are. The cake is good.', 0, 0, 1, 3, 0),
+    ('Leave it alone', 'By 3pm the cake is gone. Someone says "it was so moist". You''ll never know.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 56. Expense Report Hell
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Expense Report Hell', 'You need to file 23 receipts from a work trip. Six are lost. One is a napkin.', 'challenge', 0, 0, 0, 0, 'Receipt', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Expense Report Hell')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('File them properly', 'Two evenings of scanning, and $120 comes back. The napkin is rejected.', 0, 120, 1, -3, 0),
+    ('Leave it till next quarter', 'The deadline passes. Your money is now a fun fact for the finance team.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 57. Coffee Chat With the CEO
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Coffee Chat With the CEO', 'You were picked at random for "coffee with the CEO". There are three of you and one CEO.', 'opportunity', 0, 0, 0, 0, 'Coffee', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Coffee Chat With the CEO')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pitch your idea', 'They love it. They say "let''s explore it". A month later it''s real, and you get $40 a month more.', 0, 0, 1, 5, 40),
+    ('Nod and drink your coffee', 'The CEO talks about their marathon training for 40 minutes. The coffee is good.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 58. Return to Office Sandwich
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Return to Office Sandwich', 'The office has a new $11 "artisan" sandwich. Your sandwich from home is a slice of cheese and a promise.', 'neutral', 0, 0, 0, 0, 'Sandwich', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Return to Office Sandwich')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the artisan sandwich', 'It has seventeen ingredients, eight of them are microgreens. Delicious, though.', 11, 0, 1, 3, 0),
+    ('Eat your sad sandwich', 'It''s fine. It''s always fine. One day, you''ll pack a better lunch.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 59. The Bad Calendar Invite
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Bad Calendar Invite', 'You sent a 7am meeting invite to the whole department by mistake. 40 people have accepted.', 'emergency', 0, 0, 0, 0, 'Calendar', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Bad Calendar Invite')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Cancel with an apology', '"Sorry all! Wrong time zone." 22 people reply "no worries". Three reply "this is the second time".', 0, 0, 1, -2, 0),
+    ('Host the meeting', 'You make it a 7am "breakfast catch-up". People bring pastries. It''s weirdly lovely.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 60. Imposter Syndrome Monday
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Imposter Syndrome Monday', 'You''re in a meeting with people who use "leverage" as a verb. You''re sure everyone can tell you don''t belong.', 'challenge', 0, 0, 0, 0, 'Brain', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Imposter Syndrome Monday')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Speak up anyway', 'You make one good point. Someone says "great insight". You were never an imposter.', 0, 0, 1, 4, 0),
+    ('Stay quiet for a year', 'You realise 80% of the room also felt like imposters. You all wasted a year.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 61. Overemployed
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Overemployed', 'A colleague confesses they secretly work two full-time remote jobs at once. They want you to try it.', 'challenge', 0, 0, 0, 0, 'Laptop', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Overemployed')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Get a second job', 'Two laptops, two managers, two stand-ups at 9:30. You make $150 more a month and sleep in fragments.', 0, 0, 1, -8, 150),
+    ('Stick with one job', 'You have one manager. One is plenty.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 62. The Work Trip
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Work Trip', 'Your company is sending you to a conference in another city. Flights and hotel paid. Lanyards included.', 'opportunity', 0, 0, 0, 0, 'Plane', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Work Trip')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go and network', 'You collect 40 business cards and one real friend. The hotel breakfast was incredible.', 0, 0, 1, 6, 0),
+    ('Skip it, too busy', 'Your colleague goes, meets the CEO in the lift and gets your next promotion.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 63. The Ergonomic Chair
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Ergonomic Chair', 'Your back hurts from working at the kitchen table. A proper chair costs $250. Your company might pay for it.', 'neutral', 0, 0, 0, 0, 'Armchair', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Ergonomic Chair')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask your manager', 'They say yes immediately. You learn that asking is free and wildly underrated.', 0, 0, 1, 4, 0),
+    ('Buy a cushion', 'The cushion helps for two days. Then it becomes a fancy pancake.', 15, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 64. Pay Transparency
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Pay Transparency', 'Your new colleague, in the same role, accidentally mentions their salary. It''s a lot more than yours.', 'challenge', 0, 0, 0, 0, 'Scale', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Pay Transparency')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask for a raise', 'You bring the numbers. Your manager says "let me see". Two weeks later, $100 more a month.', 0, 0, 1, 3, 100),
+    ('Stay angry in silence', 'You glare at the printer for two weeks. The printer doesn''t get you a raise.', 0, 0, 2, -6, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 65. Team Lunch Order
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Team Lunch Order', 'You''re in charge of the team lunch order. There are 12 people and 14 dietary requirements.', 'neutral', 0, 0, 0, 0, 'Pizza', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Team Lunch Order')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Order a bit of everything', 'Someone still gets the wrong thing. It''s always the same person. It''s always Brian.', 0, 0, 1, -2, 0),
+    ('Let everyone order themselves', 'Chaos, but nobody blames you. Delegation is a superpower.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 66. Burnout Warning
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Burnout Warning', 'You cried in the work toilet at 2pm on a Tuesday. You''re not sure why. You''re not sure about anything.', 'emergency', 0, 0, 0, 0, 'BatteryLow', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Burnout Warning')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take a day off', 'You sleep 11 hours and walk in the park. Work survives. You might, too.', 0, 0, 1, 8, 0),
+    ('Push through', 'You finish the task. You also cry on the bus. It''s adding up.', 0, 0, 2, -8, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 67. The Secret Salary Spreadsheet
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Secret Salary Spreadsheet', 'Someone started an anonymous spreadsheet where employees share their salaries. It''s going round the office.', 'neutral', 0, 0, 0, 0, 'Sheet', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Secret Salary Spreadsheet')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Add yours', 'You discover you''re paid fairly. You also discover what the manager earns. Food for thought.', 0, 0, 1, 3, 0),
+    ('Read it but don''t add', 'You read it 40 times. You feel informed and slightly guilty.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 68. The Holiday Rota
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Holiday Rota', 'Everyone wants the same two weeks off. Your manager says "sort it out between you".', 'challenge', 0, 0, 0, 0, 'Calendar', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Holiday Rota')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take the less popular week', 'You go when it''s cheaper. You come back to a team that owes you.', 0, 0, 1, 2, 0),
+    ('Fight for the good week', 'You win. Three colleagues stop sharing their snacks with you.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 69. Sandwich Thief
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Sandwich Thief', 'Someone ate your lunch from the office fridge. Your name was on it. In capital letters.', 'emergency', 0, 0, 0, 0, 'AlertTriangle', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Sandwich Thief')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Leave a passive-aggressive note', '"TO WHOEVER ATE MY SANDWICH: I HOPE IT WAS WORTH IT." It''s a meme by lunchtime.', 0, 0, 1, 2, 0),
+    ('Buy another lunch and sulk', '$12 and a lingering suspicion of everyone in Accounts.', 12, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 70. Work Anniversary Post
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Work Anniversary Post', 'Your work app reminds everyone it''s your two-year anniversary. 40 people say "congrats!". You got nothing else.', 'neutral', 0, 0, 0, 0, 'Award', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Work Anniversary Post')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask what two years means', 'HR "has a look". A small loyalty raise: $30 more a month. Squeaky wheels.', 0, 0, 1, 2, 30),
+    ('Accept the emojis', 'Forty party poppers. You can''t spend them, but they''re nice.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 71. The Long Commute
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Long Commute', 'Your commute is 75 minutes each way. You''ve listened to every true crime podcast in existence.', 'challenge', 0, 0, 0, 0, 'Bus', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Long Commute')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Learn a language on the way', 'Six months later, you can order coffee in Italian. You have never been to Italy.', 0, 0, 1, 4, 0),
+    ('Doomscroll the whole way', 'You know every celebrity scandal. You''ve forgotten your own name.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 72. The Desk Plant Gift
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Desk Plant Gift', 'Your new manager gave everyone a desk plant "to boost morale". Yours is already brown.', 'neutral', 0, 0, 0, 0, 'Leaf', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Desk Plant Gift')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Nurse it back to health', '$5 of plant food. It thrives. Your manager calls you "nurturing" in your review.', 5, 0, 1, 3, 0),
+    ('Swap it with a colleague''s', 'Your plant is green now. Their plant is brown. You''ll take this to the grave.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 73. The Interview Outfit
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Interview Outfit', 'You have a job interview tomorrow. Your only blazer has a mystery stain from 2022.', 'challenge', 0, 0, 0, 0, 'Shirt', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Interview Outfit')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a new outfit', '$80 and you look like someone who has their life together. You almost believe it.', 80, 0, 1, 4, 0),
+    ('Hide the stain with a scarf', 'You wear a scarf in July. Nobody asks. Everybody wonders.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 74. The Recruiter's Message
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Recruiter''s Message', 'A recruiter messages: "I came across your profile and think you''d be perfect for a role." It''s a job you did five years ago.', 'opportunity', 0, 0, 0, 0, 'Mail', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Recruiter''s Message')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Reply anyway', 'You end up on a 20-minute call where they say "synergy" seven times. No job, but a great story.', 0, 0, 1, 1, 0),
+    ('Ignore it', 'They send it three more times. They are very sure about you.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 75. Ghosted by an Employer
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Ghosted by an Employer', 'You had three interviews with a company. They said "we''ll be in touch". That was five weeks ago.', 'challenge', 0, 0, 0, 0, 'Ghost', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Ghosted by an Employer')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Send a polite follow-up', 'They reply: "the role was filled internally". At least you know.', 0, 0, 1, 2, 0),
+    ('Refresh your inbox forever', 'You check 30 times a day. The only email is a newsletter you never subscribed to.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 76. The Landlord's Group Chat
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Landlord''s Group Chat', 'Your landlord added all tenants to a WhatsApp group called "Happy Home Family 🏡". The first message is about bins.', 'neutral', 0, 0, 0, 0, 'Home', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Landlord''s Group Chat')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Mute it forever', 'You miss 400 messages about bins. You also miss the one about the water being off. Shower surprise.', 0, 0, 1, 3, 0),
+    ('Become the group''s voice of reason', 'You are now the unpaid building manager. Neighbours knock on your door about parcels.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 77. Mould Season
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Mould Season', 'There''s black mould in the bathroom corner. Your landlord calls it "a bit of character".', 'emergency', 0, 0, 0, 0, 'Droplets', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Mould Season')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Report it properly, with photos', 'Three emails, one inspection and they fix it. Your lungs send a thank-you note.', 0, 0, 1, 3, 0),
+    ('Spray it yourself', '$15 of spray. It vanishes. It returns in two weeks with friends.', 15, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 78. The Rental Bidding War
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Rental Bidding War', 'The flat you love has 30 applicants. The agent hints that "offering a bit over the asking rent helps".', 'challenge', 0, 0, 0, 0, 'Key', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Rental Bidding War')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Offer $50 a month over', 'You get it. Lovely flat, $50 more a month, forever. The agent winks. You hate the wink.', 0, 0, 1, 4, -50),
+    ('Walk away on principle', 'Someone else gets it. You stay where you are. The principle keeps you warm, sort of.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 79. Your Flatmate's Partner Moved In
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Your Flatmate''s Partner Moved In', 'Your flatmate''s partner has slept over for 23 nights in a row. They now have a toothbrush and opinions about the thermostat.', 'challenge', 0, 0, 0, 0, 'Users', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Flatmate''s Partner Moved In')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Have the "rent" talk', 'Awkward for ten minutes. Then they chip in $60 a month for bills. Everyone''s happier.', 0, 0, 1, 2, 60),
+    ('Say nothing', 'They''ve started rearranging the kitchen. You live with a stranger who loves spice racks.', 0, 0, 2, -5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 80. The Broken Boiler
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Broken Boiler', 'No hot water. The landlord says the plumber can come "in the next ten working days".', 'emergency', 0, 0, 0, 0, 'Flame', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Broken Boiler')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Shower at the gym', 'Ten days of gym showers. You finally use your gym membership. Silver linings.', 0, 0, 1, -2, 0),
+    ('Pay a plumber yourself', '$140, fixed in an hour. The landlord says "you should have waited". You did not want to wait.', 140, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 81. The Noise Complaint
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Noise Complaint', 'Your downstairs neighbour left a note: "Please stop walking so loudly." You weigh 60kg and wear socks.', 'challenge', 0, 0, 0, 0, 'Volume2', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Noise Complaint')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a rug', '$70 rug. The neighbour sends a smiley face note. Peace in the building.', 70, 0, 1, 2, 0),
+    ('Walk on tiptoe forever', 'You develop the calves of a ballet dancer and the anxiety of a burglar.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 82. Moving Boxes Everywhere
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Moving Boxes Everywhere', 'You moved in three months ago. There are still four boxes in the hallway, labelled "MISC".', 'neutral', 0, 0, 0, 0, 'Box', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Moving Boxes Everywhere')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Unpack them tonight', 'You find a charger, a single sock and the good scissors. Home, at last.', 0, 0, 1, 5, 0),
+    ('Use them as a side table', 'They are furniture now. You put a candle on top. It''s a look.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 83. The Inventory Check
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Inventory Check', 'Your move-in inventory says "carpet: excellent condition". The carpet has a stain shaped like Australia.', 'challenge', 0, 0, 0, 0, 'ClipboardCheck', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Inventory Check')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Photograph everything now', 'Forty photos, all dated. When you move out, you''ll be ready. You are the detective now.', 0, 0, 1, 4, 0),
+    ('Hope nobody notices', 'Someone will notice. Probably on the day you want your deposit back.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 84. The Spare Room Lodger
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Spare Room Lodger', 'Your friend needs a place for three months. Your sofa folds out. They offer $200 a month.', 'opportunity', 0, 0, 0, 0, 'BedDouble', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Spare Room Lodger')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say yes', '$600 for the three months, and you never cook alone. You also never shower first. A fair trade.', 0, 600, 1, -2, 0),
+    ('Keep your space', 'Your flat stays quiet. Your friend finds another sofa and sends you memes about it.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 85. Bills Included?
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Bills Included?', 'The listing said "bills included". The landlord now says Wi-Fi "doesn''t count as a bill".', 'neutral', 0, 0, 0, 0, 'Receipt', true, 'rental'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Bills Included?')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Argue with the contract', 'You quote clause 4b. The landlord pays for the Wi-Fi. You feel like a lawyer.', 0, 0, 1, 3, 0),
+    ('Pay for your own', 'Another $30 a month. The Wi-Fi is fast. Your resentment is faster.', 0, 0, 2, -2, -30)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 86. The Petrol Price Jump
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Petrol Price Jump', 'Petrol went up again overnight. Filling the tank now costs as much as a nice dinner.', 'challenge', 0, 0, 0, 0, 'Fuel', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Petrol Price Jump')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Fill up anyway', '$70. You drive very gently for the next week, like you''re carrying eggs.', 70, 0, 1, -2, 0),
+    ('Drive less, walk more', 'You walk to the shops. You discover a bakery, a park and your own legs.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 87. Car Wash Guilt
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Car Wash Guilt', 'Someone wrote "WASH ME" in the dust on your car. Then someone else added a smiley face.', 'neutral', 0, 0, 0, 0, 'Car', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Car Wash Guilt')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Get it washed', '$15 and your car looks new. You drive slower to show it off.', 15, 0, 1, 3, 0),
+    ('Leave it as public art', 'By Friday it says "WASH ME PLEASE 🙏". The neighbourhood is invested.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 88. The Speed Camera
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Speed Camera', 'You got a letter. A speed camera caught you doing 58 in a 50 zone. The photo is not flattering.', 'emergency', 0, 0, 0, 0, 'Camera', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Speed Camera')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pay the fine', '$90. You drive like a grandparent for a month. Your passengers are bored.', 90, 0, 1, -2, 0),
+    ('Take the driving course instead', '$60 and a Saturday morning with eleven other people who also "weren''t going that fast".', 60, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 89. Parallel Parking Audience
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Parallel Parking Audience', 'There is one parking space on a busy street. Four people outside a café are watching you.', 'neutral', 0, 0, 0, 0, 'Car', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Parallel Parking Audience')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go for it', 'One smooth move. The café crowd claps. You''ve never felt so alive.', 0, 0, 1, 4, 0),
+    ('Drive round the block', 'You park 15 minutes away. Nobody saw. Nobody will ever know.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 90. The Car Service
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Car Service', 'Your car is due its service. The garage quote has a line that just says "misc fluids: $85".', 'challenge', 0, 0, 0, 0, 'Wrench', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Car Service')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Do the full service', '$210. The car purrs. The mechanic says it''ll "run forever now". He says that to everyone.', 210, 0, 1, 3, 0),
+    ('Skip it this year', 'The car makes a new sound. You turn up the music. You''re becoming that person.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 91. Toll Road Shortcut
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Toll Road Shortcut', 'The toll road saves 25 minutes. It costs $6. You''re already late.', 'neutral', 0, 0, 0, 0, 'Route', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Toll Road Shortcut')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take the toll', 'You arrive on time and smug. Best $6 of the week.', 6, 0, 1, 3, 0),
+    ('Take the long way', 'You arrive late and broke in spirit, but not in money.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 92. The Car Freshener Crisis
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Car Freshener Crisis', 'You hung a "New Car Smell" air freshener. Your car now smells like a chemical factory having a party.', 'neutral', 0, 0, 0, 0, 'Wind', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Car Freshener Crisis')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Open all the windows', 'You drive with the windows down in the rain. Damp but breathing.', 0, 0, 1, 1, 0),
+    ('Embrace the smell', 'Your passengers ask if you''re "okay". You get used to it. That''s the scary part.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 93. Payday Flex
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Payday Flex', 'It''s payday. Your group chat is already planning a "small" night out that has a dress code.', 'challenge', 0, 0, 0, 0, 'Wallet', true, 'payday'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Payday Flex')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go out and enjoy it', '$85, one great night and a photo you''ll use as your profile picture for a year.', 85, 0, 1, 6, 0),
+    ('Pay your bills first', 'Bills paid, savings moved, then a cheap pizza at home. Adulting achieved.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 94. The Payday Checklist
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Payday Checklist', 'Payday hit. Your banking app suggests "paying yourself first".', 'opportunity', 0, 0, 0, 0, 'ListChecks', true, 'payday'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Payday Checklist')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Save 10% straight away', 'You move it before you can spend it. The money is still yours. It''s just behind a door now.', 0, 0, 1, 5, 0),
+    ('Spend first, save what''s left', 'There is nothing left. There is never anything left. That''s how this works.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 95. Payday Takeaway
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Payday Takeaway', 'Payday means one thing in your flat: the expensive takeaway, not the usual one.', 'neutral', 0, 0, 0, 0, 'Utensils', true, 'payday'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Payday Takeaway')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Order the good stuff', 'Sushi for $38. You eat it on the sofa like royalty in sweatpants.', 38, 0, 1, 5, 0),
+    ('Cook something special', '$12 of ingredients and a recipe you''ve been saving. It''s better than takeaway. Almost.', 12, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 96. Payday Loan Advert
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Payday Loan Advert', 'An app pops up: "Get paid early! Just a small fee!" The small fee is 20% of your pay.', 'challenge', 0, 0, 0, 0, 'AlertTriangle', true, 'payday'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Payday Loan Advert')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Read the small print', 'You read it. You laugh. You delete the app. The app sends you a sad emoji.', 0, 0, 1, 4, 0),
+    ('Try it once', '$60 to get your own money three days early. You will think about this $60 for a long time.', 60, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 97. The Bank Holiday Payday
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Bank Holiday Payday', 'Payday falls on a bank holiday. Your money arrives late. Your rent is due today.', 'emergency', 0, 0, 0, 0, 'Calendar', true, 'payday'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Bank Holiday Payday')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Call your landlord', 'They say "no problem, tomorrow''s fine". You were stressed for nothing. As usual.', 0, 0, 1, 2, 0),
+    ('Borrow from a friend', 'Your friend lends it without asking. You pay it back with interest: a coffee.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 98. The Student Loan Statement
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Student Loan Statement', 'Your student loan statement arrived. The interest this year is more than you paid. You''re paying the loan to stand still.', 'neutral', 0, 0, 0, 0, 'GraduationCap', true, 'student_loan'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Student Loan Statement')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pay a little extra', '$50 extra. The number moves the right way for once. You screenshot it.', 50, 0, 1, 3, 0),
+    ('Hide it in a drawer', 'The drawer now contains three statements, a takeaway menu and your fears.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 99. The Degree on the Wall
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Degree on the Wall', 'You finally framed your degree. Your mum says it was "the best investment you ever made". You check the loan balance.', 'neutral', 0, 0, 0, 0, 'GraduationCap', true, 'student_loan'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Degree on the Wall')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Hang it proudly', '$25 frame. It looks great. You salute it every morning. It costs you $250 a payday to look at.', 25, 0, 1, 4, 0),
+    ('Keep it in the tube', 'It lives under the bed. It''s a cardboard tube full of memories and debt.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 100. Loan Forgiveness Rumour
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Loan Forgiveness Rumour', 'A video says "student loans are being forgiven!" The comments are a war zone.', 'challenge', 0, 0, 0, 0, 'Megaphone', true, 'student_loan'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Loan Forgiveness Rumour')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Check the official site', 'It isn''t true for you. Disappointing, but you didn''t spend money you don''t have. Win.', 0, 0, 1, 2, 0),
+    ('Celebrate early', 'You spend $60 on a "debt-free" dinner. Your loan is very much still there. It enjoyed the dinner.', 60, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 101. The Money Diary
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Money Diary', 'A trending video challenge: write down every single thing you spend for a week.', 'opportunity', 0, 0, 0, 0, 'Book', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Money Diary')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Do it honestly', 'You spent $43 on "little treats". You see it now. You can never unsee it.', 0, 0, 1, 4, 0),
+    ('Do it for content', 'You leave out the takeaways. Your followers think you''re amazing. You know the truth.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 102. Loud Budgeting
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Loud Budgeting', 'The new trend is "loud budgeting": saying out loud "I''m not spending money on that". Your friends invite you to a $70 tasting menu.', 'opportunity', 0, 0, 0, 0, 'Megaphone', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Loud Budgeting')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say it loud', '"I''m loud budgeting!" Two friends say "same". You all go for $10 dumplings instead. Trendsetters.', 0, 0, 1, 5, 0),
+    ('Go quietly and pay', 'Seven tiny courses. One was a foam. You don''t loud budget, you loud regret.', 70, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 103. The No-Spend Month
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The No-Spend Month', 'Your friend challenges you to a "no-spend month". No takeaways, no shopping, no fun.', 'challenge', 0, 0, 0, 0, 'Ban', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The No-Spend Month')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Accept the challenge', 'Day 12: you make bread from scratch out of boredom. Day 30: you''ve saved more than ever. Day 31: you buy a croissant and cry.', 0, 0, 1, -3, 0),
+    ('Say "no-spend weekend" instead', 'You manage one weekend. It''s very peaceful. You''re proud of yourself, and you''ve earned brunch.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 104. The Cash Stuffing Envelopes
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Cash Stuffing Envelopes', 'A trend says you should put your cash in labelled envelopes: "Groceries", "Fun", "Rent", "Treats".', 'neutral', 0, 0, 0, 0, 'Mail', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Cash Stuffing Envelopes')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Try it', '$8 of cute envelopes. By week two, "Fun" has borrowed from "Groceries" twice.', 8, 0, 1, 3, 0),
+    ('Keep it digital', 'Your banking app has pots. They''re envelopes, but you can''t lose them in the sofa.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 105. The Fractional Shares App
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Fractional Shares App', 'An app lets you buy a $5 slice of a famous company. Your friend owns "a tiny bit of a car company".', 'opportunity', 0, 0, 0, 0, 'TrendingUp', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Fractional Shares App')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a $5 slice', 'You now own 0.02% of a share. You check it 40 times a day. It moves 3 cents.', 5, 0, 1, 3, 0),
+    ('Keep your $5', 'Your $5 stays a $5. Safe, if a little boring.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 106. The Meme Coin Group Chat
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Meme Coin Group Chat', 'Your cousin''s group chat is all about a new meme coin with a frog on it. "It''s going to the moon 🚀🐸".', 'challenge', 0, 0, 0, 0, 'Coins', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Meme Coin Group Chat')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Throw in $50', 'It goes up 300% by lunch. It''s worth $3 by dinner. The frog is crying now. So are you.', 47, 0, 1, -3, 0),
+    ('Mute the chat', 'You hear about the crash from a news alert. You feel sorry for the frog. And your cousin.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 107. The Credit Score Glow-Up
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Credit Score Glow-Up', 'Your banking app says you can "boost your credit score" by setting up your bills to pay automatically.', 'opportunity', 0, 0, 0, 0, 'TrendingUp', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Credit Score Glow-Up')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Set it up', 'Ten minutes of setup. No more late bills. Your future landlord will love you.', 0, 0, 1, 4, 0),
+    ('Do it later', 'Later becomes never. Never becomes a $25 late fee next month. Classic.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 108. Splitting a Subscription
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Splitting a Subscription', 'Four friends want to share one streaming account. One of them changed the password without telling anyone.', 'neutral', 0, 0, 0, 0, 'Tv', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Splitting a Subscription')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Start your own account', '$12 a month more, but you control the password and your watch history. Freedom.', 0, 0, 1, 1, -12),
+    ('Wait for the new password', 'Two weeks of asking. You watch the trailer for the show you wanted 30 times.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 109. The Price Is Up Again
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Price Is Up Again', 'Your usual groceries now cost $14 more than last month. The bag of crisps is bigger, but there are fewer crisps inside.', 'challenge', 0, 0, 0, 0, 'ShoppingCart', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Price Is Up Again')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Switch to own-brand', 'Own-brand everything. You can''t taste the difference, and you save about $20 a month.', 0, 0, 1, 2, 20),
+    ('Keep your favourites', 'Your brands, your rules, your shrinking wallet.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 110. Emergency Fund Test
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Emergency Fund Test', 'Your phone, laptop and headphones all broke in the same week. The universe is testing you.', 'emergency', 0, 0, 0, 0, 'ShieldAlert', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Emergency Fund Test')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Fix only the phone', '$120 for the phone. The laptop works if you hold it at an angle. The headphones are now one headphone.', 120, 0, 1, -2, 0),
+    ('Panic buy all new things', '$900 later, everything is shiny. Your bank balance is not.', 900, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 111. The Banking App Notification
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Banking App Notification', 'Your banking app says "You spent 40% more on food deliveries this month". It sounds disappointed in you.', 'neutral', 0, 0, 0, 0, 'Bell', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Banking App Notification')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Delete the delivery app', 'You cook for three weeks. Then you reinstall it on a rainy Tuesday. Progress, not perfection.', 0, 0, 1, 3, 0),
+    ('Turn off the notifications', 'Ignorance is bliss. Until your statement arrives.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 112. Hidden Fees Festival
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Hidden Fees Festival', 'A festival ticket says $80. At checkout it''s $112: a booking fee, a service fee and a "fee fee".', 'challenge', 0, 0, 0, 0, 'Ticket', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Hidden Fees Festival')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pay it anyway', '$112. The festival is incredible. You don''t think about the fees until you see the $9 beer.', 112, 0, 1, 5, 0),
+    ('Close the tab in protest', 'You miss the festival. You write a strongly worded review of fees. It gets three likes.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 113. The Chama Meeting
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Chama Meeting', 'Your friends started a savings group: everyone puts in $50 a month, and each month one person takes the whole pot.', 'opportunity', 0, 0, 0, 0, 'Users', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Chama Meeting')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Join it', 'You''re in. Twelve friends now check that you''re saving, and when your turn comes the pot is yours.', 0, 0, 1, 4, 0),
+    ('Save on your own', 'You save alone. Some months you don''t. Nobody calls you about it, which is the problem.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 114. Insurance Cold Call
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Insurance Cold Call', '"Have you been in an accident that wasn''t your fault?" No. "Are you sure?" Yes.', 'neutral', 0, 0, 0, 0, 'Phone', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Insurance Cold Call')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Hang up', 'They call back four times. You block the number. They call from another one.', 0, 0, 1, 2, 0),
+    ('Ask them deep questions', 'You ask if they''re happy in their job. They hang up on you. You win.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 115. The Pension Tracker
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Pension Tracker', 'You found an old workplace pension from a summer job. It has $340 in it. It''s been forgotten for years.', 'opportunity', 0, 0, 0, 0, 'PiggyBank', true, 'job'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Pension Tracker')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Combine it with your current pension', 'Your pension pot grows by $340 and one admin email. You feel like a real grown-up.', 0, 0, 1, 4, 0),
+    ('Forget it again', 'It sits there, alone, waiting for you. Like a dog at the window.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 116. The Bank Freezes Your Card
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Bank Freezes Your Card', 'Your card got blocked for "unusual activity". The unusual activity was you buying a coffee in a new café.', 'emergency', 0, 0, 0, 0, 'Lock', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Bank Freezes Your Card')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Call the bank', '20 minutes on hold, three security questions and "your mother''s maiden name". Card back.', 0, 0, 1, -2, 0),
+    ('Pay with your phone instead', 'The phone works. You feel like you live in the future. Then the phone dies.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 117. The Phantom Subscription
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Phantom Subscription', 'You find a $9.99 monthly payment for a photo editing app you used once in 2023.', 'neutral', 0, 0, 0, 0, 'Repeat', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Phantom Subscription')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Cancel it', 'Gone. $10 a month back in your life. You check for others. You find two.', 0, 0, 1, 3, 10),
+    ('Keep it "just in case"', 'Just in case you need to edit one photo, very occasionally, for $120 a year.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 118. The Bulk Buy
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Bulk Buy', 'The warehouse store sells 48 toilet rolls for the price of 20. You live alone in a tiny flat.', 'neutral', 0, 0, 0, 0, 'Package', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Bulk Buy')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the 48', '$22. You''re set until next summer. The rolls live under your bed, in your wardrobe and in your heart.', 22, 0, 1, 2, 0),
+    ('Buy a normal pack', 'Six rolls. You have space for your clothes. A reasonable life.', 6, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 119. The Shrinking Chocolate Bar
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Shrinking Chocolate Bar', 'Your favourite chocolate bar is now smaller, the same price and "new improved recipe". It tastes like candles.', 'neutral', 0, 0, 0, 0, 'Candy', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Shrinking Chocolate Bar')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Find a new favourite', 'You try twelve bars for science. The winner is a supermarket brand. Loyalty is earned.', 0, 0, 1, 2, 0),
+    ('Write to the company', 'You get a reply and a coupon for the same bar. You use it. It still tastes like candles.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 120. The Fintech Cashback Card
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Fintech Cashback Card', 'A new card offers 5% cashback on everything for three months. It''s bright purple.', 'opportunity', 0, 0, 0, 0, 'CreditCard', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Fintech Cashback Card')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Get the card', '$30 back in three months. You show the purple card to everyone. Nobody asked.', 0, 30, 1, 3, 0),
+    ('Ignore it', 'Your old card is fine. It''s dull grey. It''s never let you down.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 121. The Group Chat Poll
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Group Chat Poll', 'Your group chat made a poll for a dinner date. 11 people voted "maybe". Nobody voted "yes".', 'neutral', 0, 0, 0, 0, 'BarChart', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Group Chat Poll')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Book anyway', 'You book for six. Four come. It''s the best dinner of the year. Polls are dead to you.', 0, 0, 1, 4, 0),
+    ('Vote "maybe" too', 'The dinner never happens. The poll is still open. It will be open forever.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 122. Engagement Season
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Engagement Season', 'Three friends got engaged this month. Each one wants you to "help plan the hen party".', 'neutral', 0, 0, 0, 0, 'Gem', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Engagement Season')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say yes to all three', 'You now run three group chats called "HENS 🐔". You dream in spreadsheets of prosecco.', 0, 0, 1, -5, 0),
+    ('Pick one and be honest', 'The other two understand. One sends a passive-aggressive heart. That''s fair.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 123. The Gender Reveal
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Gender Reveal', 'Your cousin''s gender reveal involves a smoke cannon, a drone and a 20-minute speech.', 'neutral', 0, 0, 0, 0, 'Baby', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Gender Reveal')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go and cheer', '$25 gift. The smoke is pink. The drone crashes in a hedge. Best party of the year.', 25, 0, 1, 3, 0),
+    ('Watch the livestream', 'You watch from bed. Someone''s uncle livestreams the hedge incident in 4K.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 124. Your Ex Got a Glow-Up
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Your Ex Got a Glow-Up', 'Your ex is thriving: new job, new haircut, new person, new dog. You found out at 1am.', 'challenge', 0, 0, 0, 0, 'Sparkles', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Ex Got a Glow-Up')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Close the app and sleep', 'You sleep. You wake up. You realise you''re also thriving, just quieter.', 0, 0, 1, 3, 0),
+    ('Investigate further', 'You end up on the new person''s cousin''s holiday photos from 2019. It''s 3am. You hate this.', 0, 0, 2, -6, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 125. Too Many Birthday Dinners
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Too Many Birthday Dinners', 'Four friends have birthdays this month. Each one booked a different expensive restaurant.', 'challenge', 0, 0, 0, 0, 'Cake', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Too Many Birthday Dinners')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go to all four', '$240 of birthday dinners. You love your friends. Your bank account is reconsidering.', 240, 0, 1, 4, 0),
+    ('Do a joint birthday picnic', 'You suggest one big picnic. $30 of snacks. Everyone loves it. You are a genius of friendship.', 30, 0, 2, 6, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 126. Friend Group Breakup
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Friend Group Breakup', 'Two friends in your group had a fight. Now there are two group chats. You''re in both.', 'emergency', 0, 0, 0, 0, 'Users', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Friend Group Breakup')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Stay neutral', 'You say "I love you both" in both chats. Everyone thinks you''re on the other side.', 0, 0, 1, -3, 0),
+    ('Organise a peace dinner', '$40 of pizza. They argue for an hour, then laugh about it. The original chat is back.', 40, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 127. The Plus-One Request
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Plus-One Request', 'A friend asks if they can bring "a few people" to your birthday drinks. The few people are eleven.', 'neutral', 0, 0, 0, 0, 'UserPlus', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Plus-One Request')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say the more the merrier', 'You make three new friends. One of them knows a good mechanic. Life is networking.', 0, 0, 1, 4, 0),
+    ('Keep it small', 'Small and cosy. You can hear each other talk. Nobody fights over the last chair.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 128. The Dinner Party
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Dinner Party', 'You want to host your first proper dinner party. You own four plates and one good pan.', 'opportunity', 0, 0, 0, 0, 'ChefHat', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Dinner Party')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Host it properly', '$70 of food. The pasta is perfect. People stay until 1am. You''re a host now.', 70, 0, 1, 6, 0),
+    ('Make it a potluck', 'Everyone brings something. There are three lasagnes. Perfect, honestly.', 10, 0, 2, 5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 129. Godparent Duties
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Godparent Duties', 'Your best friend asked you to be their baby''s godparent. You cried. Now there''s a christening outfit to buy.', 'neutral', 0, 0, 0, 0, 'Baby', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Godparent Duties')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the outfit and a gift', '$90. The baby wears it for 12 minutes before covering it in milk. You hold the baby. Worth it.', 90, 0, 1, 6, 0),
+    ('Promise to be there in spirit', 'They say "of course!" Your name is in the speech. You were there in spirit and not in photos.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 130. The Family Group Chat Typo
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Family Group Chat Typo', 'You meant to send "love you all" to the family chat. You sent "love you all, except Uncle Ray".', 'emergency', 0, 0, 0, 0, 'MessageCircle', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Family Group Chat Typo')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Apologise to Uncle Ray', 'Uncle Ray says "I always knew." He sends a thumbs up. Family is weird.', 0, 0, 1, -2, 0),
+    ('Double down', 'Your cousins agree with you. Uncle Ray leaves the chat. The chat is calmer.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 131. Sunday Dinner at Mum's
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Sunday Dinner at Mum''s', 'Your mum is making your favourite dinner on Sunday. She expects you there, and she''s made extra to take home.', 'opportunity', 0, 0, 0, 0, 'Home', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Sunday Dinner at Mum''s')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go', 'Three plates, two containers to take home and an hour of gossip. You eat well all week.', 0, 0, 1, 6, 0),
+    ('Say you''re busy', 'She sends a photo of the food. Then a photo of your empty chair. Mums are artists.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 132. The Family Reunion
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Family Reunion', 'The family reunion is in another town. The bus costs $45 and everyone will ask about your love life.', 'challenge', 0, 0, 0, 0, 'Users', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Family Reunion')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go and face them', 'Seven aunties, three questions about marriage and so much good food. You leave with leftovers.', 45, 0, 1, 4, 0),
+    ('Send a video message', 'They play it on a TV in the hall. It freezes on your worst face. It stays there all night.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 133. Little Cousin Wants Advice
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Little Cousin Wants Advice', 'Your little cousin just started university and wants your advice. They think you''re very wise.', 'neutral', 0, 0, 0, 0, 'GraduationCap', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Little Cousin Wants Advice')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Give honest advice', '"Don''t use credit cards. Call your mum. Eat something green." They write it down. You feel ancient.', 0, 0, 1, 4, 0),
+    ('Tell them to "live a little"', 'They live a little too much. Your aunt calls you to ask what you said.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 134. The Group Holiday Spreadsheet
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Group Holiday Spreadsheet', 'Your friend made a spreadsheet for the group holiday. It has 14 tabs and a "vibe score" column.', 'challenge', 0, 0, 0, 0, 'Sheet', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Group Holiday Spreadsheet')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Commit and pay the deposit', '$150 deposit. You''re going. The spreadsheet says the vibe score is 9.2. Accurate.', 150, 0, 1, 5, 0),
+    ('Say "next year"', 'Next year comes. You say it again. The spreadsheet remembers.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 135. Matching Tattoos?
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Matching Tattoos?', 'Your best friend wants matching tattoos. They''re thinking "a little cartoon sandwich".', 'challenge', 0, 0, 0, 0, 'PenTool', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Matching Tattoos?')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Get the sandwich', '$80. It''s tiny and perfect. You both laugh every time you see it. No regrets, yet.', 80, 0, 1, 5, 0),
+    ('Suggest matching bracelets', '$15 bracelets. Less permanent, still cute. The sandwich idea lives on in your hearts.', 15, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 136. Your Parents Joined Social Media
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Your Parents Joined Social Media', 'Your dad posted his first video: 45 seconds of his thumb and a voiceover saying "is this on?".', 'neutral', 0, 0, 0, 0, 'Smartphone', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Parents Joined Social Media')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Teach him', 'He now posts daily. His videos about his garden have more views than yours. You''re proud and jealous.', 0, 0, 1, 5, 0),
+    ('Pretend you didn''t see', 'He sends it to you directly. Twelve times. With the caption "did you see this?".', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 137. Friend Asks for a Reference
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Friend Asks for a Reference', 'A friend asks you to be a reference for a job. You worked together for one week, five years ago.', 'neutral', 0, 0, 0, 0, 'FileText', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Friend Asks for a Reference')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say yes, enthusiastically', 'The recruiter calls. You say lovely things. They get the job. They owe you a dinner.', 0, 0, 1, 3, 0),
+    ('Say you can''t really judge', 'They understand. They still don''t invite you to their birthday.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 138. The Wedding Speech
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Wedding Speech', 'You''re the best person at a wedding. You have to give a speech in front of 150 people and the bride''s very strict father.', 'challenge', 0, 0, 0, 0, 'Mic', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Wedding Speech')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Practise for a week', 'You nail it. A grandma asks for your number to book you for her own birthday.', 0, 0, 1, 6, 0),
+    ('Improvise', 'You mention "the Vegas incident" by mistake. The strict father now knows about the Vegas incident.', 0, 0, 2, -5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 139. Baby Names Debate
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Baby Names Debate', 'Your sister wants to name her baby "Nevaeh-Skye". She''s asking for your "honest opinion".', 'neutral', 0, 0, 0, 0, 'Baby', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Baby Names Debate')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Give your honest opinion', 'She names the baby Nevaeh-Skye anyway. She now calls you "the critic".', 0, 0, 1, -2, 0),
+    ('Say it''s beautiful', 'She''s thrilled. The baby is lovely. The name is... a name.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 140. Dog Sitting for a Weekend
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Dog Sitting for a Weekend', 'Your neighbour needs someone to look after their golden retriever for the weekend. They''ll pay $60.', 'opportunity', 0, 0, 0, 0, 'Dog', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Dog Sitting for a Weekend')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say yes', '$60 and a dog who follows you to the toilet. Best weekend in months.', 0, 60, 1, 6, 0),
+    ('Say no', 'You hear the dog crying through the wall. You feel guilty all weekend.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 141. The Joke You Missed
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Joke You Missed', 'Your friend''s partner tells a long joke at dinner. You missed the punchline. Everyone''s laughing.', 'neutral', 0, 0, 0, 0, 'Laugh', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Joke You Missed')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Laugh along', 'You laugh a beat too late. They notice. They tell the joke again just for you.', 0, 0, 1, 1, 0),
+    ('Ask them to repeat it', 'They repeat it slowly. It''s actually funny. You laugh for real. Everyone''s happy.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 142. The Long-Distance Friend
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Long-Distance Friend', 'Your best friend moved abroad. It''s 3am their time when it''s 6pm yours. Your calls are getting shorter.', 'neutral', 0, 0, 0, 0, 'Globe', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Long-Distance Friend')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Schedule a weekly call', 'Sunday 10am your time, 7am theirs. They join in bed with coffee. It''s the best hour of the week.', 0, 0, 1, 5, 0),
+    ('Just send memes', 'The memes are good. You miss their voice. You''ll call. Probably.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 143. The Neighbour Wants to Chat
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Neighbour Wants to Chat', 'Your elderly neighbour always catches you in the hallway for "a quick chat". It''s never quick.', 'neutral', 0, 0, 0, 0, 'DoorOpen', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Neighbour Wants to Chat')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Have a proper chat', '40 minutes. She tells you about the 1970s and gives you a jar of jam. Best part of your week.', 0, 0, 1, 5, 0),
+    ('Pretend you''re on a call', 'You talk to nobody about nothing until she goes in. You feel like a terrible person.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 144. The Ex's Mum Says Hi
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Ex''s Mum Says Hi', 'Your ex''s mum spotted you at the supermarket. She''s coming over. She has a trolley and determination.', 'emergency', 0, 0, 0, 0, 'Hand', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Ex''s Mum Says Hi')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Say hi warmly', 'She hugs you, says "we miss you" and asks if you''re eating. You leave with a hug and a cabbage.', 0, 0, 1, 2, 0),
+    ('Hide behind the cereal', 'She finds you. She always finds you. She saw everything.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 145. A Friend Needs a Lift
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'A Friend Needs a Lift', 'Your friend needs a lift to the airport. Their flight is at 6am. You''d need to leave at 3:45am.', 'neutral', 0, 0, 0, 0, 'Car', true, 'vehicle'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'A Friend Needs a Lift')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Drive them', '$12 of petrol. They buy you breakfast. You see a sunrise. You don''t regret it.', 12, 0, 1, 4, 0),
+    ('Book them a taxi', 'They say "no worries". Their tone says "worries". Their holiday photos don''t include you.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 146. The Birthday Present Budget
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Birthday Present Budget', 'Your partner''s birthday is next week. They said "don''t get me anything". You know that''s a test.', 'challenge', 0, 0, 0, 0, 'Gift', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Birthday Present Budget')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Plan something thoughtful', '$60 and a handwritten card. They cry. You win. Never believe "don''t get me anything".', 60, 0, 1, 6, 0),
+    ('Believe them', 'You get nothing. They get you a present on your birthday. You''ll be paying for this one for years.', 0, 0, 2, -5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 147. The Third Wheel
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Third Wheel', 'Your two best friends started dating each other. You''re now invited to "couple things" as the plus one.', 'neutral', 0, 0, 0, 0, 'Bike', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Third Wheel')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go and be fun', 'You''re the best part of their dates now. They argue about who loves you more.', 0, 0, 1, 3, 0),
+    ('Find your own plans', 'You join a book club. You find two new friends and a crush. Balance.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 148. The Housewarming
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Housewarming', 'Your friend''s housewarming invite says "bring a plant or a bottle". Everyone brings a plant. The flat is a jungle.', 'neutral', 0, 0, 0, 0, 'Home', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Housewarming')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Bring a fancy candle', '$20. Yours is the only candle. They light it immediately. You''re the favourite guest.', 20, 0, 1, 3, 0),
+    ('Bring nothing and help clean up', 'You wash 40 glasses. They say "you''re a legend". The plants watch silently.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 149. Social Media Detox Announcement
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Social Media Detox Announcement', 'Your friend posted "Taking a break from social media! 🌿" They''ve posted four times since.', 'neutral', 0, 0, 0, 0, 'PowerOff', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Social Media Detox Announcement')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Comment "welcome back 😂"', 'They laugh. They also delete the comment. Respect.', 0, 0, 1, 2, 0),
+    ('Stay quiet', 'You say nothing. You screenshot everything for the group chat. That''s love.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 150. The Friend Who Is Always Late
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Friend Who Is Always Late', 'Your friend said they''re "five minutes away". You can see on the map they''re still at home.', 'challenge', 0, 0, 0, 0, 'Clock', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Friend Who Is Always Late')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Order without them', 'You start dinner. They arrive 40 minutes later and say "you didn''t wait?". You didn''t wait.', 0, 0, 1, 3, 0),
+    ('Wait patiently', 'You read the whole menu four times. You know the wine list better than the waiter.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 151. Karaoke Night
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Karaoke Night', 'The group chat says karaoke tonight. Last time you sang, a stranger filmed it.', 'opportunity', 0, 0, 0, 0, 'Mic', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Karaoke Night')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Sing a power ballad', '$15 entry. You hit the high note. Maybe. A stranger buys you a drink. Legend.', 15, 0, 1, 6, 0),
+    ('Just hold the tambourine', 'You support from the back. Every great band needs a tambourine.', 15, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 152. The Book Club
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Book Club', 'You joined a book club. The book is 700 pages. The meeting is in a week. You''ve read the back.', 'neutral', 0, 0, 0, 0, 'Book', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Book Club')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Read it in one week', 'You finish at 4am the night before. You have opinions. You fight about the ending. Great night.', 0, 0, 1, -2, 0),
+    ('Watch a video summary', 'You nod confidently. Someone asks about chapter 12. You say "very powerful". It works.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 153. Your Friend's Gig
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Your Friend''s Gig', 'Your friend''s band is playing a gig. Tickets are $15. The band is called "Lukewarm Tuesday".', 'neutral', 0, 0, 0, 0, 'Music', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Friend''s Gig')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go and support', 'They''re... loud. You scream for an encore. They play the same song again. You love them.', 15, 0, 1, 4, 0),
+    ('Say you have plans', 'They post a photo of the crowd. There are seven people. You can tell they counted.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 154. The Ancestry Test
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Ancestry Test', 'Your aunt bought everyone DNA tests for Christmas. Yours says you''re 4% "unknown".', 'neutral', 0, 0, 0, 0, 'Dna', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Ancestry Test')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take the results seriously', 'You find a distant cousin in another country. They send you a photo of their goat. You''re family now.', 0, 0, 1, 3, 0),
+    ('Make it a family joke', 'The family now calls you "the 4%". It''s on a mug. You have the mug.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 155. The Lost Phone at a Party
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Lost Phone at a Party', 'You lost your phone at a party. It''s somewhere in a house full of 40 people and a cat.', 'emergency', 0, 0, 0, 0, 'Smartphone', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Lost Phone at a Party')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Call it from a friend''s phone', 'It''s in the fridge. Nobody knows why. The cat knows why.', 0, 0, 1, 3, 0),
+    ('Leave and buy a new one', '$300 for a new phone. The host finds the old one in the fridge the next morning.', 300, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 156. Dating App Fatigue
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Dating App Fatigue', 'You''ve swiped for an hour. You matched with your dentist, your cousin''s ex and a man holding a fish.', 'challenge', 0, 0, 0, 0, 'HeartOff', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Dating App Fatigue')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Delete the app for a month', 'You meet someone in a queue at the bakery. Old-fashioned. Slightly terrifying. Lovely.', 0, 0, 1, 5, 0),
+    ('Pay for the premium version', '$30 to see who liked you. It''s the fish man. It''s always the fish man.', 30, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 157. The Wedding RSVP
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Wedding RSVP', 'A friend''s wedding invite asks for your "meal choice: chicken, fish or vegan". The wedding is in 11 months.', 'neutral', 0, 0, 0, 0, 'Mail', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Wedding RSVP')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Reply now', 'Chicken. Done. You feel organised for once.', 0, 0, 1, 2, 0),
+    ('Leave it for later', 'The bride calls you personally. You choose fish by panic. You don''t like fish.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 158. The Couples Costume
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Couples Costume', 'Your friends are doing a group costume: "the cast of a reality dating show". You''ve been assigned "the villain".', 'neutral', 0, 0, 0, 0, 'Ghost', true, null, '10-24', '11-01', 'Halloween', '🎃', 'Halloween'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Couples Costume')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Commit to the villain', '$35 of fake tan and a dramatic sunglasses moment. You win best costume. You stay in character too long.', 35, 0, 1, 6, 0),
+    ('Wear cat ears', '$5 cat ears. You''re the fourth cat at the party. The cats form an alliance.', 5, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 159. The Pumpkin Spice Return
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Pumpkin Spice Return', 'The pumpkin spice latte is back. It costs $6.50 and it''s 30°C outside.', 'neutral', 0, 0, 0, 0, 'Coffee', true, null, '09-15', '10-31', 'Spooky season', '🎃', 'Spooky season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Pumpkin Spice Return')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Order one', 'It tastes like autumn and sugar. You take a photo next to some leaves. Basic and proud.', 6.5, 0, 1, 4, 0),
+    ('Wait until it''s cold', 'You wait for the right moment. The moment never comes. It''s still warm in November.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 160. The Haunted House Date
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Haunted House Date', 'Your date suggests a haunted house attraction. You''re scared of hallways, never mind haunted ones.', 'challenge', 0, 0, 0, 0, 'Skull', true, null, '10-24', '11-01', 'Halloween', '🎃', 'Halloween'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Haunted House Date')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go in brave', '$28. You scream louder than anyone in history. Your date can''t stop laughing. Second date booked.', 28, 0, 1, 4, 0),
+    ('Suggest a scary film instead', 'Scary film at home. You hide behind a cushion. Your date pretends not to notice. It''s cute.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 161. Trick or Treaters
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Trick or Treaters', 'Twelve kids knocked on your door. You have one cereal bar and a lemon.', 'neutral', 0, 0, 0, 0, 'Candy', true, null, '10-28', '11-01', 'Halloween', '🎃', 'Halloween'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Trick or Treaters')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Run to the shop for sweets', '$15 of sweets. A tiny dinosaur says "thank you, sir" and roars. Your heart melts.', 15, 0, 1, 4, 0),
+    ('Turn the lights off', 'You sit in the dark like a ghost. Which is, technically, on theme.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 162. The Costume Shop Panic
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Costume Shop Panic', 'It''s the day before the Halloween party. The costume shop has two costumes left: a giant hot dog and a sexy tax form.', 'emergency', 0, 0, 0, 0, 'Shirt', true, null, '10-29', '11-01', 'Halloween', '🎃', 'Halloween'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Costume Shop Panic')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Be the hot dog', '$30. You can''t sit down all night. Everyone wants a photo with the hot dog. You''re a star.', 30, 0, 1, 5, 0),
+    ('Wear a sheet with eye holes', 'A classic ghost. Three doors defeat you. Spooky in an unexpected way.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 163. Festival Ticket Panic
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Festival Ticket Panic', 'Festival tickets go on sale at 9am. Your friends want to go. Tickets are $180 and you''re 4,000th in the queue.', 'challenge', 0, 0, 0, 0, 'Ticket', true, null, '05-01', '07-31', 'Festival season', '🎪', 'Festival season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Festival Ticket Panic')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the ticket', '$180. Three days of music, mud and a tent that leaks. You''ll remember it forever. Mostly.', 180, 0, 1, 7, 0),
+    ('Watch the livestream', 'You watch the headliner from your sofa with crisps. Better toilets. Worse vibes.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 164. The Festival Outfit
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Festival Outfit', 'Everyone at the festival will be wearing glitter, cowboy boots and "boho vibes". You own trainers and a hoodie.', 'neutral', 0, 0, 0, 0, 'Shirt', true, null, '05-01', '07-31', 'Festival season', '🎪', 'Festival season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Festival Outfit')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a festival outfit', '$60 of glitter and fringe. You look amazing for three hours. Then it rains.', 60, 0, 1, 4, 0),
+    ('Go as yourself', 'Hoodie and trainers. You''re warm and dry when the rain starts. Everyone wants to be you.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 165. Summer Body Panic
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Summer Body Panic', 'It''s May. Your phone says "Summer body in 30 days!" Your body is currently a winter body.', 'challenge', 0, 0, 0, 0, 'Sun', true, null, '05-15', '06-30', 'Summer is coming', '☀️', 'Summer is coming'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Summer Body Panic')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Sign up for a summer bootcamp', '$90. You run up a hill at 6am with strangers. Your summer body is a tired body. Still a body.', 90, 0, 1, 2, 0),
+    ('Decide every body is a summer body', 'You put on your swimsuit and go to the beach. It''s lovely. The sea doesn''t judge.', 0, 0, 2, 5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 166. The Heatwave Picnic
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Heatwave Picnic', 'It''s the hottest day of the year. Your friends want a picnic in the park.', 'opportunity', 0, 0, 0, 0, 'Sun', true, null, '06-01', '08-31', 'Summer', '☀️', 'Summer'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Heatwave Picnic')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Bring the snacks', '$25 of snacks. Watermelon, crisps and an ice lolly emergency. Perfect afternoon.', 25, 0, 1, 6, 0),
+    ('Stay inside with a fan', 'You and the fan have a quiet day. You see the picnic photos. You feel the sunburn you didn''t get.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 167. Summer Holiday Dupe
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Summer Holiday Dupe', 'A video says you can go to "a dupe destination": the same beaches as the famous island but half the price.', 'neutral', 0, 0, 0, 0, 'Plane', true, null, '06-01', '08-31', 'Summer', '☀️', 'Summer'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Summer Holiday Dupe')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Book the dupe holiday', '$450. Same sea, same sand, fewer influencers. You come back relaxed and smug.', 450, 0, 1, 8, 0),
+    ('Staycation in the garden', 'You put up a paddling pool and call it "the resort". Five stars, one guest.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 168. The Beach Day Sunburn
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Beach Day Sunburn', 'You forgot sun cream. You now have a white stripe where your watch was. It''s in the shape of a frown.', 'emergency', 0, 0, 0, 0, 'Sun', true, null, '06-01', '08-31', 'Summer', '☀️', 'Summer'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Beach Day Sunburn')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy aloe and stay in', '$10 of aloe. You''re a cold, sticky person for three days.', 10, 0, 1, 0, 0),
+    ('Wear it proudly', 'You tell everyone it''s a "fashion tan line". Nobody believes you. Your skin peels in public.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 169. Back to School Shopping
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Back to School Shopping', 'The shops are full of back-to-school stuff. You''re an adult, but the stationery is calling to you.', 'neutral', 0, 0, 0, 0, 'Backpack', true, null, '08-15', '09-15', 'Back to school', '🎒', 'Back to school'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Back to School Shopping')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy fancy notebooks', '$25 of notebooks and pens. You write one to-do list. It''s the most beautiful to-do list ever.', 25, 0, 1, 5, 0),
+    ('Use the free pens from the bank', 'They write. They mostly write. You are a mature adult who doesn''t need stationery.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 170. The September Reset
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The September Reset', 'September feels like a new year. You want a new routine, a new hobby and a new you.', 'opportunity', 0, 0, 0, 0, 'Calendar', true, null, '09-01', '09-20', 'Back to school', '🎒', 'Back to school'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The September Reset')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Sign up for an evening class', '$120 pottery class. Your first bowl is a plate. Your fourth is a bowl. You''re an artist.', 120, 0, 1, 6, 0),
+    ('Make a free plan', 'You write down three goals. You keep one. That''s better than last year.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 171. The Little Sibling's First Day
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Little Sibling''s First Day', 'Your little sibling starts secondary school. Your parents want you to give them "a pep talk".', 'neutral', 0, 0, 0, 0, 'School', true, null, '08-25', '09-15', 'Back to school', '🎒', 'Back to school'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Little Sibling''s First Day')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Give a real pep talk', '"Be kind, eat lunch, don''t do anything for likes." They roll their eyes. They''ll remember.', 0, 0, 1, 5, 0),
+    ('Buy them a cool backpack', '$40. They''re the coolest kid on day one. They text you a thank-you with too many emojis.', 40, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 172. Dry January
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Dry January', 'You''ve signed up for Dry January. It''s January 3rd. Your friends booked a cocktail night.', 'challenge', 0, 0, 0, 0, 'GlassWater', true, null, '01-01', '01-31', 'Dry January', '🥤', 'Dry January'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Dry January')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Order mocktails all night', '$24 of fancy mocktails. You remember everything. That''s both good and bad.', 24, 0, 1, 5, 0),
+    ('Rebrand it "Damp January"', '$30 and one cocktail "for the vibe". By Friday you''re on "Moist January".', 30, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 173. Blue Monday
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Blue Monday', 'It''s apparently the most depressing day of the year. It''s raining. Your toast fell butter side down.', 'neutral', 0, 0, 0, 0, 'CloudRain', true, null, '01-14', '01-24', 'Winter blues', '🌧️', 'Winter blues'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Blue Monday')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Plan something to look forward to', 'You plan a weekend away for March. Just planning it feels like sunshine.', 0, 0, 1, 5, 0),
+    ('Go back to bed', 'You hide under the blanket until noon. Blue Monday wins this round.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 174. The January Gym Rush
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The January Gym Rush', 'The gym is full of people with brand-new trainers and resolutions. You''ve been going since October.', 'neutral', 0, 0, 0, 0, 'Dumbbell', true, null, '01-01', '01-31', 'New Year', '🎆', 'New Year'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The January Gym Rush')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Welcome them', 'You show a beginner how the squat rack works. They''re still coming in March. You made a friend.', 0, 0, 1, 3, 0),
+    ('Wait for February', 'By February 14th, the gym is empty again. Your squat rack has returned to you.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 175. Galentine's Brunch
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Galentine''s Brunch', 'Your friends planned a Valentine''s brunch for friends only. There are pink pancakes involved.', 'opportunity', 0, 0, 0, 0, 'Heart', true, null, '02-10', '02-15', 'Valentine''s', '💘', 'Valentine''s'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Galentine''s Brunch')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go to brunch', '$30 of pink pancakes and a lot of compliments. The best date you''ve had all year.', 30, 0, 1, 6, 0),
+    ('Stay home', 'You get 40 brunch photos. One has a heart-shaped waffle. You feel the waffle-shaped hole.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 176. The Valentine's Gift Panic
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Valentine''s Gift Panic', 'It''s February 13th. You forgot to get a Valentine''s present. The garage only has flowers and a teddy holding a fish.', 'emergency', 0, 0, 0, 0, 'Gift', true, null, '02-12', '02-15', 'Valentine''s', '💘', 'Valentine''s'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Valentine''s Gift Panic')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the fish teddy', '$18. They laugh so hard they cry. The fish teddy becomes a family member.', 18, 0, 1, 2, 0),
+    ('Make a card yourself', 'A handmade card with a drawing of the two of you as potatoes. They frame it.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 177. Mother's Day
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Mother''s Day', 'Mother''s Day is Sunday. The flower shop prices have doubled. Mum says "don''t spend money on me".', 'opportunity', 0, 0, 0, 0, 'Flower', true, null, '05-01', '05-14', 'Mother''s Day', '💐', 'Mother''s Day'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Mother''s Day')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Flowers and lunch', '$70. She pretends to be annoyed you spent money. She posts the flowers four times.', 70, 0, 1, 7, 0),
+    ('Cook her breakfast', 'Burnt toast and the good coffee. She says it''s the best breakfast ever. Mums lie beautifully.', 10, 0, 2, 6, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 178. Father's Day Gift
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Father''s Day Gift', 'Your dad says he "doesn''t want anything" for Father''s Day. He mentions a fancy barbecue tool three times.', 'neutral', 0, 0, 0, 0, 'Gift', true, null, '06-10', '06-21', 'Father''s Day', '👔', 'Father''s Day'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Father''s Day Gift')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the barbecue tool', '$35. He uses it immediately, in the rain, on sausages. He''s never been happier.', 35, 0, 1, 5, 0),
+    ('Write him a letter', 'He reads it twice, says "very nice" and walks away. Your mum says he cried in the garden.', 0, 0, 2, 5, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 179. The November 1st Candy Sale
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The November 1st Candy Sale', 'The day after Halloween, the supermarket is selling giant bags of sweets for 75% off.', 'opportunity', 0, 0, 0, 0, 'Candy', true, null, '11-01', '11-07', 'Halloween', '🎃', 'Halloween'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The November 1st Candy Sale')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy three bags', '$9 of chocolate. You eat it for breakfast for a week. You regret nothing. Your dentist regrets a lot.', 9, 0, 1, 5, 0),
+    ('Walk past like an adult', 'You resist. You go back the next day. They''re gone. Growth hurts.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 180. The Year in Photos
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Year in Photos', 'Your phone made a "year in photos" video with dramatic music. 40% of it is screenshots of memes.', 'neutral', 0, 0, 0, 0, 'Image', true, null, '12-15', '12-31', 'Year in review', '🎧', 'Year in review'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Year in Photos')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Make your own highlights reel', 'You realise it was actually a good year. You cry a bit. You post it.', 0, 0, 1, 5, 0),
+    ('Watch it and cringe', 'The video ends with a blurry photo of your thumb. A fitting end to the year.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 181. The Office Christmas Jumper
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Office Christmas Jumper', 'It''s Christmas jumper day at work. Your manager is wearing a jumper that lights up and plays a song.', 'neutral', 0, 0, 0, 0, 'Shirt', true, 'job', '12-01', '12-20', 'Festive season', '🎄', 'Festive season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Office Christmas Jumper')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a jumper', '$25. Yours has a reindeer that looks a bit drunk. You win "most festive". There''s a chocolate prize.', 25, 0, 1, 5, 0),
+    ('Wear a red shirt and say it''s festive', 'Your manager''s jumper plays "Jingle Bells" right next to your desk. All day.', 0, 0, 2, 0, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 182. The Advent Calendar
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Advent Calendar', 'Advent calendars now come with skincare, cheese and even socks. The fancy one is $90.', 'neutral', 0, 0, 0, 0, 'Calendar', true, null, '11-25', '12-10', 'Festive season', '🎄', 'Festive season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Advent Calendar')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the fancy one', '$90. Day one: a tiny face cream. Day two: a smaller face cream. Day 24: you''ve moisturised a lot.', 90, 0, 1, 5, 0),
+    ('Buy the chocolate one', '$5. You eat days one to six on December 1st. Tradition.', 5, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 183. The Christmas Shopping Crowds
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Christmas Shopping Crowds', 'It''s December 23rd. The shops are packed. You still need four presents.', 'challenge', 0, 0, 0, 0, 'ShoppingBag', true, null, '12-10', '12-24', 'Festive season', '🎄', 'Festive season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Christmas Shopping Crowds')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Brave the shops', '$120. You get everything after being elbowed by a man carrying a giant teddy. Victory.', 120, 0, 1, -3, 0),
+    ('Give vouchers', '$100 of online vouchers. Done in five minutes on the sofa. Not romantic, but very efficient.', 100, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 184. The Christmas Family Quiz
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Christmas Family Quiz', 'Your uncle has organised a Christmas family quiz with a trophy. He takes it extremely seriously.', 'neutral', 0, 0, 0, 0, 'Puzzle', true, null, '12-20', '12-31', 'Festive season', '🎄', 'Festive season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Christmas Family Quiz')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Play to win', 'You win on a tie-break question about 1980s snooker. The trophy is now yours. The rivalry begins.', 0, 0, 1, 5, 0),
+    ('Help the kids'' team', 'The kids win. Your uncle demands a recount. The kids celebrate on the sofa.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 185. The Secret Santa Swap
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Secret Santa Swap', 'Your friends are doing a "white elephant" swap: wrap something weird under $20, then steal each other''s gifts.', 'neutral', 0, 0, 0, 0, 'Gift', true, null, '12-01', '12-24', 'Festive season', '🎄', 'Festive season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Secret Santa Swap')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Bring something hilarious', 'You bring a mug that says "World''s Okayest Friend". It gets stolen four times. A legendary item.', 15, 0, 1, 6, 0),
+    ('Bring something useful', 'A nice candle. Nobody steals it. You take home a rubber chicken. That''s the game.', 20, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 186. The New Year's Resolution App
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The New Year''s Resolution App', 'You downloaded an app to track your resolutions. It has a streak counter and a very disappointed cartoon cat.', 'neutral', 0, 0, 0, 0, 'Target', true, null, '12-31', '01-15', 'New Year', '🎆', 'New Year'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The New Year''s Resolution App')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pay for the premium version', '$30. The cat is still disappointed, but now in HD.', 30, 0, 1, 2, 0),
+    ('Use a notebook', 'One notebook, three resolutions. No cartoon cat. You''re doing great.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 187. April Fools Office Prank
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'April Fools Office Prank', 'Your colleague announced in the team chat that the office is getting a "nap pod". Half the team believed it.', 'neutral', 0, 0, 0, 0, 'Laugh', true, 'job', '03-30', '04-02', 'April Fools', '🃏', 'April Fools'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'April Fools Office Prank')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Make the nap pod real', '$15 of blankets in the storage room. The team uses it every day. HR doesn''t know.', 15, 0, 1, 6, 0),
+    ('Expose the prank', 'You ruin it. Your colleague says "you''re no fun". You are a little bit fun.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 188. The Fake Lottery Win
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Fake Lottery Win', 'Your friend texted "I WON THE LOTTERY!!!" with a photo of a lot of cash. It''s April 1st somewhere.', 'neutral', 0, 0, 0, 0, 'Ticket', true, null, '03-30', '04-02', 'April Fools', '🃏', 'April Fools'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Fake Lottery Win')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Celebrate with them', '"April Fools!" You laugh. You also check your own ticket. You also didn''t win.', 0, 0, 1, 3, 0),
+    ('Ask for a loan', '"Since you''re rich, can I borrow $500?" They panic. You win April Fools this year.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 189. End of the Tax Year
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'End of the Tax Year', 'Your friend says you can "save on tax" by putting money in a special savings account before the deadline.', 'challenge', 0, 0, 0, 0, 'FileText', true, null, '04-01', '04-15', 'Tax season', '🧾', 'Tax season'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'End of the Tax Year')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Read up on it properly', 'You find a tax-free savings account. Your future self sends a thank-you note.', 0, 0, 1, 4, 0),
+    ('Panic and do nothing', 'The deadline passes. You''ll definitely do it next year. You said that last year.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 190. Black Friday Price Check
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Black Friday Price Check', 'The "Black Friday deal" on headphones says 50% off. A website shows it was the same price last week.', 'opportunity', 0, 0, 0, 0, 'Search', true, null, '11-20', '12-02', 'Black Friday', '🛍️', 'Black Friday'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Black Friday Price Check')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Report the fake deal', 'You post the price history. 400 people thank you. You''ve become a consumer rights warrior.', 0, 0, 1, 4, 0),
+    ('Buy them anyway', '$120. They''re nice headphones. You were tricked, but the bass is incredible.', 120, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 191. The Return Queue
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Return Queue', 'You got three jumpers for Christmas. All the wrong size. The return queue is out the door.', 'challenge', 0, 0, 0, 0, 'Undo', true, null, '12-26', '01-10', 'After Christmas', '🎁', 'After Christmas'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Return Queue')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Queue for an hour', 'An hour of queuing and $60 of store credit. You buy a jumper in your size. It''s the same jumper.', 0, 60, 1, -2, 0),
+    ('Regift them next year', 'You put them in a "regifting drawer". It''s a strategic investment.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 192. Boxing Day Sales
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Boxing Day Sales', 'The sales started at 6am. A TV is half price. You don''t need a TV. Your mum thinks you do.', 'challenge', 0, 0, 0, 0, 'Tag', true, null, '12-26', '12-31', 'After Christmas', '🎁', 'After Christmas'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Boxing Day Sales')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the TV', '$280. It''s huge. You watch one film on it and fall asleep. You love it.', 280, 0, 1, 4, 0),
+    ('Buy leftover chocolate instead', '$8 of half-price chocolate. Better value per smile.', 8, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 193. The Pancake Day Flip
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'The Pancake Day Flip', 'It''s pancake day. You''ve decided to flip a pancake like a TV chef.', 'neutral', 0, 0, 0, 0, 'ChefHat', true, null, '02-10', '03-10', 'Pancake Day', '🥞', 'Pancake Day'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Pancake Day Flip')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go for the big flip', 'It lands on the ceiling. It stays on the ceiling. It''s a story you''ll tell forever.', 0, 0, 1, 4, 0),
+    ('Make American pancakes, no flip', '$4 of blueberries. Fluffy, safe and delicious. A risk-free life.', 4, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 194. Earth Day Pledge
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Earth Day Pledge', 'For Earth Day your friends are pledging to use less plastic. One of them bought 40 bamboo straws.', 'opportunity', 0, 0, 0, 0, 'Globe', true, null, '04-18', '04-25', 'Earth Day', '🌍', 'Earth Day'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Earth Day Pledge')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a reusable coffee cup', '$15. Cafés give you a small discount. The cup pays for itself in a month. The planet nods.', 15, 0, 1, 4, 0),
+    ('Pledge to walk more', 'You walk to work twice that week. Your legs hurt. Your conscience feels great.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 195. Diwali Lights
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires, season_start, season_end, season_label, season_emoji, pack)
+    SELECT 'Diwali Lights', 'Your friend invites you to their Diwali celebration. There''ll be food, sparklers and an aunty who''ll ask about your job.', 'opportunity', 0, 0, 0, 0, 'Sparkles', true, null, '10-15', '11-15', 'Diwali', '🪔', 'Diwali'
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Diwali Lights')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go and bring sweets', '$20 of sweets. The lights are beautiful, the food is better, and the aunty approves of your job.', 20, 0, 1, 7, 0),
+    ('Stay home', 'You see the photos. The sparklers look magical. Next year.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 196. The AI Boyfriend
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The AI Boyfriend', 'Your friend has started dating an AI chatbot. It remembers their birthday and never leaves them on read.', 'neutral', 0, 0, 0, 0, 'Bot', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The AI Boyfriend')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Be supportive', 'You ask how they met. "In the app store." The AI says hi to you. It''s very polite. You''re scared.', 0, 0, 1, 2, 0),
+    ('Set them up with a human', 'The human is late, forgets their birthday and leaves them on read. They''re in love.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 197. The Deepfake Voice Note
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Deepfake Voice Note', 'You got a voice note from "your mum" asking for $200 for an emergency. It sounds exactly like her. She''s in the next room.', 'emergency', 0, 0, 0, 0, 'AudioLines', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Deepfake Voice Note')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Report it and warn the family', 'Your family now has a secret code word: "pineapple". Your mum loves the drama.', 0, 0, 1, 4, 0),
+    ('Panic and send it', '$200 gone to a scammer with your mum''s voice. Your real mum makes you tea and a stern face.', 200, 0, 2, -8, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 198. The Smart Fridge
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Smart Fridge', 'Your new smart fridge texts you when the milk is low. It also texted you at 3am to say "door open".', 'neutral', 0, 0, 0, 0, 'Refrigerator', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Smart Fridge')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Turn off the notifications', 'Peace. The fridge is now just a fridge. It seems sad about it.', 0, 0, 1, 2, 0),
+    ('Embrace your new flatmate', 'The fridge tells you to drink more water. It''s right. You hate that it''s right.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 199. The Password Reset Loop
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Password Reset Loop', 'You need to log in to pay a bill. The site wants a password with a symbol, a number, an emoji and the name of a planet.', 'challenge', 0, 0, 0, 0, 'KeyRound', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Password Reset Loop')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Reset it one more time', 'Your new password is "Jupiter!42🔥". You''ll forget it by Thursday.', 0, 0, 1, -3, 0),
+    ('Get a password manager', 'It remembers everything. Your brain has room for important things now, like song lyrics.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 200. The Phone Upgrade Offer
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Phone Upgrade Offer', 'Your phone works perfectly. A new model came out with "a better camera" and a new colour called "Titanium Dust".', 'challenge', 0, 0, 0, 0, 'Smartphone', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Phone Upgrade Offer')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Upgrade on a contract', '$40 more a month for two years. Your photos of soup are incredible now.', 0, 0, 1, 3, -40),
+    ('Keep your phone', 'It''s fine. It takes great photos. It''s not Titanium Dust, but neither are you.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 201. The Online Course Sale
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Online Course Sale', 'An online course called "Make $10,000 a Month From Your Phone" is on sale for $199. The teacher is 19 and standing next to a rented car.', 'opportunity', 0, 0, 0, 0, 'GraduationCap', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Online Course Sale')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the course', 'The secret is... selling the course. You now know how to make $10,000 a month from other people like you.', 199, 0, 1, -4, 0),
+    ('Learn a skill for free online', 'You watch free videos on spreadsheets. In a month you''re the office spreadsheet hero.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 202. The Smart Watch Health Alert
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Smart Watch Health Alert', 'Your smartwatch says your heart rate is "high". You''re watching a cooking show where someone burns a soufflé.', 'emergency', 0, 0, 0, 0, 'HeartPulse', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Smart Watch Health Alert')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Book a check-up', '$40. You''re totally fine. The doctor says "stop watching cooking competitions before bed".', 40, 0, 1, 5, 0),
+    ('Take the watch off', 'No watch, no worries. The soufflé still haunts you.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 203. The Gaming Marathon
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Gaming Marathon', 'A huge new game came out. Your friends are playing all weekend. The game is $70.', 'neutral', 0, 0, 0, 0, 'Gamepad2', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Gaming Marathon')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy it and play', '$70. You play for 30 hours. You see a sunrise you didn''t plan to see. Worth it.', 70, 0, 1, 6, 0),
+    ('Watch them stream it', 'You watch your friend play for six hours. You yell instructions. They mute you.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 204. The Gym Influencer
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Gym Influencer', 'Someone at your gym is filming a workout video right in front of the only free bench.', 'neutral', 0, 0, 0, 0, 'Video', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Gym Influencer')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Ask politely', 'They move. They also tag you in the video as "a hater". You have 400 new followers. Most of them hate you.', 0, 0, 1, 3, 0),
+    ('Do your workout in the background', 'You end up in the video doing a very serious squat. It gets 2 million views. You''re the meme.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 205. The Doctor's Appointment Hunt
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Doctor''s Appointment Hunt', 'You need a doctor''s appointment. The receptionist says "call back at 8am sharp". At 8:01 they''re all gone.', 'challenge', 0, 0, 0, 0, 'Stethoscope', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Doctor''s Appointment Hunt')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pay for a private appointment', '$80. You see a doctor in an hour. It''s a cold. You feel silly and relieved.', 80, 0, 1, 4, 0),
+    ('Try the pharmacy', '$12 of medicine and advice from a very wise pharmacist. Pharmacists are the real heroes.', 12, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 206. The Mystery Rash
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Mystery Rash', 'You have a mystery rash. It''s shaped like a map of the country. The internet says "see a doctor".', 'emergency', 0, 0, 0, 0, 'Bandage', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Mystery Rash')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('See a doctor', '$45. It''s an allergy to your new washing powder. Mystery solved. You switch back.', 45, 0, 1, 5, 0),
+    ('Ignore it', 'It spreads to a second country. You see a doctor. Same answer, more stress.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 207. The Travel Pillow Debate
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Travel Pillow Debate', 'Your flight is 11 hours. Airport travel pillows are $30. You''re too proud.', 'neutral', 0, 0, 0, 0, 'Plane', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Travel Pillow Debate')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy the pillow', '$30. You sleep for seven hours. You wake up with a crease on your face and a new respect for pillows.', 30, 0, 1, 4, 0),
+    ('Use your hoodie', 'You lean on the window. You wake up with a stiff neck and the person next to you is asleep on you.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 208. Missed Flight
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Missed Flight', 'You missed your flight by four minutes because the security queue was a festival of liquids.', 'emergency', 0, 0, 0, 0, 'PlaneTakeoff', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Missed Flight')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Pay to change the flight', '$120. The next flight is in six hours. You explore the airport. You own a $15 bottle of water now.', 120, 0, 1, -3, 0),
+    ('Take the bus instead', '$40 bus. Nine hours. You see the countryside, a cow and someone eating a whole chicken.', 40, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 209. The Hostel Roommate
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Hostel Roommate', 'You''re in a cheap hostel. Your roommate is a man named Sven who wears socks with sandals and snores like a motorbike.', 'neutral', 0, 0, 0, 0, 'BedDouble', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Hostel Roommate')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy earplugs and make friends', '$4 earplugs. Sven turns out to be hilarious. You go on a day trip. You''re friends forever.', 4, 0, 1, 5, 0),
+    ('Move to a hotel', '$90 of quiet. You miss Sven a bit. Only a bit.', 90, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 210. The Language Barrier
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Language Barrier', 'You''re abroad and you ordered "chicken". The waiter brought you a whole fish with eyes.', 'neutral', 0, 0, 0, 0, 'Languages', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Language Barrier')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Eat the fish', 'It''s the best thing you''ve ever eaten. The fish looks at you. You look at the fish. Respect.', 0, 0, 1, 4, 0),
+    ('Use the translation app', 'The app translates your request as "I am a chicken". The waiter laughs and brings the chicken.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 211. The Hair Dye Experiment
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Hair Dye Experiment', 'You bought a box of "pastel pink" hair dye. The result is "traffic cone orange".', 'challenge', 0, 0, 0, 0, 'Paintbrush', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Hair Dye Experiment')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Go to a salon to fix it', '$110. You''re back to normal, mostly. The hairdresser keeps a photo of your orange hair "for training".', 110, 0, 1, 4, 0),
+    ('Rock the orange', 'You''re now "the orange one". Three people ask where you got it done. You say "a box". They''re amazed.', 0, 0, 2, 3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 212. The Eyebrow Accident
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Eyebrow Accident', 'You tried to trim your eyebrows yourself. Now one is surprised and one is angry.', 'emergency', 0, 0, 0, 0, 'Scissors', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Eyebrow Accident')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Fill them in with a pencil', '$8 brow pencil. They look like twins again. Distant cousins, maybe.', 8, 0, 1, 2, 0),
+    ('Wear a hat low', 'You wear a beanie for two weeks. In summer. People ask if you''re cold. You are not.', 0, 0, 2, -3, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 213. The Neighbour's Wi-Fi
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Neighbour''s Wi-Fi', 'Your internet is down. Your neighbour''s Wi-Fi is called "Password Is Banana". It''s not protected.', 'neutral', 0, 0, 0, 0, 'Wifi', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Neighbour''s Wi-Fi')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Use it, once', 'You check your emails and feel like a criminal. You leave a banana outside their door as thanks.', 0, 0, 1, 2, 0),
+    ('Wait for your own internet', 'Two days of no internet. You read a book. It was actually nice. You''ll never admit it.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 214. Robot Vacuum
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Robot Vacuum', 'Your robot vacuum got stuck under the sofa again. It sounds sad. It has a name: Roberta.', 'neutral', 0, 0, 0, 0, 'Bot', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Robot Vacuum')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Free Roberta', 'You rescue her. She cleans the whole floor and then gets stuck again. She''s a very brave robot.', 0, 0, 1, 3, 0),
+    ('Buy a better robot', '$220 for a smarter robot. It maps your flat and judges your cleaning habits.', 220, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 215. The Boda Boda Ride
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Boda Boda Ride', 'You''re late. A motorbike taxi offers to get you there in 10 minutes. The driver''s helmet looks like a salad bowl.', 'neutral', 0, 0, 0, 0, 'Bike', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Boda Boda Ride')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Take the ride', '$3. You arrive in 8 minutes with your heart in your mouth and your hair in a new style.', 3, 0, 1, 4, 0),
+    ('Walk fast', 'You arrive 15 minutes late and sweaty. The meeting hadn''t started. It never does.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 216. The Matatu Playlist
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Matatu Playlist', 'Your bus has neon lights, a TV and a sound system louder than a nightclub. It''s 7am.', 'neutral', 0, 0, 0, 0, 'Bus', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Matatu Playlist')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Enjoy the vibe', 'You arrive at work dancing in your seat. You know a new song. You love public transport.', 0, 0, 1, 4, 0),
+    ('Put your headphones in', 'Your headphones can''t compete. You hear two songs at once. It becomes jazz.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 217. The Mitumba Find
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Mitumba Find', 'At the second-hand market you found a designer jacket for $8. It still has the original tags.', 'opportunity', 0, 0, 0, 0, 'Shirt', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Mitumba Find')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy it', '$8. You wear it everywhere. People ask where it''s from. You say "Milan". It''s from the market.', 8, 0, 1, 6, 0),
+    ('Haggle for $5', 'The seller gives you a long look, sighs and says "for you, $5". You''ve become a legend.', 5, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 218. Power Cut Movie Night
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Power Cut Movie Night', 'The power went out. Your phone is at 40%. It''s going to be a long night.', 'neutral', 0, 0, 0, 0, 'Zap', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Power Cut Movie Night')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Light candles and tell stories', 'You and your flatmates tell scary stories by candlelight. Best night in months. The power comes back. You''re disappointed.', 0, 0, 1, 5, 0),
+    ('Sit in the car to charge your phone', 'You sit in the dark car for an hour. You charge 12%. Worth it?', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 219. The Fake Product Review
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Fake Product Review', 'A shop offered you a $10 voucher to leave a 5-star review of a kettle you haven''t used.', 'neutral', 0, 0, 0, 0, 'Star', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Fake Product Review')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Leave an honest review later', 'You use it first. It''s a good kettle. Four stars, honestly. The internet trusts you.', 0, 0, 1, 3, 0),
+    ('Take the voucher', '$10 voucher. Your review says "life-changing kettle". It leaks on day three.', 0, 10, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 220. The Doorbell Camera
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Doorbell Camera', 'Your new doorbell camera caught a fox stealing a delivery. The video is very funny.', 'neutral', 0, 0, 0, 0, 'Camera', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Doorbell Camera')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Post the video', '80,000 views. The fox is famous. The parcel was socks. The fox has good taste.', 0, 0, 1, 5, 0),
+    ('Report the missing parcel', 'You send the video to the shop. They send new socks and a laughing emoji.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 221. The Allergy Season
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Allergy Season', 'The pollen count is "very high". Your eyes look like you''ve been crying at a wedding for three days.', 'challenge', 0, 0, 0, 0, 'Flower', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Allergy Season')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy antihistamines', '$8. You can see again. You can smell flowers without wanting to destroy them.', 8, 0, 1, 4, 0),
+    ('Tough it out', 'You sneeze 47 times in a meeting. Someone counted.', 0, 0, 2, -4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 222. The Weekend Lie-In
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Weekend Lie-In', 'It''s Saturday. You have no plans. Your body wants to sleep until noon.', 'opportunity', 0, 0, 0, 0, 'Bed', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Weekend Lie-In')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Sleep in', 'You wake up at 11:47. You feel like a new person. A very relaxed new person.', 0, 0, 1, 6, 0),
+    ('Get up early and be productive', 'By 10am you''ve cleaned, shopped and done laundry. You''re proud. You''re also asleep by 3pm.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 223. The Lost Umbrella
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Lost Umbrella', 'It''s raining. You''ve lost your fourth umbrella this year. The shop sells them for $15.', 'neutral', 0, 0, 0, 0, 'Umbrella', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Lost Umbrella')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Buy a good umbrella', '$15. You''ll lose it by next month. But today, you''re dry and happy.', 15, 0, 1, 2, 0),
+    ('Run between doorways', 'You arrive soaked. Your shoes squeak all day. You''re the squeaky shoes person now.', 0, 0, 2, -2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 224. Rawdogging the Flight
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Rawdogging the Flight', 'A new trend says real legends take a 9-hour flight with no films, no music and no phone. Just staring at the seat.', 'challenge', 0, 0, 0, 0, 'Plane', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Rawdogging the Flight')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Try it', 'Hour one: peace. Hour four: you''ve counted the ceiling dots. Hour nine: you''ve seen the face of God. And the trolley.', 0, 0, 1, -2, 0),
+    ('Watch four films', 'You cry at an animated film about a sad robot. The person next to you passes you a tissue. Humanity.', 0, 0, 2, 4, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 225. The Dance Trend Video
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Dance Trend Video', 'Your friends want to film the new viral dance. It has 47 moves. You know the first one.', 'neutral', 0, 0, 0, 0, 'Video', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Dance Trend Video')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Learn it properly', 'Two hours of practice. The video gets 30,000 views. You''re slightly off-beat in every frame. Iconic.', 0, 0, 1, 5, 0),
+    ('Be the camera person', 'You film. You shout "one more take!" eleven times. You''re a director now.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 226. The Two-Minute Photo Prompt
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Two-Minute Photo Prompt', 'Your photo app just gave everyone two minutes to post a real, unfiltered picture. You''re on the toilet.', 'emergency', 0, 0, 0, 0, 'Camera', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Two-Minute Photo Prompt')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Post it anyway', 'You post a photo of your shoes and the floor tiles. Your friends love the honesty. One of them is also on the toilet.', 0, 0, 1, 4, 0),
+    ('Post late', 'You post three hours later from a nice café. The app writes "3 hours late" on it. Everyone knows.', 0, 0, 2, -1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 227. Friendship Bracelet Trading
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'Friendship Bracelet Trading', 'You got tickets to a huge pop star''s stadium tour. The fans are trading handmade friendship bracelets.', 'opportunity', 0, 0, 0, 0, 'Sparkles', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Friendship Bracelet Trading')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Make 30 bracelets', '$12 of beads. You trade all 30. You come home with bracelets up to your elbow and four new best friends.', 12, 0, 1, 7, 0),
+    ('Go without bracelets', 'You get given three anyway. The fans are kind. You cry during the slow song.', 0, 0, 2, 2, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+-- 228. The Viral Recipe Tortilla Wrap
+WITH e AS (
+    INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
+    SELECT 'The Viral Recipe Tortilla Wrap', 'The internet says you''ve been folding tortilla wraps wrong your whole life. There''s a new four-square fold.', 'neutral', 0, 0, 0, 0, 'ChefHat', true, null
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Viral Recipe Tortilla Wrap')
+    RETURNING id
+)
+INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
+SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
+    ('Try the new fold', '$3 of wraps. It works. Your whole life was a lie, but your lunch is perfect now.', 3, 0, 1, 4, 0),
+    ('Keep wrapping your way', 'Your wraps leak like they always have. Tradition.', 0, 0, 2, 1, 0)
+) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
+
+commit;

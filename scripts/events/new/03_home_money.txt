@@ -1,0 +1,224 @@
+# The Landlord's Group Chat | neutral | Home | rental |
+Your landlord added all tenants to a WhatsApp group called "Happy Home Family 🏡". The first message is about bins.
+- Mute it forever | 0 | 0 | 3 | 0 | You miss 400 messages about bins. You also miss the one about the water being off. Shower surprise.
+- Become the group's voice of reason | 0 | 0 | -3 | 0 | You are now the unpaid building manager. Neighbours knock on your door about parcels.
+
+# Mould Season | emergency | Droplets | rental |
+There's black mould in the bathroom corner. Your landlord calls it "a bit of character".
+- Report it properly, with photos | 0 | 0 | 3 | 0 | Three emails, one inspection and they fix it. Your lungs send a thank-you note.
+- Spray it yourself | 15 | 0 | -2 | 0 | $15 of spray. It vanishes. It returns in two weeks with friends.
+
+# The Rental Bidding War | challenge | Key | rental |
+The flat you love has 30 applicants. The agent hints that "offering a bit over the asking rent helps".
+- Offer $50 a month over | 0 | 0 | 4 | -50 | You get it. Lovely flat, $50 more a month, forever. The agent winks. You hate the wink.
+- Walk away on principle | 0 | 0 | -2 | 0 | Someone else gets it. You stay where you are. The principle keeps you warm, sort of.
+
+# Your Flatmate's Partner Moved In | challenge | Users | rental |
+Your flatmate's partner has slept over for 23 nights in a row. They now have a toothbrush and opinions about the thermostat.
+- Have the "rent" talk | 0 | 0 | 2 | 60 | Awkward for ten minutes. Then they chip in $60 a month for bills. Everyone's happier.
+- Say nothing | 0 | 0 | -5 | 0 | They've started rearranging the kitchen. You live with a stranger who loves spice racks.
+
+# The Broken Boiler | emergency | Flame | rental |
+No hot water. The landlord says the plumber can come "in the next ten working days".
+- Shower at the gym | 0 | 0 | -2 | 0 | Ten days of gym showers. You finally use your gym membership. Silver linings.
+- Pay a plumber yourself | 140 | 0 | 3 | 0 | $140, fixed in an hour. The landlord says "you should have waited". You did not want to wait.
+
+# The Noise Complaint | challenge | Volume2 | rental |
+Your downstairs neighbour left a note: "Please stop walking so loudly." You weigh 60kg and wear socks.
+- Buy a rug | 70 | 0 | 2 | 0 | $70 rug. The neighbour sends a smiley face note. Peace in the building.
+- Walk on tiptoe forever | 0 | 0 | -4 | 0 | You develop the calves of a ballet dancer and the anxiety of a burglar.
+
+# Moving Boxes Everywhere | neutral | Box | rental |
+You moved in three months ago. There are still four boxes in the hallway, labelled "MISC".
+- Unpack them tonight | 0 | 0 | 5 | 0 | You find a charger, a single sock and the good scissors. Home, at last.
+- Use them as a side table | 0 | 0 | 1 | 0 | They are furniture now. You put a candle on top. It's a look.
+
+# The Inventory Check | challenge | ClipboardCheck | rental |
+Your move-in inventory says "carpet: excellent condition". The carpet has a stain shaped like Australia.
+- Photograph everything now | 0 | 0 | 4 | 0 | Forty photos, all dated. When you move out, you'll be ready. You are the detective now.
+- Hope nobody notices | 0 | 0 | -3 | 0 | Someone will notice. Probably on the day you want your deposit back.
+
+# The Spare Room Lodger | opportunity | BedDouble | rental |
+Your friend needs a place for three months. Your sofa folds out. They offer $200 a month.
+- Say yes | 0 | 600 | -2 | 0 | $600 for the three months, and you never cook alone. You also never shower first. A fair trade.
+- Keep your space | 0 | 0 | 2 | 0 | Your flat stays quiet. Your friend finds another sofa and sends you memes about it.
+
+# Bills Included? | neutral | Receipt | rental |
+The listing said "bills included". The landlord now says Wi-Fi "doesn't count as a bill".
+- Argue with the contract | 0 | 0 | 3 | 0 | You quote clause 4b. The landlord pays for the Wi-Fi. You feel like a lawyer.
+- Pay for your own | 0 | 0 | -2 | -30 | Another $30 a month. The Wi-Fi is fast. Your resentment is faster.
+
+# The Petrol Price Jump | challenge | Fuel | vehicle |
+Petrol went up again overnight. Filling the tank now costs as much as a nice dinner.
+- Fill up anyway | 70 | 0 | -2 | 0 | $70. You drive very gently for the next week, like you're carrying eggs.
+- Drive less, walk more | 0 | 0 | 3 | 0 | You walk to the shops. You discover a bakery, a park and your own legs.
+
+# Car Wash Guilt | neutral | Car | vehicle |
+Someone wrote "WASH ME" in the dust on your car. Then someone else added a smiley face.
+- Get it washed | 15 | 0 | 3 | 0 | $15 and your car looks new. You drive slower to show it off.
+- Leave it as public art | 0 | 0 | 1 | 0 | By Friday it says "WASH ME PLEASE 🙏". The neighbourhood is invested.
+
+# The Speed Camera | emergency | Camera | vehicle |
+You got a letter. A speed camera caught you doing 58 in a 50 zone. The photo is not flattering.
+- Pay the fine | 90 | 0 | -2 | 0 | $90. You drive like a grandparent for a month. Your passengers are bored.
+- Take the driving course instead | 60 | 0 | 2 | 0 | $60 and a Saturday morning with eleven other people who also "weren't going that fast".
+
+# Parallel Parking Audience | neutral | Car | vehicle |
+There is one parking space on a busy street. Four people outside a café are watching you.
+- Go for it | 0 | 0 | 4 | 0 | One smooth move. The café crowd claps. You've never felt so alive.
+- Drive round the block | 0 | 0 | -1 | 0 | You park 15 minutes away. Nobody saw. Nobody will ever know.
+
+# The Car Service | challenge | Wrench | vehicle |
+Your car is due its service. The garage quote has a line that just says "misc fluids: $85".
+- Do the full service | 210 | 0 | 3 | 0 | $210. The car purrs. The mechanic says it'll "run forever now". He says that to everyone.
+- Skip it this year | 0 | 0 | -3 | 0 | The car makes a new sound. You turn up the music. You're becoming that person.
+
+# Toll Road Shortcut | neutral | Route | vehicle |
+The toll road saves 25 minutes. It costs $6. You're already late.
+- Take the toll | 6 | 0 | 3 | 0 | You arrive on time and smug. Best $6 of the week.
+- Take the long way | 0 | 0 | -2 | 0 | You arrive late and broke in spirit, but not in money.
+
+# The Car Freshener Crisis | neutral | Wind | vehicle |
+You hung a "New Car Smell" air freshener. Your car now smells like a chemical factory having a party.
+- Open all the windows | 0 | 0 | 1 | 0 | You drive with the windows down in the rain. Damp but breathing.
+- Embrace the smell | 0 | 0 | -2 | 0 | Your passengers ask if you're "okay". You get used to it. That's the scary part.
+
+# Payday Flex | challenge | Wallet | payday |
+It's payday. Your group chat is already planning a "small" night out that has a dress code.
+- Go out and enjoy it | 85 | 0 | 6 | 0 | $85, one great night and a photo you'll use as your profile picture for a year.
+- Pay your bills first | 0 | 0 | 2 | 0 | Bills paid, savings moved, then a cheap pizza at home. Adulting achieved.
+
+# The Payday Checklist | opportunity | ListChecks | payday |
+Payday hit. Your banking app suggests "paying yourself first".
+- Save 10% straight away | 0 | 0 | 5 | 0 | You move it before you can spend it. The money is still yours. It's just behind a door now.
+- Spend first, save what's left | 0 | 0 | -2 | 0 | There is nothing left. There is never anything left. That's how this works.
+
+# Payday Takeaway | neutral | Utensils | payday |
+Payday means one thing in your flat: the expensive takeaway, not the usual one.
+- Order the good stuff | 38 | 0 | 5 | 0 | Sushi for $38. You eat it on the sofa like royalty in sweatpants.
+- Cook something special | 12 | 0 | 4 | 0 | $12 of ingredients and a recipe you've been saving. It's better than takeaway. Almost.
+
+# Payday Loan Advert | challenge | AlertTriangle | payday |
+An app pops up: "Get paid early! Just a small fee!" The small fee is 20% of your pay.
+- Read the small print | 0 | 0 | 4 | 0 | You read it. You laugh. You delete the app. The app sends you a sad emoji.
+- Try it once | 60 | 0 | -4 | 0 | $60 to get your own money three days early. You will think about this $60 for a long time.
+
+# The Bank Holiday Payday | emergency | Calendar | payday |
+Payday falls on a bank holiday. Your money arrives late. Your rent is due today.
+- Call your landlord | 0 | 0 | 2 | 0 | They say "no problem, tomorrow's fine". You were stressed for nothing. As usual.
+- Borrow from a friend | 0 | 0 | -2 | 0 | Your friend lends it without asking. You pay it back with interest: a coffee.
+
+# The Student Loan Statement | neutral | GraduationCap | student_loan |
+Your student loan statement arrived. The interest this year is more than you paid. You're paying the loan to stand still.
+- Pay a little extra | 50 | 0 | 3 | 0 | $50 extra. The number moves the right way for once. You screenshot it.
+- Hide it in a drawer | 0 | 0 | -4 | 0 | The drawer now contains three statements, a takeaway menu and your fears.
+
+# The Degree on the Wall | neutral | GraduationCap | student_loan |
+You finally framed your degree. Your mum says it was "the best investment you ever made". You check the loan balance.
+- Hang it proudly | 25 | 0 | 4 | 0 | $25 frame. It looks great. You salute it every morning. It costs you $250 a payday to look at.
+- Keep it in the tube | 0 | 0 | 0 | 0 | It lives under the bed. It's a cardboard tube full of memories and debt.
+
+# Loan Forgiveness Rumour | challenge | Megaphone | student_loan |
+A video says "student loans are being forgiven!" The comments are a war zone.
+- Check the official site | 0 | 0 | 2 | 0 | It isn't true for you. Disappointing, but you didn't spend money you don't have. Win.
+- Celebrate early | 60 | 0 | -3 | 0 | You spend $60 on a "debt-free" dinner. Your loan is very much still there. It enjoyed the dinner.
+
+# The Money Diary | opportunity | Book | |
+A trending video challenge: write down every single thing you spend for a week.
+- Do it honestly | 0 | 0 | 4 | 0 | You spent $43 on "little treats". You see it now. You can never unsee it.
+- Do it for content | 0 | 0 | -1 | 0 | You leave out the takeaways. Your followers think you're amazing. You know the truth.
+
+# Loud Budgeting | opportunity | Megaphone | |
+The new trend is "loud budgeting": saying out loud "I'm not spending money on that". Your friends invite you to a $70 tasting menu.
+- Say it loud | 0 | 0 | 5 | 0 | "I'm loud budgeting!" Two friends say "same". You all go for $10 dumplings instead. Trendsetters.
+- Go quietly and pay | 70 | 0 | 2 | 0 | Seven tiny courses. One was a foam. You don't loud budget, you loud regret.
+
+# The No-Spend Month | challenge | Ban | |
+Your friend challenges you to a "no-spend month". No takeaways, no shopping, no fun.
+- Accept the challenge | 0 | 0 | -3 | 0 | Day 12: you make bread from scratch out of boredom. Day 30: you've saved more than ever. Day 31: you buy a croissant and cry.
+- Say "no-spend weekend" instead | 0 | 0 | 2 | 0 | You manage one weekend. It's very peaceful. You're proud of yourself, and you've earned brunch.
+
+# The Cash Stuffing Envelopes | neutral | Mail | |
+A trend says you should put your cash in labelled envelopes: "Groceries", "Fun", "Rent", "Treats".
+- Try it | 8 | 0 | 3 | 0 | $8 of cute envelopes. By week two, "Fun" has borrowed from "Groceries" twice.
+- Keep it digital | 0 | 0 | 1 | 0 | Your banking app has pots. They're envelopes, but you can't lose them in the sofa.
+
+# The Fractional Shares App | opportunity | TrendingUp | |
+An app lets you buy a $5 slice of a famous company. Your friend owns "a tiny bit of a car company".
+- Buy a $5 slice | 5 | 0 | 3 | 0 | You now own 0.02% of a share. You check it 40 times a day. It moves 3 cents.
+- Keep your $5 | 0 | 0 | 0 | 0 | Your $5 stays a $5. Safe, if a little boring.
+
+# The Meme Coin Group Chat | challenge | Coins | |
+Your cousin's group chat is all about a new meme coin with a frog on it. "It's going to the moon 🚀🐸".
+- Throw in $50 | 47 | 0 | -3 | 0 | It goes up 300% by lunch. It's worth $3 by dinner. The frog is crying now. So are you.
+- Mute the chat | 0 | 0 | 3 | 0 | You hear about the crash from a news alert. You feel sorry for the frog. And your cousin.
+
+# The Credit Score Glow-Up | opportunity | TrendingUp | |
+Your banking app says you can "boost your credit score" by setting up your bills to pay automatically.
+- Set it up | 0 | 0 | 4 | 0 | Ten minutes of setup. No more late bills. Your future landlord will love you.
+- Do it later | 0 | 0 | -1 | 0 | Later becomes never. Never becomes a $25 late fee next month. Classic.
+
+# Splitting a Subscription | neutral | Tv | |
+Four friends want to share one streaming account. One of them changed the password without telling anyone.
+- Start your own account | 0 | 0 | 1 | -12 | $12 a month more, but you control the password and your watch history. Freedom.
+- Wait for the new password | 0 | 0 | -2 | 0 | Two weeks of asking. You watch the trailer for the show you wanted 30 times.
+
+# The Price Is Up Again | challenge | ShoppingCart | |
+Your usual groceries now cost $14 more than last month. The bag of crisps is bigger, but there are fewer crisps inside.
+- Switch to own-brand | 0 | 0 | 2 | 20 | Own-brand everything. You can't taste the difference, and you save about $20 a month.
+- Keep your favourites | 0 | 0 | -1 | 0 | Your brands, your rules, your shrinking wallet.
+
+# Emergency Fund Test | emergency | ShieldAlert | |
+Your phone, laptop and headphones all broke in the same week. The universe is testing you.
+- Fix only the phone | 120 | 0 | -2 | 0 | $120 for the phone. The laptop works if you hold it at an angle. The headphones are now one headphone.
+- Panic buy all new things | 900 | 0 | 4 | 0 | $900 later, everything is shiny. Your bank balance is not.
+
+# The Banking App Notification | neutral | Bell | |
+Your banking app says "You spent 40% more on food deliveries this month". It sounds disappointed in you.
+- Delete the delivery app | 0 | 0 | 3 | 0 | You cook for three weeks. Then you reinstall it on a rainy Tuesday. Progress, not perfection.
+- Turn off the notifications | 0 | 0 | -2 | 0 | Ignorance is bliss. Until your statement arrives.
+
+# Hidden Fees Festival | challenge | Ticket | |
+A festival ticket says $80. At checkout it's $112: a booking fee, a service fee and a "fee fee".
+- Pay it anyway | 112 | 0 | 5 | 0 | $112. The festival is incredible. You don't think about the fees until you see the $9 beer.
+- Close the tab in protest | 0 | 0 | -2 | 0 | You miss the festival. You write a strongly worded review of fees. It gets three likes.
+
+# The Chama Meeting | opportunity | Users | |
+Your friends started a savings group: everyone puts in $50 a month, and each month one person takes the whole pot.
+- Join it | 0 | 0 | 4 | 0 | You're in. Twelve friends now check that you're saving, and when your turn comes the pot is yours.
+- Save on your own | 0 | 0 | 1 | 0 | You save alone. Some months you don't. Nobody calls you about it, which is the problem.
+
+# Insurance Cold Call | neutral | Phone | |
+"Have you been in an accident that wasn't your fault?" No. "Are you sure?" Yes.
+- Hang up | 0 | 0 | 2 | 0 | They call back four times. You block the number. They call from another one.
+- Ask them deep questions | 0 | 0 | 4 | 0 | You ask if they're happy in their job. They hang up on you. You win.
+
+# The Pension Tracker | opportunity | PiggyBank | job |
+You found an old workplace pension from a summer job. It has $340 in it. It's been forgotten for years.
+- Combine it with your current pension | 0 | 0 | 4 | 0 | Your pension pot grows by $340 and one admin email. You feel like a real grown-up.
+- Forget it again | 0 | 0 | -1 | 0 | It sits there, alone, waiting for you. Like a dog at the window.
+
+# The Bank Freezes Your Card | emergency | Lock | |
+Your card got blocked for "unusual activity". The unusual activity was you buying a coffee in a new café.
+- Call the bank | 0 | 0 | -2 | 0 | 20 minutes on hold, three security questions and "your mother's maiden name". Card back.
+- Pay with your phone instead | 0 | 0 | 2 | 0 | The phone works. You feel like you live in the future. Then the phone dies.
+
+# The Phantom Subscription | neutral | Repeat | |
+You find a $9.99 monthly payment for a photo editing app you used once in 2023.
+- Cancel it | 0 | 0 | 3 | 10 | Gone. $10 a month back in your life. You check for others. You find two.
+- Keep it "just in case" | 0 | 0 | -2 | 0 | Just in case you need to edit one photo, very occasionally, for $120 a year.
+
+# The Bulk Buy | neutral | Package | |
+The warehouse store sells 48 toilet rolls for the price of 20. You live alone in a tiny flat.
+- Buy the 48 | 22 | 0 | 2 | 0 | $22. You're set until next summer. The rolls live under your bed, in your wardrobe and in your heart.
+- Buy a normal pack | 6 | 0 | 1 | 0 | Six rolls. You have space for your clothes. A reasonable life.
+
+# The Shrinking Chocolate Bar | neutral | Candy | |
+Your favourite chocolate bar is now smaller, the same price and "new improved recipe". It tastes like candles.
+- Find a new favourite | 0 | 0 | 2 | 0 | You try twelve bars for science. The winner is a supermarket brand. Loyalty is earned.
+- Write to the company | 0 | 0 | 3 | 0 | You get a reply and a coupon for the same bar. You use it. It still tastes like candles.
+
+# The Fintech Cashback Card | opportunity | CreditCard | |
+A new card offers 5% cashback on everything for three months. It's bright purple.
+- Get the card | 0 | 30 | 3 | 0 | $30 back in three months. You show the purple card to everyone. Nobody asked.
+- Ignore it | 0 | 0 | 0 | 0 | Your old card is fine. It's dull grey. It's never let you down.

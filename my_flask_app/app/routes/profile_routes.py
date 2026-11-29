@@ -1,9 +1,10 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from pydantic import ValidationError
 from app.services.profile_service import ProfileService
 from app.schemas.profile_schema import ProfileCreate, ProfileUpdate, ProfileResponse
 from app.routes.rental_routes import get_current_rental_internal
 from app.utils.perf import parallel
+from app.utils.photos import allowed_profile_photo
 from app import supabase
 import uuid
 import logging
@@ -389,6 +390,9 @@ def update_profile(current_user_id: str, user_id: str):
     try:
         data = ProfileUpdate(**(request.get_json(silent=True) or {}))
         update_data = {k: v for k, v in data.model_dump().items() if v is not None}
+        photo = update_data.get('profile_picture_url')
+        if photo is not None and not allowed_profile_photo(photo, user_id, current_app.config.get('SUPABASE_URL')):
+            return jsonify({'success': False, 'error': 'BAD_PHOTO', 'message': 'Upload a photo from the app to use it as your picture.'}), 400
 
         profile = ProfileService.update_profile(uuid.UUID(user_id), **update_data)
         if not profile:

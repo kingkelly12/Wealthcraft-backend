@@ -65,6 +65,7 @@ def _asset_type_for(category: str) -> str:
         'investments': 'stocks',
         # Funds and bonds are priced by the market, like stocks.
         'bonds': 'stocks',
+        'funds': 'stocks',
         'mutual_funds': 'stocks',
         'special_funds': 'stocks',
         'hedge_funds': 'stocks',
@@ -263,9 +264,10 @@ def get_assets_overview(current_user_id: str):
 
         # Traded assets show your market's price and this week's move.
         from app.game import market as game_market
-        mine, recent = parallel(
+        mine, recent, week = parallel(
             lambda: game_market.view(current_user_id, market_res.data or []),
             lambda: game_market.recent_events(current_user_id, 3),
+            lambda: _game_week(current_user_id),
         )
         listings = []
         for a in market_res.data or []:
@@ -289,7 +291,8 @@ def get_assets_overview(current_user_id: str):
                 'market': listings,
                 'portfolio': portfolio or [],
                 'profile': profile,
-                'news': events + (news_res.data or [])
+                'news': events + (news_res.data or []),
+                'mood': game_market.mood(market_res.data or [], mine, recent, week),
             }
         }), 200
     except Exception as e:

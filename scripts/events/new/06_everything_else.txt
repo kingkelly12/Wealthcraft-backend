@@ -1,0 +1,164 @@
+# The AI Boyfriend | neutral | Bot | |
+Your friend has started dating an AI chatbot. It remembers their birthday and never leaves them on read.
+- Be supportive | 0 | 0 | 2 | 0 | You ask how they met. "In the app store." The AI says hi to you. It's very polite. You're scared.
+- Set them up with a human | 0 | 0 | 4 | 0 | The human is late, forgets their birthday and leaves them on read. They're in love.
+
+# The Deepfake Voice Note | emergency | AudioLines | |
+You got a voice note from "your mum" asking for $200 for an emergency. It sounds exactly like her. She's in the next room.
+- Report it and warn the family | 0 | 0 | 4 | 0 | Your family now has a secret code word: "pineapple". Your mum loves the drama.
+- Panic and send it | 200 | 0 | -8 | 0 | $200 gone to a scammer with your mum's voice. Your real mum makes you tea and a stern face.
+
+# The Smart Fridge | neutral | Refrigerator | |
+Your new smart fridge texts you when the milk is low. It also texted you at 3am to say "door open".
+- Turn off the notifications | 0 | 0 | 2 | 0 | Peace. The fridge is now just a fridge. It seems sad about it.
+- Embrace your new flatmate | 0 | 0 | -1 | 0 | The fridge tells you to drink more water. It's right. You hate that it's right.
+
+# The Password Reset Loop | challenge | KeyRound | |
+You need to log in to pay a bill. The site wants a password with a symbol, a number, an emoji and the name of a planet.
+- Reset it one more time | 0 | 0 | -3 | 0 | Your new password is "Jupiter!42🔥". You'll forget it by Thursday.
+- Get a password manager | 0 | 0 | 4 | 0 | It remembers everything. Your brain has room for important things now, like song lyrics.
+
+# The Phone Upgrade Offer | challenge | Smartphone | |
+Your phone works perfectly. A new model came out with "a better camera" and a new colour called "Titanium Dust".
+- Upgrade on a contract | 0 | 0 | 3 | -40 | $40 more a month for two years. Your photos of soup are incredible now.
+- Keep your phone | 0 | 0 | 2 | 0 | It's fine. It takes great photos. It's not Titanium Dust, but neither are you.
+
+# The Online Course Sale | opportunity | GraduationCap | |
+An online course called "Make $10,000 a Month From Your Phone" is on sale for $199. The teacher is 19 and standing next to a rented car.
+- Buy the course | 199 | 0 | -4 | 0 | The secret is... selling the course. You now know how to make $10,000 a month from other people like you.
+- Learn a skill for free online | 0 | 0 | 4 | 0 | You watch free videos on spreadsheets. In a month you're the office spreadsheet hero.
+
+# The Smart Watch Health Alert | emergency | HeartPulse | |
+Your smartwatch says your heart rate is "high". You're watching a cooking show where someone burns a soufflé.
+- Book a check-up | 40 | 0 | 5 | 0 | $40. You're totally fine. The doctor says "stop watching cooking competitions before bed".
+- Take the watch off | 0 | 0 | 1 | 0 | No watch, no worries. The soufflé still haunts you.
+
+# The Gaming Marathon | neutral | Gamepad2 | |
+A huge new game came out. Your friends are playing all weekend. The game is $70.
+- Buy it and play | 70 | 0 | 6 | 0 | $70. You play for 30 hours. You see a sunrise you didn't plan to see. Worth it.
+- Watch them stream it | 0 | 0 | 2 | 0 | You watch your friend play for six hours. You yell instructions. They mute you.
+
+# The Gym Influencer | neutral | Video | |
+Someone at your gym is filming a workout video right in front of the only free bench.
+- Ask politely | 0 | 0 | 3 | 0 | They move. They also tag you in the video as "a hater". You have 400 new followers. Most of them hate you.
+- Do your workout in the background | 0 | 0 | 2 | 0 | You end up in the video doing a very serious squat. It gets 2 million views. You're the meme.
+
+# The Doctor's Appointment Hunt | challenge | Stethoscope | |
+You need a doctor's appointment. The receptionist says "call back at 8am sharp". At 8:01 they're all gone.
+- Pay for a private appointment | 80 | 0 | 4 | 0 | $80. You see a doctor in an hour. It's a cold. You feel silly and relieved.
+- Try the pharmacy | 12 | 0 | 2 | 0 | $12 of medicine and advice from a very wise pharmacist. Pharmacists are the real heroes.
+
+# The Mystery Rash | emergency | Bandage | |
+You have a mystery rash. It's shaped like a map of the country. The internet says "see a doctor".
+- See a doctor | 45 | 0 | 5 | 0 | $45. It's an allergy to your new washing powder. Mystery solved. You switch back.
+- Ignore it | 0 | 0 | -4 | 0 | It spreads to a second country. You see a doctor. Same answer, more stress.
+
+# The Travel Pillow Debate | neutral | Plane | |
+Your flight is 11 hours. Airport travel pillows are $30. You're too proud.
+- Buy the pillow | 30 | 0 | 4 | 0 | $30. You sleep for seven hours. You wake up with a crease on your face and a new respect for pillows.
+- Use your hoodie | 0 | 0 | -2 | 0 | You lean on the window. You wake up with a stiff neck and the person next to you is asleep on you.
+
+# Missed Flight | emergency | PlaneTakeoff | |
+You missed your flight by four minutes because the security queue was a festival of liquids.
+- Pay to change the flight | 120 | 0 | -3 | 0 | $120. The next flight is in six hours. You explore the airport. You own a $15 bottle of water now.
+- Take the bus instead | 40 | 0 | 2 | 0 | $40 bus. Nine hours. You see the countryside, a cow and someone eating a whole chicken.
+
+# The Hostel Roommate | neutral | BedDouble | |
+You're in a cheap hostel. Your roommate is a man named Sven who wears socks with sandals and snores like a motorbike.
+- Buy earplugs and make friends | 4 | 0 | 5 | 0 | $4 earplugs. Sven turns out to be hilarious. You go on a day trip. You're friends forever.
+- Move to a hotel | 90 | 0 | 3 | 0 | $90 of quiet. You miss Sven a bit. Only a bit.
+
+# The Language Barrier | neutral | Languages | |
+You're abroad and you ordered "chicken". The waiter brought you a whole fish with eyes.
+- Eat the fish | 0 | 0 | 4 | 0 | It's the best thing you've ever eaten. The fish looks at you. You look at the fish. Respect.
+- Use the translation app | 0 | 0 | 2 | 0 | The app translates your request as "I am a chicken". The waiter laughs and brings the chicken.
+
+# The Hair Dye Experiment | challenge | Paintbrush | |
+You bought a box of "pastel pink" hair dye. The result is "traffic cone orange".
+- Go to a salon to fix it | 110 | 0 | 4 | 0 | $110. You're back to normal, mostly. The hairdresser keeps a photo of your orange hair "for training".
+- Rock the orange | 0 | 0 | 3 | 0 | You're now "the orange one". Three people ask where you got it done. You say "a box". They're amazed.
+
+# The Eyebrow Accident | emergency | Scissors | |
+You tried to trim your eyebrows yourself. Now one is surprised and one is angry.
+- Fill them in with a pencil | 8 | 0 | 2 | 0 | $8 brow pencil. They look like twins again. Distant cousins, maybe.
+- Wear a hat low | 0 | 0 | -3 | 0 | You wear a beanie for two weeks. In summer. People ask if you're cold. You are not.
+
+# The Neighbour's Wi-Fi | neutral | Wifi | |
+Your internet is down. Your neighbour's Wi-Fi is called "Password Is Banana". It's not protected.
+- Use it, once | 0 | 0 | 2 | 0 | You check your emails and feel like a criminal. You leave a banana outside their door as thanks.
+- Wait for your own internet | 0 | 0 | -2 | 0 | Two days of no internet. You read a book. It was actually nice. You'll never admit it.
+
+# Robot Vacuum | neutral | Bot | |
+Your robot vacuum got stuck under the sofa again. It sounds sad. It has a name: Roberta.
+- Free Roberta | 0 | 0 | 3 | 0 | You rescue her. She cleans the whole floor and then gets stuck again. She's a very brave robot.
+- Buy a better robot | 220 | 0 | 2 | 0 | $220 for a smarter robot. It maps your flat and judges your cleaning habits.
+
+# The Boda Boda Ride | neutral | Bike | |
+You're late. A motorbike taxi offers to get you there in 10 minutes. The driver's helmet looks like a salad bowl.
+- Take the ride | 3 | 0 | 4 | 0 | $3. You arrive in 8 minutes with your heart in your mouth and your hair in a new style.
+- Walk fast | 0 | 0 | -2 | 0 | You arrive 15 minutes late and sweaty. The meeting hadn't started. It never does.
+
+# The Matatu Playlist | neutral | Bus | |
+Your bus has neon lights, a TV and a sound system louder than a nightclub. It's 7am.
+- Enjoy the vibe | 0 | 0 | 4 | 0 | You arrive at work dancing in your seat. You know a new song. You love public transport.
+- Put your headphones in | 0 | 0 | 1 | 0 | Your headphones can't compete. You hear two songs at once. It becomes jazz.
+
+# The Mitumba Find | opportunity | Shirt | |
+At the second-hand market you found a designer jacket for $8. It still has the original tags.
+- Buy it | 8 | 0 | 6 | 0 | $8. You wear it everywhere. People ask where it's from. You say "Milan". It's from the market.
+- Haggle for $5 | 5 | 0 | 4 | 0 | The seller gives you a long look, sighs and says "for you, $5". You've become a legend.
+
+# Power Cut Movie Night | neutral | Zap | |
+The power went out. Your phone is at 40%. It's going to be a long night.
+- Light candles and tell stories | 0 | 0 | 5 | 0 | You and your flatmates tell scary stories by candlelight. Best night in months. The power comes back. You're disappointed.
+- Sit in the car to charge your phone | 0 | 0 | -1 | 0 | You sit in the dark car for an hour. You charge 12%. Worth it?
+
+# The Fake Product Review | neutral | Star | |
+A shop offered you a $10 voucher to leave a 5-star review of a kettle you haven't used.
+- Leave an honest review later | 0 | 0 | 3 | 0 | You use it first. It's a good kettle. Four stars, honestly. The internet trusts you.
+- Take the voucher | 0 | 10 | -1 | 0 | $10 voucher. Your review says "life-changing kettle". It leaks on day three.
+
+# The Doorbell Camera | neutral | Camera | |
+Your new doorbell camera caught a fox stealing a delivery. The video is very funny.
+- Post the video | 0 | 0 | 5 | 0 | 80,000 views. The fox is famous. The parcel was socks. The fox has good taste.
+- Report the missing parcel | 0 | 0 | 2 | 0 | You send the video to the shop. They send new socks and a laughing emoji.
+
+# The Allergy Season | challenge | Flower | |
+The pollen count is "very high". Your eyes look like you've been crying at a wedding for three days.
+- Buy antihistamines | 8 | 0 | 4 | 0 | $8. You can see again. You can smell flowers without wanting to destroy them.
+- Tough it out | 0 | 0 | -4 | 0 | You sneeze 47 times in a meeting. Someone counted.
+
+# The Weekend Lie-In | opportunity | Bed | |
+It's Saturday. You have no plans. Your body wants to sleep until noon.
+- Sleep in | 0 | 0 | 6 | 0 | You wake up at 11:47. You feel like a new person. A very relaxed new person.
+- Get up early and be productive | 0 | 0 | 2 | 0 | By 10am you've cleaned, shopped and done laundry. You're proud. You're also asleep by 3pm.
+
+# The Lost Umbrella | neutral | Umbrella | |
+It's raining. You've lost your fourth umbrella this year. The shop sells them for $15.
+- Buy a good umbrella | 15 | 0 | 2 | 0 | $15. You'll lose it by next month. But today, you're dry and happy.
+- Run between doorways | 0 | 0 | -2 | 0 | You arrive soaked. Your shoes squeak all day. You're the squeaky shoes person now.
+
+# Rawdogging the Flight | challenge | Plane | |
+A new trend says real legends take a 9-hour flight with no films, no music and no phone. Just staring at the seat.
+- Try it | 0 | 0 | -2 | 0 | Hour one: peace. Hour four: you've counted the ceiling dots. Hour nine: you've seen the face of God. And the trolley.
+- Watch four films | 0 | 0 | 4 | 0 | You cry at an animated film about a sad robot. The person next to you passes you a tissue. Humanity.
+
+# The Dance Trend Video | neutral | Video | |
+Your friends want to film the new viral dance. It has 47 moves. You know the first one.
+- Learn it properly | 0 | 0 | 5 | 0 | Two hours of practice. The video gets 30,000 views. You're slightly off-beat in every frame. Iconic.
+- Be the camera person | 0 | 0 | 2 | 0 | You film. You shout "one more take!" eleven times. You're a director now.
+
+# The Two-Minute Photo Prompt | emergency | Camera | |
+Your photo app just gave everyone two minutes to post a real, unfiltered picture. You're on the toilet.
+- Post it anyway | 0 | 0 | 4 | 0 | You post a photo of your shoes and the floor tiles. Your friends love the honesty. One of them is also on the toilet.
+- Post late | 0 | 0 | -1 | 0 | You post three hours later from a nice café. The app writes "3 hours late" on it. Everyone knows.
+
+# Friendship Bracelet Trading | opportunity | Sparkles | |
+You got tickets to a huge pop star's stadium tour. The fans are trading handmade friendship bracelets.
+- Make 30 bracelets | 12 | 0 | 7 | 0 | $12 of beads. You trade all 30. You come home with bracelets up to your elbow and four new best friends.
+- Go without bracelets | 0 | 0 | 2 | 0 | You get given three anyway. The fans are kind. You cry during the slow song.
+
+# The Viral Recipe Tortilla Wrap | neutral | ChefHat | |
+The internet says you've been folding tortilla wraps wrong your whole life. There's a new four-square fold.
+- Try the new fold | 3 | 0 | 4 | 0 | $3 of wraps. It works. Your whole life was a lie, but your lunch is perfect now.
+- Keep wrapping your way | 0 | 0 | 1 | 0 | Your wraps leak like they always have. Tradition.

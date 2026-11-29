@@ -460,6 +460,9 @@ alter table public.life_events add column if not exists season_end text check (s
 alter table public.life_events add column if not exists season_label text;
 alter table public.life_events add column if not exists season_emoji text;
 alter table public.life_events add column if not exists pack text;
+-- Who an event fits (migration 20261220000000): job | rental | vehicle | student_loan | payday; null = anyone.
+alter table public.life_events add column if not exists requires text
+  check (requires is null or requires in ('job', 'rental', 'vehicle', 'student_loan', 'payday'));
 
 create table public.life_event_choices (
   id                  uuid primary key default gen_random_uuid(),
