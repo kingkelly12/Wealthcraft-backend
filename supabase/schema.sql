@@ -756,6 +756,22 @@ create table public.cron_runs (
   primary key (job_name, period)
 );
 
+-- Push tests (migration 20261224000000): who got which version of a daily push. The
+-- push_test_results view (in that migration) compares how often each group came back to play.
+create table public.push_test_sends (
+  id        uuid primary key default gen_random_uuid(),
+  user_id   uuid not null references public.profiles(user_id) on delete cascade,
+  test      text not null,
+  variant   text not null,
+  sent_on   date not null,
+  sent_at   timestamptz not null default now(),
+  week      integer not null,
+  card_id   text,
+  event_id  uuid,
+  unique (user_id, test, sent_on)
+);
+create index push_test_sends_test_idx on public.push_test_sends (test, variant, sent_on);
+
 -- Turn-based time ("This Week"): one row per player on game time, one row per
 -- dealt week. See migrations/20261121000000_game_clock.sql.
 create table public.player_game_clock (

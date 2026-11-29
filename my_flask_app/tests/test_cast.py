@@ -191,6 +191,7 @@ def test_week_ready_nudge_is_capped_and_relevant(player, fake_supabase, user_id,
     monkeypatch.setattr(job.ExpoPushService, 'send_notifications_to_users',
                         classmethod(lambda cls, supabase_client, user_notifications, notification_type: sent.extend(user_notifications) or {'success': len(user_notifications)}))
     monkeypatch.setattr('jobs.run_guard.claim_daily_run', lambda name: '2026-11-21')
+    monkeypatch.setattr(job, 'variant', lambda uid: 'control')   # the original push
     player['expo_push_token'] = 'ExponentPushToken[x]'
     idle = _friend(fake_supabase, 'idle')
     fake_supabase.rows('profiles')[-1]['expo_push_token'] = 'ExponentPushToken[y]'
@@ -202,8 +203,73 @@ def test_week_ready_nudge_is_capped_and_relevant(player, fake_supabase, user_id,
     assert job.run_week_ready_nudge()['queued'] == 1
     assert sent[0]['user_id'] == user_id and 'payday' in sent[0]['body']
     assert sent[0]['data'] == {'screen': '/week'}
+    assert fake_supabase.rows('push_test_sends')[0]['variant'] == 'control'
     sent.clear()
     assert job.run_week_ready_nudge()['queued'] == 0          # already nudged today
+
+
+def _tease_setup(job, player, fake_supabase, user_id, monkeypatch, week=5, cards=None):
+    sent = []
+    monkeypatch.setattr(job.ExpoPushService, 'send_notifications_to_users',
+                        classmethod(lambda cls, supabase_client, user_notifications, notification_type:
+                                    sent.extend({**n, 'kind': notification_type} for n in user_notifications) or {'success': len(user_notifications)}))
+    monkeypatch.setattr('jobs.run_guard.claim_daily_run', lambda name: '2026-11-21')
+    monkeypatch.setattr(job, 'variant', lambda uid: 'tease')
+    player['expo_push_token'] = 'ExponentPushToken[x]'
+    fake_supabase.rows('player_game_clock').append(
+        {'user_id': user_id, 'week': week, 'banked_weeks': 2, 'bank_updated_on': week_service._today().isoformat()})
+    dealt = []
+    deck = {'week': week, 'cards': cards if cards is not None else [
+        {'id': f'w{week}c1', 'kind': 'everyday', 'title': 'Group dinner', 'chosen': None},
+        {'id': f'w{week}c2', 'kind': 'life_event', 'title': 'The Mouse Jiggler', 'event_type': 'emergency',
+         'life_event_id': 'ev-1', 'chosen': None, 'choices': [{'id': 'left', 'cash': -800}]},
+    ]}
+    monkeypatch.setattr(job, 'get_week', lambda uid, w: dealt.append((uid, w)) or deck)
+    return sent, dealt
+
+
+def test_event_tease_names_a_real_event_in_the_next_week_and_opens_it_in_the_showroom(player, fake_supabase, user_id, monkeypatch):
+    from jobs import week_ready_nudge as job
+    sent, dealt = _tease_setup(job, player, fake_supabase, user_id, monkeypatch)
+    res = job.run_week_ready_nudge()
+    assert res['teases'] == 1 and res['queued'] == 1
+    assert dealt == [(user_id, 5)]                          # the week they'll play, dealt now
+    push = sent[0]
+    assert push['kind'] == 'event_tease'
+    assert '"The Mouse Jiggler"' in push['body']
+    assert '800' not in push['body'] and '$' not in push['body']   # no costs or choices given away
+    assert push['data']['screen'] in ('/(tabs)?card=w5c2&from=bestie', '/(tabs)?card=w5c2&from=mom')
+    log = fake_supabase.rows('push_test_sends')
+    assert log == [{**log[0], 'user_id': user_id, 'test': job.TEASE_TEST, 'variant': 'tease', 'week': 5,
+                    'card_id': 'w5c2', 'event_id': 'ev-1'}]
+
+
+def test_event_tease_on_payday_comes_from_mom(player, fake_supabase, user_id, monkeypatch):
+    from jobs import week_ready_nudge as job
+    sent, _ = _tease_setup(job, player, fake_supabase, user_id, monkeypatch, week=8)
+    job.run_week_ready_nudge()
+    assert sent[0]['title'].endswith('Mom') and 'payday' in sent[0]['body']
+    assert sent[0]['data']['screen'] == '/(tabs)?card=w8c2&from=mom'
+
+
+def test_no_event_to_tease_falls_back_to_the_original_push(player, fake_supabase, user_id, monkeypatch):
+    from jobs import week_ready_nudge as job
+    sent, _ = _tease_setup(job, player, fake_supabase, user_id, monkeypatch, cards=[
+        {'id': 'w5c1', 'kind': 'everyday', 'title': 'Group dinner', 'chosen': None},
+        {'id': 'w5c2', 'kind': 'life_event', 'title': 'Answered already', 'chosen': 'left'},
+    ])
+    res = job.run_week_ready_nudge()
+    assert res['teases'] == 0 and res['queued'] == 1
+    assert sent[0]['kind'] == 'week_ready' and sent[0]['data'] == {'screen': '/week'}
+    assert fake_supabase.rows('push_test_sends')[0]['variant'] == 'tease_no_event'
+
+
+def test_tease_groups_are_fixed_per_player_and_about_one_in_ten_is_control():
+    from jobs import week_ready_nudge as job
+    ids = [str(uuid.UUID(int=i)) for i in range(5000)]
+    assert all(job.variant(i) == job.variant(i) for i in ids[:50])
+    share = sum(job.variant(i) == 'control' for i in ids) / len(ids)
+    assert 0.08 < share < 0.12
 
 
 # --- housing and texts: loose ends ------------------------------------------------------------

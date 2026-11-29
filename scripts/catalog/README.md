@@ -68,6 +68,12 @@ Photo tips: use `https://` links to the image itself (ending in .jpg, .png or .w
 an advertiser's, or free-licence ones (Unsplash, Pexels, Wikimedia Commons public domain/CC0;
 CC BY needs the `image_credit`).
 
+For sharp photos: Unsplash image links (`images.unsplash.com/...`, from "Copy image address") are
+best, because the app re-requests them at each card's exact size, so any size you paste is fine.
+Other links must be at least 1600 pixels wide. Refused by both tools: Pixabay links (Pixabay
+blocks apps), iStock, Getty and Shutterstock previews (small and watermarked), and Unsplash page
+links (`unsplash.com/photos/...`, not the image).
+
 ## The starter catalog
 
 `scripts/catalog/data/` holds the 121 homes, 116 businesses and 102 luxury items in

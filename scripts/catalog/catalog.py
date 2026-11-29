@@ -178,10 +178,18 @@ def _read(path):
     return [({(k or '').strip().lower(): (v or '').strip() for k, v in r.items()}, i + 2) for i, r in enumerate(rows)]
 
 
+# Links that never show a sharp photo in the app (see _photo).
+BLURRY_OR_BROKEN = re.compile(r'(pixabay\.com|istockphoto\.com|gettyimages\.|shutterstock\.com|//unsplash\.com/photos/)', re.I)
+
+
 def _photo(row, line):
     url, credit = row.get('image_url') or None, row.get('image_credit') or None
     if url and not url.startswith('https://'):
         raise ValueError(f'line {line}: image_url must start with https:// (got "{url[:60]}")')
+    if url and BLURRY_OR_BROKEN.search(url):
+        raise ValueError(f'line {line}: that link can\'t show a sharp photo (got "{url[:60]}"). Pixabay links are '
+                         'refused by Pixabay, stock-site previews (iStock, Getty, Shutterstock) are small and '
+                         'watermarked, and an Unsplash page link isn\'t the image: use "Copy image address".')
     return url, credit
 
 
