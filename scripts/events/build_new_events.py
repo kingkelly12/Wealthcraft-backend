@@ -12,6 +12,8 @@ season: blank, or "MM-DD..MM-DD Label Emoji" (may wrap the new year)
 cash = benefit - cost (one-off); income = a permanent monthly change.
 
 Run:  python3 scripts/events/build_new_events.py > supabase/migrations/20261221000000_new_life_events.sql
+New file only:  python3 scripts/events/build_new_events.py --only 08_new.txt > supabase/migrations/<date>_<name>.sql
+then append that migration to seed_life_events.sql (after which its titles count as "already in the game").
 It checks everything first (unique titles, also against the events already in seed_life_events.sql).
 """
 import glob
@@ -121,7 +123,14 @@ def main():
     titles = [e['title'] for e in events]
     dupes = {t for t in titles if titles.count(t) > 1}
     errors += [f'duplicate new title: {t}' for t in sorted(dupes)]
-    clash = existing_titles() & set(titles)
+    # --only 07_kenya.txt: just that file's events. The earlier files are already in the seed,
+    # so only the new file's titles are checked against it (and against the other files, above).
+    if '--only' in sys.argv:
+        only = sys.argv[sys.argv.index('--only') + 1]
+        events = [e for e in events if e['file'] == only]
+        if not events:
+            errors.append(f'no events in {only}')
+    clash = existing_titles() & {e['title'] for e in events}
     errors += [f'title already in the game: {t}' for t in sorted(clash)]
     if errors:
         sys.exit('\n'.join(errors))

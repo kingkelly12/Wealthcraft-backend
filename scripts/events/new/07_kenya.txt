@@ -1,0 +1,149 @@
+# The HELB Repayment Letter | challenge | GraduationCap | student_loan |
+A letter from HELB: your grace period is over, and repayments start next month, job or no job.
+- Call them and agree a plan | 0 | 0 | 4 | 0 | Twenty minutes on hold, then a monthly amount you can actually manage. The letter stops being scary.
+- Ignore it for now | 0 | 0 | -5 | 0 | More letters come, and each one adds a penalty. Ignoring the loan doesn't pause it. It makes it bigger.
+
+# The HELB Clearance Certificate | challenge | FileCheck | student_loan |
+A government job offer needs your HELB clearance certificate by Friday. Your account says you're behind on payments.
+- Clear the arrears now | 180 | 0 | 6 | 0 | $180 from your savings, the certificate on Thursday and a start date on Monday. Worth every cent.
+- Ask them to wait | 0 | 0 | -6 | 0 | They can't wait. The offer goes to the next person on the list, whose HELB is up to date.
+
+# The Payslip Deduction | neutral | Receipt | student_loan |
+HELB repayments now come straight off your salary. This month's payslip is $60 lighter than the last one.
+- Adjust your budget | 0 | 0 | 3 | 0 | One less takeaway a week and the gap closes. The loan shrinks every month without you lifting a finger.
+- Complain to everyone | 0 | 0 | -2 | 0 | Half your colleagues have the same deduction. You start a support group. The deduction stays.
+
+# Your Sibling's HELB Form | opportunity | ClipboardList | |
+Your younger brother is applying for HELB, and the online form wants documents he's never heard of. He's called you four times.
+- Sit with him and do it properly | 0 | 0 | 5 | 0 | Two hours, three scanned documents and one submitted form. Your mum calls you "the responsible one" on the family group.
+- Send him to a cyber | 5 | 0 | -2 | 0 | $5 to the cyber attendant, who picks the wrong course code. Fixing it takes a week of phone calls.
+
+# The Bedsitter Near Campus | opportunity | Home | rental |
+A bedsitter near the university costs half your rent. The students who had it moved out for the long holiday.
+- Move there | 60 | 0 | 3 | 70 | $60 for a pickup and a long Saturday. Your rent drops by $70 a month. The music next door is loud only on weekends. Mostly.
+- Stay where you are | 0 | 0 | 1 | 0 | You keep your place and your peace. When the students come back, the bedsitter is taken in a day.
+
+# Two Months' Deposit | challenge | Key | |
+You found a great one-bedroom, but the landlord wants two months' deposit plus this month's rent, all upfront.
+- Pay it from your savings | 0 | 0 | 4 | 0 | You're in, and you owe nobody. The deposit is still your money: keep the receipt so you get it back when you move out.
+- Borrow it from a loan app | 45 | 0 | -5 | 0 | You get the house, plus a $45 fee for a 30-day loan. That's an interest rate a bank would be ashamed of.
+
+# The Caretaker's Side Deal | challenge | KeyRound | |
+The caretaker says you can have the empty house before it's advertised, for a small "appreciation" of $30.
+- Pay the appreciation | 30 | 0 | -3 | 0 | You pay. The house goes to someone who appreciated more. The caretaker no longer remembers your name.
+- Call the landlord directly | 0 | 0 | 3 | 0 | The landlord knew nothing about the fee. The house is yours at the advertised rent, with a proper receipt.
+
+# Water Rationing Week | emergency | Droplets | rental |
+The taps have been dry for four days. The water vendor's price has doubled since Monday.
+- Buy jerrycans from the vendor | 20 | 0 | 2 | 0 | $20 of water carried up three floors. You shower like it's a luxury, because this week it is.
+- Share a storage tank with your neighbours | 40 | 0 | 5 | 0 | $40 for your share of a tank. Next time the taps go dry, your floor has water for a week.
+
+# The Tokens Ran Out | emergency | Zap | rental |
+Your prepaid electricity ran out at 9pm, halfway through cooking, and your mobile money balance is zero.
+- Buy tokens on your line's overdraft | 3 | 0 | 1 | 0 | The lights come back in seconds. So does a daily fee, which you keep paying until you top up.
+- Finish cooking on a neighbour's gas | 0 | 0 | 2 | 0 | Dinner by candlelight on borrowed gas. Romantic, if you squint. You buy tokens tomorrow, with no fee.
+
+# The Chama Contribution | challenge | Coins | |
+It's the 5th, chama contributions are due today, and you're $40 short after a heavy weekend.
+- Pay late and take the fine | 10 | 0 | -2 | 0 | You pay on the 8th, plus the $10 late fine. The treasurer's reminder had three exclamation marks.
+- Cancel this weekend's plans | 0 | 0 | 2 | 0 | You pay on time and stay in on Saturday. The group chat puts a 👏 next to your name.
+
+# Your Chama Payout | opportunity | HandCoins | |
+It's your turn in the chama merry-go-round. $600 lands on your phone: a year of your own contributions, all at once.
+- Keep it saved | 0 | 0 | 5 | 0 | It goes straight to your emergency fund. The chama did its job: it made you save when you wouldn't have.
+- Finally buy the new phone | 450 | 0 | 6 | 0 | $450 on a phone. It's lovely. Next month you're paying in again, with only a better camera to show for the year.
+
+# The Chama Plot Deal | opportunity | Map | |
+Your chama wants to buy a plot outside town for $2,000. Your share is $200, and the seller wants payment this week.
+- Insist on a land search first | 0 | 0 | 5 | 0 | The search shows the "seller" doesn't own the plot. The chama keeps its money and buys a genuine plot a few months later.
+- Pay your share now | 200 | 0 | -6 | 0 | The seller stops picking up. The plot belonged to someone else all along. Your chama now has a lawyer.
+
+# The Treasurer Went Quiet | emergency | AlertTriangle | |
+Your chama's treasurer hasn't shared a bank statement in three months and keeps blaming "network issues".
+- Ask for the statement in the group | 0 | 0 | 3 | 0 | It's awkward. The statement appears the next day, a "small mistake" gets corrected, and withdrawals now need two signatures.
+- Trust them, they're family | 50 | 0 | -5 | 0 | Your next payout arrives $50 short. The treasurer has a new phone.
+
+# The SACCO Loan | opportunity | Landmark | job |
+Your SACCO will lend you three times your savings at 12% a year. You've saved $400 there.
+- Borrow to stock a small business | 0 | 0 | 3 | 40 | You and your cousin open a small cereals shop. After the loan repayments, it brings in about $40 a month.
+- Keep saving instead | 0 | 0 | 2 | 0 | No debt for now. Your savings keep growing, and next year you can borrow even more if you need to.
+
+# The Guarantor Request | challenge | UserCheck | job |
+A colleague asks you to guarantee their SACCO loan. "It's just a signature. You'll never hear about it again."
+- Sign it | 150 | 0 | -6 | 0 | They stop paying after three months. The SACCO takes $150 from your savings to cover it. You hear about it a lot.
+- Say no kindly | 0 | 0 | -1 | 0 | They're cold for a week, then find another guarantor. You sleep fine.
+
+# The SACCO Dividend | opportunity | PiggyBank | job |
+Your SACCO just paid this year's dividend on your shares: $45.
+- Add it to your savings | 0 | 45 | 4 | 0 | Bigger savings, bigger loan limit, same fair interest rate. Future you is pleased.
+- Spend it on nyama choma | 45 | 45 | 6 | 0 | One long Saturday afternoon with friends and a lot of meat. Honestly, worth it.
+
+# The Sure Odds Tipster | challenge | Dice5 | |
+A tipster on Telegram promises "100% sure odds" for $10 a day. Their profile shows a car and a lot of champagne.
+- Pay for three days of tips | 30 | 0 | -5 | 0 | $30 for tips, and two of the three lose. The car was a rental. So, it turns out, were the wins.
+- Block them | 0 | 0 | 3 | 0 | If the odds were sure, they wouldn't need your $10. You keep your money and your weekend.
+
+# The 20-Game Multibet | challenge | Trophy | |
+Your friend shows you a $2 multibet that pays $5,000 if all 20 matches go right. "It's only two dollars."
+- Place it | 2 | 0 | -2 | 0 | Match 19 ends in a draw. You were one game from rich, which is exactly how the betting app wants you to feel every week.
+- Keep your $2 | 0 | 0 | 2 | 0 | Even at 50-50 a game, getting all 20 right is about one in a million. You buy a soda instead. That one's guaranteed.
+
+# The Free Bet Text | challenge | Gift | |
+A betting app texts you: "Here's a $5 FREE bet! Deposit now to unlock it." You've never signed up.
+- Deposit and claim it | 20 | 0 | -4 | 0 | You deposit $20 to unlock $5. Both are gone by Sunday, and the texts now come daily.
+- Reply STOP | 0 | 0 | 3 | 0 | The texts stop. The free bet was never free. It was bait for your deposit.
+
+# Chasing Losses | emergency | TrendingDown | |
+You lost $30 betting on Saturday. On Sunday morning, a voice in your head says, "Just win it back."
+- Bet another $30 | 30 | 0 | -7 | 0 | You lose that too. $60 gone in two days. Chasing losses is the oldest trap in betting, and it works every time.
+- Delete the app for a month | 0 | 0 | 2 | 0 | Sunday is boring. On Monday you still have the $30 you'd have lost. Boring is cheap.
+
+# The Jackpot Winner | neutral | Megaphone | |
+Someone from your estate won a $150,000 jackpot. Suddenly everyone on your street has a betting account.
+- Open one too | 15 | 0 | -2 | 0 | $15 gone in your first week. Nobody talks about the thousands of people whose bets paid for that jackpot.
+- Watch from the side | 0 | 0 | 2 | 0 | The winner is on TV. The thousands who lost are not. Your money stays out of the pot.
+
+# The Overdraft on Your Line | challenge | Smartphone | |
+Your phone line now lets payments go through even when your balance is zero. It feels like free money.
+- Use it for small things | 12 | 0 | -3 | 0 | Airtime, lunch, a ride home. Each one is small and each one has a daily fee. By month-end you've paid $12 to borrow $40.
+- Opt out of it | 0 | 0 | 3 | 0 | Some days you can't pay for lunch, so you pack lunch. Nobody charges a daily fee for that.
+
+# The Instant Loan App | challenge | Download | |
+An app offers $50 in five minutes, no paperwork. It just needs access to your contacts.
+- Take the loan | 15 | 0 | -4 | 0 | $50 now, $65 due in 30 days: 30% interest for one month. The app now has every number in your phone.
+- Close the app | 0 | 0 | 3 | 0 | A lender that wants your contacts plans to use them. You keep your money and your friends' numbers private.
+
+# Borrowing to Repay | emergency | RefreshCw | |
+Your loan app wants $65 tomorrow. A second loan app is offering you $70 today.
+- Borrow from the second app | 25 | 0 | -7 | 0 | You repay the first app with the second. Next month you owe $90 and two apps call daily. This is how the spiral works.
+- Ask the first lender for more time | 10 | 0 | 1 | 0 | They add a $10 late fee but give you two more weeks. One debt, one fee and a way out.
+
+# The Debt Collector Called Your Mum | emergency | PhoneCall | |
+A loan app you're behind on has started calling the people in your contacts. Your mum got the first call.
+- Pay it off and explain | 70 | 0 | -3 | 0 | $70 to clear it, then a very long call with your mum. It's over, and you delete every loan app on your phone.
+- Change your number | 0 | 0 | -8 | 0 | The calls continue, to your mum, your boss and your old classmates. The debt keeps growing, and you get listed with the credit bureau.
+
+# The CRB Listing | emergency | ShieldAlert | |
+Your bank turned down a small loan. The reason: $8 you never repaid to a loan app two years ago got you listed with a credit bureau.
+- Pay it and get a clearance certificate | 13 | 0 | 4 | 0 | $8 to clear the debt, $5 for the certificate, and your record is clean again. Small debts have long memories.
+- Argue that it's only $8 | 0 | 0 | -4 | 0 | The bureau doesn't care how small it is. Neither does the bank. The loan stays refused.
+
+# Black Tax | challenge | HeartHandshake | payday |
+It's payday, and your mum has sent a list: your sister's school fees, a new roof and "something small for your grandmother".
+- Send a set amount you can afford | 80 | 0 | 2 | 0 | You send $80 and explain that's what you can manage each month. It's a hard conversation. It's also a plan.
+- Send everything on the list | 250 | 0 | -2 | 0 | $250. Everyone at home is happy. Your rent, due next week, is not.
+
+# The Hospital Harambee | emergency | Hospital | |
+A friend's dad is in hospital and the bill grows every day. There's a harambee in the WhatsApp group, with names and amounts posted.
+- Contribute $20 | 20 | 0 | 5 | 0 | Your name goes on the list. Two weeks later the bill is paid, and the family thanks everyone by name.
+- Send something on payday | 0 | 0 | -4 | 0 | Payday comes, and you forget. Your friend doesn't.
+
+# The Ruracio Committee | challenge | Users | |
+Your cousin's ruracio is next month, and the family committee has set your contribution at $100.
+- Pay it in two parts | 100 | 0 | 3 | 0 | $50 now and $50 next month. You turn up in the matching family outfit and leave with goat meat. Family duty, budgeted.
+- Give $20 and help organise | 20 | 0 | 1 | 0 | You can only spare $20, so you sort out the tents and the chairs instead. An auntie still mentions the $20.
+
+# Upcountry for Christmas | challenge | Bus | | 12-10..12-31 Festive season 🎄
+Bus fares out of town have doubled for Christmas, and everyone at home expects gifts from "the one who lives in the city".
+- Go home with gifts | 120 | 0 | 6 | 0 | $120 on fares and gifts. Your grandmother cries. So does your bank balance. January is coming.
+- Visit in January instead | 30 | 0 | -2 | 0 | Normal fares, $30 and a quiet visit. You miss the big family Christmas and hear about it all year.
