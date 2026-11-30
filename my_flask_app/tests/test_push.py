@@ -165,3 +165,15 @@ def test_followers_get_feed_rows_and_one_batched_push(fake_supabase, expo, monke
     assert len([n for n in fake_supabase.rows('notifications') if n['type'] == 'student_move']) == 4
     assert len(expo.sends) == 1 and len(expo.sends[0]) == 3
     assert expo.sends[0][0]['data']['screen'] == '/profile?id=student'
+
+
+def test_test_push_waits_so_the_player_can_leave_the_app(client, auth_headers, monkeypatch):
+    import app.routes.notification_routes as routes
+    waited, sent = [], []
+    monkeypatch.setattr(routes.time, 'sleep', waited.append)
+    monkeypatch.setattr(ExpoPushService, 'send_notification_to_user', classmethod(lambda cls, **kw: sent.append(kw) or True))
+    r = client.post('/api/notifications/test-push/', json={'title': 'hi', 'body': 'there', 'delay': 10}, headers=auth_headers)
+    assert r.status_code == 200 and waited == [10] and sent[0]['title'] == 'hi'
+    # No delay: sent at once; too long: refused.
+    assert client.post('/api/notifications/test-push/', json={}, headers=auth_headers).status_code == 200 and waited == [10]
+    assert client.post('/api/notifications/test-push/', json={'delay': 60}, headers=auth_headers).status_code == 400

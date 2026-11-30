@@ -8,6 +8,7 @@ from app.utils.jwt_helper import require_auth
 from app.services.push_notification_service import ExpoPushService
 from app import supabase
 import logging
+import time
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -24,6 +25,8 @@ class RegisterTokenRequest(BaseModel):
 class TestPushRequest(BaseModel):
     title: Optional[str] = "Test Notification"
     body: Optional[str] = "This is a test push notification from Adulting!"
+    # Seconds to wait before sending, so the player can leave the app and see it arrive in the background.
+    delay: int = Field(0, ge=0, le=15)
 
 
 @notification_bp.route('/register-token/', methods=['POST'])
@@ -171,7 +174,9 @@ def test_push_notification(current_user_id: str):
         # Parse optional custom message
         data = request.json or {}
         test_data = TestPushRequest(**data)
-        
+        if test_data.delay:
+            time.sleep(test_data.delay)  # gevent workers: only this request waits
+
         # Send test notification
         success = ExpoPushService.send_notification_to_user(
             supabase_client=supabase,
