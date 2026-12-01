@@ -251,6 +251,12 @@ create table public.player_rentals (
   ended_at     timestamptz
 );
 create unique index player_rentals_one_active on public.player_rentals (player_id) where is_active;
+-- Rentals are the homes in home_listings, kept in step by triggers (migration 20261231000000).
+alter table public.rental_properties add column if not exists home_id uuid unique;   -- references home_listings (added below it)
+alter table public.rental_properties add column if not exists image_credit text;
+alter table public.rental_properties add column if not exists bedrooms integer;
+alter table public.rental_properties add column if not exists description text;
+alter table public.rental_properties add column if not exists listed boolean not null default true;
 
 -- Homes for sale, and homes players own (app/game/homes.py). Living in one you
 -- own ends your lease: no rent, just upkeep and bills.
@@ -862,6 +868,9 @@ create index cast_messages_thread_idx on public.cast_messages (user_id, characte
 alter table public.cast_messages add column if not exists push_due_at timestamptz;
 alter table public.cast_messages add column if not exists pushed_at timestamptz;
 create index if not exists cast_messages_push_due_idx on public.cast_messages (push_due_at) where pushed_at is null;
+-- One question at a time (migration 20261230000000): a held text waits for the previous one to be answered.
+alter table public.cast_messages add column if not exists held boolean not null default false;
+create index if not exists cast_messages_held_idx on public.cast_messages (user_id, character, created_at) where held;
 
 create table public.roommates (
   id              uuid primary key default gen_random_uuid(),
@@ -1368,3 +1377,21 @@ create policy "avatars owner update" on storage.objects for update to authentica
   using (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
 create policy "avatars owner delete" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- Crash reports from the app (migration 20261229000000, app/routes/client_error_routes.py). Server only.
+create table public.client_errors (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid references public.profiles(user_id) on delete set null,
+  kind         text not null check (kind in ('fatal', 'caught', 'unclean_exit')),
+  message      text not null,
+  stack        text,
+  screen       text,
+  app_version  text,
+  update_id    text,
+  platform     text,
+  device       text,
+  happened_at  timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index client_errors_created_idx on public.client_errors (created_at desc);
+alter table public.client_errors enable row level security;

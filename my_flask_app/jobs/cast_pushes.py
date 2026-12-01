@@ -44,7 +44,8 @@ def _claim(ids, now):
 def run_cast_pushes(now=None):
     now = now or datetime.now(timezone.utc)
     due = supabase.table('cast_messages').select('id, user_id, character, body, created_at, read_at, push_due_at') \
-        .is_('pushed_at', 'null').lte('push_due_at', now.isoformat()).order('created_at', desc=True).limit(500).execute().data or []
+        .is_('pushed_at', 'null').neq('held', True).lte('push_due_at', now.isoformat()) \
+        .order('created_at', desc=True).limit(500).execute().data or []
     if not due:
         return {'due': 0, 'queued': 0, 'waiting': 0}
 

@@ -119,13 +119,33 @@ def present_cast(uid, d=None):
 
 # --- messages -------------------------------------------------------------------------
 
-def send(uid, character, body, week=None, replies=None, from_player=False, push_due_at=None):
+MAX_HELD = 2   # questions waiting behind an unanswered one, per person; casual texts beyond that are skipped
+
+
+def _waiting(uid, character):
+    """This person's questions you haven't answered: [{id, held}]."""
+    return supabase.table('cast_messages').select('id, held').eq('user_id', str(uid)).eq('character', character) \
+        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute().data or []
+
+
+def send(uid, character, body, week=None, replies=None, from_player=False, push_due_at=None, keep=False):
+    """
+    A text. A question (one with replies) waits its turn: if this person already has a question you
+    haven't answered, it's held and arrives when you answer (release_next). Returns None when it was
+    skipped (MAX_HELD already waiting). keep=True: never skipped (Jordan's matchmaking question).
+    """
     row = {
         'user_id': str(uid), 'character': character, 'week': week, 'body': body,
         'from_player': from_player, 'replies': replies, 'replied_with': None,
         'read_at': datetime.now(timezone.utc).isoformat() if from_player else None,
         'created_at': datetime.now(timezone.utc).isoformat(),
     }
+    if replies and not from_player:
+        waiting = _waiting(uid, character)
+        if waiting:
+            if sum(1 for w in waiting if w.get('held')) >= MAX_HELD and not keep:
+                return None
+            return supabase.table('cast_messages').insert({**row, 'held': True}).execute().data[0]
     if push_due_at:  # jobs/cast_pushes.py sends it then, if it's still unread
         try:
             return supabase.table('cast_messages').insert({**row, 'push_due_at': push_due_at.isoformat()}).execute().data[0]
@@ -166,7 +186,7 @@ def _ask_identity(uid, d, week):
         .eq('body', WHO_ASK).limit(1).execute().data
     if asked:
         return False
-    send(uid, 'bestie', WHO_ASK, week=week, push_due_at=datetime.now(timezone.utc) + PUSH_DELAY, replies=[
+    send(uid, 'bestie', WHO_ASK, week=week, push_due_at=datetime.now(timezone.utc) + PUSH_DELAY, keep=True, replies=[
         {**_opt('a', 'A guy', 'noted 📝', rel=2), 'action': 'gender:guy'},
         {**_opt('b', 'A girl', 'noted 📝', rel=2), 'action': 'gender:girl'},
     ])
@@ -404,11 +424,29 @@ def reply(uid, message_id, reply_id):
         mark_read(uid, msg['character'])
     if option.get('action'):
         _identity_reply(uid, option['action'], msg.get('week'))
+    release_next(uid, msg['character'])
     return {
         'relationship': {'score': score, 'label': relationship_label(score)},
         'effects': {'cash': float(cash), 'sanity': int(option.get('sanity') or 0), 'rel': int(option.get('rel') or 0)},
         'new_sanity': new_sanity,
     }
+
+
+def release_next(uid, character):
+    """You answered: their next held question arrives now (if nothing else from them is waiting on you)."""
+    waiting = _waiting(uid, character)
+    if not waiting or any(not w.get('held') for w in waiting):
+        return None
+    nxt = supabase.table('cast_messages').select('id').eq('user_id', str(uid)).eq('character', character) \
+        .eq('held', True).order('created_at').limit(1).execute().data
+    if not nxt:
+        return None
+    now = datetime.now(timezone.utc)
+    supabase.table('cast_messages').update({
+        'held': False, 'read_at': None, 'created_at': (now + timedelta(seconds=1)).isoformat(),
+        'push_due_at': (now + PUSH_DELAY).isoformat(), 'pushed_at': None,
+    }).eq('id', nxt[0]['id']).execute()
+    return nxt[0]['id']
 
 
 def mark_read(uid, character):
@@ -424,7 +462,8 @@ def threads(uid):
     d = _story(uid)
     rel = relationships(uid, d)
     who = people(uid, d)
-    msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).order('created_at', desc=True).limit(200).execute().data or []
+    msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).neq('held', True) \
+        .order('created_at', desc=True).limit(200).execute().data or []
     out = []
     for key in present_cast(uid, d):
         mine = [m for m in msgs if m['character'] == key]
@@ -445,7 +484,7 @@ def thread(uid, character):
     d = _story(uid)
     if character not in CAST or (character == 'partner' and not d.get('partner')):
         raise CastError('NOT_FOUND', 'Unknown contact.', 404)
-    msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).eq('character', character) \
+    msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).eq('character', character).neq('held', True) \
         .order('created_at', desc=True).limit(60).execute().data or []
     mark_read(uid, character)
     rel = relationships(uid, d)[character]
@@ -458,7 +497,8 @@ def thread(uid, character):
 
 def unread_count(uid):
     """Unread texts you can actually open: someone who left your life has no thread to clear them."""
-    rows = supabase.table('cast_messages').select('id, character').eq('user_id', str(uid)).eq('from_player', False).is_('read_at', 'null').execute().data or []
+    rows = supabase.table('cast_messages').select('id, character').eq('user_id', str(uid)).eq('from_player', False) \
+        .neq('held', True).is_('read_at', 'null').execute().data or []
     present = set(present_cast(uid))
     return sum(1 for r in rows if r['character'] in present)
 

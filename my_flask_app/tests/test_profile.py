@@ -137,3 +137,14 @@ def test_screens_work_without_the_news_table(fake_supabase, monkeypatch):
     monkeypatch.setattr(n, '_gone', False)
     assert n.news('profile').data == [] and n.news('jobs').data == []
     assert len(calls) == 1          # deleted: asked once, then left alone
+
+
+def test_crash_reports_are_stored_trimmed_and_once(client, auth_headers, user_id, fake_supabase):
+    rep = {'kind': 'fatal', 'message': 'TypeError: x is undefined', 'stack': 'at Foo\n' * 5000, 'screen': '/(tabs)/life',
+           'app_version': '1.0.0', 'platform': 'android', 'device': 'vivo V2120'}
+    assert client.post('/api/client-errors/', json={'reports': [rep, rep]}, headers=auth_headers).get_json()['data']['stored'] == 1
+    row = fake_supabase.rows('client_errors')[0]
+    assert row['user_id'] == user_id and len(row['stack']) == 8000 and row['screen'] == '/(tabs)/life'
+    # Signed out works; junk is ignored.
+    assert client.post('/api/client-errors/', json={'reports': [{'kind': 'unclean_exit', 'message': 'closed on /week'},
+                                                                 {'kind': 'nope', 'message': 'x'}, 'junk']}).get_json()['data']['stored'] == 1

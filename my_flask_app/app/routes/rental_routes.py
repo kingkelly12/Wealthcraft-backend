@@ -46,12 +46,21 @@ def resolve_user_ids(user_id):
 rental_bp = Blueprint('rental', __name__)
 
 
+def _listed():
+    """
+    What's for rent: the homes in home_listings (photos, bedrooms, descriptions; a trigger keeps
+    rental_properties in step with them, migration 20261231000000), cheapest first. Old rentals with
+    no home behind them aren't offered any more; their tenants keep them until they move.
+    """
+    rows = supabase.table('rental_properties').select('*').order('monthly_rent').execute().data or []
+    return [r for r in rows if r.get('listed') is not False]
+
+
 @rental_bp.route('/available/', methods=['GET'])
 def get_available_rentals():
     """Get available rental properties"""
     try:
-        response = supabase.table('rental_properties').select('*').execute()
-        return jsonify({'success': True, 'data': response.data}), 200
+        return jsonify({'success': True, 'data': _listed()}), 200
     except Exception as e:
          return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -108,7 +117,7 @@ def get_rentals_overview(current_user_id: str):
     """Consolidated rental market and user status"""
     try:
         market_res, news_res = parallel(
-            lambda: supabase.table('rental_properties').select('*').execute(),
+            _listed,
             lambda: news('rentals'),
         )
         current = get_current_rental_internal(current_user_id)    # on this thread: it looks up your ids
@@ -116,7 +125,7 @@ def get_rentals_overview(current_user_id: str):
         return jsonify({
             'success': True,
             'data': {
-                'market': market_res.data or [],
+                'market': market_res,
                 'current': current,
                 'news': news_res.data or []
             }
@@ -145,6 +154,9 @@ def rent_property(current_user_id: str):
         
         # 1. Get property details
         property_response = fetch_one(supabase.table('rental_properties').select('*').eq('id', str(data.property_id)))
+        if property_response.data and property_response.data.get('listed') is False:
+            return jsonify({'success': False, 'error': 'NOT_LISTED',
+                            'message': "That place isn't for rent any more. Pick one from the list."}), 409
         
         if not property_response.data:
             return jsonify({

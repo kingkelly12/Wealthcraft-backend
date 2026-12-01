@@ -91,6 +91,8 @@ def create_app(config_name='default'):
     app.register_blueprint(homes_bp, url_prefix='/api/homes')
     app.register_blueprint(land_bp, url_prefix='/api/land')
     app.register_blueprint(showroom_bp, url_prefix='/api/showroom')
+    from app.routes.client_error_routes import client_errors_bp
+    app.register_blueprint(client_errors_bp, url_prefix='/api/client-errors')
 
     
     # Big lists (markets, homes) are sent gzipped: far less to download on a phone.

@@ -161,7 +161,7 @@ on conflict (title) do nothing;
 
 -- ----------------------------------------------------- Rental properties -----
 insert into public.rental_properties (name, property_type, monthly_rent, location, amenities) values
-  ('Shared Room',             'room',      450,  'Student Quarter', '{"Wi-Fi","Shared kitchen"}'),
+  ('Shared Room',             'room',      450,  'Eastside',        '{"Wi-Fi","Shared kitchen"}'),
   ('Studio Apartment',        'studio',    950,  'Downtown Edge',   '{"Wi-Fi","Gym"}'),
   ('One-Bedroom Apartment',   'apartment', 1400, 'Midtown',         '{"Balcony","Gym","Parking"}'),
   ('Two-Bedroom Condo',       'condo',     2200, 'Riverside',       '{"Pool","Concierge","Parking"}'),

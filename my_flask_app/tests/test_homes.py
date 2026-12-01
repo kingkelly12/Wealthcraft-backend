@@ -295,3 +295,21 @@ def test_a_mortgage_counts_as_what_clearing_it_costs_not_the_interest_still_to_c
     monkeypatch.setattr(ProfileService, 'update_net_worth', staticmethod(lambda *a, **k: None))
     worth = ProfileService.recalculate_net_worth(_uuid.UUID(uid))
     assert worth == pytest.approx(11000 + 95000 - 76000, abs=1)     # cash + the home - the $76,000 borrowed
+
+
+# --- renting the homes in home_listings -------------------------------------------------------------
+
+def test_the_rent_list_is_the_listed_homes_cheapest_first(client, auth_headers, fake_supabase, user_id):
+    fake_supabase.rows('profiles').append({'user_id': user_id, 'username': 'me'})
+    fake_supabase.rows('rental_properties').extend([
+        {'id': 'h2', 'name': 'Garden Loft', 'property_type': 'loft', 'monthly_rent': 1400, 'location': 'Kilimani',
+         'image_url': 'https://x/loft.jpg', 'home_id': 'home-2', 'listed': True},
+        {'id': 'h1', 'name': 'Canal View Studio', 'property_type': 'studio', 'monthly_rent': 630, 'location': 'Ngara',
+         'image_url': 'https://x/studio.jpg', 'home_id': 'home-1', 'listed': True},
+        {'id': '6f1c2b9e-4d3a-4f2b-9c1e-8a7d6e5f4c3b', 'name': 'Two-Bedroom Condo', 'property_type': 'condo', 'monthly_rent': 2200, 'location': 'Riverside', 'listed': False},
+    ])
+    market = client.get('/api/rentals/overview/', headers=auth_headers).get_json()['data']['market']
+    assert [m['name'] for m in market] == ['Canal View Studio', 'Garden Loft']
+    assert all(m['image_url'] for m in market)
+    r = client.post('/api/rentals/rent/', json={'property_id': '6f1c2b9e-4d3a-4f2b-9c1e-8a7d6e5f4c3b'}, headers=auth_headers)
+    assert r.status_code == 409 and r.get_json()['error'] == 'NOT_LISTED', r.get_json()

@@ -330,7 +330,14 @@ def test_no_line_repeats_within_a_month(player, fake_supabase, user_id):
                    'totals': {'cash': -200 if week % 5 == 0 else 20, 'sanity': -10 if week % 7 == 0 else 1},
                    'month_summary': {'lines': [{'label': 'Missed: Bank loan', 'missed': True}]} if week % 12 == 0 else None}
         cast.react_to_week(user_id, receipt)
-    bodies = [m['body'] for m in fake_supabase.rows('cast_messages') if not m['from_player'] and m.get('week')]
+        # The player answers what's waiting (questions now come one at a time, after an answer).
+        for m in list(fake_supabase.rows('cast_messages')):
+            if not m['from_player'] and m.get('replies') and not m.get('replied_with') and not m.get('held'):
+                try:
+                    cast.reply(user_id, m['id'], 'b')
+                except cast.CastError:
+                    pass
+    bodies = [m['body'] for m in fake_supabase.rows('cast_messages') if not m['from_player'] and m.get('week') and m.get('replies')]
     assert len(bodies) > 40 and len(bodies) == len(set(bodies))
     assert {m['character'] for m in fake_supabase.rows('cast_messages')} >= {'mom', 'bestie', 'roommate', 'ex'}
 
@@ -393,8 +400,10 @@ def test_old_news_is_dropped_and_a_backlog_is_not_a_flood(player, fake_supabase,
     assert cast_pushes.run_cast_pushes(now=later + timedelta(days=2))['queued'] == 0
     for week in (53, 54, 55, 56):   # a binge of four weeks
         cast.react_to_week(user_id, {'week': week, 'birthday': week, 'totals': {}, 'cards': []})
-    assert cast_pushes.run_cast_pushes(now=datetime.now(timezone.utc) + timedelta(hours=4))['queued'] == 2
-    assert all(m.get('pushed_at') for m in fake_supabase.rows('cast_messages'))
+    # Unanswered birthday texts: the binge's new questions wait behind them, unpushed. No flood.
+    assert cast_pushes.run_cast_pushes(now=datetime.now(timezone.utc) + timedelta(hours=4))['queued'] <= 2
+    assert all(m.get('pushed_at') for m in fake_supabase.rows('cast_messages') if not m.get('held'))
+    assert not any(m.get('pushed_at') for m in fake_supabase.rows('cast_messages') if m.get('held'))
 
 
 def test_cron_endpoint_runs_the_cast_pushes(client, fake_supabase, pushes):
@@ -489,3 +498,44 @@ def test_the_path_shows_what_a_life_can_hold(player, user_id):
     path = {m['key']: m['done'] for m in story.public(user_id, 10, {'job': True})['milestones']}
     assert path == {'job': True, 'place': False, 'date': True, 'official': True, 'engaged': False,
                     'married': False, 'child': False, 'home': False, 'fifty': False}
+
+
+# --- one question at a time ----------------------------------------------------------------------
+
+def _q(uid, who, body):
+    return cast.send(uid, who, body, replies=[cast._opt('a', 'Yes', 'cool', rel=1), cast._opt('b', 'No', 'ok')])
+
+
+def test_a_second_question_waits_until_the_first_is_answered(client, auth_headers, player, fake_supabase, user_id):
+    first = _q(user_id, 'bestie', 'first question?')
+    second = _q(user_id, 'bestie', 'second question?')
+    third = _q(user_id, 'bestie', 'third question?')
+    assert second['held'] and third['held'] and not first.get('held')
+    # Only the first is shown, counted and answerable.
+    thread = client.get('/api/texts/bestie/', headers=auth_headers).get_json()['data']
+    assert [m['body'] for m in thread['messages']] == ['first question?']
+    assert client.get('/api/texts/', headers=auth_headers).get_json()['data']['unread'] == 0   # opened above
+    # A fourth casual question is skipped: two are already waiting.
+    assert _q(user_id, 'bestie', 'fourth question?') is None
+    # Answering brings the next one, below your answer, unread.
+    client.post(f"/api/texts/messages/{first['id']}/reply/", json={'reply_id': 'a'}, headers=auth_headers)
+    bodies = [m['body'] for m in client.get('/api/texts/bestie/', headers=auth_headers).get_json()['data']['messages']]
+    assert bodies == ['first question?', 'Yes', 'cool', 'second question?']
+    # Someone else isn't held up by Jordan's question.
+    assert not _q(user_id, 'mom', 'mom here?').get('held')
+
+
+def test_held_texts_are_not_pushed(player, fake_supabase, user_id, pushes):
+    from datetime import timedelta as _td
+    _q(user_id, 'mom', 'one?')
+    held = cast.send(user_id, 'mom', 'two?', replies=[cast._opt('a', 'Yes', None)], push_due_at=datetime.now(timezone.utc))
+    assert held['held'] and not held.get('push_due_at')
+    cast_pushes.run_cast_pushes(datetime.now(timezone.utc) + cast.PUSH_DELAY + _td(minutes=5))
+    assert all(p['body'] != 'two?' for p in pushes)
+
+
+def test_jordans_matchmaking_question_is_never_skipped(player, fake_supabase, user_id):
+    for i in range(3):
+        _q(user_id, 'bestie', f'q{i}?')
+    cast.react_to_week(user_id, {'week': 1, 'totals': {}, 'cards': []})
+    assert any(m['body'] == cast.WHO_ASK for m in fake_supabase.rows('cast_messages'))
