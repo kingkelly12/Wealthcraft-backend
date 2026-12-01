@@ -300,11 +300,8 @@ def get_market_news(current_user_id: str):
     """Fetch the latest AI-generated market news headlines."""
     try:
         # Fetch the last 10 headlines
-        res = supabase.table('market_news')\
-            .select('*')\
-            .order('created_at', desc=True)\
-            .limit(10)\
-            .execute()
+        from app.utils.news import news
+        res = news(limit=10)   # empty when there's no news table
             
         return jsonify({
             'success': True,

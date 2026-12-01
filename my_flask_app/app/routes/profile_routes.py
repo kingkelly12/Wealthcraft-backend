@@ -6,6 +6,7 @@ from app.routes.rental_routes import get_current_rental_internal
 from app.utils.perf import parallel
 from app.utils.photos import allowed_profile_photo
 from app import supabase
+from app.utils.news import news
 import uuid
 import logging
 
@@ -284,12 +285,7 @@ def get_comprehensive_dashboard(current_user_id: str):
                     'following': following_res.count or 0,
                     'rank': rank
                 },
-                'news': supabase.table('market_news')\
-                    .select('*')\
-                    .eq('category', 'profile')\
-                    .order('created_at', desc=True)\
-                    .limit(3)\
-                    .execute().data or []
+                'news': news('profile').data or []
             }
         }), 200
     except Exception as e:

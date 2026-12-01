@@ -9,6 +9,7 @@ from app.services.balance_service import BalanceService
 from app.schemas.rental_schema import RentalRequest, RentalResponse, MoveOutResponse
 from app.utils.perf import parallel
 from app import supabase
+from app.utils.news import news
 from app.utils.mission_constraints import enforce_mission_constraints
 from decimal import Decimal
 import os
@@ -108,7 +109,7 @@ def get_rentals_overview(current_user_id: str):
     try:
         market_res, news_res = parallel(
             lambda: supabase.table('rental_properties').select('*').execute(),
-            lambda: supabase.table('market_news').select('*').eq('category', 'rentals').order('created_at', desc=True).limit(3).execute(),
+            lambda: news('rentals'),
         )
         current = get_current_rental_internal(current_user_id)    # on this thread: it looks up your ids
 

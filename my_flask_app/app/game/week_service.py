@@ -340,11 +340,21 @@ def _life_event_card(event, choices, user_life_event_id=None, story_data=None, w
     return card
 
 
+CHOICE_BATCH = 150   # event ids per request: ~5 KB of URL, ~300 rows (the database returns 1,000 at most)
+
+
 def _choices_for(event_ids):
-    if not event_ids:
+    """
+    {event_id: [choices]}. Asked for in batches: all ~1,000 event ids in one request made a URL of ~36 KB,
+    which the database refused ("Bad Request"), so no week could be dealt.
+    """
+    ids = list(event_ids)
+    if not ids:
         return {}
-    rows = supabase.table('life_event_choices').select('*').in_('life_event_id', list(event_ids)) \
-        .order('choice_order').execute().data or []
+    batches = [ids[i:i + CHOICE_BATCH] for i in range(0, len(ids), CHOICE_BATCH)]
+    rows = [r for part in parallel(*[
+        (lambda b: lambda: supabase.table('life_event_choices').select('*').in_('life_event_id', b).execute().data or [])(b)
+        for b in batches]) for r in part]
     by_event = {}
     for r in sorted(rows, key=lambda r: r.get('choice_order') or 0):
         by_event.setdefault(r['life_event_id'], []).append(r)

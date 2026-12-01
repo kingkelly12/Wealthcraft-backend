@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify
 from app import supabase
+from app.utils.news import news
 from app.utils.jwt_helper import require_auth
 from app.services.balance_service import BalanceService
 from app.services.profile_service import ProfileService
@@ -100,12 +101,7 @@ def get_banking_overview(current_user_id: str):
                     account_balance = 0.0
 
         # 8. Economy News (AI)
-        news_res = supabase.table('market_news')\
-            .select('*')\
-            .eq('category', 'banking')\
-            .order('created_at', desc=True)\
-            .limit(3)\
-            .execute()
+        news_res = news('banking')
         
         return jsonify({
             'success': True,

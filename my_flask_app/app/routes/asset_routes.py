@@ -6,6 +6,7 @@ from app.services.mentor_service import MentorService
 from app.schemas.asset_schema import AssetPurchase
 from app.utils.perf import parallel
 from app import supabase
+from app.utils.news import news
 from app.utils.mission_constraints import enforce_mission_constraints
 from decimal import Decimal
 import uuid
@@ -257,7 +258,7 @@ def get_assets_overview(current_user_id: str):
             market,
             lambda: supabase.table('profiles').select('user_id, username, profile_picture_url, sanity, net_worth')
             .in_('user_id', user_ids).execute(),
-            lambda: supabase.table('market_news').select('*').order('created_at', desc=True).limit(5).execute(),
+            lambda: news(limit=5),
         )
         profile = profile_res.data[0] if profile_res.data else None
         portfolio = get_user_assets_internal(current_user_id)     # on this thread: it looks up your ids

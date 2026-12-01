@@ -9,6 +9,7 @@ from app.services.balance_service import BalanceService
 from app.schemas.job_schema import JobApplicationRequest, JobApplicationResponse, JobQuitResponse
 from app.utils.perf import parallel
 from app import supabase
+from app.utils.news import news
 from app.utils.mission_constraints import enforce_mission_constraints
 from decimal import Decimal
 import uuid
@@ -75,7 +76,7 @@ def get_jobs_overview(current_user_id: str):
             lambda: supabase.table('job_market').select('*').execute(),
             lambda: careers.experience(current_user_id),
             lambda: supabase.table('jobs').select('*').in_('user_id', user_ids).eq('is_current', True).execute(),
-            lambda: supabase.table('market_news').select('*').eq('category', 'jobs').order('created_at', desc=True).limit(3).execute(),
+            lambda: news('jobs'),
         )
         market = []
         for j in market_res.data or []:

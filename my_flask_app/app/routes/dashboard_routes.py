@@ -15,6 +15,7 @@ This consolidates 9+ separate API calls into 1, improving performance by 70%+
 from flask import Blueprint, jsonify
 from app.utils.jwt_helper import require_auth
 from app import supabase
+from app.utils.news import news
 import logging
 from app.game import economy
 from app.utils.perf import parallel
@@ -121,8 +122,7 @@ def get_consolidated_dashboard(current_user_id: str):
             ).in_('player_id', user_ids).eq('is_active', True).execute(),
             lambda: supabase.table('mission_completion_results').select('id').in_('player_id', user_ids).eq('completed', True).execute(),
             q(leaderboard),
-            q(lambda: supabase.table('market_news').select('id, headline, body, analyst_tip, category, created_at, sentiment')
-              .order('created_at', desc=True).limit(10).execute()),
+            q(lambda: news(limit=10, columns='id, headline, body, analyst_tip, category, created_at, sentiment')),
             lambda: _homes_value(current_user_id),
         )
 

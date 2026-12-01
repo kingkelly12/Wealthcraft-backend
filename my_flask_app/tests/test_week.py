@@ -337,3 +337,21 @@ def test_what_the_deck_knows_about_the_player(fake_supabase, user_id, player):
     ctx = week_service._player_context(user_id, week=4)
     assert ctx['student_loan'] and ctx['vehicle'] and ctx['payday']          # week 4 is payday
     assert not week_service._player_context(user_id, week=5)['payday']
+
+
+def test_choices_are_fetched_in_batches(fake_supabase, monkeypatch):
+    # ~1,000 events: one request listing every id was too long for the database.
+    seen = []
+    real = fake_supabase.table
+
+    def spy(name):
+        q = real(name)
+        if name == 'life_event_choices':
+            orig = q.in_
+            q.in_ = lambda col, values: (seen.append(len(values)), orig(col, values))[1]
+        return q
+    monkeypatch.setattr(fake_supabase, 'table', spy)
+    for i in range(400):
+        fake_supabase.rows('life_event_choices').append({'id': f'c{i}', 'life_event_id': f'e{i}', 'choice_order': 1})
+    out = week_service._choices_for([f'e{i}' for i in range(400)])
+    assert len(out) == 400 and max(seen) <= week_service.CHOICE_BATCH and len(seen) == 3

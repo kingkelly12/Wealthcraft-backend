@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from app.services.push_notification_service import ExpoPushService
 from app import supabase
+from app.utils.news import news
 from app.utils.mission_constraints import enforce_mission_constraints
 from app.services.profile_service import ProfileService
 import logging
@@ -298,12 +299,7 @@ def get_luxury_overview(current_user_id: str):
         balance = BalanceService.get_current_balance(current_user_id)
         
         # 4. Lifestyle News (AI)
-        news_res = supabase.table('market_news')\
-            .select('*')\
-            .eq('category', 'lifestyle')\
-            .order('created_at', desc=True)\
-            .limit(3)\
-            .execute()
+        news_res = news('lifestyle')
         
         return jsonify({
             'success': True,

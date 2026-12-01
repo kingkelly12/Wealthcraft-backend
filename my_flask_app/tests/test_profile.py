@@ -121,3 +121,19 @@ def test_update_rejects_other_photo_links(client, auth_headers, user_id):
     ):
         res = client.put(f'/api/profile/{user_id}/', json={'profile_picture_url': url}, headers=auth_headers)
         assert res.status_code == 400, url
+
+
+def test_screens_work_without_the_news_table(fake_supabase, monkeypatch):
+    import app.utils.news as n
+    calls = []
+    real = fake_supabase.table
+
+    def gone(name):
+        if name == 'market_news':
+            calls.append(1)
+            raise Exception("{'code': 'PGRST205', 'message': \"Could not find the table 'public.market_news'\"}")
+        return real(name)
+    monkeypatch.setattr(fake_supabase, 'table', gone)
+    monkeypatch.setattr(n, '_gone', False)
+    assert n.news('profile').data == [] and n.news('jobs').data == []
+    assert len(calls) == 1          # deleted: asked once, then left alone
