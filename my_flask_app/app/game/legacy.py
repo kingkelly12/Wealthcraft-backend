@@ -33,7 +33,7 @@ def _f(s, key, default=0.0):
 # key, emoji, title, how to earn it, test(summary)
 ACHIEVEMENTS = [
     ('first_life', '🏁', 'One Down', 'Finish a life, however it ends.', lambda s: True),
-    ('made_it_to_30', '🎂', 'Made It to 30', 'Live a whole life, all the way to 30.', lambda s: s.get('reason') == 'max_age'),
+    ('made_it_to_30', '🎂', 'A Full Life', 'Live a whole life, all the way to 50.', lambda s: s.get('reason') == 'max_age'),
     ('six_figures', '📈', 'Six Figures', 'End a life worth $100,000 or more.', lambda s: _f(s, 'net_worth') >= 100_000),
     ('millionaire', '💎', 'Millionaire', 'End a life worth $1,000,000 or more.', lambda s: _f(s, 'net_worth') >= 1_000_000),
     ('homeowner', '🏡', 'Homeowner', 'End a life owning a home.', lambda s: bool(s.get('owns_home'))),
@@ -41,7 +41,7 @@ ACHIEVEMENTS = [
     ('corner_office', '👔', 'Corner Office', 'End a life in an executive job.', lambda s: s.get('job_level') == 'executive'),
     ('debt_free', '🕊️', 'Debt-Free', 'End a life owing nothing, with at least $10,000 to your name.',
      lambda s: s.get('debt') is not None and _f(s, 'debt') == 0 and _f(s, 'net_worth') >= 10_000),
-    ('zen', '🧘', 'Zen Master', 'Reach 30 with your sanity at 80 or more.', lambda s: s.get('reason') == 'max_age' and _f(s, 'sanity') >= 80),
+    ('zen', '🧘', 'Zen Master', 'Reach 50 with your sanity at 80 or more.', lambda s: s.get('reason') == 'max_age' and _f(s, 'sanity') >= 80),
     ('credit_legend', '💳', 'Credit Legend', 'End a life with a credit score of 750 or more.', lambda s: _f(s, 'credit_score') >= 750),
     ('high_flyer', '🛩️', 'High Flyer', 'End a life owning a helicopter or a plane.', lambda s: bool(s.get('owns_aircraft'))),
     ('against_the_odds', '🔥', 'Against All Odds', 'Start as "Moved Out at 17" and end worth $50,000 or more.',

@@ -138,6 +138,7 @@ def _run_month(scope, profiles_map, game_years):
         ('land you own', lambda: _run_land(scope, get_summary)),
         ('roommate rent and bills', lambda: _roommate_rent(scope, get_summary, game_years)),
         ('household bills', lambda: _charge_living_costs(scope, profiles_map, get_summary, game_years)),
+        ('family', lambda: _family_month(scope, profiles_map, get_summary, game_years)),
         ('asset income', lambda: _pay_asset_income(scope, get_summary)),
     )
     for name, step in steps:
@@ -513,6 +514,31 @@ def _charge_living_costs(scope, profiles_map, get_summary, game_years):
                     else:
                         logger.warning(f"User {user_id} missed {label}.")
                         summ.missed(cost, f"Missed: {label.lower()}", f"⚠️ Missed {label} (${cost:,.2f})", note=note)
+
+
+def _family_month(scope, profiles_map, get_summary, game_years):
+    """
+    Your life story's month (app/game/story.py): raising your children, alimony and child support
+    (paid or received), and a partner's half of the rent when you live together.
+    """
+    from app.game import story
+    week = int(round(float(game_years) * story.WEEKS_PER_YEAR))
+    for user_id in profiles_map:
+        with _guard(get_summary, user_id, 'family costs'):
+            uid = str(user_id)
+            rental = supabase.table('player_rentals').select('monthly_rent').eq('player_id', uid).eq('is_active', True).limit(1).execute().data
+            rent = (rental[0].get('monthly_rent') if rental else None) or None
+            summ = get_summary(user_id)
+            for label, amount, note in story.month_lines(uid, week, game_years, rent=rent):
+                with _guard(get_summary, user_id, label):
+                    if amount < 0:
+                        BalanceService.add_balance(user_id=uid, amount=-amount, reason=label, category='family')
+                        summ.credit(-amount, label, note=note)
+                    elif BalanceService.get_current_balance(uid) >= amount:
+                        BalanceService.subtract_balance(user_id=uid, amount=amount, reason=label, category='family')
+                        summ.debit(amount, label, note=note)
+                    else:
+                        summ.missed(amount, f"Missed: {label.lower()}", f"⚠️ Missed {label} (${amount:,.2f})", note=note)
 
 
 def _pay_asset_income(scope, get_summary):

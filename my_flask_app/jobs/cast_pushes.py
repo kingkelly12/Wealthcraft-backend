@@ -69,8 +69,18 @@ def run_cast_pushes(now=None):
 
     _claim(skip, now)
     claimed = _claim([m['id'] for mine in send.values() for m in mine], now)
+    def who(uid, key):
+        # Your partner and your latest ex have names from your life story.
+        if key in ('partner', 'ex'):
+            try:
+                from app.game.cast import people
+                return people(uid)[key]
+            except Exception as e:
+                logger.warning(f'Life story lookup for a push failed for {uid}: {e}')
+        return CAST[key]
+
     batch = [{
-        'user_id': uid, 'title': f"{CAST[m['character']]['emoji']} {CAST[m['character']]['name']}", 'body': m['body'][:180],
+        'user_id': uid, 'title': f"{CAST[m['character']]['emoji']} {who(uid, m['character'])['name']}", 'body': m['body'][:180],
         'data': {'type': 'cast', 'character': m['character'], 'screen': f"/texts/{m['character']}"},
     } for uid, mine in send.items() for m in mine if m['id'] in claimed]
     if batch:

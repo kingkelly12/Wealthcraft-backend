@@ -231,14 +231,15 @@ def test_birthday_lands_on_the_receipt(client, auth_headers, player, fake_supaba
 
 def test_life_is_over_at_max_age(client, auth_headers, player, fake_supabase):
     _begin(client, auth_headers, 'scholarship')
-    fake_supabase.rows('player_game_clock')[0]['week'] = 1 + 52 * 12   # 30th birthday
+    from app.game.life import MAX_AGE
+    fake_supabase.rows('player_game_clock')[0]['week'] = 1 + 52 * (MAX_AGE - 18)   # the last birthday
     data = client.get('/api/week/', headers=auth_headers).get_json()['data']
     assert data['life_over'] and not data['can_play']
     card = data['deck']['cards'][0]
     res = client.post(f"/api/week/cards/{card['id']}/choose/", json={'choice_id': 'left'}, headers=auth_headers)
     assert res.status_code == 409 and res.get_json()['error'] == 'LIFE_OVER'
     summary = client.post('/api/life/end/', headers=auth_headers).get_json()['data']
-    assert summary['reason'] == 'max_age' and summary['end_age'] == 30
+    assert summary['reason'] == 'max_age' and summary['end_age'] == MAX_AGE
 
 
 def test_old_run_is_frozen_between_lives(client, auth_headers, player, fake_supabase, user_id):

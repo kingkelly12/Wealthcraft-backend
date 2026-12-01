@@ -341,8 +341,8 @@ CARDS = [
     },
     {
         'key': 'ex_wants_to_talk', 'icon': '🥀', 'category': 'social', 'character': 'ex', 'min_rel': 65,
-        'title': 'Riley wants to "talk"',
-        'body': 'Riley asks to grab coffee "just to catch up". Your heart and your brain are not on speaking terms.',
+        'title': '{ex} wants to "talk"',
+        'body': '{ex} asks to grab coffee "just to catch up". Your heart and your brain are not on speaking terms.',
         'teaser': 'Someone from your past is back 👀',
         'left': {'label': 'Protect your peace', 'outcome': 'You say no. It stings for a day, then it feels like freedom.', 'cash': 0, 'sanity': 4, 'rel': -10},
         'right': {'label': 'Go for coffee', 'outcome': 'Two hours, $14 lattes, zero closure. You do feel seen though.', 'cash': -14, 'sanity': -5, 'rel': 8},

@@ -1,0 +1,226 @@
+# The Dating App Match | opportunity | Heart | single |
+You matched with someone whose profile says "looking for something real" and has a photo with a dog that's definitely not theirs.
+- Message first | 0 | 0 | 3 | 0 | You open with a joke about the dog.
+> 65%: meet, then "The First Date" in 1w, say "They reply in four minutes with a better joke. You're meeting on Saturday." | else: say "Delivered. Read. Silence. The dog would never."
+- Wait for them to message | 0 | 0 | 0 | 0 | You wait.
+> 25%: meet, then "The First Date" in 1w, say "Day three: they message. You play it cool for eleven seconds, then say yes to Saturday." | else: say "They're waiting too. Two people waiting forever. Romance."
+
+# Jordan's Setup | opportunity | Users | single |
+Jordan has "the perfect person" for you. "Trust me. Have I ever been wrong?" Jordan has been wrong many times.
+- Say yes to the blind date | 0 | 0 | 2 | 0 | You agree to one drink. Just one.
+> 60%: meet, bestie +5, then "The First Date" in 1w, say "One drink becomes three hours. Jordan will never let you forget this." | else: bestie +3, say "It's polite and fine and over by nine. Jordan says the next one will be better."
+- Tell Jordan to stay out of it | 0 | 0 | 0 | 0 | Jordan acts hurt for a whole afternoon.
+> bestie -3
+
+# The Wedding Guest | opportunity | Sparkles | single |
+At your cousin's wedding, the person at the next seat keeps laughing at your commentary on the speeches.
+- Ask for their number | 0 | 0 | 4 | 0 | You ask between the cake and the dancing.
+> 55%: meet, then "The First Date" in 1w, say "They type it in your phone themselves, with a heart. You stop pretending to watch the first dance." | else: say "They're seeing someone. They say it kindly. You dance with your auntie instead."
+- Just enjoy the wedding | 0 | 0 | 2 | 0 | You keep it fun and leave it at that. Some nights are just good nights.
+
+# The Coffee Shop Regular | neutral | Coffee | single |
+The same person has been at the coffee shop every morning for a month. Today they said "Your usual?" before you ordered.
+- Ask them to sit with you | 0 | 0 | 3 | 0 | You point at the empty chair.
+> 50%: meet, then "The First Date" in 1w, say "Twenty minutes later you're both late for work and neither of you minds." | else: say "They have a meeting. They mean it. Probably."
+- Keep it a morning nod | 0 | 0 | 0 | 0 | The nod continues. It's the best part of your morning and you'll never know their name.
+
+# The Old Classmate DM | neutral | MessageCircle | single |
+Someone from your old school just replied to your story with three fire emojis and "long time!"
+- Reply and see where it goes | 0 | 0 | 2 | 0 | You reply.
+> 45%: meet, then "The First Date" in 1w, say "Three days of messages, one voice note each, and a plan for Friday." | else: say "They were selling a skincare business. Of course they were."
+- Leave it on read | 0 | 0 | 0 | 0 | Some people from school belong in school.
+
+# Speed Dating Night | opportunity | Timer | single |
+A bar is running speed dating: eight people, four minutes each, $15 entry and a free drink.
+- Go, and actually try | 15 | 0 | 3 | 0 | Eight conversations. One of them made you forget the timer.
+> 60%: meet, then "The First Date" in 1w, say "They ticked your name too. You get the email at midnight." | else: say "You ticked three names. Nobody ticked yours. The drink was nice."
+- Stay home | 0 | 0 | 0 | 0 | You watch a show about people speed dating. Safer. Lonelier.
+
+# The Office Crush | challenge | Briefcase | single, job |
+Your colleague from another team keeps "coincidentally" taking their lunch break when you do.
+- Ask them out | 0 | 0 | 3 | 0 | You ask, quietly, by the lift.
+> 60%: meet, flag office_romance 52w, then "The First Date" in 1w, say "They say yes before you finish the sentence. You both agree: nobody at work needs to know." | else: say "They say they keep work and dating apart. It's awkward at the printer for a week."
+- Keep it professional | 0 | 0 | 0 | 0 | Lunch stays lunch. Your boss, who has strong opinions about office romance, will never find out about something that never happened.
+
+# The Matatu Seatmate | neutral | Bus | single |
+The person next to you on the bus shared their earphones when the music got too loud. Now you're both singing.
+- Get their number before your stop | 0 | 0 | 4 | 0 | You have two stops to be brave.
+> 50%: meet, then "The First Date" in 1w, say "They save your number as 'Bus Duet'. Saturday, then." | else: say "Their stop comes first. They wave from the pavement. It's a nice story either way."
+- Let it be a nice ride | 0 | 0 | 2 | 0 | A good song, a stranger, a smile. Not everything has to be something.
+
+# Your Friend's Housemate | opportunity | Home | single |
+At a house party, your friend's housemate laughs at all your jokes and asks if you're "always this funny".
+- Stay and keep talking | 0 | 0 | 3 | 0 | You talk on the balcony until the music stops.
+> 55%: meet, friends +3, then "The First Date" in 1w, say "Your friend sees you swap numbers and does a small victory dance." | else: say "They get pulled away by a friend crying in the bathroom. The moment passes."
+- Leave early, you have work tomorrow | 0 | 0 | 1 | 0 | Responsible. Rested. Single.
+
+# Volunteer Day | opportunity | HandHeart | single |
+You signed up to paint a school with a charity. The person sharing your paint tray keeps painting your name on the wall.
+- Ask them for food afterwards | 0 | 0 | 4 | 0 | Paint in your hair, chips in your hand.
+> 55%: meet, then "The First Date" in 1w, say "They say yes. You both smell of paint. It's very romantic, in a hardware-shop way." | else: say "They're busy, but they hug you goodbye. Something nice happened anyway: a school got painted."
+- Just paint | 0 | 0 | 3 | 0 | You paint a whole classroom. A child will learn fractions in there. That's enough for today.
+
+# The First Date | neutral | Utensils | followup, stage:dating |
+First date with {partner}. {He} orders the most expensive thing on the menu and looks at you when the bill comes: $90.
+- Suggest splitting it | 45 | 0 | 1 | 0 | You say "shall we split it?"
+> 70%: partner +5, then "The Second Date" in 2w, say "{He} says 'obviously' and pulls out {his} card. You like {him} more for it." | else: breakup, say "{He} was expecting you to pay, and says so. No second date. Your wallet is relieved."
+- Pay for all of it | 90 | 0 | 2 | 0 | You pay. {He} notices.
+> partner +10; then "The Second Date" in 2w
+
+# The Second Date | opportunity | Heart | followup, stage:dating |
+{partner} wants a second date. {He} suggests a weekend market, then dinner at {his} favourite place.
+- Plan the day together | 40 | 0 | 5 | 0 | Market, dinner, a long walk. You both say "I had fun" at the same time.
+> partner +15; then "What Are We?" in 6w
+- Cancel, you're tired | 0 | 0 | 1 | 0 | You cancel by text, with a sleepy emoji.
+> 50%: breakup, say "{He} doesn't ask again." | else: partner -10, say "{He} says no problem. It sounded like a problem."
+
+# Read at 11:02pm | challenge | MessageCircle | stage:dating |
+You sent {partner} a long message last night. {He} read it at 11:02pm. It's now 4pm. Nothing.
+- Wait and get on with your day | 0 | 0 | 2 | 0 | You go to the gym. You make soup. {He} replies at 7pm: {his} phone died at a funeral.
+> partner +5
+- Send three more messages | 0 | 0 | -4 | 0 | "Hello??" "Are you ok?" "Cool."
+> partner -15; if partner<30: breakup, say "{He} replies with a long paragraph that starts with 'I think'."
+
+# Who Pays? | neutral | Wallet | stage:dating |
+Five dates in, you've paid for four. {partner} says {he}'s "a bit tight this month". It's been tight every month.
+- Bring it up kindly | 0 | 0 | 2 | 0 | You say you'd love to take turns.
+> 65%: partner +5, say "{He} laughs, apologises and books the next one. Fair is attractive." | else: partner -10, say "{He} calls you 'transactional'. You are not. You're broke."
+- Keep paying and say nothing | 60 | 0 | -3 | 0 | Dinner number six. $60. You do the maths on the walk home.
+> partner +3; flag paying_for_two 12w
+
+# Meeting the Friends | challenge | Users | stage:dating |
+{partner} invited you to {his} friend's birthday. They've all heard "a lot" about you. They will be watching.
+- Go, be yourself, bring a gift | 25 | 0 | 3 | 0 | You remember everyone's name and laugh at the right inside joke.
+> partner +10; friends +3
+- Make an excuse | 0 | 0 | 0 | 0 | You say you have a "work thing".
+> partner -10; say "{His} friends ask if you're real."
+
+# The Ex Is Still Around | challenge | UserX | stage:dating |
+{partner}'s ex still texts {him} good morning. "We're just friends," {he} says.
+- Say how it makes you feel, calmly | 0 | 0 | 2 | 0 | You keep it short and honest.
+> 60%: partner +5, say "{He} tells the ex to stop the good mornings. Respect." | else: partner -5, say "{He} says you're being insecure. The ex keeps texting."
+- Go through {his} phone | 0 | 0 | -5 | 0 | You check while {he}'s in the shower.
+> 50%: partner -25, say "{He} walks in. That's the end of the shower and nearly the end of you two." | else: partner -5, say "You find nothing but memes. Now you feel terrible."
+
+# The Weekend Away | opportunity | Plane | stage:dating |
+{partner} found a cheap cabin by a lake for the weekend: $180 for two.
+- Split it and go | 90 | 0 | 6 | 0 | Two days, no Wi-Fi, one argument about a board game. Perfect.
+> partner +15
+- Say it's too soon | 0 | 0 | 0 | 0 | {He} says {he} understands. {He} goes with {his} friends instead.
+> partner -5
+
+# What Are We? | challenge | Heart | followup, stage:dating |
+Two months in. {partner} asks the question: "So... what are we?"
+- Say you want to be official | 0 | 0 | 6 | 0 | You say it out loud. {He} smiles like {he}'s been waiting.
+> stage committed; partner +15
+- Say you want to keep it casual | 0 | 0 | -2 | 0 | You say you like how things are.
+> if partner>=60: partner -15, say "{He} says {he} can wait. For now." | else: breakup, say "{He} says {he} wants more than 'how things are'. {He}'s gone by the weekend."
+
+# The Love Bomb | challenge | AlertTriangle | stage:dating |
+Three weeks in and {partner} says "I've never felt like this", has planned your future kids' names and wants your bank password "for emergencies".
+- Slow things down | 0 | 0 | 4 | 0 | You say you like {him}, and that you'd like to go slower. And no, not the password.
+> 50%: breakup, say "{He} goes cold in a day. That's the thing about love bombs." | else: partner -5, say "{He} sulks, then agrees. Keep an eye out."
+- Go with it | 0 | 0 | 3 | 0 | It feels amazing to be wanted this much.
+> partner +10; flag love_bomb 26w; then "The Joint Emergency Fund" in 3w
+
+# The Joint Emergency Fund | emergency | Banknote | followup, stage:dating+ |
+{partner} says {he} needs $400 for "an emergency" and you're "the only person {he} can trust". It's the third emergency.
+- Say no, and offer to help another way | 0 | 0 | 2 | 0 | You offer a lift, a meal, your time. Not money.
+> if flag:love_bomb: breakup, say "{He} blocks you the same afternoon. The emergency was you having savings." | else: partner -5
+- Send the money | 400 | 0 | -4 | 0 | You send $400. {He} sends a heart.
+> 60%: breakup, say "A week later {his} number is disconnected. So is the $400." | else: partner +5, say "{He} pays you back, slowly. You never lend again."
+
+# The Expensive Taste | neutral | ShoppingBag | stage:dating |
+{partner} loves rooftop bars, weekend brunches and $14 cocktails. Your budget loves staying in.
+- Suggest a mix: one fancy, one free | 0 | 0 | 3 | 0 | Picnic on Saturday, rooftop next month.
+> 70%: partner +5, say "{He} loves the picnic more than the rooftop. Who knew." | else: partner -5, say "{He} says picnics are 'for students'."
+- Keep up with {him} | 120 | 0 | 2 | 0 | Brunch $45, cocktails $56, taxi $19. Every weekend.
+> partner +5; flag paying_for_two 8w
+
+# Social Media Official | neutral | Camera | stage:committed |
+{partner} wants to post the first photo of you two together. {He} has 3,000 followers and a lot of exes.
+- Post it together | 0 | 0 | 4 | 0 | 214 likes, one comment from {his} ex: "cute 🙂". You choose to see the 214.
+> partner +10
+- Ask to keep it private | 0 | 0 | 0 | 0 | You like your love life offline.
+> 60%: partner -5, say "{He} understands, mostly." | else: partner -15, say "{He} asks what you're hiding. Nothing. But now it's a thing."
+
+# Too Soon to Say It? | neutral | Heart | stage:committed |
+You're about to say "I love you" for the first time. {partner} is talking about a podcast.
+- Say it | 0 | 0 | 6 | 0 | Mid-podcast summary, you say it.
+> 75%: partner +15, say "{He} stops, laughs and says it back. The podcast was about crocodiles. You'll remember it forever." | else: partner -5, say "{He} says 'thank you'. THANK YOU. {He} says it back a month later, which helps a bit."
+- Wait for a better moment | 0 | 0 | 0 | 0 | The moment passes. It'll come again. It always does.
+
+# The Birthday After Three Weeks | neutral | Gift | stage:dating |
+It's {partner}'s birthday. You've known {him} three weeks. What do you even get someone after three weeks?
+- Something small and thoughtful | 20 | 0 | 3 | 0 | A book {he} mentioned once. {He} remembers you remembered.
+> partner +10
+- Something big to impress | 150 | 0 | 1 | 0 | A $150 watch. {He} says "wow" in a voice that means "too much".
+> partner -5; say "Too much, too soon. {He} feels like {he} owes you now."
+
+# The Ghosting Temptation | challenge | Ghost | stage:dating |
+You're not feeling it with {partner} anymore. {He} just sent "dinner Friday? 😊"
+- Tell {him} kindly | 0 | 0 | 2 | 0 | You call, you keep it short, you're honest.
+> breakup; friends +3; say "It stings for both of you, but {he} thanks you for not disappearing."
+- Just stop replying | 0 | 0 | -3 | 0 | You ghost.
+> breakup; friends -5; say "Three of your friends know {his} friends. You are now 'the one who ghosted'."
+
+# The Second Phone | emergency | Smartphone | stage:dating+ |
+You spot a second phone in {partner}'s bag. {He} says it's "for work". {He} doesn't have a job.
+- Ask {him} directly | 0 | 0 | -2 | 0 | You ask. {He} pauses for too long.
+> 55%: breakup, say "There's someone else. There's been someone else the whole time." | else: partner -10, say "It really is for a side business. Selling phones. {He} was embarrassed. Awkward, but okay."
+- Pretend you didn't see | 0 | 0 | -5 | 0 | You say nothing and think about it every day.
+> partner -10; flag suspicious 12w
+
+# The Relationship Check-In | opportunity | MessageCircle | stage:committed+ |
+{partner} suggests a monthly "check-in": what's working, what isn't, money, plans. Like a meeting, but with snacks.
+- Make it a habit | 0 | 0 | 5 | 0 | Once a month, snacks, honesty. Small problems never get big.
+> partner +10; flag check_ins 52w
+- Laugh it off | 0 | 0 | 0 | 0 | "We're not a company." {He} laughs too, a little less.
+> partner -5
+
+# {His} Ex Wants {Him} Back | emergency | HeartCrack | stage:committed |
+{partner}'s ex turned up at {his} work with flowers. {partner} told you right away.
+- Thank {him} for telling you | 0 | 0 | 3 | 0 | You say you trust {him}. You mean it.
+> partner +10
+- Ask {him} to cut all contact | 0 | 0 | -1 | 0 | You ask for no more contact, ever.
+> 60%: partner +5, say "{He} blocks the ex in front of you." | else: partner -10, say "{He} says {he} doesn't like being told what to do. Fair, but ouch."
+
+# The Fight About Nothing | challenge | Zap | stage:committed+ |
+You and {partner} are arguing about how to load the dishwasher. It is not about the dishwasher.
+- Stop and ask what's really wrong | 0 | 0 | 4 | 0 | It was work. It was money. It's never the dishwasher.
+> partner +10
+- Win the argument | 0 | 0 | -3 | 0 | You win. The dishwasher is loaded your way. Nobody speaks until Tuesday.
+> partner -15; if partner<20: then "We Need to Talk" in 1w
+
+# We Need to Talk | emergency | HeartCrack | partner<25, urgent |
+{partner} sits you down. "I don't think this is working anymore."
+- Fight for it | 0 | 0 | -2 | 0 | You ask what would change {his} mind, and you listen.
+> 40%+partner: partner +20, say "{He} says {he}'ll try, if you will. One more chance." | else: breakup, say "{He}'s already decided. It hurts more because {he} was kind about it."
+- Let {him} go | 0 | 0 | -5 | 0 | You say you understand. You do, mostly.
+> breakup; bestie +5; say "Jordan is at your door within the hour with ice cream."
+
+# Jordan's Honest Opinion | neutral | MessageCircle | partner |
+Jordan finally says it: "I don't like how {partner} talks to you. Sorry. Someone had to."
+- Listen | 0 | 0 | 2 | 0 | It's hard to hear. You think about it for a week.
+> bestie +5; if partner<40: breakup, say "You end it. Jordan was right, and Jordan is gracious about it, for once." | else: say "You think Jordan is wrong. But you notice things now."
+- Defend {partner} | 0 | 0 | -2 | 0 | You tell Jordan to mind their business.
+> bestie -10; partner +3
+
+# Heartbreak Week | neutral | HeartCrack | flag:heartbreak |
+You keep checking {ex}'s profile. You've listened to the same sad song 41 times.
+- Mute {ex} and call your friends | 0 | 0 | 5 | 0 | Your friends show up with food and terrible advice. It helps.
+> friends +5; unflag heartbreak
+- Text {ex} at 2am | 0 | 0 | -6 | 0 | "hey." Delivered. Read. Nothing. You knew.
+> ex -5
+
+# Getting Back Out There | opportunity | Sparkles | single, flag:heartbreak |
+It's been a while since {ex}. Jordan says you're "ready to be perfectly fine on a date".
+- Say yes to a date | 0 | 0 | 3 | 0 | You go. You don't mention {ex} once. Personal best.
+> unflag heartbreak; 50%: meet, then "The First Date" in 1w, say "It's easy. Maybe it's something." | else: say "It's nice. Not a spark. A start, though."
+- Not yet | 0 | 0 | 1 | 0 | You take another month for you. That's allowed.
+
+# The Rebound | challenge | Flame | single, flag:heartbreak |
+Someone at a party is very interested in you, a week after you and {ex} ended it.
+- Go for it | 0 | 0 | 3 | 0 | It's fun. It's also obviously a rebound.
+> meet; partner -10; say "Two weeks in, you call {partner} by {ex}'s name."
+- Go home | 0 | 0 | 2 | 0 | You go home, eat cereal and feel strangely proud.

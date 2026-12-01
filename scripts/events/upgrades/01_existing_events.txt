@@ -1,0 +1,809 @@
+@ The Noise Complaint | rental
+Your downstairs neighbour complained to the landlord about your music. The landlord forwarded the message with one word: "Again?"
+- Buy a rug and turn it down | You buy a rug and turn the music down. The neighbour sends a smiley face note. The landlord relaxes.
+> landlord +10; neighbours +10
+- Keep the music going | You keep the music going. The landlord isn't amused.
+> if flag:warn_landlord: evict, then "Back in Your Old Bedroom" in 1w, say "It's your second complaint. The landlord gives you 30 days to leave." | else: warn landlord, landlord -15
+
+@ Landlord Inspection | rental
+- Clean all night
+> landlord +10
+- Hide everything in the wardrobe
+> 50%: warn landlord, landlord -15 | else: landlord -5
+
+@ Rent Increase | rental
+- Pay it
+> landlord +5
+- Negotiate
+> 50%+landlord: landlord +3 | else: landlord -10, cash -200, say "This time the landlord doesn't back down. You pay the $200 anyway, with a frown."
+
+@ The Bank Holiday Payday | payday
+- Call your landlord
+> if landlord<40: cash -50, landlord -5, say "Your landlord isn't in the mood: a $50 late fee." | else: landlord +3
+- Borrow from a friend
+> friends +3
+
+@ The Inventory Check | rental
+- Photograph everything now
+> flag move_in_photos 520w
+- Hope nobody notices
+> unflag move_in_photos
+
+@ The Deposit Return
+- Dispute it with photos
+> if flag:move_in_photos: cash 300 | else: say "Without dated photos, the deposit scheme sides with the landlord. You get nothing back."
+- Let it go
+
+@ The Spare Room Lodger | rental
+- Say yes
+> friends +10; 25%: then "The Friend Who Needs a Place to Stay" in 8w
+- Keep your space
+> friends -3
+
+@ Your Flatmate's Partner Moved In | rental
+- Have the "rent" talk
+> roommate +5
+- Say nothing
+> roommate -10
+
+@ The Rental Bidding War | rental
+- Offer $50 a month over
+> landlord +10
+- Walk away on principle
+
+@ The Bedsitter Near Campus | rental
+- Move there
+> landlord +5
+- Stay where you are
+
+@ Two Months' Deposit
+- Pay it from your savings
+> credit +5
+- Borrow it from a loan app
+> borrow 150 30% 1m "Loan app"; flag loan_app 26w
+
+@ The Caretaker's Side Deal
+- Pay the appreciation
+> neighbours -3
+- Call the landlord directly
+> landlord +10
+
+@ Mould Season | rental
+- Report it properly, with photos
+> landlord +5
+- Spray it yourself
+> 50%: cash -60, say "The cough doesn't go away. A doctor's visit: $60."
+
+@ The Broken Boiler | rental
+- Shower at the gym
+> landlord +3
+- Pay a plumber yourself
+> landlord -5
+
+@ Energy Bill Shock | rental
+- Have the talk
+> roommate +5
+- Pay and say nothing
+> roommate -5
+
+@ Locked Out
+- Call a locksmith
+- Wait for your flatmate
+> roommate +5; neighbours +3
+
+@ 3am Party Next Door
+- Join them
+> neighbours +15; friends +3
+- Call the caretaker
+> neighbours -10
+
+@ The Ceiling Stain | rental
+- Fix it yourself
+> landlord -5
+- Call the landlord again
+> landlord +5
+
+@ Bills Included? | rental
+- Argue with the contract
+> landlord -10
+- Pay for your own
+> landlord +3
+
+@ The Landlord's Group Chat | rental
+- Mute it forever
+> landlord -3
+- Become the group's voice of reason
+> landlord +10; neighbours +10
+
+@ The Mouse Jiggler | job
+- Buy one too
+> 35%: if flag:warn_boss: fired, say "IT finds it. You were already on a warning. You're let go." | else: warn boss, boss -20, say "IT finds it. A written warning lands in your inbox."
+- Just do your work
+> boss +3
+
+@ Overemployed | job
+- Get a second job
+> flag overemployed 52w; then "The Double-Booked Meeting" in 4w
+- Stick with one job
+
+@ Paid Twice | job
+- Report it
+> boss +10
+- Say nothing
+> boss -15; 30%: warn boss
+
+@ Wrong Group Chat | job
+- Delete for everyone
+> boss -5
+- "That one's for you boss 😂"
+> 60%+boss: boss +10 | else: boss -15, say "Your manager doesn't find it funny after all. A quiet word follows."
+
+@ Teams Status Watcher | job
+- Tell the truth
+> boss +3
+- Leave a video playing
+> 30%: warn boss, boss -15, say "IT notices your laptop played the same video for six hours."
+
+@ Headhunted | job
+- Fake a dentist appointment
+> 25%: boss -15, say "Your manager sees you leaving the rival's building."
+- Stay loyal
+> boss +3
+
+@ Burnout Warning | job
+- Take a day off
+> boss -2
+- Push through
+> flag burnout 8w; then "Burnout" in 3w
+
+@ AI Is Coming for Your Job | job
+- Learn the tool properly
+> boss +10; flag upskilled 104w
+- Ignore it and hope
+> flag outdated 52w; then "The AI Layoffs" in 6w
+
+@ The All-Hands Pizza | job
+- Ask a brave question
+> 50%: boss -5 | else: boss +5
+- Eat the free pizza quietly
+> then "Restructuring" in 4w
+
+@ Promotion, No Raise | job
+- Accept the exposure
+> boss +10; 40%: then "The Promotion Interview" in 8w
+- Ask for money
+> boss -3
+
+@ The Salary Negotiation | job
+- Ask for 10% more
+> boss -3
+- Panic and say "it's fine"
+> boss +3
+
+@ Mid-Year Review | job
+- Prepare properly
+> boss +10
+- Wing it
+> boss -10
+
+@ Pay Transparency | job
+- Ask for a raise
+> boss -3
+- Stay angry in silence
+> boss -3
+
+@ Quiet Quitting Accusation | job
+- Keep doing exactly your job
+> boss -5
+- Volunteer for a new project
+> boss +10
+
+@ The 9 PM "Urgent" Email | job
+It's Friday at 9pm. Your boss needs a report by Monday morning.
+- Reply on Monday
+> boss -10; if boss<25: warn boss
+- Do it
+> boss +10
+
+@ Expense Report Hell | job
+- File them properly
+> boss +3
+- Leave it till next quarter
+> boss -5
+
+@ Return to Office Mandate | job
+The CEO misses "hallway collisions". Everyone must be in the office three days a week.
+- Buy a train pass
+> boss +5
+- Fight to stay remote
+> 40%+boss: income 60, say "HR agrees to two home days. You save $60 a month in fares." | else: boss -10
+
+@ The Secret Salary Spreadsheet | job
+- Add yours
+> 20%: boss -10, say "HR finds out who added what. Yours had a typo with your name in it."
+- Read it but don't add
+
+@ End-of-Year Party | job
+- Duet with your boss
+> boss +10
+- Leave after one drink
+> friends -3
+
+@ The Work Trip | job
+- Go and network
+> boss +5; 25%: flag good_reference 104w
+- Skip it, too busy
+> boss -5
+
+@ "Quick call?" | job
+- Join right away
+> boss +5
+- "Sorry, driving!"
+> boss -5
+
+@ Train Strike | job
+- Get a rideshare
+> boss +3
+- Ask to work from home
+> if boss<40: boss -5, say "Your manager approves it, with a sigh you can hear on the call." | else: boss +2
+
+@ The Holiday Rota | job
+- Take the less popular week
+> boss +5; friends +5
+- Fight for the good week
+> friends -10
+
+@ Promotion by Email | job
+- Reply asking about pay
+> boss +5
+- Assume it's spam
+> boss -3
+
+@ The Interview Outfit | no_job
+- Buy a new outfit
+> 45%: hired, say "They offer you the job the next week."
+- Hide the stain with a scarf
+> 30%: hired, say "They offer you the job anyway. Skills beat stains."
+
+@ Ghosted by an Employer | no_job
+- Send a polite follow-up
+> 20%: hired, say "Two months later they call: the internal hire left. Would you start Monday?"
+- Refresh your inbox forever
+
+@ The Unpaid Trial Task | no_job
+- Do it anyway
+> 20%: hired, say "Another company sees your work online and calls you."
+- Ask to be paid for it
+> 15%: hired, say "A different company admires the boundary and offers you a job."
+
+@ The Recruiter's Message | no_job
+- Reply anyway
+> 25%: hired, say "The recruiter has a better role after all. You start in two weeks."
+- Ignore it
+
+@ AI Wrote Your Cover Letter | no_job
+- Send it as is
+> 15%: hired
+- Rewrite it yourself
+> 45%: hired, say "The interview goes well. You're hired."
+
+@ The Check Engine Light | vehicle
+An orange light is on, and there's a weird clunking sound.
+- Turn up the radio
+> car -25; 40%: then "The Breakdown" in 3w
+- Go to a mechanic
+> car +15
+
+@ The Car Service | vehicle
+- Do the full service
+> car +15
+- Skip it this year
+> car -20; 25%: then "The Breakdown" in 6w
+
+@ The Speed Camera | vehicle
+- Pay the fine
+> if flag:licence_points: flag licence_suspended 8w, say "That's too many points. Your licence is suspended for eight weeks." | else: flag licence_points 52w
+- Take the driving course instead
+> unflag licence_points
+
+@ Insurance Renewal
+Your renewal quote went up 40%. Nothing changed. You are older. Apparently that's a crime now.
+- Shop around
+> unflag uninsured
+- Auto-renew
+> unflag uninsured
+
+@ The Parking Ticket | vehicle
+- Pay it
+- Appeal with a 3-page letter
+> 50%: cash 65, say "They refund the ticket." | else: cash -65, say "Appeal rejected. The fine doubles."
+
+@ A Friend Needs a Lift | vehicle
+- Drive them
+> friends +10
+- Book them a taxi
+> friends -5
+
+@ Toll Road Shortcut | vehicle, job
+- Take the toll
+> boss +2
+- Take the long way
+> boss -5
+
+@ The "Buy Now Pay Later" Trap
+A shiny gadget, in four easy payments of $50.
+- Split it up!
+> debt 150 0% 3m "Pay later: gadget"; 30%: credit -20, say "You miss a payment. A late fee and a mark on your credit file."
+- Wait
+> credit +3
+
+@ The Credit Score Glow-Up
+- Set it up
+> credit +25
+- Do it later
+> credit -10
+
+@ Credit Limit Raised
+- Ask them to lower it
+> credit +5
+- "Just for emergencies"
+> debt 1500 24% 24m "Credit card balance"; credit -10
+
+@ Overdraft Fee
+Your balance is -$4. The bank charges you $35 for it.
+- Call the bank
+> credit +2
+- Cry
+> credit -5
+
+@ Payday Loan Advert | payday
+- Read the small print
+- Try it once
+> credit -5; flag loan_app 26w
+
+@ The Student Loan Email | student_loan
+An email: "ACTION REQUIRED: recertify your income plan."
+- Do the paperwork
+> credit +10
+- Ignore it
+> credit -20; 30%: crb 26w
+
+@ The HELB Repayment Letter | student_loan
+- Call them and agree a plan
+> credit +10
+- Ignore it for now
+> credit -25; 40%: crb 52w, say "Months later you're listed with the credit bureau."
+
+@ The HELB Clearance Certificate | student_loan
+- Clear the arrears now
+> credit +15; hired
+- Ask them to wait
+> credit -5
+
+@ The Guarantor Request | job
+- Sign it
+> credit -10; friends -10
+- Say no kindly
+> friends -3
+
+@ The Instant Loan App
+- Take the loan
+> borrow 50 30% 1m "Loan app"; flag loan_app 26w
+- Close the app
+
+@ Borrowing to Repay
+- Borrow from the second app
+> borrow 70 30% 1m "Second loan app"; flag loan_app 26w; then "The Debt Collector's Calls" in 4w
+- Ask the first lender for more time
+> credit -5
+
+@ The Debt Collector Called Your Mum
+- Pay it off and explain
+> mom -5; unflag loan_app
+- Change your number
+> mom -20; boss -10; crb 52w
+
+@ The CRB Listing
+- Pay it and get a clearance certificate
+> unflag crb_listed; credit +40
+- Argue that it's only $8
+> crb 52w
+
+@ The Overdraft on Your Line
+- Use it for small things
+> credit -5
+- Opt out of it
+> credit +3
+
+@ The Tokens Ran Out | rental
+- Buy tokens on your line's overdraft
+> credit -2
+- Finish cooking on a neighbour's gas
+> neighbours +10
+
+@ The SACCO Loan | job
+- Borrow to stock a small business
+> debt 1200 12% 36m "SACCO loan"; credit +5
+- Keep saving instead
+> credit +5
+
+@ The Cousin Who Owes You
+- Comment "nice! 🙂 btw..."
+> cash 120; mom -5
+- Let it go
+> mom +3
+
+@ The Treasurer Went Quiet
+- Ask for the statement in the group
+> friends +5
+- Trust them, they're family
+> mom +3
+
+@ The Student Loan Statement | student_loan
+- Pay a little extra
+> credit +10
+- Hide it in a drawer
+> credit -10
+
+@ "You're the One With a Job" | job
+- Pay it
+> mom +15
+- Send job links instead
+> mom -10
+
+@ Mum's Birthday
+- Pay your share
+> mom +10
+- Make her a card
+> mom +10
+
+@ Mother's Day
+- Flowers and lunch
+> mom +15
+- Cook her breakfast
+> mom +15
+
+@ Father's Day Gift
+- Buy the barbecue tool
+> mom +5
+- Write him a letter
+> mom +10
+
+@ Sunday Dinner at Mum's
+- Go
+> mom +10
+- Say you're busy
+> mom -10
+
+@ Flights Home
+- Book it
+> mom +15
+- Video call instead
+> mom -5
+
+@ The Family Reunion
+- Go and face them
+> mom +10
+- Send a video message
+> mom -5
+
+@ The Family Group Chat Typo
+- Apologise to Uncle Ray
+> mom +5
+- Double down
+> mom -10
+
+@ The Deepfake Voice Note
+- Report it and warn the family
+> mom +10
+- Panic and send it
+> mom +3
+
+@ Relatives Are Coming
+- Stock up and host
+> mom +15; 30%: cash -150, say "They stay another two weeks. Another $150 of groceries."
+- Sudden "work trip"
+> mom -15
+
+@ Black Tax | payday
+- Send a set amount you can afford
+> mom +5
+- Send everything on the list
+> mom +15; 40%: then "The Rent Is Late" in 1w
+
+@ The Ruracio Committee
+- Pay it in two parts
+> mom +10
+- Give $20 and help organise
+> mom +3
+
+@ Upcountry for Christmas
+- Go home with gifts
+> mom +15
+- Visit in January instead
+> mom -10
+
+@ The Little Sibling's First Day
+- Give a real pep talk
+> mom +5
+- Buy them a cool backpack
+> mom +5
+
+@ Your Sibling's HELB Form
+- Sit with him and do it properly
+> mom +10
+- Send him to a cyber
+> mom -5
+
+@ The Family TV
+- Drive over and set it up
+> mom +10
+- Talk them through it by phone
+> mom +3
+
+@ Mum's Password
+- Set up a password manager
+> mom +10
+- Write it on a sticky note
+> 25%: mom -5, cash -100, say "Her email gets hacked. You help her recover it, and pay $100 to a fraud you can't get back."
+
+@ Grandma's Envelope
+- Accept it graciously
+> mom +5
+- Refuse politely
+> mom +5
+
+@ Dad's Forwarded Messages
+- Explain it's fake
+> mom +3
+- Send him a funny dog video
+> mom +5
+
+@ The Plus-One Problem | single
+- Bring a friend as your "date"
+> mom +5; friends +5
+- Go solo
+> mom -3; 30%: meet, then "The First Date" in 1w, say "At the wedding you meet someone who also came solo."
+
+@ Gift List Spiral
+- Buy for everyone
+> mom +10
+- Propose a name draw
+> mom -3
+
+@ Sibling Borrowed Your Jacket
+- Demand it back
+> mom -3
+- Let it go, ask for a favour later
+> mom +5
+
+@ "Somewhere Chill" | single
+- Offer to split
+> 40%: meet, then "The Second Date" in 2w, say "On the way home they text: 'same time next week? my treat'."
+- Suggest a walk instead
+> 60%: meet, then "The Second Date" in 2w, say "At the end of the walk they ask when they can see you again."
+
+@ Awkward Date | single
+Your date talked about their ex... for two hours.
+- Fake emergency
+- Endure
+> 15%: meet, then "The Second Date" in 2w, say "Somehow, they ask for a second date. You say yes, against all logic."
+
+@ The Haunted House Date | single
+- Go in brave
+> 55%: meet, then "The Second Date" in 2w
+- Suggest a scary film instead
+> 45%: meet, then "The Second Date" in 2w
+
+@ Hinge Prompt Crisis | single
+- Write something honest
+> 40%: meet, then "The First Date" in 1w, say "The chef asks you out."
+- Copy one off the internet
+
+@ Dating App Fatigue | single
+- Delete the app for a month
+> 40%: meet, then "The First Date" in 1w, say "The bakery person asks for your number."
+- Pay for the premium version
+> 15%: meet, then "The First Date" in 1w, say "Not the fish man: someone lovely liked you too."
+
+@ Run Club Dating Scene | single
+- Join anyway
+> 35%: meet, then "The First Date" in 1w, say "The physio's friend, also at run club, asks you for coffee."
+- Stick to the apps
+
+@ Situationship Status | single
+- Ask for a label
+> ex -5
+- Keep it vague
+> ex +5
+
+@ Meet the Parents | stage:committed
+{partner}'s parents invite you to dinner. Their family group chat has already studied your photos.
+- Bring a nice gift
+> partner +15
+- Rely on charm
+> 50%: partner +5 | else: partner -10, say "{His} mother asks {partner} later if you're 'serious about life'."
+
+@ The Birthday Present Budget | partner
+{partner}'s birthday is next week. {He} said "don't get me anything". You know that's a test.
+- Plan something thoughtful | $60 and a handwritten card. {He} cries. You win. Never believe "don't get me anything".
+> partner +15
+- Believe {him} | You get nothing. {He} gets you a present on your birthday. You'll be paying for this one for years.
+> partner -20
+
+@ Valentine's Set Menu | partner
+Every restaurant has a "special set menu" at double the price. {partner} wants something romantic.
+- Book the set menu
+> partner +10
+- Cook at home
+> partner +10
+
+@ The Valentine's Gift Panic | partner
+- Buy the fish teddy | $18. {He} laughs so hard {he} cries. The fish teddy becomes a family member.
+> partner +5
+- Make a card yourself | A handmade card with a drawing of the two of you as potatoes. {He} frames it.
+> partner +10
+
+@ Your Ex's Wedding | ex
+- Go, in the outfit
+> ex +5; if partner: partner -10, say "{partner} wonders why you needed a revenge outfit."
+- Decline gracefully
+> if partner: partner +5
+
+@ The Ex Sighting | ex
+- Hide in the aisle
+- Say hi
+> ex +5
+
+@ Your Ex Got a Glow-Up | ex
+- Close the app and sleep
+> unflag heartbreak
+- Investigate further
+> if partner: partner -10 | else: flag heartbreak 4w
+
+@ The Ex's Mum Says Hi | ex
+- Say hi warmly
+> ex +5
+- Hide behind the cereal
+> ex -5
+
+@ Anti-Valentine Party | single
+- Go
+> friends +10; 25%: meet, then "The First Date" in 1w, say "Someone at the party is very emotionally available."
+- Judge couples online
+
+@ Everyone is Engaged
+- Delete the app
+- Compare yourself
+> if partner: partner -5
+
+@ Forgot the Birthday
+- Surprise dinner tonight
+> bestie +10
+- Belated meme
+> bestie -10
+
+@ "Let's Just Split It"
+- Split evenly
+> friends +3
+- Pay for what you had
+> friends -3
+
+@ Your Friend's Gig
+- Go and support
+> friends +10
+- Say you have plans
+> friends -10
+
+@ Friend Group Breakup
+- Stay neutral
+> friends -5
+- Organise a peace dinner
+> friends +15
+
+@ The Long-Distance Friend
+- Schedule a weekly call
+> bestie +10
+- Just send memes
+> bestie -5
+
+@ The Friend Who Is Always Late
+- Order without them
+> friends -3
+- Wait patiently
+> friends +3
+
+@ Too Many Birthday Dinners
+- Go to all four
+> friends +10
+- Do a joint birthday picnic
+> friends +5
+
+@ Stag & Hen Season
+- Go
+> friends +10
+- Join for one night only
+> friends +5
+
+@ Engagement Season
+- Say yes to all three
+> friends +10
+- Pick one and be honest
+> friends +3
+
+@ The Wedding Speech
+- Practise for a week
+> friends +15
+- Improvise
+> friends -10
+
+@ Godparent Duties
+- Buy the outfit and a gift
+> bestie +15
+- Promise to be there in spirit
+> bestie -5
+
+@ Only Calls When Moving
+- Help them move
+> friends +5
+- Say you're busy
+> friends -5
+
+@ Moving Day
+- Hire movers
+- Make it work
+> friends +10
+
+@ Group Trip Treasurer
+- Front the deposit
+> friends -5
+- Everyone pays first
+> friends -3
+
+@ Friend Asks for a Reference
+- Say yes, enthusiastically
+> friends +10; 20%: boss -5, say "Your friend lasts two weeks at the job. The recruiter remembers your glowing reference."
+- Say you can't really judge
+> friends -5
+
+@ Screenshot Leak
+- Own it
+> friends -5
+- Claim you were hacked
+> friends -15
+
+@ The Third Wheel
+- Go and be fun
+> friends +10
+- Find your own plans
+> friends +3
+
+@ Work Bestie Is Leaving | job
+- Chip in and write from the heart
+> friends +10
+- Sign "Best wishes!"
+> friends -5
+
+@ The Group Holiday Spreadsheet
+- Commit and pay the deposit
+> friends +10
+- Say "next year"
+> friends -5
+
+@ The Chama Contribution
+- Pay late and take the fine
+> friends -5
+- Cancel this weekend's plans
+> friends +5
+
+@ The Hospital Harambee
+- Contribute $20
+> friends +10
+- Send something on payday
+> friends -10
+
+@ A Friend's Hot Tip
+- Invest $200
+> friends +3
+- Stick with an index fund
+> friends -3

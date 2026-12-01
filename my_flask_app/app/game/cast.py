@@ -26,6 +26,8 @@ CAST = {
     'bestie': {'name': 'Jordan', 'emoji': '🧢', 'bio': 'Best friend since 7th grade. Chaotic good.'},
     'roommate': {'name': 'Sam', 'emoji': '🎧', 'bio': 'Your roommate. Plays bass at 2am.'},
     'ex': {'name': 'Riley', 'emoji': '💔', 'bio': 'Your ex. Texts at the worst possible times.'},
+    # Whoever you're with (app/game/story.py). Name, face and score come from your life story.
+    'partner': {'name': 'Your partner', 'emoji': '💖', 'bio': 'Your person.'},
 }
 
 START_SCORE = 50
@@ -40,10 +42,41 @@ def relationship_label(score):
 
 # --- relationships ---------------------------------------------------------------------
 
-def relationships(uid):
+def _story(uid):
+    from app.game import story
+    return story.load(uid)[0]
+
+
+def people(uid, d=None):
+    """
+    Who the cast members are for this player: your partner and your latest ex come from your life
+    story (name, face, pronoun-free bio); everyone else is fixed. {key: {'name', 'emoji', 'bio', 'avatar'?}}.
+    """
+    d = d if d is not None else _story(uid)
+    out = {k: dict(v) for k, v in CAST.items()}
+    p = (d or {}).get('partner')
+    if p:
+        from app.game.story import STAGE_LABEL
+        out['partner'].update(name=p['name'], avatar=p.get('avatar'),
+                              bio=f"{STAGE_LABEL.get(p.get('stage'), 'Dating')}{' · living together' if p.get('cohabiting') else ''}.")
+    exes = (d or {}).get('exes') or []
+    if exes:
+        last = exes[-1]
+        out['ex'].update(name=last['name'], avatar=_ex_avatar(d, last),
+                         bio='Your ex-spouse.' if last.get('divorced') else 'Your ex. Texts at the worst possible times.')
+    return out
+
+
+def _ex_avatar(d, ex):
+    return ex.get('avatar')
+
+
+def relationships(uid, d=None):
     rows = supabase.table('player_relationships').select('character, score').eq('user_id', str(uid)).execute().data or []
     scores = {k: START_SCORE for k in CAST}
     scores.update({r['character']: int(r['score']) for r in rows if r['character'] in CAST})
+    p = (d if d is not None else _story(uid)).get('partner')
+    scores['partner'] = int(p.get('score', START_SCORE)) if p else 0
     return scores
 
 
@@ -51,6 +84,11 @@ def adjust(uid, character, delta, current=None):
     """Nudge a relationship, clamped 0..100. Returns the new score. `current`: already read by the caller."""
     if character not in CAST or not delta:
         return current if current is not None else relationships(uid).get(character, START_SCORE)
+    if character == 'partner':   # lives in the life story, with the partner
+        from app.game import story
+        after = story.mutate(uid, lambda d: False if not d.get('partner') else d['partner'].update(
+            score=max(0, min(100, int(d['partner'].get('score', START_SCORE)) + int(delta)))))
+        return int((after.get('partner') or {}).get('score', 0))
     uid = str(uid)
     if current is None:
         current = relationships(uid)[character]
@@ -65,10 +103,12 @@ def adjust(uid, character, delta, current=None):
 
 # --- presence -------------------------------------------------------------------------
 
-def present_cast(uid):
-    """Who's in your life right now. Sam only exists if you rent and have no real roommate."""
+def present_cast(uid, d=None):
+    """Who's in your life right now. Sam only exists if you rent and have no real roommate; your partner if you have one."""
     from app.game import roommates
     keys = ['mom', 'bestie', 'ex']
+    if (d if d is not None else _story(uid)).get('partner'):
+        keys.insert(0, 'partner')
     rental = supabase.table('player_rentals').select('id').eq('player_id', str(uid)).eq('is_active', True).limit(1).execute().data
     if rental and not roommates.active_for(uid):
         keys.insert(2, 'roommate')
@@ -120,22 +160,39 @@ def ensure_intros(uid):
 
 
 def _was_sent(template, recent):
-    """Has this line gone out lately? A line with {age} or {what} counts whatever was filled in."""
-    pattern = re.escape(template).replace(r'\{age\}', '.+').replace(r'\{what\}', '.+')
+    """Has this line gone out lately? A line with {age}, {what}, {kid}... counts whatever was filled in."""
+    pattern = re.sub(r'\\\{\w+\\\}', '.+', re.escape(template))
     return any(re.fullmatch(pattern, body, re.DOTALL) for body in recent)
+
+
+def _fill(text, fill):
+    if not text:
+        return text
+    for key, value in fill.items():
+        text = text.replace('{' + key + '}', str(value))
+    return text
 
 
 def _pick(character, situation, rng, recent, **fill):
     """(body, replies) for a line this player hasn't had in the last REPEAT_DAYS, or None if they've had them all."""
-    fresh = [line for line in LINES[(character, situation)] if not _was_sent(line[0], recent)]
+    fresh = [line for line in LINES.get((character, situation), []) if not _was_sent(line[0], recent)]
     if not fresh:
         return None
     body, options = rng.choice(fresh)
-    for key, value in fill.items():
-        body = body.replace('{' + key + '}', str(value))
-    replies = [_opt('ab'[i], label, response, rel=rel, sanity=sanity, cash=cash)
+    replies = [_opt('ab'[i], _fill(label, fill), _fill(response, fill), rel=rel, sanity=sanity, cash=cash)
                for i, (label, response, rel, sanity, cash) in enumerate(options)]
-    return body, replies
+    return _fill(body, fill), replies
+
+
+def _names(d):
+    """What lines can fill in from your life story."""
+    exes = (d or {}).get('exes') or []
+    kids = (d or {}).get('kids') or []
+    gender = ((d or {}).get('identity') or {}).get('gender')
+    ex = exes[-1]['name'] if exes else CAST['ex']['name']
+    fiance = 'fiancée' if gender == 'girl' else 'fiancé'
+    return {'ex': ex, 'EX': ex.upper(), 'kid': kids[-1]['name'] if kids else 'the baby',
+            'spouse': 'wife' if gender == 'girl' else 'husband', 'fiance': fiance, 'FIANCE': fiance.upper()}
 
 
 def recent_bodies(uid, now=None):
@@ -146,22 +203,34 @@ def recent_bodies(uid, now=None):
     return [r['body'] for r in rows]
 
 
-def _week_texts(receipt, rel, present, rng, recent=()):
+def _week_texts(receipt, rel, present, rng, recent=(), d=None):
     """Candidate texts for a finished week, most relevant first: (character, body, replies)."""
     out = []
+    names = _names(d)
+    p = (d or {}).get('partner')
     month = receipt.get('month_summary') or {}
     missed = [l for l in month.get('lines', []) if l.get('missed') and not l.get('error')]
     totals = receipt.get('totals') or {}
     cards = receipt.get('cards') or []
 
     def add(character, situation, **fill):
-        line = _pick(character, situation, rng, recent, **fill)
+        line = _pick(character, situation, rng, recent, **{**names, **fill})
         if line:
             out.append((character, *line))
 
     if receipt.get('birthday'):
+        if p:
+            add('partner', 'birthday', age=receipt['birthday'])
         add('mom', 'birthday', age=receipt['birthday'])
         add('bestie', 'birthday', age=receipt['birthday'])
+
+    # Your partner: when things are cold, that comes first; otherwise they notice a hard week.
+    if p and int(p.get('score', 50)) < 40 and rng.random() < 0.6:
+        add('partner', 'distant')
+    elif p and (totals.get('sanity') or 0) <= -8:
+        add('partner', 'rough')
+    elif p and (totals.get('cash') or 0) <= -150 and p.get('stage') != 'dating':
+        add('partner', 'broke')
 
     if missed:
         what = missed[0]['label'].replace('Missed: ', '').replace('Missed rent: ', 'rent')
@@ -172,7 +241,10 @@ def _week_texts(receipt, rel, present, rng, recent=()):
                 if option['cash'] > 0:
                     option.update(response="sweetie I can't right now. maybe call the bank?", rel=-2, sanity=-2, cash=0)
     elif receipt.get('is_payday_week') and rng.random() < 0.6:
-        add('mom', 'payday')
+        if p and p.get('cohabiting') and rng.random() < 0.5:
+            add('partner', 'payday')
+        else:
+            add('mom', 'payday')
 
     if (totals.get('sanity') or 0) <= -8:
         add('bestie', 'rough')
@@ -182,11 +254,16 @@ def _week_texts(receipt, rel, present, rng, recent=()):
         add('bestie', 'social')
 
     # Out of the blue. Shuffled, so the same person doesn't always get the free slot.
-    odds = {'roommate': 0.35, 'ex': 0.2 if (totals.get('sanity') or 0) < 0 else 0.1, 'mom': 0.2, 'bestie': 0.25}
+    odds = {'roommate': 0.35, 'ex': 0.2 if (totals.get('sanity') or 0) < 0 else 0.1, 'mom': 0.2, 'bestie': 0.25, 'partner': 0.5}
     chatty = [c for c, chance in odds.items() if c in present and rng.random() < chance]
     rng.shuffle(chatty)
     for character in chatty:
-        add(character, 'casual')
+        if character == 'partner':
+            kids_home = any(k.get('lives_with', 'you') == 'you' for k in (d or {}).get('kids') or [])
+            add('partner', 'parents' if kids_home and rng.random() < 0.5
+                else 'casual_dating' if p.get('stage') == 'dating' else 'casual_together')
+        else:
+            add(character, 'casual')
     return out
 
 
@@ -195,12 +272,13 @@ def react_to_week(uid, receipt):
     uid = str(uid)
     week = receipt.get('week')
     try:
-        rel = relationships(uid)
-        present = present_cast(uid)
+        d = _story(uid)
+        rel = relationships(uid, d)
+        present = present_cast(uid, d)
         rng = random.Random(f'{uid}:{week}:texts')
         sent, used = 0, set()
         push_at = datetime.now(timezone.utc) + PUSH_DELAY
-        for character, body, replies in _week_texts(receipt, rel, present, rng, recent_bodies(uid)):
+        for character, body, replies in _week_texts(receipt, rel, present, rng, recent_bodies(uid), d=d):
             if sent >= MAX_TEXTS_PER_WEEK:
                 break
             if character in used or character not in present:
@@ -212,6 +290,29 @@ def react_to_week(uid, receipt):
     except Exception as e:  # texts are flavour: never fail the week over them
         logger.error(f'Cast texts failed for {uid} week {week}: {e}')
         return 0
+
+
+MILESTONE_ORDER = ('baby', 'married', 'engaged', 'committed', 'met')
+
+
+def milestone(uid, situations, d):
+    """Your partner texts the moment something big happens (you met, it's official, engaged, married, a baby)."""
+    for situation in MILESTONE_ORDER:
+        if situation not in situations or not (d or {}).get('partner'):
+            continue
+        rng = random.Random()
+        line = _pick('partner', situation, rng, recent_bodies(uid), **_names(d))
+        if line:
+            send(uid, 'partner', line[0], replies=line[1], push_due_at=datetime.now(timezone.utc) + PUSH_DELAY)
+        return
+
+
+def partner_became_ex(uid, score):
+    """A breakup: the partner's thread becomes the ex's thread, and the ex starts where you two left off."""
+    uid = str(uid)
+    supabase.table('cast_messages').update({'character': 'ex'}).eq('user_id', uid).eq('character', 'partner').execute()
+    current = relationships(uid, {}).get('ex', START_SCORE)
+    adjust(uid, 'ex', int(score) - current, current=current)
 
 
 class CastError(Exception):
@@ -242,7 +343,7 @@ def reply(uid, message_id, reply_id):
     if not claimed.data:
         raise CastError('ALREADY_REPLIED', 'You already replied.', 409)
 
-    name = CAST.get(msg['character'], {}).get('name', 'them')
+    name = people(uid).get(msg['character'], {}).get('name', 'them')
     try:
         if cash > 0:
             BalanceService.add_balance(uid, cash, f'From {name}', category='cast')
@@ -278,14 +379,16 @@ def mark_read(uid, character):
 def threads(uid):
     uid = str(uid)
     ensure_intros(uid)
-    rel = relationships(uid)
+    d = _story(uid)
+    rel = relationships(uid, d)
+    who = people(uid, d)
     msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).order('created_at', desc=True).limit(200).execute().data or []
     out = []
-    for key in present_cast(uid):
+    for key in present_cast(uid, d):
         mine = [m for m in msgs if m['character'] == key]
         last = mine[0] if mine else None
         out.append({
-            'character': key, **CAST[key],
+            'character': key, **who[key],
             'relationship': {'score': rel[key], 'label': relationship_label(rel[key])},
             'last': {'body': last['body'], 'from_player': last['from_player'], 'created_at': last['created_at']} if last else None,
             'unread': sum(1 for m in mine if not m['from_player'] and not m.get('read_at')),
@@ -296,15 +399,16 @@ def threads(uid):
 
 
 def thread(uid, character):
-    if character not in CAST:
-        raise CastError('NOT_FOUND', 'Unknown contact.', 404)
     uid = str(uid)
+    d = _story(uid)
+    if character not in CAST or (character == 'partner' and not d.get('partner')):
+        raise CastError('NOT_FOUND', 'Unknown contact.', 404)
     msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).eq('character', character) \
         .order('created_at', desc=True).limit(60).execute().data or []
     mark_read(uid, character)
-    rel = relationships(uid)[character]
+    rel = relationships(uid, d)[character]
     return {
-        'character': character, **CAST[character],
+        'character': character, **people(uid, d)[character],
         'relationship': {'score': rel, 'label': relationship_label(rel)},
         'messages': list(reversed(msgs)),
     }

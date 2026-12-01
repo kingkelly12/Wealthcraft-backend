@@ -6,6 +6,8 @@ POST  /api/life/begin/     {"background": key | "original", "avatar": {...}}
 POST  /api/life/end/       end the current life -> summary with an ending
 PUT   /api/life/avatar/    {"avatar": {...}}
 GET   /api/life/avatars/?ids=a,b,c   other players' avatars (max 200)
+GET   /api/life/story/     your life story: partner, kids, standing, warnings
+PUT   /api/life/identity/  {"gender": "guy"|"girl", "into": "guys"|"girls"}
 """
 import logging
 
@@ -67,3 +69,35 @@ def legacy_view(current_user_id: str):
     """The Hall of Lives: achievements, endings collected, unlocks and past lives."""
     from app.game import legacy
     return _run(legacy.view, current_user_id)
+
+
+# --- your life story (app/game/story.py) ---------------------------------------------
+# GET  /api/life/story/      partner, kids, standing, warnings, payments
+# PUT  /api/life/identity/   {"gender": "guy"|"girl", "into": "guys"|"girls"}  (romance starts once this is set)
+
+def _story_view(uid):
+    from app.game import story, week_service
+    week = int(week_service.get_clock(uid)['week'])
+    ctx = week_service._player_context(uid, week)
+    return story.public(uid, week, ctx)
+
+
+@life_bp.route('/story/', methods=['GET'])
+@require_auth
+def get_story(current_user_id: str):
+    return _run(_story_view, current_user_id)
+
+
+@life_bp.route('/identity/', methods=['PUT'])
+@require_auth
+def set_identity(current_user_id: str):
+    from app.game import story
+    data = request.get_json(silent=True) or {}
+    gender, into = data.get('gender'), data.get('into')
+    if gender not in ('guy', 'girl') or into not in ('guys', 'girls'):
+        return jsonify({'success': False, 'error': 'BAD_IDENTITY', 'message': 'Choose guy or girl, and guys or girls.'}), 400
+
+    def run(uid):
+        story.set_identity(uid, gender, into)
+        return _story_view(uid)
+    return _run(run, current_user_id)

@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 WEEKS_PER_YEAR = 52
 DEFAULT_START_AGE = 18
-MAX_AGE = 30
+MAX_AGE = 50   # long enough for children to grow up (was 30)
 STUDENT_LOAN_RATE = 5          # % a year
 MIN_WEEKS_BEFORE_RETIRING = 4   # can't reroll a life on day one
 
@@ -136,6 +136,13 @@ CHAPTERS = [
     (26, 'Pretending to have it together'),
     (28, 'Suddenly into houseplants'),
     (30, 'The big 3-0'),
+    (32, 'Early thirties, early nights'),
+    (35, 'Peak responsibility'),
+    (38, "Everyone's emergency contact"),
+    (40, 'The big 4-0'),
+    (43, 'Back pain, good savings'),
+    (46, 'Wise-ish'),
+    (49, 'Nearly fifty'),
 ]
 
 
@@ -436,7 +443,7 @@ def end_life(user_id):
         reason = 'started_over'
         if weeks_lived < MIN_WEEKS_BEFORE_RETIRING:
             raise LifeError('TOO_SOON', f'Live at least {MIN_WEEKS_BEFORE_RETIRING} weeks before starting over.', 400)
-        # Burnout and age 30 are forced and write loans off (see _write_off_p2p). Choosing to start over
+        # Burnout and reaching MAX_AGE are forced and write loans off (see _write_off_p2p). Choosing to start over
         # is not: settle first, while you can still play. Ending first and failing at begin_life left the
         # player frozen between lives, unable to earn the money to settle.
         if _p2p_loans(uid, ['pending', 'active']):
@@ -483,7 +490,7 @@ def end_life(user_id):
 def _reset_run(uid, bg, legacy_bonus=0, forced=False):
     """
     Wipe the run (money, job, home, assets, loans, missions, clock). Keep the person.
-    `forced`: the previous life ended by burnout or age 30, so open P2P loans are written off instead
+    `forced`: the previous life ended by burnout or at MAX_AGE, so open P2P loans are written off instead
     of blocking (the player is frozen and can't settle them).
     """
     now = datetime.now(timezone.utc).isoformat()
@@ -515,8 +522,14 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
         .eq('player_id', uid).eq('is_active', True).execute()
 
     # New person, new relationships; any shared flat is left behind.
-    from app.game import cast, roommates
+    from app.game import cast, roommates, story
     roommates.end_all_for(uid)
+    # A new life story: no partner, children, warnings or follow-ups. Who you are and who you're
+    # into carries over (it's the player, not the character).
+    identity = story.load(uid)[0].get('identity')
+    story.reset(uid)
+    if identity:
+        story.set_identity(uid, identity.get('gender'), identity.get('into'))
     cast.reset(uid)
 
     # Back to week 1, keeping the weeks they had left: a restart must not refill the day's allowance.

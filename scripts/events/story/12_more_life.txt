@@ -1,0 +1,300 @@
+# The Valentine's Budget | challenge | Heart | partner | 02-07..02-14 Valentine's 💘
+It's Valentine's Day. Restaurants have "special menus" at double the price. {partner} is dropping hints.
+- Cook a romantic dinner at home | 40 | 0 | 5 | 0 | Candles, {his} favourite meal, and a playlist you made. {He} says it's the best Valentine's yet.
+> partner +15
+- Book the fancy set menu | 180 | 0 | 5 | 0 | $180 for five tiny courses. {He} loves the effort.
+> partner +10
+
+# The Forgotten Anniversary | emergency | Calendar | stage:committed+ |
+{partner} walks in with flowers and a card. It's your anniversary. You forgot.
+- Admit it and make it up properly | 60 | 0 | -1 | 0 | You apologise, then plan a whole day for the weekend.
+> partner -5
+- Pretend you planned a surprise | 0 | 0 | -3 | 0 | "Your surprise is... later!" You have six hours to invent one.
+> 50%: partner +5, say "You pull it off. Barely." | else: partner -20, say "{He} sees through it in a second."
+
+# Meeting {His} Friends' Expectations | challenge | Users | stage:dating+ |
+{partner}'s friends go out to expensive clubs every weekend and expect you to keep up.
+- Join sometimes, suggest cheaper plans other times | 50 | 0 | 3 | 0 | You go once a month and host a games night the other weeks. Everyone comes.
+> partner +5; friends +5
+- Keep up every weekend | 200 | 0 | 2 | 0 | $200 a month in nights out. Fun, and expensive.
+> partner +5
+
+# The Ex at the Party | challenge | UserX | partner, ex |
+{ex} is at the same party as you and {partner}. {Ex_he} keeps looking over.
+- Introduce {partner} and keep it short | 0 | 0 | 3 | 0 | "This is {partner}." Polite, brief, done.
+> partner +10
+- Avoid {ex_him} all night | 0 | 0 | -2 | 0 | You spend the party hiding by the snacks. {partner} notices.
+> partner -5
+
+# The Relationship Goals Post | neutral | Camera | partner |
+A couple online has posted their "$10,000 surprise holiday". {partner} sends it to you with "😍".
+- Laugh and plan a realistic trip | 0 | 0 | 3 | 0 | You plan a weekend away for $200. {He} loves that you took the hint, sensibly.
+> partner +5
+- Feel pressured and overspend | 900 | 0 | 2 | 0 | A $900 trip you can't really afford.
+> partner +10
+
+# The Couple's Budget | opportunity | Calculator | cohabiting |
+{partner} suggests a shared budget app for your household.
+- Set it up together | 0 | 0 | 4 | 0 | You both see every bill. Fewer surprises, fewer fights.
+> partner +10; credit +5
+- Say you don't need it | 0 | 0 | 0 | 0 | You keep guessing who paid what.
+> partner -5
+
+# The Moving Abroad Dream | challenge | Plane | partner |
+{partner} wants to move abroad for a better life. You love your job here.
+- Agree to try it for a year | 600 | 0 | 2 | 0 | Visas, flights, a new start. Hard, and exciting.
+> partner +15; quit
+- Say you want to stay | 0 | 0 | -2 | 0 | You stay. {He} keeps looking at visa websites.
+> partner -15
+
+# The Surprise Proposal Plan | opportunity | Gem | stage:committed, partner>=70 |
+You want to propose to {partner} at {his} favourite beach.
+- Plan a simple, perfect moment | 450 | 0 | 8 | 0 | A $400 ring and a sunset. {He} says yes before you ask the whole question.
+> engage; partner +15; then "Planning the Wedding" in 4w
+- Make it a big public show | 900 | 0 | 6 | 0 | A band, a drone and a crowd. {He} says yes, a little overwhelmed.
+> engage; partner +10; then "Planning the Wedding" in 4w
+
+# The Second Chance | opportunity | Heart | single, ex |
+You bump into {ex} at a friend's wedding. It's easy, like before.
+- Try again, slowly | 0 | 0 | 4 | 0 | You start dating {ex} again. Lessons learned, hopefully.
+> meet; partner +10
+- Leave the past in the past | 0 | 0 | 2 | 0 | A nice chat. Nothing more.
+
+# The Couples Therapy Offer | opportunity | MessageCircle | partner, partner<50 |
+{partner} suggests seeing a couples counsellor before things get worse.
+- Go together | 320 | 0 | 3 | 0 | Four sessions. You both learn how to fight fairly.
+> partner +20
+- Say you're fine | 0 | 0 | -2 | 0 | You're not fine.
+> partner -10
+
+# The Wandering Eye | challenge | Eye | partner |
+Someone at work is openly flirting with you. You're enjoying the attention.
+- Shut it down kindly | 0 | 0 | 2 | 0 | "I'm with someone." The flirting stops.
+> partner +3
+- Flirt back | 0 | 0 | 3 | 0 | Harmless. Probably.
+> flag temptation 12w; then "The Smoothie Becomes Dinner" in 3w
+
+# The Lonely Weekend | neutral | Moon | single |
+Everyone you know is coupled up. You're spending Saturday alone.
+- Plan a solo day you'd love | 30 | 0 | 5 | 0 | A film, a long walk, your favourite food. Being alone isn't being lonely.
+- Download three dating apps | 0 | 0 | 1 | 0 | You swipe until 2am.
+> 40%: meet, then "The First Date" in 1w
+
+# The Baby Name Fight | neutral | Baby | pregnant, partner |
+You and {partner} can't agree on a baby name. {His} grandmother has opinions too.
+- Make a shortlist together | 0 | 0 | 4 | 0 | Five names each, one overlap. Done.
+> partner +10
+- Insist on your choice | 0 | 0 | 0 | 0 | You win. {He} sulks.
+> partner -5
+
+# The Childcare Sick Day | challenge | Thermometer | kids_home, job |
+{kid} is sick and can't go to daycare. You have an important meeting.
+- Take the day off | 0 | 0 | 2 | 0 | {kid} needs you. Your manager is understanding.
+> boss -3; kids +5
+- Ask Mom to come | 0 | 0 | 2 | 0 | Mom drops everything.
+> mom +5
+
+# The Uniform Shop | neutral | Shirt | kid_age:4-17, kids_home | 01-02..01-20 Back to school 🎒
+The school uniform shop: $90 for the full set.
+- Buy second-hand from older parents | 30 | 0 | 3 | 0 | $30 for a full set, nearly new.
+- Buy it all new | 90 | 0 | 2 | 0 | Crisp and expensive.
+
+# The Babysitter | challenge | Baby | kids_home |
+You found a babysitter for date night: $15 an hour.
+- Go out | 60 | 0 | 6 | 0 | Four hours of being a couple again.
+> partner +10
+- Stay in | 0 | 0 | 1 | 0 | Another Saturday of cartoons.
+> partner -3
+
+# The Kid's Talent | opportunity | Music | kid_age:5-17, kids_home |
+{kid} is brilliant at music. Lessons cost $40 a month.
+- Sign {kid_him} up | 40 | 0 | 4 | 0 | {kid} practises every day. Your neighbours have opinions.
+> kids +10; neighbours -3
+- Not right now | 0 | 0 | 0 | 0 | {kid} plays on a toy keyboard instead.
+
+# The Parent WhatsApp Group | neutral | MessageCircle | kid_age:4-17, kids_home |
+The school's parent group has 140 messages a day about lost jumpers and class gifts.
+- Mute it, check once a day | 0 | 0 | 3 | 0 | You miss nothing important.
+- Read everything | 0 | 0 | -3 | 0 | You now know every parent's opinion about everything.
+
+# The Big Family Christmas | challenge | Gift | kids | 12-10..12-31 Festive season 🎄
+{kid} wants the most expensive toy on the market for Christmas.
+- One special present and family time | 60 | 0 | 5 | 0 | One present, a trip to see the lights. {kid} remembers the lights.
+> kids +10
+- Buy everything on the list | 400 | 0 | 3 | 0 | A mountain of presents. Half are broken by New Year.
+> kids +5
+
+# The Child Support Change | challenge | Scale | divorced, pays_support |
+You lost income this year. You could ask the court to lower your child support.
+- Apply properly through the court | 100 | 0 | 1 | 0 | A $100 filing and a fair hearing.
+> 60%: child_support 200, say "Lowered to $200 a month." | else: say "The judge keeps it as it is."
+- Just pay less | 0 | 0 | -3 | 0 | You pay less without asking.
+> ex -20; credit -10; say "{ex} takes it to court. Arrears go on your record."
+
+# The Inheritance | opportunity | Gift | mom>=0 |
+A great-aunt you barely knew left you $2,000.
+- Invest it | 0 | 2000 | 5 | 20 | $2,000 in, working for you: about $20 a month.
+- Spend some, save some | 500 | 2000 | 6 | 0 | $500 on a treat, $1,500 saved.
+
+# The Family Wedding Contribution | challenge | Gem | mom>=0 |
+Your cousin's wedding committee has set a contribution of $150 for each family member.
+- Pay and attend | 150 | 0 | 4 | 0 | You dance at the wedding, guilt-free.
+> mom +10
+- Pay half | 75 | 0 | 0 | 0 | Your aunt notices.
+> mom -5
+
+# The Sibling's Business | challenge | Store | mom>=0 |
+Your sister wants $1,000 to start a salon. She'll pay you back "when it's making money".
+- Lend it with a written plan | 1000 | 0 | 2 | 0 | A simple agreement: $100 a month from month four.
+> mom +10; 60%: income 100, say "The salon is busy. She pays every month." | else: say "The salon struggles. You see nothing back for a year."
+- Say no | 0 | 0 | -1 | 0 | She's hurt. Mom calls.
+> mom -10
+
+# The Hire Purchase Fridge | challenge | Refrigerator | |
+Your fridge died. A shop offers a new one at $25 a week for a year.
+- Buy a good used one for cash | 200 | 0 | 2 | 0 | $200, and it works perfectly.
+- Take the weekly plan | 0 | 0 | 2 | 0 | A $500 fridge for $1,300.
+> debt 1300 0% 12m "Fridge on hire purchase"
+
+# The Unexpected Bill | emergency | Receipt | |
+A $250 water bill: a pipe has been leaking for months.
+- Pay it from savings | 250 | 0 | 0 | 0 | This is what savings are for.
+- Put it on a loan app | 0 | 0 | -2 | 0 | Paid now, more later.
+> borrow 250 25% 1m "Loan app"; flag loan_app 26w
+
+# The Bank Loan for a Plot | opportunity | Map | job, credit>=650 |
+A bank will lend you $5,000 for a plot of land at 13%.
+- Take it, after a land search | 5000 | 0 | 4 | 0 | The search is clean. The plot is yours. So is the loan.
+> borrow 5000 13% 60m "Land loan"
+- Wait and save more | 0 | 0 | 0 | 0 | You keep saving.
+
+# The Payday Splurge | challenge | ShoppingBag | payday |
+It's payday. A new pair of trainers is calling your name: $180.
+- Wait a week and see if you still want them | 0 | 0 | 1 | 0 | A week later, you don't.
+- Buy them now | 180 | 0 | 4 | 0 | New trainers. Empty wallet by the 20th.
+
+# The Credit Card Cashback | opportunity | CreditCard | flag:credit_card |
+Your card offers 2% cashback if you put all your spending on it and pay it off every month.
+- Do it carefully | 0 | 0 | 2 | 20 | About $20 a month back.
+> credit +5
+- Use it for everything and pay the minimum | 0 | 0 | 2 | 0 | Cashback 2%. Interest 24%.
+> debt 800 24% 24m "Credit card balance"
+
+# The Car Insurance Comparison | opportunity | Shield | vehicle |
+A comparison site says you could save $25 a month on car insurance.
+- Switch | 0 | 0 | 2 | 25 | Same cover, $25 cheaper.
+- Stay with your insurer | 0 | 0 | 0 | 0 | Loyalty, at $300 a year.
+
+# The Neighbour Wants a Lift | neutral | Car | vehicle |
+Your elderly neighbour needs a lift to the hospital every Tuesday.
+- Drive them | 15 | 0 | 5 | 0 | $15 a month in fuel. Your neighbour bakes you bread every week.
+> neighbours +15
+- Help them book a taxi | 0 | 0 | 1 | 0 | They manage. They miss your chats.
+
+# The Car Inspection | challenge | ClipboardCheck | vehicle |
+Your car is due its yearly inspection. It needs new brakes to pass.
+- Fix the brakes and pass | 150 | 0 | 2 | 0 | $150. Safe and legal.
+> car +15
+- Pay someone to "help" it pass | 40 | 0 | -3 | 0 | It passes. The brakes are still bad.
+> car -10; 20%: then "The Accident" in 4w
+
+# The Flat Battery Before a Date | emergency | Battery | vehicle, partner |
+Your car won't start, and you're picking {partner} up for dinner in 20 minutes.
+- Call {him} and take a taxi | 20 | 0 | 2 | 0 | You arrive five minutes late with a funny story.
+> partner +3
+- Spend an hour trying to fix it | 0 | 0 | -3 | 0 | You arrive an hour late, covered in oil.
+> partner -10
+
+# The Friend's Bachelor Party | challenge | PartyPopper | |
+A friend's bachelor weekend is in another city: $500 each.
+- Go for one night only | 150 | 0 | 4 | 0 | The best night, at a third of the price.
+> friends +5
+- Go for the whole weekend | 500 | 0 | 6 | 0 | Unforgettable, and expensive.
+> friends +10
+
+# The Friend Who Ghosted | neutral | Ghost | |
+A friend stopped replying months ago. Today they liked your photo.
+- Send a friendly message | 0 | 0 | 2 | 0 | "Good to see you! Coffee?" They reply, embarrassed and happy.
+> friends +5
+- Ignore it | 0 | 0 | 0 | 0 | Two can play this game.
+
+# The Friend's Big News | opportunity | PartyPopper | |
+Your friend just got their dream job. They're buying everyone drinks.
+- Celebrate with them | 20 | 0 | 5 | 0 | Their joy is contagious.
+> friends +10
+- Skip, you're tired | 0 | 0 | -1 | 0 | They notice you weren't there.
+> friends -5
+
+# The Friend's Mental Health | challenge | Heart | |
+A friend has been quieter than usual for weeks.
+- Check in properly | 0 | 0 | 2 | 0 | You call, you listen, you help them find a counsellor.
+> friends +15
+- Assume they're busy | 0 | 0 | 0 | 0 | You assume. You never find out.
+> friends -5
+
+# The Matching Holiday Outfits | neutral | Shirt | |
+Your friends want matching outfits for a group photo at a festival: $40 each.
+- Join in | 40 | 0 | 5 | 0 | The photo is iconic.
+> friends +5
+- Wear your own thing | 0 | 0 | 1 | 0 | You're the one in the photo who didn't get the memo.
+> friends -3
+
+# The Friend Who Wants to Move In | challenge | Home | rental |
+Your best friend wants to move in and split the rent.
+- Say yes, with clear house rules | 0 | 0 | 4 | 150 | Half the rent: $150 saved a month. The house rules hold.
+> bestie +10
+- Say no, you like living alone | 0 | 0 | 1 | 0 | Your friend understands.
+
+# The Friend's Car Crash | emergency | Car | |
+A friend crashed their car and needs $200 to pay the other driver.
+- Lend it | 200 | 0 | 2 | 0 | You lend it.
+> 65%: cash 200, friends +10 | else: friends -5, say "They pay back $50 and then go quiet."
+- Say no | 0 | 0 | -1 | 0 | They find it elsewhere.
+> friends -3
+
+# The Old School Reunion | opportunity | Users | |
+Your old school is having a ten-year reunion. Tickets: $30.
+- Go | 30 | 0 | 4 | 0 | Your old crush is now a dentist. Your old rival is now very nice.
+> friends +5
+- Skip it | 0 | 0 | 0 | 0 | You see the photos online.
+
+# The Generous Friend | opportunity | Gift | |
+A friend who just got a bonus wants to pay for your whole dinner.
+- Accept graciously | 0 | 0 | 4 | 0 | You say thank you and plan to treat them next time.
+> friends +5
+- Insist on paying your half | 40 | 0 | 2 | 0 | They insist harder. You compromise on dessert.
+
+# The Bride Price Contribution | challenge | Users | partner, stage:engaged |
+{partner}'s family has asked your family for the agreed bride price, and your uncles want you to cover part of it.
+- Pay your agreed share | 600 | 0 | 3 | 0 | $600, and both families feast.
+> partner +10; mom +10
+- Ask for a smaller, symbolic amount | 150 | 0 | 2 | 0 | The elders negotiate. They agree on something symbolic, after two long afternoons.
+> partner +5; mom -5
+
+# The Holiday at the In-Laws | challenge | Home | stage:married |
+You're spending two weeks at {partner}'s family home for the holidays.
+- Help with everything and bring gifts | 120 | 0 | 2 | 0 | Your mother-in-law tells everyone you're "a good one".
+> partner +10
+- Spend most of it on your phone | 0 | 0 | 1 | 0 | They notice.
+> partner -10
+
+# The Big Family Loan Request | challenge | HandCoins | partner |
+{partner}'s parents ask you both for $2,000 to fix their roof.
+- Agree an amount you can afford together | 600 | 0 | 2 | 0 | You give $600 between you, with love.
+> partner +10
+- Give the whole $2,000 | 2000 | 0 | 2 | 0 | Their roof is fixed. Your savings aren't.
+> partner +15
+
+# The Engagement Party | opportunity | PartyPopper | stage:engaged |
+Your friends want to throw you and {partner} an engagement party.
+- A small party at a friend's place | 100 | 0 | 6 | 0 | Close friends, good food, happy tears.
+> partner +5; friends +5
+- A big party at a venue | 700 | 0 | 6 | 0 | A huge party and a big bill before the wedding.
+> partner +5
+
+# The Wedding Gift Money | opportunity | Gift | stage:married |
+Your wedding guests gave $3,000 in cash gifts.
+- Start an emergency fund together | 0 | 3000 | 5 | 0 | $3,000 for a rainy day. A strong start.
+> partner +10
+- Spend it on new furniture | 2500 | 3000 | 6 | 0 | A beautiful home and $500 left.
+> partner +5

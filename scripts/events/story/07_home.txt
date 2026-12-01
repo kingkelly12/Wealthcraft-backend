@@ -1,0 +1,311 @@
+# The Loud Music Complaint | challenge | Volume2 | rental |
+Your landlord knocks at 11pm: the neighbours have complained about your music. Again.
+- Apologise and turn it down | 0 | 0 | 1 | 0 | You turn it down and apologise. The landlord softens: "Thanks. Weekends till ten, deal?"
+> landlord +10; neighbours +5
+- Say it's your right to enjoy your home | 0 | 0 | 2 | 0 | You say you pay rent and you'll play what you like.
+> if flag:warn_landlord: evict, cash -600, say "It's your second warning. Two weeks later there's a notice on your door: you're out, and the deposit covers 'damages'.", then "Back in Your Old Bedroom" in 1w | else: warn landlord, landlord -20, neighbours -10, say "The landlord says one more complaint and you're out."
+
+# Back in Your Old Bedroom | challenge | Home | followup, !rental |
+You've moved back in with your parents. Your old posters are still on the wall. Mom has rules.
+- Make the most of it: save hard for six months | 0 | 0 | 2 | 0 | No rent. You save every month and help around the house.
+> mom +10; flag saving_at_home 26w
+- Treat it like a hotel | 0 | 0 | 1 | 0 | You come home late and leave dishes. Mom keeps count.
+> mom -15
+
+# The Rent Is Late | emergency | Calendar | rental |
+It's the 5th. Your rent is due today and your salary arrives on the 10th.
+- Call the landlord before they call you | 0 | 0 | 1 | 0 | You explain and give a date.
+> 55%+landlord: landlord +5, say "The landlord says the 10th is fine. Being upfront pays." | else: cash -60, landlord -5, say "A $60 late fee, but no drama."
+- Say nothing and hope | 0 | 0 | -4 | 0 | The landlord notices on the 6th.
+> cash -60; if flag:warn_landlord: evict, then "Back in Your Old Bedroom" in 1w | else: warn landlord, landlord -15
+
+# The Landlord Inspection | challenge | ClipboardCheck | rental |
+The landlord is coming tomorrow for an inspection. There's a hole in the wall from a party.
+- Fix the hole tonight | 40 | 0 | 2 | 0 | $40 of filler and paint. The landlord notices nothing.
+> landlord +5
+- Hang a poster over it | 0 | 0 | 0 | 0 | You hang a poster of a sunset over the hole.
+> 40%: warn landlord, landlord -15, say "The landlord lifts the poster." | else: say "The landlord admires the sunset."
+
+# The Deposit Photos | opportunity | Camera | rental |
+You've just moved in. The checklist says "walls: good condition". There are three scratches.
+- Photograph everything, date-stamped | 0 | 0 | 2 | 0 | Forty photos. You email them to the landlord.
+> flag move_in_photos 520w
+- Don't bother | 0 | 0 | 0 | 0 | You'll remember. You won't.
+
+# Moving Out | challenge | Box | rental |
+You're moving. The landlord wants to keep $400 of your deposit for "wear and tear".
+- Dispute it | 0 | 0 | 2 | 0 | You ask for a breakdown.
+> if flag:move_in_photos: cash 400, landlord -5, say "Your move-in photos show the scratches were already there. You get all $400 back." | else: 40%: cash 200, say "You get half back." | else: say "Without proof, you get nothing."
+- Let it go | 0 | 0 | -2 | 0 | $400 gone. You didn't want the hassle.
+
+# The Fake Landlord | emergency | AlertTriangle | |
+An online listing: a beautiful one-bedroom, well below market rent. The "landlord" is abroad and wants the deposit sent first.
+- Insist on a viewing and check the owner | 0 | 0 | 3 | 0 | The "landlord" stops replying. The real owner has never heard of them.
+- Send the deposit to secure it | 500 | 0 | -7 | 0 | $500 gone. The number is disconnected the next day.
+
+# House Hunting | neutral | Search | !rental |
+You're looking for a place. An agent charges a one-month "finding fee". Or you could spend weekends walking the area yourself.
+- Pay the agent | 300 | 0 | 2 | 0 | $300. The agent shows you three places in an afternoon. One is great.
+- Walk the area yourself | 0 | 0 | -2 | 0 | Four weekends of 'TO LET' signs. You find a place with a lovely caretaker.
+
+# The Roommate Who Stopped Paying | emergency | Users | rental |
+Your roommate hasn't paid their half of the rent for two months. They say a payment is "coming".
+- Cover it, and set a final deadline | 600 | 0 | -2 | 0 | You cover $600 and give them two weeks.
+> 50%: cash 600, roommate +5, say "They pay you back in full. Phew." | else: roommate -20, say "They move out in the night. With your toaster."
+- Tell the landlord you can't cover it | 0 | 0 | -3 | 0 | The landlord says the lease is joint: you're both responsible.
+> if flag:warn_landlord: evict, then "Back in Your Old Bedroom" in 1w | else: warn landlord, landlord -15
+
+# The Neighbour's Leak | emergency | Droplets | rental |
+Water is coming through your ceiling from the flat upstairs.
+- Report it to the landlord in writing | 0 | 0 | 2 | 0 | Photos, a message, a plumber the next day. The landlord pays.
+> landlord +5
+- Fix it yourself and pay | 150 | 0 | 1 | 0 | $150 to a plumber. The landlord says "you should have called me".
+> landlord -5
+
+# The Break-In | emergency | Lock | rental |
+You come home to an open door. Your laptop and TV are gone.
+- Claim on your renters insurance | 0 | 0 | -2 | 0 | You have insurance. You claim.
+> if flag:renters_insurance: cash 900, say "The insurer pays $900 for the stolen things." | else: cash -900, say "You don't have insurance. Replacing it all costs $900."
+- Report to the police and move on | 0 | 0 | -5 | 0 | A report, a number, nothing else.
+> cash -900; say "Replacing the laptop and TV costs $900."
+
+# Renters Insurance | opportunity | Shield | rental |
+An insurer offers contents cover for your flat: $12 a month.
+- Buy it | 0 | 0 | 2 | -12 | $12 a month. You'll never think about it until you need it.
+> flag renters_insurance 520w
+- Skip it, nothing will happen | 0 | 0 | 0 | 0 | Probably nothing will happen.
+
+# The Rent Increase Letter | challenge | Mail | rental |
+Your landlord is raising the rent by $100 a month from next month.
+- Negotiate, as a good tenant | 0 | 0 | 2 | 0 | You remind the landlord you've paid on time every month.
+> 50%+landlord: say "The landlord agrees to $40 instead." , income -40 | else: income -100, say "No deal. $100 more a month."
+- Accept it | 0 | 0 | -2 | -100 | $100 more a month. The landlord says thanks.
+> landlord +5
+
+# The Landlord Is Selling | emergency | Home | rental |
+The landlord is selling the building. You have two months to move out.
+- Start looking now | 200 | 0 | -2 | 0 | $200 in moving costs and a hectic month. You find a place.
+> landlord +5
+- Ask if you can buy it | 0 | 0 | 2 | 0 | You ask, half joking.
+> if flag:house_fund: say "The landlord gives you a fair price and time to get a mortgage. Check the Homes screen." | else: move_home, then "Back in Your Old Bedroom" in 1w, say "You can't afford it. Two months later you move back home."
+
+# The Party Upstairs | neutral | Music | rental |
+The people upstairs have a party every Friday until 4am.
+- Go up and ask nicely | 0 | 0 | 2 | 0 | They apologise and invite you next time.
+> neighbours +10
+- Complain to the landlord | 0 | 0 | 1 | 0 | The landlord talks to them. They stop saying hello in the stairwell.
+> neighbours -10; landlord +3
+
+# Your Neighbour's Wedding | opportunity | Gem | rental |
+Your neighbours are getting married and the whole building is invited.
+- Go, with a small gift | 30 | 0 | 5 | 0 | You dance with the bride's uncle. Your neighbours love you now.
+> neighbours +15
+- Skip it | 0 | 0 | 0 | 0 | You hear it all from your window anyway.
+> neighbours -5
+
+# The Shared Water Bill | challenge | Droplets | rental |
+The building shares one water meter. Your neighbour has been washing cars all week.
+- Suggest a fair split | 0 | 0 | 2 | 0 | You put up a note. Everyone agrees to pay per person.
+> neighbours +5
+- Pay your share and grumble | 25 | 0 | -2 | 0 | $25 extra this month.
+
+# The Mould Problem | emergency | Droplets | rental |
+There's black mould in your bedroom corner. You've been coughing for a month.
+- Report it in writing, and ask for a fix | 0 | 0 | 2 | 0 | The landlord sends someone.
+> 60%+landlord: landlord +5, say "It's fixed properly." | else: landlord -10, say "They paint over it. It's back in a month."
+- Clean it yourself | 20 | 0 | -2 | 0 | $20 of spray. It comes back.
+> cash -60; say "You see a doctor about the cough: $60."
+
+# The Caretaker's Favours | neutral | Key | rental |
+The caretaker can fix anything, fast, for a "small tip".
+- Tip well and stay friendly | 15 | 0 | 3 | 0 | Your tap is fixed in an hour. Your parcels are always safe.
+> neighbours +5
+- Go through the landlord for everything | 0 | 0 | 0 | 0 | Slower, but by the book.
+
+# The Security Guard's Request | challenge | ShieldAlert | rental |
+The night guard says the building's security fee should be $20 more a month "for better protection".
+- Ask the landlord if it's real | 0 | 0 | 2 | 0 | It isn't. The guard is replaced.
+> landlord +5
+- Pay it | 20 | 0 | -1 | 0 | You pay. The protection is the same.
+
+# Subletting on the Quiet | challenge | Home | rental |
+You're away for a month. A friend says you could rent your flat out short-term and make $500.
+- Ask the landlord first | 0 | 0 | 1 | 0 | The landlord says no. At least you asked.
+> landlord +5
+- Do it without asking | 0 | 500 | 3 | 0 | $500, and a guest who leaves a 5-star review.
+> 35%: warn landlord, landlord -20, say "A neighbour tells the landlord about the strangers with suitcases."
+
+# The Pet Clause | challenge | Dog | rental |
+You want to adopt a puppy. Your lease says "no pets".
+- Ask the landlord, offering a pet deposit | 100 | 0 | 4 | 0 | The landlord agrees for a $100 deposit.
+> landlord +5; flag has_pet 520w
+- Get the puppy and hide it | 80 | 0 | 6 | 0 | The puppy is adorable and very, very loud.
+> flag has_pet 520w; 50%: warn landlord, landlord -15
+
+# Back at Mom's: The Rules | challenge | Home | !rental, !owner |
+Living at home, Mom says: home by midnight, help with cooking, and $50 a month "towards the house".
+- Agree to the rules | 50 | 0 | 2 | 0 | You pay, cook on Sundays, and get home by midnight. Mostly.
+> mom +10
+- Argue that you're an adult | 0 | 0 | -2 | 0 | Adults pay rent, Mom says.
+> mom -15
+
+# Moving Out of Mom's | opportunity | Key | !rental, !owner |
+You've saved enough to move out. Mom is pretending not to be sad.
+- Move out, and visit every Sunday | 0 | 0 | 5 | 0 | Your own place. Sunday lunch with Mom. Best of both. Find a place on the Rentals screen.
+> mom +5
+- Stay a few more months to save more | 0 | 0 | 1 | 0 | A few more months of free rent. Mom is secretly pleased.
+> mom +5
+
+# The Bedsitter vs the One-Bedroom | challenge | Home | rental |
+Your lease is ending. Stay in your bedsitter, or upgrade to a one-bedroom for $150 more?
+- Upgrade | 200 | 0 | 6 | -150 | A door between your bed and your kitchen. Luxury.
+- Stay put | 0 | 0 | 1 | 0 | Same place, same rent, more savings.
+
+# Locked Out at Midnight | emergency | Lock | rental |
+You lost your keys. It's midnight and raining.
+- Call a locksmith | 80 | 0 | 2 | 0 | $80 and twenty minutes.
+- Wake the caretaker | 0 | 0 | 0 | 0 | The caretaker lets you in, in pyjamas, very slowly.
+> neighbours -3
+
+# The Power Bill Shock | challenge | Zap | rental |
+Your electricity tokens are disappearing twice as fast. Someone may be tapping your line.
+- Report it to the landlord | 0 | 0 | 2 | 0 | An electrician finds a neighbour's cable on your meter.
+> landlord +5; neighbours -10; cash 60; say "The neighbour pays you back $60."
+- Just buy more tokens | 60 | 0 | -2 | 0 | $60 more a month for someone else's TV.
+
+# Moving In With Friends | opportunity | Users | !rental |
+Two friends have a three-bedroom place and a free room for $250 a month.
+- Move in | 250 | 0 | 5 | 0 | Shared bills, shared food, shared drama. You love it.
+> friends +10
+- Keep looking for your own place | 0 | 0 | 0 | 0 | You want your own front door.
+
+# The Housemate Drama | challenge | Users | rental |
+Your two housemates have stopped speaking. They communicate through notes on the fridge, and through you.
+- Sit everyone down | 0 | 0 | 2 | 0 | An awkward hour, a pizza, and peace.
+> friends +5
+- Stay out of it | 0 | 0 | -2 | 0 | The notes get longer.
+
+# Buying Your First Home | opportunity | Home | flag:house_fund |
+Your savings for a deposit have hit the target. A bank will lend you the rest.
+- Start the mortgage application | 0 | 0 | 5 | 0 | You book a valuation and a meeting at the bank. Your first home is close. See the Homes screen.
+> credit +10
+- Wait for prices to drop | 0 | 0 | 0 | 0 | Prices go up again.
+
+# The Mortgage Is Declined | emergency | Landmark | flag:house_fund, credit<600 |
+The bank turned down your mortgage: your credit score is too low.
+- Work on your credit for a year | 0 | 0 | 2 | 0 | Pay everything on time, close two cards, check your report.
+> credit +30
+- Try a lender with a higher rate | 0 | 0 | -2 | 0 | The rate is 18%. You walk away.
+
+# The Home Repair | emergency | Hammer | owner |
+The roof of your home is leaking. A builder quotes $1,200.
+- Fix it now | 1200 | 0 | 2 | 0 | Fixed. Dry ceilings, dry sleep.
+- Patch it for $100 | 100 | 0 | -2 | 0 | It holds until the next big storm.
+> 50%: cash -1500, say "The next storm brings the ceiling down. $1,500."
+
+# The Neighbourhood Watch | neutral | Users | rental |
+Your street is starting a neighbourhood watch WhatsApp group with a monthly guard fee of $10.
+- Join and pay | 10 | 0 | 3 | 0 | Safer street, and you finally learn your neighbours' names.
+> neighbours +10
+- Stay out | 0 | 0 | 0 | 0 | You're the only house not in the group. People notice.
+> neighbours -5
+
+# The Flood Season | emergency | CloudRain | rental |
+Heavy rains. Water is coming under your door.
+- Move your things up and call the landlord | 0 | 0 | -1 | 0 | You save most things. The landlord fixes the drain.
+> landlord +5
+- Sleep through it | 0 | 0 | -4 | 0 | You wake up to a floating rug.
+> cash -250; say "A ruined rug, mattress and phone charger: $250."
+
+# The Landlord's Visit Without Notice | challenge | DoorOpen | rental |
+Your landlord let themselves in while you were at work to "check the pipes".
+- Tell them they need to give notice | 0 | 0 | 3 | 0 | You point to the lease, politely.
+> 60%: landlord +5, say "They apologise and text before visits from now on." | else: landlord -10, say "They say it's their property."
+- Say nothing | 0 | 0 | -2 | 0 | You start hiding your laundry.
+
+# The Second Strike | emergency | AlertTriangle | rental, flag:warn_landlord |
+Your landlord sends a message: "I've had another complaint about you. This is your final warning."
+- Go and talk it through | 0 | 0 | 2 | 0 | You apologise in person, bring a cake, and promise.
+> landlord +15; unflag warn_landlord
+- Ignore it | 0 | 0 | -3 | 0 | You ignore it.
+> evict; then "Back in Your Old Bedroom" in 1w
+
+# The Bad Smell | neutral | Wind | rental |
+Something in your flat smells awful. The landlord says it's "the drains, it'll pass".
+- Find the cause | 30 | 0 | 2 | 0 | A dead rat behind the fridge. $30 for pest control.
+- Live with it | 0 | 0 | -3 | 0 | You stop inviting people over.
+> friends -3
+
+# Cheaper Rent Further Out | opportunity | MapPin | rental |
+A flat 30 minutes further from town costs $120 less a month.
+- Move | 200 | 0 | 1 | 120 | $200 to move, $120 saved every month after.
+- Stay | 0 | 0 | 0 | 0 | You keep your short commute.
+
+# The Hostel Days | neutral | Bed | !rental, !owner, age:18-21 |
+You've found a hostel near college: $90 a month, four to a room.
+- Take it | 90 | 0 | 2 | 0 | Four roommates, one fan, endless noodles. Your first independence.
+> friends +5
+- Stay at home | 0 | 0 | 0 | 0 | Mom's food is better anyway.
+> mom +3
+
+# The Gated Estate Dream | opportunity | Home | rental, job |
+A flat in a gated estate with a pool: $300 more a month than you pay now.
+- Move in | 400 | 0 | 6 | -300 | Pool, gym, security. Your friends are impressed. Your budget is not.
+- Stay and save | 0 | 0 | 0 | 0 | Your savings grow while you dream.
+
+# The Rent Strike | challenge | Users | rental |
+The tenants want to withhold rent until the landlord fixes the water pump.
+- Join, and put your rent aside | 0 | 0 | 3 | 0 | You join, and keep the money ready.
+> 60%: landlord +5, neighbours +10, say "The pump is fixed in a week." | else: landlord -20, warn landlord, say "The landlord singles you out."
+- Pay on time anyway | 0 | 0 | -1 | 0 | You pay. Your neighbours notice.
+> neighbours -10; landlord +5
+
+# The Good Tenant Reference | opportunity | Star | rental, landlord>=70 |
+You're moving. Your landlord offers to write you a reference.
+- Accept with thanks | 0 | 0 | 3 | 0 | A glowing letter. Your next landlord takes you on the spot.
+> flag good_tenant 104w
+- No need | 0 | 0 | 0 | 0 | You'll manage.
+
+# The Viewing That Went Wrong | challenge | Search | !rental |
+The flat you're viewing is perfect, but the landlord asks for your payslips, references and a credit check.
+- Hand them over | 0 | 0 | 2 | 0 | You send everything.
+> if flag:crb_listed: say "Your credit check fails. Another applicant gets the flat." | else: say "Approved. Sign the lease on the Rentals screen."
+- Say you'll pay six months upfront instead | 0 | 0 | 1 | 0 | The landlord is tempted, but wants the checks anyway.
+
+# The Squatter Cousin | challenge | User | rental |
+Your cousin came for a weekend. It's been five weeks.
+- Set a moving-out date | 0 | 0 | 2 | 0 | A kind but firm date. They leave on time, with a thank-you.
+> mom -3
+- Let them stay | 0 | 0 | -3 | 0 | Your food bill is up $100 a month.
+> cash -100; mom +5
+
+# Selling Your Furniture | neutral | Sofa | rental |
+You're moving to a furnished flat. You could sell your sofa, bed and dining set for $350.
+- Sell it all | 0 | 350 | 2 | 0 | $350, and three strangers in your flat at once.
+- Give it to your sister | 0 | 0 | 3 | 0 | Your sister has a whole flat of furniture now.
+> mom +5
+
+# The House-Sitting Gig | opportunity | Home | |
+A family needs someone to house-sit for two months while they travel: free stay, a pool and a dog.
+- Do it | 0 | 0 | 6 | 0 | Two months of free rent and a dog called Bruno.
+> cash 300; say "You save $300 in rent and bills."
+- Pass | 0 | 0 | 0 | 0 | Bruno will miss you.
+
+# The Leaking Gas Cylinder | emergency | Flame | rental |
+Your gas cylinder smells. It's old.
+- Replace it | 60 | 0 | 2 | 0 | $60 for a new one. Safe.
+- Keep using it | 0 | 0 | -3 | 0 | You keep the windows open.
+> 20%: cash -400, landlord -20, say "A small fire. $400 of damage."
+
+# The Neighbour's Dog | neutral | Dog | rental |
+Your neighbour's dog barks every morning at 5am.
+- Talk to them kindly | 0 | 0 | 2 | 0 | They didn't know. They move the dog inside.
+> neighbours +5
+- Report them | 0 | 0 | 0 | 0 | The landlord sends a letter. The neighbour now glares.
+> neighbours -10
+
+# The Rent-to-Own Offer | opportunity | Home | rental, landlord>=70 |
+Your landlord offers to sell you the flat over five years: part of each month's rent counts towards buying it.
+- Get a lawyer to check it, then sign | 300 | 0 | 5 | 0 | $300 for the lawyer. The deal is real.
+> flag house_fund 260w; landlord +10
+- Say no thanks | 0 | 0 | 0 | 0 | You prefer to stay flexible.

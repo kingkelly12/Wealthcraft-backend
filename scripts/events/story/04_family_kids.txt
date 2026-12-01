@@ -1,0 +1,246 @@
+# The Baby Is Here | opportunity | Baby | followup, pregnant |
+It's time. Bag packed, car seat in, and a nurse saying "any minute now". Where are you having the baby?
+- The public hospital | 150 | 0 | 6 | 0 | Busy, loud and kind. The midwife has done this ten thousand times. A healthy baby and a bill you can pay.
+> birth; partner +10; mom +15
+- The private hospital | 1800 | 0 | 8 | 0 | A private room, a TV and a nurse who brings tea. $1,800 for three days.
+> birth; partner +10; mom +15
+
+# Clinic Visits | neutral | Stethoscope | pregnant |
+The antenatal clinic wants you in every month: checks, scans and vitamins.
+- Go to every appointment | 120 | 0 | 4 | 0 | $120 a month, and a heartbeat on the scan that makes everyone cry.
+> partner +10
+- Skip a few to save money | 0 | 0 | -3 | 0 | You skip two. The nurse is not impressed.
+> partner -10
+
+# The Baby Shower | opportunity | Gift | pregnant |
+Your friends want to throw a baby shower. "Just bring yourself!" The cake is shaped like a stork.
+- Have the shower | 60 | 0 | 6 | 0 | $60 on snacks, and you're showered with nappies, clothes and a pram from the whole group.
+> friends +10; cash 400; say "Gifts worth about $400: you won't buy nappies for two months."
+- Keep it small | 0 | 0 | 2 | 0 | Tea with three close friends. Calm and lovely.
+> friends +3
+
+# Parental Leave | challenge | Briefcase | pregnant, job |
+Your employer offers parental leave: three months at half pay, or two weeks at full pay.
+- Take the three months | 0 | 0 | 6 | 0 | Three months with the baby. Your bank balance shrinks, your heart doesn't.
+> cash -900; partner +15; say "Half pay for three months: about $900 less."
+- Take two weeks and go back | 0 | 0 | -3 | 0 | Two weeks. Back at your desk, you look at baby photos between emails.
+> partner -10; boss +5
+
+# Sleepless Nights | neutral | Moon | kid_age:0-0, kids_home |
+{kid} wakes up every two hours. You've started falling asleep in the shower.
+- Take turns with the night feeds | 0 | 0 | 3 | 0 | One night on, one night off. You both survive.
+> partner +5
+- Pay for a night nurse twice a week | 200 | 0 | 6 | 0 | $200 a month for two full nights of sleep. Worth every cent.
+
+# Daycare or Grandma? | challenge | Baby | kid_age:0-3, kids_home |
+You're going back to work. {kid} needs someone during the day: daycare is $250 a month. Your mum has offered to help for free.
+- Daycare | 0 | 0 | 2 | 0 | A real routine, other babies, and $250 a month.
+> flag daycare 156w
+- Ask Mom | 0 | 0 | 3 | 0 | Free, loving, and full of opinions about how you're doing everything wrong.
+> mom +10; flag mom_babysits 156w
+
+# The House Help | challenge | Home | kids_home |
+A friend recommends a house help who can cook, clean and watch {kid}: $120 a month.
+- Hire them, with a proper contract | 0 | 0 | 5 | 0 | Clear hours, fair pay, a day off. Your home runs. You sleep.
+> income -120; kids +5
+- Manage on your own | 0 | 0 | -4 | 0 | You do it all. Something always burns.
+
+# The First Birthday Party | opportunity | Cake | kid_age:1-1, kids_home |
+{kid} turns one. {Kid_he} won't remember it. Everyone else expects a party anyway.
+- Small party at home | 50 | 0 | 5 | 0 | Cake, balloons, grandparents. {kid} eats the candle. Perfect.
+> kids +5; mom +5
+- Hire a venue and a clown | 400 | 0 | 2 | 0 | $400. {kid} cries at the clown the whole time.
+
+# The Vaccination Schedule | neutral | Syringe | kid_age:0-2, kids_home |
+The clinic card says {kid} is due for jabs this month. {Kid_he} hates the clinic.
+- Go on time | 10 | 0 | 2 | 0 | Two minutes of crying, a sticker, and {kid} is protected.
+> kids +5
+- Push it to next month | 0 | 0 | -2 | 0 | Then {kid} catches something going around the daycare.
+> cash -80; kids -5; say "A doctor's visit and medicine: $80."
+
+# Choosing a School | challenge | GraduationCap | kid_age:3-5, kids_home |
+{kid} starts school next year. The public school is free but crowded. The private one is $300 a month.
+- Public school, plus books and tutoring at home | 0 | 0 | 3 | 0 | You read with {kid} every night. {Kid_he} loves it.
+> kids +5; unflag school_private
+- Private school | 0 | 0 | 4 | 0 | Small classes, a swimming pool, and $300 a month for years to come.
+> flag school_private; kids +5
+
+# School Fees Are Due | challenge | GraduationCap | kid_age:4-17, kids_home | 01-02..01-25 Back to school 🎒
+The new term starts next week. Fees, uniform, shoes, books and a "development fund" contribution.
+- Pay it all on time | 350 | 0 | 2 | 0 | $350, paid. {kid} starts the term with new shoes and no worries.
+> kids +5
+- Pay half and ask for time | 175 | 0 | -3 | 0 | The school agrees, with a warning letter.
+> kids -5; then "The Fee Reminder" in 4w
+
+# The Fee Reminder | emergency | Mail | followup, kids_home |
+The school sent a note home with {kid}: the rest of the fees are due, or {kid_he} can't sit exams.
+- Pay the balance now | 200 | 0 | 2 | 0 | $200. {kid} sits the exams.
+- Borrow from a loan app to pay it | 0 | 0 | -3 | 0 | The fees are paid. The app wants it back in a month, with interest.
+> borrow 200 15% 1m "School fees loan"; credit -5
+
+# School Shoes Again | neutral | Footprints | kid_age:4-17, kids_home |
+{kid}'s shoes have holes. Again. {Kid_he} grows a size every term.
+- Buy good ones that last | 45 | 0 | 2 | 0 | $45. They survive football, puddles and a dog.
+- Buy cheap ones | 15 | 0 | 0 | 0 | $15. They last five weeks.
+> cash -15; say "And another $15 five weeks later."
+
+# The School Trip | opportunity | Bus | kid_age:5-17, kids_home |
+{kid}'s class is going to a national park for two days. $90. Everyone else is going.
+- Pay for the trip | 90 | 0 | 3 | 0 | {kid} comes back sunburnt, with a rock {kid_he} says is a fossil and 200 blurry photos of a zebra.
+> kids +10
+- Say not this time | 0 | 0 | -2 | 0 | {kid} hears all about it on Monday.
+> kids -10
+
+# {Kid} Is Sick | emergency | Thermometer | kids_home |
+{kid} has a high fever at 2am and won't stop crying.
+- Go to the hospital now | 120 | 0 | 2 | 0 | A long night and $120. It's an ear infection. Antibiotics, sleep, relief.
+> kids +5
+- Wait until the morning | 0 | 0 | -4 | 0 | The worst night. In the morning it's worse.
+> cash -200; kids -5; say "The doctor says you should have come in sooner. $200."
+
+# Medical Cover for the Family | opportunity | Shield | kids_home |
+A family health insurance plan is $60 a month. It covers {kid}'s hospital visits and yours.
+- Sign up | 0 | 0 | 4 | 0 | $60 a month. Next fever at 2am, you won't do maths first.
+> income -60; flag family_insurance 260w
+- Pay as you go | 0 | 0 | 0 | 0 | Cheaper until the day it isn't.
+
+# The Grandparents Babysit | opportunity | Users | kids_home, mom>=50 |
+Mom offers to take {kid} for the whole weekend so you can rest.
+- Say yes, gratefully | 30 | 0 | 7 | 0 | You sleep 11 hours. Mom sends 60 photos. You bring her flowers after.
+> mom +10
+- Say you've got it | 0 | 0 | -2 | 0 | You've got it. You're exhausted, but you've got it.
+
+# The Birthday Party Arms Race | challenge | Cake | kid_age:3-17, kids_home |
+Every kid in {kid}'s class has had a party with a bouncy castle. {Kid_he} wants one too.
+- A small party with a twist | 80 | 0 | 4 | 0 | A treasure hunt in the park and a homemade cake. The kids talk about it for weeks.
+> kids +10
+- The bouncy castle | 350 | 0 | 3 | 0 | $350. Two kids fall off. Everyone has a great time.
+> kids +10
+
+# The Education Fund | opportunity | PiggyBank | kids |
+A money market fund lets you put aside $50 a month for {kid}'s education.
+- Start it today | 0 | 0 | 5 | 0 | $50 a month. In 15 years, with interest, that's a lot of school fees.
+> income -50; flag education_fund 520w
+- Start it when you earn more | 0 | 0 | 0 | 0 | You'll earn more one day. Kids grow faster.
+
+# A Will, Now You're a Parent | opportunity | FileText | kids |
+A lawyer offers a simple will for $150: who looks after {kid} and gets what you own if something happens to you.
+- Write one | 150 | 0 | 4 | 0 | Strange to think about, good to have done.
+> flag will 520w
+- Not now, you're young | 0 | 0 | 0 | 0 | Most people say this. Most people mean it until it's too late.
+
+# Life Insurance | opportunity | Shield | kids, job |
+An insurance agent says a $50,000 life policy costs $15 a month: if you die, {kid} is looked after.
+- Sign up | 0 | 0 | 3 | 0 | $15 a month for peace of mind.
+> income -15; flag life_insurance 520w
+- Say no | 0 | 0 | 0 | 0 | You plan to live forever. Bold.
+
+# Single Parent Week | challenge | Baby | single, kids_home |
+School run, work, dinner, homework, bath, bed. Every day. Just you.
+- Ask Mom and a friend for one evening each | 0 | 0 | 5 | 0 | Two evenings a week to breathe. You're not a worse parent for asking.
+> mom +5; friends +5
+- Do it all alone | 0 | 0 | -6 | 0 | You can. It costs you a lot to prove it.
+
+# The Weekend With {Kid} | neutral | Heart | kids, !kids_home |
+It's your weekend with {kid}. {Kid_he} lives with {ex} and has been looking forward to this all week.
+- Plan a cheap, fun weekend | 30 | 0 | 6 | 0 | Park, pancakes, a film under a blanket fort. {kid} doesn't want to go home on Sunday.
+> kids +15
+- Cancel, work is crazy | 0 | 0 | -5 | 0 | {kid} cries on the phone. {ex} says nothing. That's worse.
+> kids -20; ex -10
+
+# A Second Baby? | challenge | Baby | kids, partner, opposite_sex, !pregnant |
+{partner} wants a second child. {kid} wants "a brother, or a puppy".
+- Yes, let's try | 0 | 0 | 4 | 0 | You talk about money, space and sleep. Mostly sleep.
+> partner +10; 50%: pregnant, then "Baby on the Way" in 2w
+- One is enough for us | 0 | 0 | 1 | 0 | You get {kid} a puppy instead. Expensive in its own way.
+> 60%: partner -5 | else: partner -15, say "{He} really wanted another."
+
+# Parents' Evening | neutral | School | kid_age:5-17, kids_home |
+{kid}'s teacher says {kid_he} is "bright but chatty" and could do better in maths.
+- Hire a tutor for a term | 120 | 0 | 2 | 0 | $120. By the end of term {kid} explains fractions to you.
+> kids +5
+- Help with homework yourself | 0 | 0 | 3 | 0 | Every evening, 30 minutes. You relearn long division. {kid} relearns patience.
+> kids +10
+
+# The Phone Request | neutral | Smartphone | kid_age:7-17, kids_home |
+{kid} says everyone in class has a phone. "Everyone."
+- A basic phone, with rules | 60 | 0 | 2 | 0 | Calls, texts, no social media. {kid} is 80% happy, which is a lot for a kid.
+> kids +5
+- Not yet | 0 | 0 | -1 | 0 | {kid} sulks for a weekend and then forgets.
+> kids -5
+
+# Black Tax Meets Baby | challenge | HandCoins | kids, payday |
+It's payday. Your parents need help with their medical bills, and {kid}'s school fees are due the same week.
+- Split it: some for your parents, the fees first | 200 | 0 | 1 | 0 | $200 to your parents, the rest to the fees. Hard maths, but a plan.
+> mom +5
+- Give your parents everything they asked | 450 | 0 | -2 | 0 | Your parents are covered. The fees are late.
+> mom +10; kids -5
+
+# Mom's Hospital Bill | emergency | Hospital | mom>=0 |
+Mom has been admitted to hospital. The bill is $1,200 and growing. Your siblings are "checking their finances".
+- Pay your share and organise your siblings | 400 | 0 | -2 | 0 | You pay $400 and set up a family group with a clear split. Everyone pays.
+> mom +15
+- Pay all of it yourself | 1200 | 0 | -4 | 0 | Mom is fine. Your savings aren't.
+> mom +20
+
+# The Family Land Dispute | challenge | Map | mom>=0 |
+Your uncles are fighting over your grandfather's land. One of them wants you on his side, and $300 for a lawyer.
+- Stay out of it, politely | 0 | 0 | 2 | 0 | You love everyone, and you have no money for lawyers.
+> mom +3
+- Back your uncle and pay | 300 | 0 | -3 | 0 | The case takes years. Family gatherings get very quiet.
+> mom -10
+
+# Your Sibling Moves In | challenge | Users | rental |
+Your younger sibling got a job in your city and needs a place "for a few weeks while I find something".
+- Yes, with a deadline and a share of the bills | 0 | 0 | 3 | 0 | Six weeks, $50 a week towards food. It works, mostly.
+> mom +10; cash 200; say "Your sibling chips in $200 over six weeks."
+- Yes, no rules | 0 | 0 | -2 | 0 | Six months later, they're still on your sofa, eating your food.
+> mom +10; cash -400; say "Six months of extra groceries and bills: about $400."
+
+# The Family Business Ask | challenge | Store | mom>=0 |
+Your parents want you to take over the family shop on weekends. Unpaid. "It's for the family."
+- Help, but agree on pay | 0 | 0 | 2 | 0 | Saturdays at the shop, for a fair cut of the day's takings.
+> mom +5; income 60
+- Say no, you need your weekends | 0 | 0 | 1 | 0 | Mom says she understands. Dad says nothing, loudly.
+> mom -10
+
+# The Funeral Contribution | emergency | Flower | mom>=0 |
+Your grandfather passed away. The family has set a contribution for the funeral: $250 each.
+- Contribute and help organise | 250 | 0 | -2 | 0 | You pay, you organise the chairs and the tents, and you give a eulogy that makes everyone laugh and cry.
+> mom +15
+- Contribute less and stay away | 80 | 0 | -6 | 0 | You send $80. People notice who came.
+> mom -15
+
+# Your Parents Are Getting Older | neutral | Heart | mom>=0 |
+Mom mentions, casually, that she's been forgetting things and her knees are bad.
+- Take her to a check-up and set up a small monthly support | 0 | 0 | 3 | 0 | A doctor, a plan, and $50 a month towards her care.
+> mom +15; income -50
+- Tell her she's fine | 0 | 0 | -1 | 0 | She probably is. Probably.
+> mom -5
+
+# Mom Wants Grandchildren | neutral | Baby | partner, !kids |
+Mom asks {partner} at dinner: "So when are you giving me grandchildren?" {partner} chokes on rice.
+- Laugh and change the subject | 0 | 0 | 2 | 0 | You ask Mom about her garden. She knows what you're doing.
+> partner +3
+- Tell Mom to stop asking | 0 | 0 | 0 | 0 | You say it firmly. Mom stops asking. For a week.
+> mom -5; partner +5
+
+# The Christmas Bonus Request | challenge | Gift | payday | 12-01..12-24 Festive season 🎄
+The whole family expects gifts this Christmas, and your aunt has sent a list with links.
+- Set a gift budget and draw names | 60 | 0 | 4 | 0 | Secret Santa for the whole family: one gift each, $20 limit. Your aunt is outraged. Everyone else is relieved.
+> mom +5
+- Buy for everyone | 400 | 0 | 2 | 0 | $400 of gifts. Your aunt likes hers. You check your balance in January and gasp.
+> mom +10
+
+# Teaching {Kid} About Money | opportunity | Coins | kid_age:5-17, kids_home |
+{kid} asks why you can't "just buy it with the card".
+- Start pocket money and a savings jar | 10 | 0 | 5 | 0 | $10 a month, three jars: save, spend, give. {kid} saves for six weeks for a toy and treasures it.
+> kids +10
+- Just buy the toy | 25 | 0 | 2 | 0 | The toy is forgotten in a week. The lesson wasn't learned.
+
+# The Stepfamily Dinner | challenge | Users | partner, kids |
+{partner} wants a big dinner with {kid} and {his} side of the family. {kid} is nervous.
+- Prepare {kid}, then go together | 40 | 0 | 4 | 0 | {kid} sits next to {partner}'s nephew and they become instant best friends.
+> partner +10; kids +5
+- Go without {kid} this time | 0 | 0 | 0 | 0 | Easier, but {kid} asks why {kid_he} wasn't invited.
+> kids -10

@@ -1,0 +1,249 @@
+# Jordan Needs Rent Money | emergency | HandCoins | |
+Jordan calls, embarrassed: they're $300 short on rent and their landlord is "not playing".
+- Lend it, with a payback date | 300 | 0 | 2 | 0 | "Pay me back by the 30th, no stress." Jordan cries a little.
+> bestie +15; 70%: cash 300, say "Jordan pays you back on the 29th, with a pizza." | else: say "Jordan pays back half. The rest becomes 'a thing'."
+- Say you can't this time | 0 | 0 | -2 | 0 | You explain you're tight too.
+> bestie -10
+
+# The Group Trip Deposit | challenge | Plane | |
+Eight friends are planning a trip. Someone needs to put down the $800 deposit on the villa.
+- Pay it, and collect everyone's share first | 0 | 0 | 2 | 0 | You collect $100 from everyone before you book. Three people suddenly can't come.
+> friends +5
+- Pay it now, collect later | 800 | 0 | 3 | 0 | You book it.
+> 55%: cash 700, friends +10, say "Seven of them pay you back. One 'forgets'." | else: cash 400, friends -10, say "Half of them drop out after you've paid."
+
+# The Friend's MLM | challenge | AlertTriangle | |
+Your oldest friend is selling "wellness products" and wants you to join their "team". Starter pack: $250.
+- Support them without buying in | 20 | 0 | 2 | 0 | You buy one $20 product and share their post. You stay friends.
+> friends +5
+- Join their team | 250 | 0 | 2 | 0 | You join.
+> friends -5; say "Six months later, you have a garage full of shakes and one fewer friend who still talks to you."
+
+# The Wedding Party Costs | challenge | Gem | |
+Your best friend asked you to be in their wedding party. The outfit, the party and the gift come to $600.
+- Say yes, with a budget conversation | 400 | 0 | 6 | 0 | You talk honestly about money. They find you a cheaper outfit. Best day ever.
+> bestie +15; friends +5
+- Say yes and pay whatever it costs | 600 | 0 | 5 | 0 | $600. Worth it, but ouch.
+> bestie +15
+
+# The Friend Who Only Calls for Favours | challenge | Phone | |
+An old friend calls for the first time in a year: they need you to help them move. On Saturday.
+- Help, and say you'd love to hang out normally too | 0 | 0 | 2 | 0 | You help. You also invite them to dinner next week.
+> friends +5
+- Say you're busy | 0 | 0 | 0 | 0 | They don't call again for another year.
+> friends -5
+
+# The Friendship Breakup | emergency | HeartCrack | |
+A close friend has been ignoring your messages for weeks. Then you see a post: everyone was at their party except you.
+- Ask what happened, honestly | 0 | 0 | -1 | 0 | You send a kind message.
+> 60%: friends +10, say "It was a misunderstanding about something you said months ago. You fix it." | else: friends -10, say "They don't reply. Some friendships end without a reason."
+- Unfollow and move on | 0 | 0 | -3 | 0 | You unfollow. It hurts for a while.
+> friends -10
+
+# The Friend in Crisis | emergency | Heart | |
+A friend calls at 1am. They're not okay.
+- Go to them | 20 | 0 | -2 | 0 | $20 taxi. You sit with them until morning and help them call a counsellor.
+> friends +15; bestie +5
+- Talk on the phone for an hour | 0 | 0 | 0 | 0 | You talk until they feel calmer.
+> friends +5
+
+# Jordan's Birthday | opportunity | Cake | |
+It's Jordan's birthday. They say "don't make a fuss". They want a fuss.
+- Plan a surprise dinner | 80 | 0 | 6 | 0 | Twelve friends, a cake with Jordan's face on it. Jordan pretends to be annoyed and is delighted.
+> bestie +20; friends +5
+- Send a voice note | 0 | 0 | 0 | 0 | Jordan replies "thanks bestie 🙂". The 🙂 is doing a lot of work.
+> bestie -10
+
+# The Friend's Business Launch | opportunity | Store | |
+Your friend opened a small restaurant. They want everyone at the launch, and a review.
+- Go, eat, pay full price and post about it | 40 | 0 | 4 | 0 | Great food, and your post brings them five new customers.
+> friends +10
+- Send a 'good luck' message | 0 | 0 | 0 | 0 | They notice who came.
+> friends -5
+
+# The Overdue Friend Loan | challenge | HandCoins | |
+You lent a friend $400 six months ago. They just bought a new phone.
+- Ask for a payment plan | 0 | 0 | 2 | 0 | "Could you do $100 a month?"
+> 60%: cash 400, say "They pay it off over four months. Embarrassed, but they do." | else: friends -15, say "They say you're 'being petty'."
+- Write it off | 0 | 0 | -3 | 0 | You decide the friendship is worth more than $400. You never lend to them again.
+
+# The Friend Who's Always Broke | challenge | Wallet | |
+Every time you go out, your friend "forgot their wallet". This is the fifth time.
+- Suggest cheaper plans you can each pay for | 0 | 0 | 3 | 0 | Picnics, free gigs, cooking at home. They're grateful, actually.
+> friends +5
+- Pay again | 40 | 0 | -2 | 0 | $40 more. You start to resent them.
+> friends -5
+
+# The Group Chat Split Bill | challenge | Receipt | |
+The group dinner bill is $300. Someone says "let's just split it evenly". You had a salad and water.
+- Pay for what you had | 15 | 0 | 2 | 0 | You pay $15 plus a tip. Two people roll their eyes.
+> friends -3
+- Split it evenly | 50 | 0 | 0 | 0 | $50 for a salad.
+> friends +3
+
+# Moving to Another City | emergency | MapPin | |
+Your closest friend is moving abroad for work.
+- Throw them a goodbye party | 60 | 0 | 4 | 0 | A night of stories and crying. You promise weekly calls.
+> bestie +10; friends +5
+- Say goodbye quietly | 0 | 0 | -2 | 0 | A hug at the airport. It feels too small.
+
+# The Friend's Debt Problem | challenge | CreditCard | |
+A friend confides they owe $3,000 on loan apps and are drowning.
+- Help them make a plan | 0 | 0 | 2 | 0 | You sit with them, list every debt, and call a debt counsellor together.
+> friends +15
+- Lend them $500 | 500 | 0 | 1 | 0 | You lend $500.
+> 40%: cash 500 | else: friends -5, say "It vanishes in the debt. You don't see it again."
+
+# The Friends' Holiday You Can't Afford | challenge | Plane | |
+Your friends are going to Zanzibar for a week. $1,200 each.
+- Say you'll join next time, and plan a cheap weekend for later | 0 | 0 | 1 | 0 | You're honest. They promise a cheap weekend when they're back.
+> friends +3
+- Go on credit | 0 | 0 | 7 | 0 | An amazing week. A big bill.
+> debt 1200 24% 12m "Holiday on credit"; friends +10
+
+# The Jealous Friend | challenge | UserX | |
+You got a promotion. One friend's congratulations sounded more like an insult.
+- Talk to them about it | 0 | 0 | 2 | 0 | They admit they're struggling. You become closer.
+> friends +10
+- Drift away | 0 | 0 | -1 | 0 | You see them less.
+> friends -5
+
+# The Friend's Wedding Speech | opportunity | Mic | |
+You're giving the best friend speech at a wedding.
+- Practise for a week | 0 | 0 | 3 | 0 | The speech is perfect. The bride cries. The groom cries. The DJ cries.
+> friends +15
+- Wing it | 0 | 0 | 2 | 0 | You wing it.
+> 50%: friends +10, say "Natural. Everyone laughs." | else: friends -10, say "You mention the groom's ex. Silence."
+
+# Game Night Tradition | opportunity | Dices | |
+Your friends want to start a monthly game night at your place.
+- Host it | 30 | 0 | 6 | 0 | Snacks, board games, and arguments about rules. It becomes the best night of the month.
+> friends +10
+- Suggest rotating houses | 0 | 0 | 3 | 0 | Everyone hosts once. Fair.
+> friends +5
+
+# The Friend Who Borrowed Your Car | challenge | Car | vehicle |
+A friend borrowed your car and got a speeding fine in your name.
+- Ask them to pay it | 0 | 0 | 2 | 0 | They pay it, apologising.
+> 70%: say "Fine paid, friendship intact." | else: cash -100, friends -10, say "They don't pay. You do: $100."
+- Pay it and stay quiet | 100 | 0 | -2 | 0 | $100 and a grudge.
+
+# Friendsgiving | opportunity | Utensils | |
+Your friends are hosting a big potluck. Everyone brings a dish.
+- Cook something from home | 25 | 0 | 6 | 0 | Your mum's recipe is the hit of the night.
+> friends +10
+- Buy something from the supermarket | 15 | 0 | 2 | 0 | Nobody says anything. Everyone notices.
+> friends +3
+
+# The Ex-Friend's Apology | opportunity | MessageCircle | |
+A friend you fell out with two years ago sends a long apology.
+- Meet for coffee | 10 | 0 | 5 | 0 | Two hours of catching up. Like no time passed.
+> friends +10
+- Thank them, but keep distance | 0 | 0 | 2 | 0 | You accept the apology. You don't need them back.
+
+# The Friend's Rent Guarantor | challenge | FileText | |
+A friend asks you to be the guarantor on their new lease.
+- Say no | 0 | 0 | 0 | 0 | You can't risk it.
+> friends -5
+- Sign | 0 | 0 | 2 | 0 | You sign.
+> 75%: friends +10 | else: debt 900 0% 6m "Friend's unpaid rent", friends -15, say "They fall behind. The landlord comes to you for $900."
+
+# The Friend Group Chat Drama | neutral | MessageCircle | |
+Your group chat is fighting about a joke someone made.
+- Calm everyone down | 0 | 0 | 2 | 0 | You post a meme that makes everyone laugh. Peace.
+> friends +5
+- Mute it | 0 | 0 | 1 | 0 | You come back to 400 messages and three people who left.
+> friends -3
+
+# The Friend's Fundraiser | opportunity | Heart | |
+A friend is running a marathon for a children's hospital and needs pledges.
+- Pledge $30 | 30 | 0 | 4 | 0 | They finish the marathon. You're on the thank-you list.
+> friends +5
+- Share the link instead | 0 | 0 | 1 | 0 | Sharing helps too. A bit.
+
+# The Best Friend's Baby | opportunity | Baby | |
+Jordan just had a baby, and asks you to be the godparent.
+- Say yes and mean it | 100 | 0 | 7 | 0 | A gift, a christening outfit, and a baby who grabs your finger.
+> bestie +20
+- Say yes, but do the minimum | 30 | 0 | 2 | 0 | You show up once a year with a gift.
+> bestie +5
+
+# The Friend Who Saw Your Partner | challenge | Eye | partner |
+A friend says they saw {partner} out with someone else, "looking close".
+- Ask {partner} calmly | 0 | 0 | -1 | 0 | You ask.
+> 70%: partner +5, say "It was {his} cousin. You all laugh about it later." | else: partner -20, say "{He} stammers. It wasn't a cousin."
+- Accuse {him} straight away | 0 | 0 | -3 | 0 | You start with an accusation.
+> partner -15
+
+# The Friend Who Owes Everyone | challenge | Users | |
+Your group finds out one friend has borrowed money from all of you.
+- Organise a calm group talk | 0 | 0 | 2 | 0 | Everyone agrees a payment plan with them.
+> friends +5; cash 100; say "You get back $100 of the $150 they owed you."
+- Cut them off | 0 | 0 | -2 | 0 | You lose the $150 and the friend.
+> friends -5
+
+# The Workout Buddy | opportunity | Dumbbell | |
+A friend suggests going to the gym together three times a week.
+- Do it | 30 | 0 | 6 | 0 | $30 a month, and you actually go because they'd notice if you didn't.
+> friends +10
+- Go alone | 30 | 0 | 1 | 0 | You go twice. Then never.
+
+# The Friend's Bad Partner | challenge | AlertTriangle | |
+Your friend's partner is controlling and keeps them from seeing you.
+- Gently tell your friend what you see | 0 | 0 | 1 | 0 | You say it once, kindly, and say you'll always be there.
+> 50%: friends +10, say "A month later your friend calls. They've left." | else: friends -5, say "They defend the partner. You stay close anyway."
+- Stay out of it | 0 | 0 | -2 | 0 | You say nothing. You see them less and less.
+> friends -5
+
+# The Friendship Anniversary | opportunity | Heart | bestie>=60 |
+It's ten years since you met Jordan.
+- Plan a day out like old times | 50 | 0 | 6 | 0 | The same café, the same jokes, the same order.
+> bestie +15
+- Post a throwback | 0 | 0 | 2 | 0 | 50 likes, and Jordan comments "the hair 😭".
+> bestie +5
+
+# The Friends-to-More Moment | challenge | Heart | single |
+A close friend admits they've had feelings for you for years.
+- Give it a chance | 0 | 0 | 4 | 0 | You go on a date with your friend. It's strange and lovely.
+> meet; partner +15; then "The First Date" in 1w
+- Say you only see them as a friend | 0 | 0 | -2 | 0 | It's awkward for a month. Then it's okay.
+> friends -5
+
+# The Holiday Party Host | opportunity | PartyPopper | | 12-01..12-31 Festive season 🎄
+Your friends want you to host the festive party this year.
+- Host a potluck | 40 | 0 | 6 | 0 | Everyone brings something. Your place has never been so full.
+> friends +10
+- Host and pay for everything | 300 | 0 | 6 | 0 | An amazing party and a big bill.
+> friends +10
+
+# The Friend's Job Referral | opportunity | Briefcase | no_job |
+A friend says their company is hiring, and they'll refer you.
+- Say yes and prepare | 0 | 0 | 4 | 0 | You prepare like it's an exam.
+> 60%: hired, friends +10, say "You're hired. You buy your friend dinner."
+- Say you'll think about it | 0 | 0 | 0 | 0 | The role goes to someone else.
+
+# The Friend's Crypto Tip | challenge | TrendingUp | |
+A friend says a new coin will "10x by Friday". They want you to put in $200.
+- Say no | 0 | 0 | 1 | 0 | The coin drops 90% by Friday.
+- Put in $200 | 200 | 0 | 2 | 0 | You buy.
+> 15%: cash 800, say "It actually 4x'd. You sell. You'll never be that lucky again." | else: friends -3, say "It drops 90%. Your friend stops talking about it."
+
+# The Friend Who Needs a Place to Stay | challenge | Home | rental |
+A friend's relationship ended and they need a place to stay for "a couple of weeks".
+- Say yes, with a clear end date | 0 | 0 | 2 | 0 | Two weeks. They leave on time, with a thank-you card.
+> friends +10
+- Say yes, open-ended | 0 | 0 | -2 | 0 | Two months later, they're still on your sofa.
+> friends +5; cash -200; landlord -5; say "Extra bills: $200. Your landlord has noticed."
+
+# Book Club Night | opportunity | BookOpen | |
+A few friends are starting a monthly book club.
+- Join | 15 | 0 | 5 | 0 | One book a month and a lot of wine.
+> friends +10
+- Pass | 0 | 0 | 0 | 0 | You don't have time to read.
+
+# The Group Investment | challenge | Users | |
+Your friends want to pool $500 each to buy a plot of land together.
+- Join, with a written agreement | 500 | 0 | 3 | 0 | A lawyer, a title search, and a plot with your names on it.
+> friends +10
+- Join on trust | 500 | 0 | 2 | 0 | You hand over the money.
+> 50%: friends +5 | else: friends -20, say "The 'seller' disappears with $4,000."

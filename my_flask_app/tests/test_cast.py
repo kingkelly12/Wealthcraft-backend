@@ -400,3 +400,61 @@ def test_cron_endpoint_runs_the_cast_pushes(client, fake_supabase, pushes):
     res = client.post('/api/cron/cast-pushes/', headers={'Authorization': f'Bearer {TEST_CRON_SECRET}'})
     assert res.status_code == 200 and res.get_json()['data']['due'] == 0
 
+
+
+# --- your partner texts too ------------------------------------------------------------------
+
+def _date(uid, gender='guy', into='girls'):
+    from app.game import story
+    story.set_identity(uid, gender, into)
+    ctx = week_service._player_context(uid, 10)
+    import random as _random
+    from app.game.story_text import compile_effects
+    return lambda line, week=10: story.apply_choice(uid, compile_effects(line), week, ctx, rng=_random.Random(1))
+
+
+def test_meeting_someone_puts_them_in_your_phone(client, auth_headers, player, fake_supabase, user_id):
+    from app.game import story
+    act = _date(user_id)
+    act('> meet')
+    name = story.load(user_id)[0]['partner']['name']
+    threads = client.get('/api/texts/', headers=auth_headers).get_json()['data']['threads']
+    partner = next(t for t in threads if t['character'] == 'partner')
+    assert partner['name'] == name and partner['avatar'] and partner['unread'] == 1   # their first text, right away
+    # Replying moves the score that the life story uses.
+    msg = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'partner')
+    before = story.load(user_id)[0]['partner']['score']
+    r = client.post(f"/api/texts/messages/{msg['id']}/reply/", json={'reply_id': 'a'}, headers=auth_headers)
+    assert r.status_code == 200, r.get_json()
+    assert story.load(user_id)[0]['partner']['score'] == before + msg['replies'][0]['rel']
+
+
+def test_milestones_and_a_breakup(player, fake_supabase, user_id):
+    from app.game import story
+    act = _date(user_id, 'girl', 'guys')
+    act('> meet')
+    act('> stage committed; engage')
+    bodies = [m['body'] for m in fake_supabase.rows('cast_messages') if m['character'] == 'partner']
+    assert len(bodies) == 2 and any(b in {l[0] for l in cast.LINES[('partner', 'engaged')]} or 'FIANC' in b.upper() for b in bodies)
+    name = story.load(user_id)[0]['partner']['name']
+    act('> breakup')
+    assert not [m for m in fake_supabase.rows('cast_messages') if m['character'] == 'partner']
+    ex = cast.threads(user_id)
+    assert 'partner' not in {t['character'] for t in ex}
+    assert next(t for t in ex if t['character'] == 'ex')['name'] == name
+
+
+def test_week_texts_from_a_partner(player, fake_supabase, user_id):
+    act = _date(user_id)
+    act('> meet')
+    sent = cast.react_to_week(user_id, {'week': 52, 'birthday': 25, 'totals': {}, 'cards': []})
+    assert sent == 2
+    texts = [m for m in fake_supabase.rows('cast_messages') if m['week'] == 52]
+    assert texts[0]['character'] == 'partner' and '25' in texts[0]['body']
+
+
+def test_the_ex_thread_uses_your_latest_ex(player, fake_supabase, user_id):
+    lines = [b for b, _ in cast.LINES[('ex', 'casual')]]
+    assert all('Riley' not in b for b in lines)
+    names = cast._names({'exes': [{'name': 'Amani'}], 'identity': {'gender': 'girl'}})
+    assert names['ex'] == 'Amani' and names['spouse'] == 'wife' and names['fiance'] == 'fiancée'

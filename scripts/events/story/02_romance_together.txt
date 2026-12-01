@@ -1,0 +1,174 @@
+# The Money Talk | opportunity | Wallet | stage:committed+ |
+{partner} asks how much you earn, how much you owe and what you're saving for. Nobody has ever asked you all three at once.
+- Tell {him} everything | 0 | 0 | 4 | 0 | Salary, debts, the savings goal you've never said out loud. {He} tells you {his}. It's the most romantic spreadsheet you've ever seen.
+> partner +15; flag money_talk 104w
+- Change the subject | 0 | 0 | -1 | 0 | You make a joke about being "comfortably broke".
+> partner -5; say "{He} lets it go. For now."
+
+# Meet {His} Parents | challenge | Users | stage:committed |
+{partner}'s parents want to meet you this Sunday. {His} mum is cooking. {His} dad has "a few questions".
+- Go, bring a gift, answer everything | 35 | 0 | 2 | 0 | You bring fruit and flowers. You answer questions about your job, your plans and your church. You pass.
+> 75%: partner +15, say "{His} mum packs you leftovers. That's a yes." | else: partner +5, say "{His} dad says you're 'fine'. From him, that's a medal."
+- Postpone it again | 0 | 0 | 0 | 0 | Third time you've postponed.
+> partner -15
+
+# Your Mum Meets {partner} | challenge | Home | stage:committed+ |
+Mom wants to meet {partner}. She's already told the whole family group chat.
+- Bring {him} for Sunday lunch | 30 | 0 | 3 | 0 | Mom asks {him} 40 questions and loves the answers.
+> mom +10; partner +10
+- Keep them apart a bit longer | 0 | 0 | -1 | 0 | You say "soon". Mom hears "never".
+> mom -10
+
+# Moving In Together? | opportunity | Home | stage:committed+, !cohabiting |
+{partner} says: "We practically live together anyway. Why pay two rents?"
+- Move in together | 120 | 0 | 5 | 0 | $120 for a van and pizza for the friends who helped. One home, half the rent.
+> move_in 350; partner +15; then "Living Together, Week One" in 2w
+- Say you're not ready | 0 | 0 | 0 | 0 | You like having your own space.
+> 60%: partner -5, say "{He} understands. {He} also leaves a toothbrush at yours, just in case." | else: partner -15, say "{He} hears 'I'm not sure about you'."
+
+# Living Together, Week One | neutral | Home | followup, cohabiting |
+{partner} squeezes the toothpaste from the middle, sleeps with the window open and owns 14 cushions.
+- Laugh and compromise | 0 | 0 | 4 | 0 | Window half-open, cushions halved, toothpaste: two tubes. Love is logistics.
+> partner +10
+- Keep score | 0 | 0 | -3 | 0 | You start a mental list. The list grows.
+> partner -10; flag resentment 12w
+
+# Splitting the Rent by Income | challenge | Calculator | cohabiting |
+{partner} earns more than you. {He} suggests splitting the bills by income instead of 50/50.
+- Agree, and say thanks | 0 | 0 | 4 | 0 | Fairer for both of you, and you can save again.
+> partner +10; income +80
+- Insist on 50/50 out of pride | 0 | 0 | -2 | 0 | Equal, and harder for you every month.
+> partner -5; say "{He} respects it. Your bank balance doesn't."
+
+# The Chores Spreadsheet | neutral | ClipboardList | cohabiting |
+{partner} made a chores rota with colours. You have six of the ten jobs.
+- Negotiate it to five each | 0 | 0 | 3 | 0 | You trade bathrooms for bins. Peace.
+> partner +5
+- Ignore it | 0 | 0 | -2 | 0 | Your jobs pile up. So does {his} patience.
+> partner -15
+
+# The Joint Account | opportunity | Landmark | cohabiting |
+{partner} wants a joint account for rent, bills and food: you each put in a set amount every month.
+- Open it together | 0 | 0 | 4 | 0 | Bills are paid on time, every time. Your own money stays yours.
+> partner +10; credit +10
+- Keep everything separate | 0 | 0 | 0 | 0 | You keep paying each other back for groceries with bank transfers labelled "eggs".
+> partner -5
+
+# {His} Secret Debt | emergency | CreditCard | stage:committed+ |
+A letter arrives for {partner}: {he} owes $6,000 on three credit cards. {He} never mentioned it.
+- Make a payoff plan together | 0 | 0 | -2 | 0 | It's a hard conversation. Then a spreadsheet. Then a plan: two years, together.
+> partner +10; flag partner_debt 104w
+- Say it's a dealbreaker | 0 | 0 | -4 | 0 | Hiding $6,000 is a lot. You say so.
+> if partner<60: breakup, say "{He} says you never trusted {him}. It ends badly." | else: partner -20, say "{He} cries and promises full honesty from now on. You'll see."
+
+# The Long-Distance Offer | challenge | Plane | stage:committed+ |
+{partner} got a dream job offer in another city, eight hours away. {He} wants to know what you think before {he} answers.
+- Tell {him} to take it, you'll make it work | 0 | 0 | 2 | 0 | You support it completely. Then you learn about bus timetables.
+> partner +15; flag long_distance 26w; then "The Long-Distance Months" in 6w
+- Ask {him} to stay | 0 | 0 | -2 | 0 | You ask {him} to turn it down.
+> 50%: partner -20, say "{He} stays. {He} also mentions the job every time you argue." | else: partner +5, say "{He} was hoping you'd ask. {He} stays happily."
+
+# The Long-Distance Months | challenge | Plane | followup, partner |
+Six weeks of video calls, bus tickets and falling asleep on the phone. Visiting costs $70 a trip.
+- Visit every other weekend | 140 | 0 | 3 | 0 | $140 a month in bus tickets. Every arrival feels like a film.
+> partner +10; unflag long_distance
+- Keep it to video calls for a while | 0 | 0 | -3 | 0 | Cheaper. Lonelier. The calls get shorter.
+> partner -15; if partner<30: breakup, say "Distance won. {He} calls to say it kindly."
+
+# The Anniversary | opportunity | Heart | stage:committed+ |
+It's your first anniversary with {partner}. {He} says "let's keep it simple". You have heard this before.
+- Plan something personal | 40 | 0 | 5 | 0 | A picnic in the spot of your first date, the same snacks, a letter. {He} cries a little.
+> partner +15
+- Forget until the day | 0 | 0 | -4 | 0 | You remember at 6pm. The petrol station sells flowers. Sad flowers.
+> partner -20
+
+# The Holiday Together | opportunity | Plane | stage:committed+ |
+{partner} wants a week at the coast: flights, hotel, everything. $900 each.
+- Go, on a budget you agree on | 600 | 0 | 7 | 0 | You find a cheaper place by the beach and cook half the meals. Best week of the year.
+> partner +15
+- Say you can't afford it this year | 0 | 0 | -1 | 0 | You say it plainly.
+> 70%: partner -3, say "{He} suggests a weekend nearby instead. Sensible people are attractive." | else: partner -10, say "{He} goes with {his} friends. The photos are great. You're not in them."
+
+# Phone Passwords | challenge | Smartphone | stage:committed+ |
+{partner} asks for your phone password. "If you have nothing to hide, why not?"
+- Give it, and ask for {his} | 0 | 0 | 2 | 0 | You swap. Neither of you looks. That was the point.
+> partner +5
+- Say privacy isn't secrecy | 0 | 0 | 1 | 0 | You explain calmly that you'd like to keep your own phone yours.
+> 60%: partner +3, say "{He} thinks about it and agrees. Trust isn't a password." | else: partner -15, flag suspicious 8w, say "{He} goes quiet. {He} now wonders what's in there."
+
+# Jealous of Your Friend | challenge | UserX | stage:committed+ |
+{partner} doesn't like how much time you spend with your close friend from work. "You text them more than me."
+- Introduce them properly | 15 | 0 | 3 | 0 | Coffee, the three of you. {partner} realises your friend is lovely and very much not a threat.
+> partner +10; friends +3
+- See your friend less | 0 | 0 | -4 | 0 | You cancel lunch three times. Your friend stops asking.
+> partner +5; friends -15
+
+# The Pregnancy Scare | emergency | AlertTriangle | stage:dating+, opposite_sex, !pregnant |
+A period is late. Very late. You and {partner} stare at a $10 test on the bathroom shelf.
+- Take the test together | 10 | 0 | -2 | 0 | Three minutes. The longest three minutes of your life.
+> 30%: pregnant, then "The Test Is Positive" in 1w, then "Two Lines" in 1w, say "Two lines." | else: partner +5, say "One line. You both laugh, then sit very quietly. Then you buy condoms in bulk."
+- Wait and hope | 0 | 0 | -5 | 0 | You wait a week. You hardly sleep.
+> 30%: pregnant, then "The Test Is Positive" in 1w, then "Two Lines" in 1w, say "It wasn't a scare." | else: say "It was stress. Mostly the stress of waiting."
+
+# The Test Is Positive | emergency | Baby | followup, pregnant, player:girl |
+You're pregnant. {partner} knows. Your whole life just got a new shape, and you get to decide what it is.
+- Keep the baby | 0 | 0 | 2 | 0 | You decide to have the baby. You tell {partner}, then your mum. Everything is terrifying and a bit wonderful.
+> 50%+partner: partner +10, say "{He} says {he}'s in, all the way." | else: partner -20, say "{He} says {he} needs time. Time, it turns out, means distance."
+- End the pregnancy | 300 | 0 | -3 | 0 | You make the decision that's right for your life now. A clinic, a hard week, and people who love you nearby.
+> end_pregnancy; 60%: partner +5, say "{partner} holds your hand the whole way." | else: partner -10, say "{partner} wanted something else. You still know it was your decision."
+
+# Two Lines | emergency | Baby | followup, pregnant, player:guy |
+{partner} is pregnant. {He} called you crying and laughing at the same time. You decide this together.
+- Keep the baby | 0 | 0 | 2 | 0 | You both decide to have the baby. You tell your mum, who screams with joy and then asks about money.
+> partner +10; mom +5
+- End the pregnancy | 150 | 0 | -3 | 0 | You talk all night and decide together that now isn't the time. You go to every appointment with {partner}.
+> end_pregnancy; partner +5
+
+# The Ultimatum | emergency | Hourglass | stage:committed, !cohabiting |
+Two years together. {partner} says {he} wants to know where this is going: "Marry me or let me go."
+- Say you want to marry {him} | 0 | 0 | 5 | 0 | You say it, and you mean it.
+> partner +20; then "The Ring Budget" in 2w
+- Say you're not ready | 0 | 0 | -6 | 0 | You say you need more time.
+> 60%: breakup, say "{He} packs {his} toothbrush that night." | else: partner -20, say "{He} gives you six months. The clock is loud."
+
+# The Ring Budget | challenge | Gem | stage:committed |
+You're going to propose to {partner}. A jeweller says an engagement ring "should cost three months' salary".
+- Pick a ring you can pay for in cash | 400 | 0 | 5 | 0 | A $400 ring, chosen after weeks of hints. {He} says yes before you finish.
+> engage; partner +15; then "Planning the Wedding" in 4w
+- Buy the big one on credit | 0 | 0 | 6 | 0 | A $3,000 ring on 12 months of payments. {He} says yes and gasps.
+> engage; partner +20; debt 3000 22% 12m "Engagement ring"; then "Planning the Wedding" in 4w
+
+# {He} Proposed | opportunity | Gem | stage:committed, partner>=70 |
+{partner} kneels at your favourite restaurant. The whole place goes quiet. There's a ring.
+- Say yes | 0 | 0 | 9 | 0 | YES. The restaurant claps. A stranger films it. Your mum sees it online before you call her.
+> engage; partner +15; mom +5; then "Planning the Wedding" in 4w
+- Say you're not ready | 0 | 0 | -6 | 0 | You whisper "can we talk outside?"
+> if partner>=85: partner -25, say "It's the hardest night you've had. {He} stays, bruised." | else: breakup, say "{He} goes home alone. So do you."
+
+# Their Family Needs Money | challenge | HandCoins | stage:committed+ |
+{partner}'s younger brother needs $500 for school fees. {partner} asks if you can help.
+- Help with half | 250 | 0 | 2 | 0 | You put in $250. {His} family calls you "family" now.
+> partner +10
+- Say no, kindly | 0 | 0 | -1 | 0 | You explain you're saving for your own goals.
+> 60%: partner -5, say "{He} understands." | else: partner -15, say "{He} says {his} family would do it for you."
+
+# The Gym Partner | challenge | Dumbbell | stage:committed+, job |
+A very attractive person at your gym keeps asking you to spot them, and now wants to "grab a smoothie sometime".
+- Mention your partner, keep it friendly | 0 | 0 | 2 | 0 | "My partner loves that place too!" The smoothie invitation evaporates.
+> partner +3
+- Go for the smoothie, don't mention {partner} | 0 | 0 | 2 | 0 | It's just a smoothie. It doesn't feel like just a smoothie.
+> flag temptation 12w; then "The Smoothie Becomes Dinner" in 2w
+
+# The Smoothie Becomes Dinner | emergency | Flame | followup, partner, flag:temptation |
+The smoothie person wants dinner. Just the two of you. {partner} thinks you're at a work thing.
+- Stop it now | 0 | 0 | 3 | 0 | You say you're with someone and you shouldn't have let it get this far.
+> unflag temptation
+- Go | 50 | 0 | 3 | 0 | You go. Then you go again.
+> flag cheated 104w; then "The Message on Your Screen" in 3w
+
+# The Message on Your Screen | emergency | Smartphone | followup, partner, flag:cheated |
+Your phone lights up on the bed next to {partner}: "Last night was 🔥". {partner} reads it.
+- Tell the whole truth | 0 | 0 | -8 | 0 | You tell {him} everything. {He} listens in silence.
+> if partner>=75 & stage:married: separate, partner -30, then "Marriage Counselling" in 2w | else: breakup, partner -30
+- Lie | 0 | 0 | -6 | 0 | "Wrong number." {He} looks at you for a very long time.
+> 40%: partner -10, flag suspicious 26w | else: breakup, say "{He} calls the number. It isn't a wrong number."

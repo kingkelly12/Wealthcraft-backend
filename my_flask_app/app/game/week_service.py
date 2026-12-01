@@ -7,7 +7,7 @@ rent, living costs, asset income, missions) via process_month_for_user().
 
 WEEKS_PER_DAY weeks unlock per real (UTC) day and up to MAX_BANKED can be saved
 up, so a missed weekend can be caught up but a month can't be binged. A life
-(18 to 30) takes about ten months of real time. Set
+(18 to 50) takes about two years of real time, ended any time. Set
 GAME_CLOCK_UNLIMITED=1 to play any number of weeks a day (playtesting).
 
 Tables: player_game_clock (one row per player on game time) and
@@ -153,8 +153,9 @@ def _check_life(uid, week):
 # --- deck ---------------------------------------------------------------------
 
 def _player_context(uid: str, week=None) -> dict:
-    from app.game import cast, roommates
-    jobs, rentals, roommate, owns, balance, rel, items, loans = parallel(
+    from app.game import cast, roommates, story
+    from app.game import life as life_mod
+    jobs, rentals, roommate, owns, balance, rel, items, loans, (story_data, _), prof, life = parallel(
         lambda: supabase.table('jobs').select('id').eq('user_id', uid).eq('is_current', True).limit(1).execute(),
         lambda: supabase.table('player_rentals').select('id').eq('player_id', uid).eq('is_active', True).limit(1).execute(),
         lambda: roommates.roommate_name(uid),
@@ -163,9 +164,18 @@ def _player_context(uid: str, week=None) -> dict:
         lambda: cast.relationships(uid),
         lambda: supabase.table('player_liabilities').select('liability_items(category)').eq('player_id', uid).eq('is_active', True).execute(),
         lambda: supabase.table('liabilities').select('name').eq('user_id', uid).gt('remaining_balance', 0).execute(),
+        lambda: story.load(uid),
+        lambda: supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data,
+        lambda: life_mod.current_life(uid),
     )
     from app.game import economy
+    start_age = int(life['start_age']) if life else life_mod.DEFAULT_START_AGE
     return {
+        # Your life story (app/game/story.py): partner, kids, standing, warnings, follow-ups.
+        'story': story_data,
+        'week': week,
+        'age': life_mod.age_at(week, start_age)['years'] if week else None,
+        'credit_score': int((prof[0].get('credit_score') if prof else None) or 650),
         # For life events (life_events.requires): a car or motorbike, a student loan, a payday week.
         'vehicle': any((economy.item_of(i).get('category') or '').lower() == 'vehicle' for i in items.data or []),
         'student_loan': any((l.get('name') or '').lower() == 'student loan' for l in loans.data or []),
@@ -201,20 +211,34 @@ def _eligible(card, ctx) -> bool:
 
 
 def _event_fits(event, ctx) -> bool:
-    """A life event only goes to players it fits (life_events.requires): no office drama without a job."""
+    """
+    A life event only goes to players it fits: life_events.requires (no office drama without a job)
+    and life_events.conditions (your life story: a partner, kids, a warning, standing...).
+    """
     req = event.get('requires')
-    if not req:
+    if req and not {'job': ctx.get('job'), 'no_job': not ctx.get('job'), 'rental': ctx.get('rental'),
+                    'vehicle': ctx.get('vehicle'), 'student_loan': ctx.get('student_loan'),
+                    'payday': ctx.get('payday')}.get(req, True):
+        return False
+    conditions = event.get('conditions')
+    if not conditions:
         return True
-    return bool({'job': ctx.get('job'), 'rental': ctx.get('rental'), 'vehicle': ctx.get('vehicle'),
-                 'student_loan': ctx.get('student_loan'), 'payday': ctx.get('payday')}.get(req, True))
+    from app.game import story
+    return story.fits(conditions, ctx, ctx.get('story') or story.blank(), ctx.get('week') or 0)
+
+
+def _followup_only(event) -> bool:
+    """Events that only come as the consequence of an earlier choice."""
+    return 'followup' in (event.get('conditions') or [])
 
 
 def _everyday_card(card, ctx=None) -> dict:
-    from app.game.cast import CAST
+    from app.game.cast import CAST, people
     name = (ctx or {}).get('roommate_name') or CAST['roommate']['name']
+    who = people(None, (ctx or {}).get('story') or {})   # your latest ex from the life story, else Riley
 
     def fill(text):
-        return text.replace('{roommate}', name)
+        return text.replace('{roommate}', name).replace('{ex}', who['ex']['name'])
 
     def side(sid, c):
         return {
@@ -222,10 +246,10 @@ def _everyday_card(card, ctx=None) -> dict:
             'cash': float(c.get('cash', 0)), 'sanity': int(c.get('sanity', 0)), 'income': float(c.get('income', 0)),
             'rel': int(c.get('rel', 0)),
         }
-    who = card.get('character')
+    key = card.get('character')
     person = None
-    if who:
-        person = {'key': who, 'name': name if who == 'roommate' else CAST[who]['name'], 'emoji': CAST[who]['emoji']}
+    if key:
+        person = {'key': key, 'name': name if key == 'roommate' else who[key]['name'], 'emoji': CAST[key]['emoji']}
     return {
         'kind': 'everyday', 'key': card['key'], 'category': card['category'], 'icon': card['icon'],
         'income_to': card.get('income_to'),
@@ -275,24 +299,40 @@ def badge(event, now: datetime):
     return None
 
 
-def _life_event_card(event, choices, user_life_event_id=None) -> dict:
-    """Effects come from app.game.life_events (shared with the event-screen route)."""
+def _life_event_card(event, choices, user_life_event_id=None, story_data=None, week=None) -> dict:
+    """
+    Effects come from app.game.life_events (shared with the event-screen route). Text is filled in
+    from your life story ({partner}, {he}, {kid}...), and each choice says which parts of your life
+    it can touch (`areas`, `risky`); what it actually does (`effects`) stays on the server.
+    """
+    from app.game import story
     from app.game.life_events import choice_effects
+    d = story_data or story.blank()
+    conds = event.get('conditions')
 
     def side(sid, ch):
         fx = choice_effects(ch)
-        return {
-            'id': sid, 'label': ch['choice_label'], 'outcome': ch.get('outcome_description') or '',
+        out = {
+            'id': sid, 'label': story.fill(ch['choice_label'], d, conds, week),
+            'outcome': story.fill(ch.get('outcome_description') or '', d, conds, week),
             'cash': float(fx['cash']), 'sanity': fx['sanity'], 'income': float(fx['income']),
             'choice_id': ch['id'],
         }
-    return {
+        if ch.get('effects'):
+            out['effects'] = ch['effects']
+            out.update(story.preview(ch['effects']))
+        return out
+    title = story.fill(event['title'], d, conds, week)
+    card = {
         'kind': 'life_event', 'life_event_id': event['id'], 'user_life_event_id': user_life_event_id,
         'category': 'life_event', 'event_type': event.get('event_type') or 'neutral', 'icon': None,
-        'title': event['title'], 'body': event['description'], 'teaser': f"{event['title']} 👀",
+        'title': title, 'body': story.fill(event['description'], d, conds, week), 'teaser': f"{title} 👀",
         'choices': [side('left', choices[0]), side('right', choices[1])],
         'badge': badge(event, datetime.now(timezone.utc)),
     }
+    if event.get('conditions'):
+        card['conditions'] = event['conditions']
+    return card
 
 
 def _choices_for(event_ids):
@@ -330,6 +370,7 @@ def _life_event_cards(uid, rng, ctx, want):
         _event_catalog,
     )
     seen = {r['life_event_id'] for r in recent}
+    story_data = ctx.get('story')
 
     now, today = datetime.now(timezone.utc), _today()
     by_id = {e['id']: e for e in all_events}           # pending ones are always answerable
@@ -338,25 +379,72 @@ def _life_event_cards(uid, rng, ctx, want):
     for p in pending:
         event = by_id.get(p['life_event_id'])
         if event and len(choices.get(event['id'], [])) >= 2:
-            cards.append(_life_event_card(event, choices[event['id']], user_life_event_id=p['id']))
+            cards.append(_life_event_card(event, choices[event['id']], user_life_event_id=p['id'], story_data=story_data, week=ctx.get('week')))
 
-    fresh = [e for e in events if e['id'] not in seen and len(choices.get(e['id'], [])) >= 2]
-    if not fresh:  # played them all: allow repeats rather than an empty slot
-        fresh = [e for e in events if len(choices.get(e['id'], [])) >= 2]
-    rng.shuffle(fresh)
-    # New drops and in-season events first (stable sort keeps the shuffle within each group).
-    fresh.sort(key=lambda e: badge(e, now) is None)
+    # Consequences of earlier choices come back first ("Your landlord left a letter..."). One that no
+    # longer fits your life (you broke up before the wedding argument) is dropped.
     used = {c['life_event_id'] for c in cards}
+    majors = sum(1 for c in cards if by_id.get(c['life_event_id'], {}).get('major'))
+    by_title = {e['title']: e for e in all_events}
+    spent = set()   # dealt now, or no longer possible; the rest wait for next week
+    for title in _due_followups(uid, ctx):
+        event = by_title.get(title)
+        if not event or event['id'] in used or len(choices.get(event['id'], [])) < 2 or not _event_fits(event, ctx):
+            spent.add(title)
+            continue
+        if len(cards) >= MAX_LIFE_EVENTS:
+            break
+        cards.append(_life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week')))
+        used.add(event['id'])
+        spent.add(title)
+        majors += 1 if event.get('major') else 0
+    if spent:
+        _take_followups(uid, spent, ctx)
+
+    random_pool = [e for e in events if not _followup_only(e) and len(choices.get(e['id'], [])) >= 2]
+    fresh = [e for e in random_pool if e['id'] not in seen]
+    if not fresh:  # played them all: allow repeats rather than an empty slot
+        fresh = random_pool
+    rng.shuffle(fresh)
+    # Urgent events (your partner is about to leave), then new drops and in-season events first
+    # (a stable sort keeps the shuffle within each group).
+    fresh.sort(key=lambda e: ('urgent' not in (e.get('conditions') or []), badge(e, now) is None))
     for event in fresh:
         if len(cards) >= want:
             break
         if event['id'] in used:
             continue
-        card = _life_event_card(event, choices[event['id']])
+        if event.get('major') and majors >= 1:   # one life-changing event a week at most
+            continue
+        card = _life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week'))
         if _affordable(card, ctx['balance']):
             cards.append(card)
             used.add(event['id'])
-    return cards[:want]
+            majors += 1 if event.get('major') else 0
+    return cards   # follow-ups can take the week past `want`, up to MAX_LIFE_EVENTS
+
+
+def _due_followups(uid, ctx):
+    from app.game import story
+    d = ctx.get('story')
+    if not d or not ctx.get('week'):
+        return []
+    return [f['title'] for f in sorted(story.due_followups(d, ctx['week']), key=lambda f: int(f['week']))]
+
+
+def _take_followups(uid, titles, ctx):
+    """Follow-ups that came due are spent once dealt (or dropped, if they no longer fit)."""
+    from app.game import story
+    week = ctx.get('week') or 0
+
+    def fn(d):
+        before = len(d.get('followups') or [])
+        d['followups'] = [f for f in d.get('followups') or [] if not (f['title'] in titles and int(f['week']) <= week)]
+        return False if len(d['followups']) == before else None
+    try:
+        story.mutate(uid, fn)
+    except Exception as e:
+        logger.warning(f'Could not clear follow-ups for {uid}: {e}')
 
 
 def _recent_everyday_keys(uid, week):
@@ -417,8 +505,8 @@ def get_week(user_id: str, week: int) -> dict:
 
 # --- public views -------------------------------------------------------------
 
-_PRIVATE_CARD_FIELDS = ('user_life_event_id',)
-_PRIVATE_CHOICE_FIELDS = ('choice_id',)
+_PRIVATE_CARD_FIELDS = ('user_life_event_id', 'conditions')
+_PRIVATE_CHOICE_FIELDS = ('choice_id', 'effects')
 
 
 def public_card(card) -> dict:
@@ -549,6 +637,20 @@ def choose(user_id: str, card_id: str, choice_id: str) -> dict:
     if choice is None:
         raise WeekError('CHOICE_NOT_FOUND', 'That choice is not on this card.', 404)
 
+    # Your life story: read once if this card can change it (or depends on it).
+    story_ctx = None
+    if card['kind'] == 'life_event' and (choice.get('effects') or card.get('conditions')):
+        story_ctx = _player_context(uid, week)
+        if card.get('conditions') and not _event_fits({'conditions': card['conditions']}, story_ctx):
+            # An earlier card this week changed your life (you broke up, you moved out): this one no longer applies.
+            card['chosen'] = choice_id
+            result = {'outcome': 'Life moved on this week. This one no longer applies.', 'cash': 0.0, 'sanity': 0,
+                      'income': 0.0, 'rel': 0, 'new_sanity': _sanity_of(uid), 'new_balance': float(balance), 'game_over': False}
+            card['result'] = result
+            if _save_cards(deck, cards) is None:
+                raise WeekError('CONFLICT', 'This week changed in another session. Pull to refresh.', 409)
+            return {'card': public_card(card), 'result': result, 'remaining': sum(1 for c in cards if not c.get('chosen'))}
+
     cash = Decimal(str(choice['cash']))
     if cash < 0:
         if -cash > balance:
@@ -608,6 +710,7 @@ def choose(user_id: str, card_id: str, choice_id: str) -> dict:
     income = Decimal('0')
     before = new_sanity = None
     rel_delta = 0
+    consequences = None
     try:
         income = Decimal(str(choice.get('income') or 0))
         if income and card.get('income_to') == 'job':
@@ -635,6 +738,20 @@ def choose(user_id: str, card_id: str, choice_id: str) -> dict:
 
         new_sanity, rel_delta = parallel(sanity, relationship)
 
+        # 3b. Consequences: home, job, car, credit, relationships (app/game/story.py).
+        if story_ctx is not None and choice.get('effects'):
+            from app.game import story
+            fx = story.apply_choice(uid, choice['effects'], week, story_ctx,
+                                    rng=random.Random(f"{uid}:{week}:{card_id}:{choice_id}"), conditions=card.get('conditions'))
+            consequences = fx
+            if fx['cash']:
+                cash += fx['cash']
+                new_balance = BalanceService.get_current_balance(uid)
+            if fx['income']:
+                income += fx['income']
+            if fx['new_sanity'] is not None:
+                new_sanity = fx['new_sanity']
+
         # 4. Life events keep their history (mentors and analytics read it).
         #    Pending ones were already claimed in step 1b.
         if card['kind'] == 'life_event' and not card.get('user_life_event_id'):
@@ -650,8 +767,12 @@ def choose(user_id: str, card_id: str, choice_id: str) -> dict:
     if before is None:
         before = new_sanity = _sanity_of(uid)
 
+    outcome = choice['outcome']
+    if consequences and consequences['say']:
+        outcome = f"{outcome} {consequences['say']}".strip()
     result = {
-        'outcome': choice['outcome'],
+        'outcome': outcome,
+        'consequences': (consequences or {}).get('chips') or [],
         'cash': float(cash),
         'sanity': new_sanity - before,
         'income': float(income),
@@ -786,6 +907,7 @@ def complete_week(user_id: str) -> dict:
             'title': c['title'], 'icon': c.get('icon'), 'event_type': c.get('event_type'),
             'category': c.get('category'), 'character': c.get('character'),
             'choice': choice.get('label'), 'cash': r.get('cash', 0), 'sanity': r.get('sanity', 0), 'income': r.get('income', 0),
+            **({'consequences': r['consequences']} if r.get('consequences') else {}),
         })
     card_cash = sum(Decimal(str(l['cash'])) for l in lines)
     card_sanity = sum(int(l['sanity']) for l in lines)

@@ -1,0 +1,233 @@
+# The Late-Night Visitors | challenge | Users | rental |
+Your friends stay until 2am every weekend. The building's rules say quiet after 10pm.
+- Move the hangouts to the rooftop or a bar | 30 | 0 | 2 | 0 | Same friends, less noise at home.
+> neighbours +5; landlord +5
+- Keep hosting late | 0 | 0 | 3 | 0 | Great nights.
+> 40%: warn landlord, landlord -15, say "A neighbour complains to the landlord."
+
+# The Smoke Alarm | neutral | AlertTriangle | rental |
+Your smoke alarm beeps every 30 seconds. It needs a battery. It's 3am.
+- Change the battery now | 5 | 0 | 1 | 0 | $5, ten minutes on a chair. Silence.
+- Take the battery out | 0 | 0 | 2 | 0 | Silence. And no alarm.
+> 10%: cash -500, landlord -20, say "A pan fire a month later spreads before you notice. $500 in damage."
+
+# The Lease Renewal | challenge | FileText | rental |
+Your lease is up. The landlord offers a two-year lease at today's rent, or a one-year lease at $50 more.
+- Sign for two years | 0 | 0 | 3 | 0 | Two years of locked-in rent.
+> landlord +10
+- One year, more flexible | 0 | 0 | 1 | -50 | $50 more a month, and the freedom to move.
+
+# Painting Without Permission | challenge | Paintbrush | rental |
+You want to paint your bedroom a deep green. The lease says "no alterations".
+- Ask first | 0 | 0 | 1 | 0 | The landlord says yes, if you paint it back when you leave.
+> landlord +5
+- Just paint | 40 | 0 | 4 | 0 | It looks amazing.
+> flag painted 520w; 40%: landlord -10, say "The landlord sees it at the inspection. Not amused."
+
+# The Cockroach Invasion | emergency | Bug | rental |
+You turned on the kitchen light and something ran. Many somethings.
+- Tell the landlord and get the building treated | 0 | 0 | 2 | 0 | The whole building is treated. Gone in a week.
+> landlord +5; neighbours +5
+- Spray your flat only | 20 | 0 | -1 | 0 | They move next door and come back.
+
+# The Noisy Renovation | neutral | Hammer | rental |
+The flat next door is being renovated. Drilling starts at 7am, every day, for a month.
+- Ask the landlord for a rent discount | 0 | 0 | 2 | 0 | You ask politely.
+> 50%+landlord: cash 100, say "A $100 discount for the trouble." | else: say "No discount."
+- Work from a café | 60 | 0 | 1 | 0 | $60 of coffee over the month.
+
+# The Water Heater | emergency | Flame | rental |
+Your water heater broke. The landlord says it'll be fixed next week.
+- Wait and boil water | 0 | 0 | -2 | 0 | A week of bucket baths.
+> landlord +3
+- Pay for a repair and deduct it from rent | 0 | 0 | 2 | 0 | $80, then you take it off the rent.
+> 50%+landlord: say "The landlord accepts the receipt." | else: cash -80, landlord -10, say "The landlord says you should have waited. You lose the $80."
+
+# The Spare Key | neutral | Key | rental |
+Your landlord asks for a spare key "for emergencies".
+- Give it, and ask for notice before visits | 0 | 0 | 2 | 0 | Clear rules, a happy landlord.
+> landlord +5
+- Refuse | 0 | 0 | 1 | 0 | The landlord is offended.
+> landlord -10
+
+# The New Neighbours | opportunity | Users | rental |
+A young couple just moved in next door.
+- Bring them a small welcome gift | 10 | 0 | 4 | 0 | Biscuits and your number. They become your favourite neighbours.
+> neighbours +15
+- Keep to yourself | 0 | 0 | 0 | 0 | You nod in the corridor for two years.
+
+# The Building's Shared Generator | challenge | Zap | rental |
+The building wants $40 from each flat to buy a backup generator.
+- Pay your share | 40 | 0 | 2 | 0 | Next blackout, your lights stay on.
+> neighbours +10
+- Refuse | 0 | 0 | 0 | 0 | You sit in the dark while everyone else watches TV.
+> neighbours -10
+
+# The Airbnb Neighbour | challenge | Luggage | rental |
+The flat next door has become a short-term rental. There are new strangers every weekend, and they're loud.
+- Report it to the landlord | 0 | 0 | 2 | 0 | The landlord talks to the owner.
+> landlord +5
+- Make friends with the guests | 0 | 0 | 3 | 0 | You get invited to three parties a month.
+> friends +3
+
+# The Rent Receipt | neutral | Receipt | rental |
+Your landlord takes rent in cash and never gives receipts.
+- Ask for receipts, or pay by bank transfer | 0 | 0 | 2 | 0 | The landlord grumbles, then agrees to transfers. Now you have proof.
+> flag rent_proof 520w
+- Keep paying cash | 0 | 0 | 0 | 0 | Easier. Until there's a dispute.
+
+# The Disputed Rent | emergency | Scale | rental |
+The landlord says you missed two months of rent. You didn't.
+- Show your proof | 0 | 0 | 2 | 0 | You show the records.
+> if flag:rent_proof: landlord +5, say "Bank records end the argument in a minute." | else: cash -600, landlord -10, say "Without receipts, you pay $600 again to keep the peace."
+- Argue | 0 | 0 | -4 | 0 | It goes nowhere.
+> landlord -15
+
+# The Furnished Flat | opportunity | Sofa | !rental, job |
+A furnished flat is available: $80 more a month than unfurnished, but you own no furniture.
+- Take the furnished flat | 0 | 0 | 4 | 0 | Move in with a suitcase. Look on the Rentals screen for a place.
+> friends +3
+- Furnish it slowly yourself | 0 | 0 | 1 | 0 | A mattress on the floor for a month. Character.
+
+# The Downsize | opportunity | Home | rental |
+Money's tight. A smaller flat would save $150 a month.
+- Downsize | 200 | 0 | -2 | 150 | Smaller space, bigger savings.
+- Cut costs elsewhere | 0 | 0 | 1 | 0 | You stop eating out. It works, mostly.
+
+# The Home Office | opportunity | Laptop | rental, job |
+You work from home a lot. A second bedroom would cost $120 more a month.
+- Upgrade to two bedrooms | 300 | 0 | 5 | -120 | A real office. You stop working from your bed.
+> boss +5
+- Keep working from the sofa | 0 | 0 | -1 | 0 | Your back complains.
+
+# The Caretaker Leaves | neutral | DoorOpen | rental |
+The building's beloved caretaker is retiring.
+- Contribute to a farewell gift | 10 | 0 | 4 | 0 | The whole building chips in. The caretaker cries.
+> neighbours +10
+- Skip it | 0 | 0 | 0 | 0 | You weren't that close.
+
+# The Bad Landlord | emergency | Frown | rental, landlord<30 |
+Your landlord has started shouting at you over small things.
+- Start looking for a new place | 200 | 0 | 2 | 0 | $200 to move. A new landlord who says good morning.
+> landlord +30
+- Stay and keep your head down | 0 | 0 | -4 | 0 | Every knock makes you jump.
+
+# The Rent-Free Month | opportunity | Gift | rental, landlord>=80 |
+Your landlord says you've been the best tenant: next month is free.
+- Thank them and save it | 0 | 600 | 6 | 0 | $600 back in your pocket.
+- Thank them and celebrate | 200 | 600 | 7 | 0 | A party with the savings.
+> friends +5
+
+# The Lift Breaks Down | neutral | ArrowUp | rental |
+You live on the seventh floor. The lift has been broken for a week.
+- Organise the tenants to push for a repair | 0 | 0 | 2 | 0 | A group letter. Fixed in three days.
+> neighbours +10; landlord -3
+- Take the stairs | 0 | 0 | 1 | 0 | Leg day, every day.
+
+# Your Name on the Lease | challenge | FileText | cohabiting |
+You and {partner} live together, but only {his} name is on the lease.
+- Ask to add your name | 0 | 0 | 2 | 0 | Both names. Both protected.
+> partner +5
+- Leave it | 0 | 0 | 0 | 0 | Fine, until something goes wrong.
+
+# The Client Dinner | opportunity | Utensils | job |
+Your manager asks you to take an important client to dinner. The company pays, up to a limit.
+- Stay within the limit | 0 | 0 | 3 | 0 | A good dinner, a happy client, a happy finance team.
+> boss +10
+- Order the best wine | 0 | 0 | 4 | 0 | The client loves it. Finance doesn't.
+> boss -10; cash -100; say "Finance takes the extra $100 from your pay."
+
+# The Mentor | opportunity | Users | job |
+A senior colleague offers to mentor you: coffee once a month.
+- Accept, and come prepared | 10 | 0 | 4 | 0 | Each month, you bring questions. In a year, you're ready for the next step.
+> boss +10; 30%: raise 150
+- Say you're too busy | 0 | 0 | 0 | 0 | You stay busy. You stay put.
+
+# The Missed Payslip | emergency | Banknote | job |
+Your salary didn't come this month. Payroll blames "a system error".
+- Follow up in writing every day | 0 | 0 | -1 | 0 | Polite, daily emails. It arrives in four days.
+- Borrow to cover rent | 0 | 0 | -2 | 0 | You borrow from a loan app.
+> borrow 500 15% 1m "Loan app"
+
+# The Public Holiday Shift | challenge | Calendar | job |
+Your manager asks for volunteers to work on the public holiday at double pay.
+- Volunteer | 0 | 120 | -2 | 0 | $120 extra. Quiet office, no meetings.
+> boss +5
+- Take the holiday | 0 | 0 | 4 | 0 | A day off with your family.
+> mom +3
+
+# The Conference Talk | opportunity | Mic | job |
+You've been invited to speak at an industry conference.
+- Accept and prepare | 0 | 0 | -2 | 0 | Two weeks of practice. Your talk goes well, and three companies ask for your number.
+> boss +10; flag good_reference 104w
+- Decline, too nervous | 0 | 0 | 1 | 0 | Someone else gives the talk.
+
+# The Work Phone | neutral | Smartphone | job |
+Your company gives you a work phone. Your manager now messages you at 10pm.
+- Turn it off after 7pm | 0 | 0 | 4 | 0 | You tell your manager calmly. They respect it, mostly.
+> 70%: boss +3 | else: boss -10, say "They don't respect it."
+- Answer everything | 0 | 0 | -4 | 0 | You're always on.
+> boss +5
+
+# The Colleague's Mistake | challenge | AlertTriangle | job |
+A colleague made a mistake that cost the company $5,000. Only you know.
+- Encourage them to own it | 0 | 0 | 2 | 0 | They tell the manager. It's handled.
+> boss +5; friends +5
+- Report them | 0 | 0 | 0 | 0 | You tell the manager yourself.
+> boss +10; friends -10
+
+# The Job Offer You Didn't Apply For | opportunity | Briefcase | job |
+A start-up wants you. More pay, more risk: it might not last a year.
+- Take the leap | 0 | 0 | 4 | 0 | New job, new energy.
+> quit; hired; 30%: then "The Start-Up Closes" in 20w
+- Stay | 0 | 0 | 0 | 0 | Stable is good too.
+
+# The Start-Up Closes | emergency | Building | followup, job |
+The start-up ran out of money. Everyone is let go on Friday.
+- Take the payout and look for work | 0 | 0 | -3 | 0 | Two weeks' pay and a LinkedIn post.
+> laid_off 500
+- Ask your old employer for your job back | 0 | 0 | -1 | 0 | You swallow your pride.
+> laid_off 500; 50%: hired, say "Your old manager welcomes you back."
+
+# The Team Lead Problem | challenge | Users | job, boss>=60 |
+You've been made team lead. One team member refuses to do their work.
+- Have a clear, kind talk | 0 | 0 | 2 | 0 | You set expectations and offer help.
+> 60%: boss +10, say "They improve." | else: boss -5, say "They don't, and it shows in your team's numbers."
+- Do their work yourself | 0 | 0 | -5 | 0 | Their work gets done. You're exhausted.
+
+# The Leaked Salary List | neutral | FileText | job |
+A list of everyone's salaries leaked. You're paid less than people doing less.
+- Use it to ask for a raise | 0 | 0 | 2 | 0 | You ask, calmly, with the list.
+> 50%+boss: raise 250 | else: boss -5
+- Say nothing | 0 | 0 | -3 | 0 | It eats at you.
+
+# The Christmas Party | opportunity | PartyPopper | job | 12-01..12-22 Festive season 🎄
+The office Christmas party has an open bar.
+- Have two drinks and dance | 0 | 0 | 5 | 0 | Fun, and you remember everything.
+> boss +5; friends +5
+- Have eight drinks | 0 | 0 | 4 | 0 | You remember some things.
+> 40%: boss -20, say "You told your manager what you really think of them."
+
+# The Retirement Plan | opportunity | PiggyBank | job |
+Your employer matches pension contributions up to 5% of your salary.
+- Sign up for the full match | 0 | 0 | 3 | -50 | $50 a month from you, $50 a month from them. Free money for future you.
+- Not yet | 0 | 0 | 0 | 0 | You leave free money on the table.
+
+# The Two-Week Notice | challenge | DoorOpen | job |
+You've found a better job, starting in a week. Your contract says two weeks' notice.
+- Ask the new job to wait a week | 0 | 0 | 2 | 0 | They agree. You leave properly.
+> quit; hired; flag good_reference 104w
+- Leave in a week anyway | 0 | 0 | 1 | 0 | You leave early.
+> quit; hired; flag bad_reference 104w; cash -300; say "Your old employer holds back $300 of your final pay."
+
+# The Annual Leave You Never Took | neutral | Sun | job |
+You have 20 days of annual leave saved up. You lose them at the end of the year.
+- Take a week off | 0 | 0 | 7 | 0 | You sleep, travel cheaply and come back happier.
+- Keep working | 0 | 0 | -3 | 0 | The days disappear.
+> boss +3
+
+# The Sabbatical | opportunity | Plane | job, boss>=70 |
+Your company offers a three-month unpaid sabbatical.
+- Take it | 0 | 0 | 8 | 0 | Three months of travel and rest.
+> cash -1500; say "Three months without pay: about $1,500 from your savings."
+- Not now | 0 | 0 | 0 | 0 | You stay.

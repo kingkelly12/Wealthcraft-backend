@@ -1,0 +1,185 @@
+# The Teenager's Phone Bill | challenge | Smartphone | kid_age:13-17, kids_home |
+{kid}'s phone bill is $90 this month. {Kid_he} says "everyone" streams videos on mobile data.
+- Set a data limit and explain why | 0 | 0 | 2 | 0 | A limit, a Wi-Fi password and a talk about money. {kid} rolls {kid_his} eyes. The next bill is $20.
+> kids +3
+- Pay it and say nothing | 90 | 0 | 0 | 0 | $90. Next month it's $110.
+> kids +3
+
+# The First House Party | challenge | PartyPopper | kid_age:14-17, kids_home |
+{kid} wants to go to a house party on Saturday. You don't know the parents.
+- Call the parents, then agree on a pick-up time | 0 | 0 | 2 | 0 | The parents are home and lovely. You pick {kid} up at 11. {Kid_he} pretends to be embarrassed.
+> kids +5
+- Say no | 0 | 0 | -1 | 0 | {kid} sulks all weekend.
+> kids -10; 30%: then "The Sneaking Out" in 2w
+
+# The Sneaking Out | emergency | Moon | followup, kid_age:13-17, kids_home |
+At 1am you find {kid}'s bed empty and the window open.
+- Stay calm, find {kid_him}, talk in the morning | 15 | 0 | -3 | 0 | A $15 taxi to fetch {kid_him} from a friend's. In the morning, a long honest talk.
+> kids +5
+- Ground {kid_him} for a month | 0 | 0 | -4 | 0 | A month of silence and slammed doors.
+> kids -15
+
+# The National Exams | challenge | GraduationCap | kid_age:16-17, kids_home |
+{kid}'s final school exams are in two months. Extra tuition costs $150.
+- Pay for tuition and make a study plan together | 150 | 0 | 2 | 0 | Two months of evenings at the table, you quizzing {kid_him}.
+> kids +10; flag kid_good_grades 260w
+- Trust {kid_him} to manage | 0 | 0 | 1 | 0 | {kid} manages. Mostly.
+> 50%: flag kid_good_grades 260w
+
+# The Exam Results | opportunity | Award | kid_age:17-18 |
+{kid}'s results are out today. {Kid_he} hasn't opened the email.
+- Open it together | 0 | 0 | 5 | 0 | You open it together.
+> if flag:kid_good_grades: kids +10, say "Top grades. {kid} screams. You scream. The neighbours scream." | else: kids +5, say "Not the grades {kid_he} hoped for. You hug {kid_him} and say there's more than one road."
+- Let {kid_him} open it alone | 0 | 0 | 1 | 0 | {kid} calls you an hour later.
+
+# University or Work? | challenge | GraduationCap | kid_age:17-19 |
+{kid} has a university place. Fees and upkeep: about $300 a month for four years. Or {kid_he} could start working.
+- Support university | 0 | 0 | 4 | 0 | You'll pay $300 a month until {kid_he}'s 22. {kid} applies for a student loan for the rest.
+> flag kid_university 260w; kids +10
+- Encourage a trade and work | 0 | 0 | 2 | 0 | {kid} trains as an electrician and is earning by 19.
+> kids +3
+
+# Your Kid's Student Loan | neutral | FileText | kid_age:18-22, flag:kid_university |
+{kid} is filling in {kid_his} student loan form and needs your ID and payslip, today.
+- Sit down and do it together | 0 | 0 | 4 | 0 | Two hours, three scans, one submitted form. Full circle: you did this once too.
+> kids +5
+- Send photos and let {kid_him} handle it | 0 | 0 | 1 | 0 | {kid} picks the wrong course code. Two weeks of calls to fix it.
+
+# {Kid} Moves Out | opportunity | Home | kid_age:18-25, kids_home |
+{kid} has found a room to rent with friends and is moving out on Saturday.
+- Help with the move and the first month's rent | 300 | 0 | 5 | 0 | You carry boxes, fix a shelf and leave a full fridge. The house is so quiet that night.
+> kids +15
+- Help with the move only | 0 | 0 | 4 | 0 | You drive the van. {kid} hugs you for a long time.
+> kids +10
+
+# The Adult Child Asks for Money | challenge | HandCoins | kid_age:19-30 |
+{kid} needs $400 for rent. "Just this once." It's the third "just this once".
+- Lend it with a plan to pay it back | 400 | 0 | 1 | 0 | You lend it, with a date.
+> 60%: cash 400, kids +5, say "{kid} pays you back on time and says thank you twice." | else: kids -5, say "The date passes. You don't mention it. Yet."
+- Say no, and help {kid_him} make a budget | 0 | 0 | 2 | 0 | It's a hard call. {kid} is annoyed, then grateful.
+> kids +3
+
+# The Graduation | opportunity | GraduationCap | kid_age:21-24, flag:kid_university |
+{kid} is graduating. Gowns, photos, a family lunch, and your mum in the front row crying.
+- Celebrate properly | 150 | 0 | 8 | 0 | A lunch, a gift and a photo you'll keep forever.
+> kids +15; mom +10; unflag kid_university
+- A small lunch at home | 30 | 0 | 6 | 0 | Home-cooked, everyone together. {kid} says it's perfect.
+> kids +10; unflag kid_university
+
+# {Kid}'s First Job | opportunity | Briefcase | kid_age:18-26 |
+{kid} got {kid_his} first proper job and wants your advice about {kid_his} first payslip.
+- Teach {kid_him} to save 10% from day one | 0 | 0 | 5 | 0 | You show {kid_him} the money market fund and how compounding works. {Kid_he} actually listens.
+> kids +10
+- Tell {kid_him} to enjoy it while young | 0 | 0 | 3 | 0 | {kid} buys a sound system. It's very loud.
+> kids +3
+
+# {Kid}'s Wedding | opportunity | Gem | kid_age:23-32 |
+{kid} is getting married. The other family expects a big contribution from your side.
+- Contribute what you can afford, gladly | 1000 | 0 | 8 | 0 | $1,000 and a speech that makes the whole tent cry.
+> kids +15; mom +10
+- Go big | 4000 | 0 | 7 | 0 | $4,000. The best wedding the family has seen. Your savings needed that money.
+> kids +15; mom +10
+
+# You're a Grandparent | opportunity | Baby | kid_age:22-32 |
+{kid} calls: you're going to be a grandparent.
+- Offer to help with the baby on weekends | 0 | 0 | 9 | 0 | Your grandchild sleeps on your chest on Sundays. Nothing has ever been better.
+> kids +15; mom +10
+- Send a big gift | 300 | 0 | 6 | 0 | A cot, a pram and a lot of love.
+> kids +10
+
+# Your Kid Helps You Out | opportunity | Heart | kid_age:22-32, kids>=60 |
+{kid} insists on sending you $100 a month "for everything you did".
+- Accept it, and save it for {kid_his} future | 0 | 0 | 6 | 0 | You put every dollar in a fund in {kid_his} name. {Kid_he} will find out one day.
+> kids +5
+- Accept it gratefully | 0 | 0 | 5 | 100 | $100 a month from your own child. The circle closes.
+> kids +5
+
+# The Teenager's Attitude | challenge | Frown | kid_age:13-17, kids_home |
+{kid} hasn't said a full sentence to you in three weeks. Only "fine" and "whatever".
+- Do something together, no lectures | 30 | 0 | 4 | 0 | A drive, a burger, {kid_his} music. Somewhere on the highway, {kid_he} starts talking.
+> kids +15
+- Take the phone until the attitude changes | 0 | 0 | -2 | 0 | The silence gets louder.
+> kids -10
+
+# Driving Lessons | opportunity | Car | kid_age:17-20 |
+{kid} wants driving lessons: $200 for the course.
+- Pay for the course | 200 | 0 | 4 | 0 | {kid} passes first time and drives you to the shops, very slowly.
+> kids +10
+- Teach {kid_him} yourself | 0 | 0 | -2 | 0 | Five Saturdays of shouting "BRAKE". {Kid_he} passes on the second try.
+> kids +5
+
+# The Gap Year | challenge | Plane | kid_age:18-20 |
+{kid} wants a gap year to travel before university. {Kid_he} needs $800 from you.
+- Help, if {kid_he} works for part of it | 400 | 0 | 3 | 0 | Half from you, half from a summer job. {kid} comes back taller somehow.
+> kids +10
+- Say no, go straight to university | 0 | 0 | 0 | 0 | {kid} goes, unhappy, and changes course twice.
+> kids -10
+
+# Back Home After University | challenge | Home | kid_age:21-26, !kids_home |
+{kid} finished university and wants to move back home while looking for work.
+- Yes, with a plan and a small contribution | 0 | 0 | 3 | 0 | Six months, $50 a month towards food, and a job by month four.
+> kids +10; cash 200; say "{kid} chips in $200 over the months."
+- Yes, no rules | 0 | 0 | -2 | 0 | A year later {kid}'s sofa has a permanent dent.
+> kids +5; cash -600; say "A year of extra food and bills: $600."
+
+# The Midlife Health Check | opportunity | Stethoscope | age:35-50 |
+Your doctor recommends a full health check: $120.
+- Book it | 120 | 0 | 4 | 0 | Blood pressure a bit high. You walk every evening now. You feel better than at 30.
+- Skip it, you feel fine | 0 | 0 | 0 | 0 | You feel fine. Probably.
+> 20%: cash -1500, say "A small health scare a year later. Hospital: $1,500."
+
+# Paying Off the Mortgage | opportunity | Home | owner, age:35-50 |
+You could pay an extra $200 a month on your mortgage and finish it ten years early.
+- Pay extra | 0 | 0 | 4 | -200 | $200 more a month. Ten years of freedom at the end.
+- Keep the normal payments | 0 | 0 | 0 | 0 | You keep the cash for now.
+
+# The Career Plateau | challenge | TrendingUp | job, age:35-50 |
+You've been in the same role for eight years. Younger colleagues are being promoted past you.
+- Learn something new and ask for a stretch role | 0 | 0 | 2 | 0 | A course, a conversation, a new project.
+> 50%+boss: raise 300, say "A senior role, finally." | else: boss +5
+- Stay comfortable | 0 | 0 | 1 | 0 | Comfortable is fine. Comfortable is also how plateaus work.
+
+# Saving for Retirement | opportunity | PiggyBank | age:30-50 |
+A financial adviser says you should save 15% of your income for retirement. You save 3%.
+- Increase it to 10% | 0 | 0 | 3 | -150 | $150 less to spend each month, a lot more to retire on.
+- Maybe next year | 0 | 0 | 0 | 0 | Next year is also when everyone says this.
+
+# Your Parents Need Care | emergency | Heart | age:35-50, mom>=0 |
+Mom can't live alone any more. A care home costs $500 a month. She could also move in with you.
+- She moves in with you | 0 | 0 | -2 | 0 | Mom moves in. Full house, full heart, less space.
+> mom +20; cash -200; say "An extra $200 a month in food and care."
+- Share the care home cost with your siblings | 200 | 0 | 1 | 0 | Your share is $200 a month. You visit every Sunday.
+> mom +10
+
+# The Empty Nest | neutral | Home | kids, !kids_home, partner |
+The kids have moved out. It's just you and {partner} at dinner again.
+- Plan a trip, just the two of you | 600 | 0 | 8 | 0 | A week away. You remember why you liked each other.
+> partner +15
+- Make {kid}'s room an office | 100 | 0 | 3 | 0 | A desk, a plant and no more teenage smell.
+> kids -3
+
+# The Midlife Crisis Car | challenge | Car | age:38-50, job |
+You've been looking at a red sports car. You've never wanted a red sports car before.
+- Rent one for a weekend instead | 150 | 0 | 7 | 0 | Two days of feeling 25. Then you give the keys back. Perfect.
+- Buy it on a loan | 0 | 0 | 6 | 0 | It's beautiful. It's also $500 a month.
+> debt 18000 14% 48m "Sports car loan"; if partner: partner -10
+
+# The Reunion at 40 | opportunity | Users | age:39-42 |
+Your old classmates are throwing a 40th birthday reunion.
+- Go | 50 | 0 | 6 | 0 | Everyone looks older and happier than you expected. You do too.
+> friends +10
+- Skip it | 0 | 0 | 0 | 0 | You see the photos.
+
+# Your Kid's Bad Friends | challenge | Users | kid_age:12-17, kids_home |
+{kid}'s new friends skip school and seem to have a lot of money.
+- Get to know them, and talk to {kid} | 20 | 0 | 2 | 0 | Pizza at yours, a lot of questions, a calm chat after.
+> 60%: kids +5, say "{kid} drifts away from them on {kid_his} own." | else: kids -5, say "{kid} keeps seeing them. You keep watching."
+- Ban the friends | 0 | 0 | -2 | 0 | {kid} sees them anyway, now in secret.
+> kids -10
+
+# The School Fees Shock | emergency | GraduationCap | kid_age:14-17, kids_home |
+Secondary school fees went up 40% this year: $500 a term now.
+- Pay and cut costs at home | 500 | 0 | -2 | 0 | Fewer takeaways, one streaming service. {kid} stays in school.
+> kids +5
+- Move {kid} to a cheaper school | 150 | 0 | -2 | 0 | A cheaper school, new friends, a rough first term.
+> kids -10; unflag school_private

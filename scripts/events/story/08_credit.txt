@@ -1,0 +1,325 @@
+# Your First Credit Card | opportunity | CreditCard | job |
+Your bank offers you a credit card with a $1,000 limit.
+- Take it, set it to pay in full every month | 0 | 0 | 3 | 0 | You use it for groceries and pay it off every month. Your credit score climbs quietly.
+> credit +25; flag credit_card 520w
+- Say no thanks | 0 | 0 | 0 | 0 | No card, no debt. Also no credit history.
+
+# The Minimum Payment Trap | challenge | CreditCard | flag:credit_card |
+Your card statement says: "Minimum payment: $25." You owe $900.
+- Pay it all off | 900 | 0 | 4 | 0 | Clear. Zero interest.
+> credit +10
+- Pay the minimum | 25 | 0 | 1 | 0 | $25 paid. At this rate it'll take four years and cost $400 in interest.
+> debt 900 24% 48m "Credit card balance"; credit -5
+
+# Buy Now, Pay Later | challenge | ShoppingBag | |
+A $400 phone, "4 easy payments of $100, no interest!" You have $150.
+- Wait and save for it | 0 | 0 | -1 | 0 | Two months of saving. You buy it with your own money.
+- Split it in four | 100 | 0 | 4 | 0 | New phone today. Three more payments.
+> debt 300 0% 3m "Pay later: phone"; 30%: credit -20, say "You miss the second payment. A late fee and a note on your credit file."
+
+# The Stacked Pay-Later Plans | emergency | Layers | |
+You have four pay-later plans running: shoes, a phone, a speaker and a jacket. $180 a month total.
+- Pay them off one by one, no new ones | 0 | 0 | 2 | 0 | You list them, smallest first. Three months later, they're gone.
+> credit +10
+- Add a fifth for a festival ticket | 0 | 0 | 3 | 0 | The festival is great. The month after isn't.
+> debt 200 0% 4m "Pay later: festival"; credit -10
+
+# The Loan App Advert | challenge | Smartphone | |
+"Need cash fast? $100 in 5 minutes!" The small print says you pay back $130 in 30 days.
+- Close the advert | 0 | 0 | 2 | 0 | You close it.
+- Borrow $100 | 0 | 0 | 1 | 0 | $100 lands in seconds.
+> borrow 100 30% 1m "Loan app"; flag loan_app 26w
+
+# The Loan App Spiral | emergency | RefreshCw | flag:loan_app |
+Your first loan app wants $130 tomorrow. A second app offers $150 today.
+- Borrow from family and repay the app | 0 | 0 | -2 | 0 | Mom lends you $130. You pay the app and delete it. You pay Mom back next month.
+> mom -5; unflag loan_app
+- Borrow from the second app | 0 | 0 | -4 | 0 | You pay the first with the second.
+> borrow 150 35% 1m "Second loan app"; then "The Debt Collector's Calls" in 4w
+
+# The Debt Collector's Calls | emergency | PhoneCall | followup, flag:loan_app |
+The loan app's collectors are calling your contacts. Your boss got a message.
+- Pay it off and explain to your boss | 300 | 0 | -4 | 0 | Paid. Embarrassing. Over.
+> boss -5; unflag loan_app
+- Change your number | 0 | 0 | -8 | 0 | The messages keep going to everyone you know.
+> crb 52w; mom -10; boss -10
+
+# Listed with the Credit Bureau | emergency | ShieldAlert | flag:crb_listed |
+Your bank says you can't get a loan: you're listed with the credit bureau.
+- Pay the old debt and ask for a clearance certificate | 50 | 0 | 3 | 0 | You pay what you owe plus a fee. A clearance certificate takes 30 days.
+> unflag crb_listed; credit +40
+- Ignore it | 0 | 0 | -3 | 0 | The listing stays for years.
+
+# Checking Your Credit Report | opportunity | Search | |
+A credit bureau lets you check your report for free once a year.
+- Check it | 0 | 0 | 3 | 0 | You find a $40 phone bill from 2023 you never knew about. You pay it.
+> credit +20
+- Who cares | 0 | 0 | 0 | 0 | The $40 bill keeps hurting your score.
+
+# The Guarantor Ask | challenge | UserCheck | |
+A friend asks you to guarantee a $2,000 loan. "Just a signature."
+- Say no, kindly | 0 | 0 | -1 | 0 | They're upset for a week.
+> friends -5
+- Sign | 0 | 0 | 1 | 0 | You sign.
+> 45%: friends +5, say "They pay every month. Phew." | else: debt 1400 10% 12m "Guaranteed loan", friends -15, say "They stop paying. The bank comes to you for the $1,400 left."
+
+# The Identity Theft | emergency | Fingerprint | |
+Someone took a $600 loan in your name using a photo of your ID.
+- Report it to the police and the lender at once | 0 | 0 | -2 | 0 | Statements, forms, a police number. The lender cancels it.
+> credit +5
+- Ignore it, it's not yours | 0 | 0 | -5 | 0 | It isn't yours. It's still on your record.
+> crb 26w
+
+# The Sim Swap Scam | emergency | Smartphone | |
+Your phone lost signal. An hour later, $300 left your mobile money account.
+- Call your provider and bank right away | 0 | 0 | -2 | 0 | They freeze the account.
+> 60%: cash -100, say "They stop most of it. You lose $100." | else: cash -300, say "Too late. $300 gone."
+- Wait for the signal to come back | 0 | 0 | -6 | 0 | By the time it does, your savings are gone too.
+> cash -800
+
+# The 'Account Locked' Text | challenge | Mail | |
+A text from "your bank": "Your account is locked. Click here to verify."
+- Call your bank on the number on your card | 0 | 0 | 3 | 0 | It's a scam. The bank thanks you.
+- Click and log in | 0 | 0 | -6 | 0 | You log in to a fake site.
+> cash -500; credit -10
+
+# The Overdraft | challenge | Landmark | job |
+Your bank has given you a $500 overdraft "for emergencies".
+- Ask them to remove it | 0 | 0 | 2 | 0 | No overdraft, no temptation.
+- Keep it, just in case | 0 | 0 | 1 | 0 | You use it twice. Fees: $35 each time.
+> cash -70; credit -5
+
+# The Credit Builder Plan | opportunity | TrendingUp | |
+A bank offers a "credit builder" savings plan: $50 a month for a year, reported as a loan you pay on time.
+- Join it | 0 | 0 | 3 | -50 | A year later: $600 saved and a much better score.
+> credit +40
+- Skip it | 0 | 0 | 0 | 0 | Your score stays where it is.
+
+# The Consolidation Loan | opportunity | Merge | |
+You have three debts at 25%, 30% and 22%. A bank offers one loan at 14% to pay them all.
+- Take it and close the old cards | 0 | 0 | 4 | 0 | One payment, lower interest, no more juggling.
+> credit +15; debt 2000 14% 24m "Consolidation loan"
+- Keep juggling | 0 | 0 | -3 | 0 | Three due dates. You miss one.
+> credit -15
+
+# The Store Card | challenge | ShoppingBag | |
+The checkout assistant says you'll get 15% off today if you open a store card.
+- No thanks | 0 | 0 | 1 | 0 | 15% off isn't worth a 35% card.
+- Open it | 0 | 0 | 2 | 0 | $12 off today. A card at 35% in your wallet forever.
+> flag store_card 104w; credit -5
+
+# The Payday Loan | emergency | Clock | job |
+Rent is due and payday is a week away. A shop offers a payday loan: $300 now, $360 next week.
+- Ask your landlord for a week | 0 | 0 | 1 | 0 | You ask.
+> 55%+landlord: say "The landlord gives you the week." | else: cash -50, say "A $50 late fee. Still cheaper."
+- Take the payday loan | 0 | 0 | -2 | 0 | $60 to borrow $300 for a week.
+> borrow 300 20% 1m "Payday loan"
+
+# The Debt Snowball | opportunity | Snowflake | |
+A money video says to pay off your smallest debt first, then the next, like a snowball.
+- Try it | 0 | 0 | 5 | 0 | The first debt disappears in a month. You feel unstoppable.
+> credit +10
+- Keep paying minimums on everything | 0 | 0 | -1 | 0 | Everything shrinks very slowly.
+
+# The Car Loan Offer | challenge | Car | job |
+A dealer offers a car with no deposit: $280 a month for five years.
+- Walk away and save for a used one | 0 | 0 | 1 | 0 | A year of saving. A cheaper car with no loan.
+- Sign | 0 | 0 | 6 | 0 | New car smell. $16,800 over five years for a $12,000 car.
+> debt 12000 14% 60m "Car loan"
+
+# The Interest-Free Period Ends | emergency | Calendar | flag:store_card |
+Your store card's "interest-free" period is over. $600 now costs 35% a year.
+- Pay it off from savings | 600 | 0 | 2 | 0 | Done. Card cut in half.
+> unflag store_card; credit +5
+- Let it run | 0 | 0 | -2 | 0 | $600 grows every month.
+> debt 600 35% 24m "Store card balance"
+
+# The Friend Who Owes You | challenge | HandCoins | |
+A friend borrowed $250 three months ago. They just posted photos from a holiday.
+- Ask for it back, politely | 0 | 0 | 1 | 0 | "Hey, could you sort the $250 this month?"
+> 60%: cash 250, say "They pay it the same day, embarrassed." | else: friends -10, say "They're offended you asked."
+- Let it go | 0 | 0 | -3 | 0 | $250 and a holiday you paid for, sort of.
+
+# The Mobile Money Loan Limit | neutral | Smartphone | |
+Your mobile money app has raised your loan limit to $200.
+- Turn off the loan feature | 0 | 0 | 2 | 0 | No more temptation.
+- Use it for a weekend out | 0 | 0 | 3 | 0 | A great weekend.
+> borrow 150 10% 1m "Mobile loan"
+
+# The Bank Account Fees | neutral | Landmark | |
+Your bank charges $8 a month in fees. A digital bank charges nothing.
+- Switch banks | 0 | 0 | 2 | 8 | An afternoon of paperwork, $8 a month saved forever.
+- Stay | 0 | 0 | 0 | 0 | $96 a year to a bank for the privilege of your money.
+
+# The Mortgage Pre-Approval | opportunity | Home | job, credit>=650 |
+A bank says you're pre-approved for a mortgage, thanks to your credit score.
+- Start saving for the deposit | 0 | 0 | 4 | 0 | A goal with a number on it.
+> flag house_fund 260w
+- Not ready | 0 | 0 | 0 | 0 | Maybe next year.
+
+# The Rejected Loan | emergency | X | credit<550 |
+Your bank turned down a small loan. Your credit score is too low.
+- Ask why and make a plan | 0 | 0 | 2 | 0 | Late payments, an old debt. You start fixing them.
+> credit +15
+- Go to a loan app instead | 0 | 0 | -2 | 0 | They say yes, at 40%.
+> borrow 300 40% 3m "Loan app"; flag loan_app 26w
+
+# Your Paid-Off Debt | opportunity | PartyPopper | |
+You just made the last payment on a debt you've had for two years.
+- Keep paying that amount to savings | 0 | 0 | 6 | 0 | You never missed the money before, so you won't miss it now. Savings grow.
+> credit +15
+- Celebrate with a big night out | 150 | 0 | 6 | 0 | $150 on a night to remember.
+> credit +10
+
+# The Black Friday Credit | challenge | ShoppingBag | | 11-20..12-02 Black Friday 🛍️
+A TV is 40% off for Black Friday. You'd need to put it on your card.
+- Skip it | 0 | 0 | 0 | 0 | Your old TV works fine.
+- Buy it on credit | 0 | 0 | 5 | 0 | A $600 TV on a card at 24%.
+> debt 600 24% 12m "Black Friday TV"
+
+# The Joint Debt Question | challenge | Users | partner |
+{partner} wants to take a loan together for a car. You'd both be responsible for all of it.
+- Agree, with a plan for who pays what | 0 | 0 | 3 | 0 | A car you share, a loan you share.
+> partner +10; debt 4000 13% 36m "Joint car loan"
+- Say keep debts separate | 0 | 0 | 1 | 0 | {He} understands, mostly.
+> partner -5
+
+# The Tax Penalty | emergency | FileText | job |
+The tax office says you didn't file last year's return. Penalty: $200.
+- Pay it and file on time from now on | 200 | 0 | 1 | 0 | Done. Calendar reminder set.
+- Appeal | 0 | 0 | -2 | 0 | Three months of letters.
+> 40%: say "The penalty is waived." | else: cash -260, say "Appeal rejected. Penalty plus interest: $260."
+
+# The Hire Purchase TV | challenge | Tv | |
+A shop offers a TV on hire purchase: $30 a week for a year.
+- Save and buy it outright | 0 | 0 | 0 | 0 | You'll save for it. Cheaper by half.
+- Take it home today | 0 | 0 | 4 | 0 | A $700 TV for $1,560 over a year.
+> debt 1560 0% 12m "Hire purchase TV"
+
+# The Chama Loan | opportunity | Users | |
+Your chama lends to members at 10% for a year. You need $500 for a course.
+- Borrow from the chama | 0 | 0 | 3 | 0 | Cheap money from people who know you.
+> borrow 500 10% 12m "Chama loan"; friends +5
+- Use a loan app | 0 | 0 | -1 | 0 | Faster, at 30%.
+> borrow 500 30% 6m "Loan app"
+
+# The SACCO Shares | opportunity | Landmark | job |
+Your SACCO lets you borrow three times your savings, at 12%.
+- Grow your savings first | 0 | 0 | 3 | -50 | $50 a month to the SACCO. Your borrowing power grows.
+> credit +10
+- Borrow now for a business idea | 0 | 0 | 2 | 0 | $1,500 at 12%.
+> borrow 1500 12% 24m "SACCO loan"; 50%: income 150 | else: say "The idea doesn't take off. The loan stays."
+
+# The Unpaid Phone Bill | challenge | Smartphone | |
+A $45 phone bill from your old contract has gone to a collector.
+- Pay it now | 45 | 0 | 2 | 0 | Paid. Small, but it was hurting your score.
+> credit +10
+- Ignore it | 0 | 0 | -1 | 0 | $45 becomes a listing.
+> 40%: crb 26w
+
+# The Gold Card Upgrade | challenge | CreditCard | flag:credit_card |
+Your bank offers a "gold card": higher limit, lounge access, $150 a year.
+- Keep your normal card | 0 | 0 | 1 | 0 | Free, and enough.
+- Upgrade | 150 | 0 | 4 | 0 | You use the lounge once. Nice sandwiches.
+
+# The Late Rent Report | emergency | Home | rental |
+Your landlord reports late rent to a tenant-screening bureau.
+- Pay it and ask them to update the report | 0 | 0 | 1 | 0 | Your record is cleaned up.
+> landlord +5
+- Argue | 0 | 0 | -3 | 0 | The report stays.
+> credit -15
+
+# The Money Market Fund | opportunity | PiggyBank | |
+A money market fund pays about 10% a year on savings, and you can withdraw any time.
+- Move your savings there | 0 | 0 | 4 | 30 | Your savings earn about $30 a month.
+- Keep it in your account | 0 | 0 | 0 | 0 | Your savings earn nothing.
+
+# The Lending Circle | opportunity | Users | |
+A group of friends start a lending circle: everyone pays $50 a month and one person gets the pot each month.
+- Join | 0 | 0 | 3 | 0 | Forced savings, and a $600 lump sum when your turn comes.
+> friends +5
+- Skip it | 0 | 0 | 0 | 0 | You save alone. Mostly.
+
+# The Debt Counsellor | opportunity | MessageCircle | |
+A free debt counsellor offers to help you make a plan for everything you owe.
+- Book a session | 0 | 0 | 5 | 0 | One hour, one plan, a lot less panic.
+> credit +10
+- Handle it yourself | 0 | 0 | 0 | 0 | You keep your spreadsheet. It's red.
+
+# The Car Logbook Loan | emergency | Car | vehicle |
+A lender offers $1,000 against your car's logbook. Miss a payment and they take the car.
+- Say no | 0 | 0 | 1 | 0 | Your car stays yours.
+- Take it | 0 | 0 | -2 | 0 | $1,000 in your hand. Your car is now theirs if you miss a payment.
+> borrow 1000 30% 6m "Logbook loan"; 25%: car_writeoff, say "You miss two payments. They tow your car away."
+
+# The Debt-Free Pledge | opportunity | Flag | |
+Your friends are doing a "no new debt" challenge for six months.
+- Join | 0 | 0 | 4 | 0 | Six months, no new debt. You learn what you actually need.
+> credit +15; friends +5
+- Skip it | 0 | 0 | 0 | 0 | You'll do it alone. One day.
+
+# The Bank's Fixed Deposit | opportunity | Lock | |
+Your bank offers 11% a year if you lock $1,000 away for 12 months.
+- Lock it away | 0 | 0 | 3 | 9 | About $9 a month in interest. Untouchable.
+- Keep it liquid | 0 | 0 | 0 | 0 | Flexible, earning nothing.
+
+# The Group Loan | challenge | Users | |
+A microfinance group wants you to join: everyone guarantees everyone's loan.
+- Join and borrow $300 | 0 | 0 | 2 | 0 | $300 for your side hustle.
+> borrow 300 15% 12m "Group loan"; 30%: cash -150, friends -5, say "A member defaults. Everyone pays their share: $150."
+- Don't join | 0 | 0 | 0 | 0 | You keep your own risks.
+
+# The Fuel Card | neutral | Fuel | vehicle |
+A fuel station offers a credit card: 5% off fuel, 30% interest.
+- Use it, pay it off every month | 0 | 0 | 2 | 15 | $15 saved every month.
+- Skip it | 0 | 0 | 0 | 0 | Fuel costs what it costs.
+
+# The Phone on Credit | challenge | Smartphone | |
+Your mobile network offers the newest phone: $45 a month for 24 months.
+- Keep your phone | 0 | 0 | 0 | 0 | Your phone works fine.
+- Take the deal | 0 | 0 | 5 | 0 | $1,080 for a $750 phone.
+> debt 1080 0% 24m "Phone contract"
+
+# The Bad Debt Sale | emergency | FileText | flag:crb_listed |
+A debt collector has bought your old $300 debt. They offer to settle for $180.
+- Settle it | 180 | 0 | 4 | 0 | $180 and it's gone from your record.
+> unflag crb_listed; credit +30
+- Ignore it | 0 | 0 | -2 | 0 | It stays on your record.
+
+# The Emergency Fund Test | emergency | Wrench | |
+Your laptop dies. A new one costs $500.
+- Pay from your emergency fund | 500 | 0 | 2 | 0 | Exactly what the fund is for. You start refilling it next month.
+- Put it on credit | 0 | 0 | -2 | 0 | A laptop and a debt.
+> debt 500 24% 12m "Laptop on credit"
+
+# The Credit Limit Cut | emergency | CreditCard | flag:credit_card |
+Your bank cut your credit limit after you missed a payment.
+- Set up automatic payments | 0 | 0 | 3 | 0 | Never late again.
+> credit +10
+- Open another card | 0 | 0 | -1 | 0 | More cards, more trouble.
+> credit -10
+
+# The Student Loan Restructure | opportunity | GraduationCap | student_loan |
+Your student loan provider offers a cheaper monthly plan, spread over more years.
+- Keep the shorter plan | 0 | 0 | 2 | 0 | Higher payments, less interest overall.
+- Take the cheaper plan | 0 | 0 | 2 | 60 | $60 more in your pocket each month, and more interest over the years.
+> credit +5
+
+# The Unexpected Refund | opportunity | Gift | |
+The tax office refunds $250 you overpaid.
+- Pay down your debt | 0 | 250 | 4 | 0 | $250 off your debt.
+> credit +10
+- Treat yourself | 250 | 250 | 5 | 0 | New shoes and a dinner.
+
+# The Sports Bet Loan | emergency | Trophy | |
+Your friend says they're "sure" about a match and wants you to borrow $100 on a loan app to bet with them.
+- Say no | 0 | 0 | 2 | 0 | The match ends 0-0. Your friend loses their money.
+> friends -3
+- Borrow and bet | 0 | 0 | 3 | 0 | You borrow and bet.
+> borrow 100 30% 1m "Loan app"; 25%: cash 250, say "You win $250. You'll want to do it again. Don't." | else: say "You lose the bet. The loan stays."
+
+# The Buy-Back Scheme | emergency | AlertTriangle | |
+A shop will buy your phone for cash today and sell it back to you in a month for double.
+- Say no | 0 | 0 | 2 | 0 | Your phone stays yours.
+- Do it | 0 | 150 | -3 | 0 | $150 now, $300 to get it back in a month.
+> debt 300 0% 1m "Phone buy-back"

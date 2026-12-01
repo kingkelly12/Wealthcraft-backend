@@ -3,9 +3,12 @@ Everything the cast can text. cast.py picks from these after a week ends, and ne
 player has received in the last 30 days (so add freely: more lines = more variety).
 
 LINES[(character, situation)] = [(body, [reply, reply]), ...]
-    character: mom, bestie (Jordan), roommate (Sam), ex (Riley)
+    character: mom, bestie (Jordan), roommate (Sam), ex (Riley, or your latest ex from the life story),
+               partner (whoever you're with, from the life story: app/game/story.py)
     reply: (label, their answer or None, relationship, sanity, cash)
-Bodies may use {age} (birthdays) and {what} (the missed bill).
+Bodies may use {age} (birthdays) and {what} (the missed bill). Anything may use {ex} / {EX} (the ex's
+name), and partner lines may use {kid} (your youngest child's name), {spouse} (husband or wife) and
+{fiance} / {FIANCE} (fiancé or fiancée): what your partner calls you.
 
 Writing rules: reads like a real text (lowercase is fine, short, emoji sparingly), funny, kind.
 """
@@ -203,11 +206,11 @@ LINES = {
         ("can I have the air fryer", [('Absolutely not', "worth a try. you always did love that thing more", -2, 2, 0), ('Fine, take it', "wait really? are you ok??", 6, -2, 0)]),
         ("your song came on. skipped it. then went back. anyway", [("We had a song?", "WOW", -6, -1, 0), ('Still a good song', "it is. unfortunately", 6, -5, 0)]),
         ("my mum asked about you. I told her you moved to antarctica", [('The penguins say hi', "she believed it. she's knitting you a scarf", 3, 2, 0), ('Tell her the truth', "the truth is boring. antarctica has penguins", 1, 0, 0)]),
-        ("I'm only texting because I'm at the dentist and bored", [('Floss, Riley', "you still care. disgusting", 3, 1, 0), ('Do not text under drills', "he's not drilling. yet. oh no", 1, 1, 0)]),
+        ("I'm only texting because I'm at the dentist and bored", [('Floss, {ex}', "you still care. disgusting", 3, 1, 0), ('Do not text under drills', "he's not drilling. yet. oh no", 1, 1, 0)]),
         ("did you take the good scissors", [('Yes. No regrets', "monster. those cut EVERYTHING", -3, 3, 0), ('Check your drawer', "...they were there. we will not discuss this", 2, 2, 0)]),
         ("just so we're clear I won the breakup. I have a plant now", [('I have two plants', "this isn't over", -2, 4, 0), ('Congrats on the plant', "thank you. it's fake. don't tell anyone", 4, 2, 0)]),
         ("I dreamt you apologised. it was beautiful. very unrealistic", [('Sorry for something', "oh my god. is this real", 7, -3, 0), ('Keep dreaming', "I will. nightly. for free", -4, 3, 0)]),
-        ("what's your wifi password. asking for no reason from outside", [('RILEY', "joking!! I'm on the bus", 1, -3, 0), ('GetOverIt123', "that one's actually good. rude but good", -4, 4, 0)]),
+        ("what's your wifi password. asking for no reason from outside", [('{EX}', "joking!! I'm on the bus", 1, -3, 0), ('GetOverIt123', "that one's actually good. rude but good", -4, 4, 0)]),
         ("I saw you liked a photo from 2019. brave", [('Accident', "sure. at 2am. thumbs are wild like that", 3, -4, 0), ('I stand by it', "...it was a good haircut", 6, -3, 0)]),
         ("you left a sock here. one sock. I think it's a message", [('The message is keep it', "I'll treasure the sock", 4, -2, 0), ('Post it', "I'm not paying postage for one sock", -1, 1, 0)]),
         ("we should be friends. like normal people who definitely never cried in a car park", [('Friends. Sure', "great. so normal. loving this", 5, -2, 0), ('Let us not', "yeah no that's smart. ugh. smart", -5, 4, 0)]),
@@ -219,5 +222,86 @@ LINES = {
         ("my horoscope said 'reach out'. so. reaching. that's it", [('Your horoscope is messy', "she really is", 3, 0, 0), ('Mine said ignore you', "you made that up. didn't you. DIDN'T YOU", -4, 4, 0)]),
         ("ok last text ever. (not a promise)", [('See you next week', "you know me too well. disgusting", 4, -3, 0), ('Accepted', "oh. you didn't have to accept it THAT fast", -4, 3, 0)]),
         ("I cut my own fringe. I just needed someone to know", [('Send a photo', "never. I'm wearing a hat until spring", 4, 2, 0), ('We have all been there', "...that was weirdly kind", 5, 0, 0)]),
+    ],
+    # ------------------------------------------------------------------------- Your partner
+    # Milestones are sent the moment they happen (story.apply_choice); the rest after a week ends.
+    ('partner', 'met'): [
+        ("hey it's me 😊 just wanted to say I had a really good time", [('Me too. Again soon?', "yes. obviously. pick a day", 6, 3, 0), ('Who is this', "...the person you just spent 3 hours with??", -3, 2, 0)]),
+        ("ok I'm home. that was fun. you're fun. this is me being chill about it", [('Very chill. Same', "great. two chill people. texting at midnight", 6, 3, 0), ('You are not chill', "I'm extremely not chill. goodnight", 4, 3, 0)]),
+        ("saved your number as 'do not text first'. texting first anyway", [('Rules are for cowards', "exactly. what are you doing saturday", 6, 3, 0), ('Respect the rules', "too late. rules broken. you're stuck with me", 3, 2, 0)]),
+        ("random question: favourite snack? asking for a future date reason", [('Anything with cheese', "noted. building a whole plan around cheese", 6, 2, 0), ('Surprise me', "dangerous. ok", 4, 2, 0)]),
+    ],
+    ('partner', 'committed'): [
+        ("so we're official 🥹 I changed my status. and told my mum. and my group chat. sorry", [('Tell the whole city', "already drafted the billboard", 6, 4, 0), ('That was fast', "I've been waiting WEEKS. let me be dramatic", 3, 2, 0)]),
+        ("my person. that's you. just checking it still sounds right", [('Sounds perfect', "ok good I'm grinning at the bus stop", 7, 4, 0), ('Say it again', "my person 🫶", 6, 4, 0)]),
+        ("first official thing as a couple: argue about where to eat. go", [('Your choice', "wrong answer, I never know", 3, 2, 0), ('Chicken place', "THIS is why we work", 5, 3, 0)]),
+    ],
+    ('partner', 'engaged'): [
+        ("WE'RE ENGAGED. I keep looking at my hand. I can't stop", [('Me neither', "we're going to be so annoying about this", 7, 5, 0), ('Look at the road', "I'm on the bus, it's fine. LOOK AT IT", 5, 4, 0)]),
+        ("my aunt has already asked about the wedding budget. I said 'love is the budget'", [('Love does not pay the venue', "ugh. spreadsheet tonight?", 6, 3, 0), ('Iconic answer', "she was not impressed", 4, 3, 0)]),
+        ("{fiance}. I've said it out loud eleven times today", [('Twelve', "{FIANCE}", 6, 4, 0), ('Practise on me', "hi {fiance}. ok I'm done. not done", 6, 4, 0)]),
+    ],
+    ('partner', 'married'): [
+        ("good morning to my {spouse} and nobody else. still feels unreal", [('Married people text this?', "married people text this. get used to it", 7, 5, 0), ('Good morning spouse', "ugh I love that word", 7, 5, 0)]),
+        ("we're married!! also the caterer wants the last payment. romance", [('Paying it now', "hero. legend. spouse", 6, 2, 0), ('Romance is dead', "romance is alive, it's just invoiced", 4, 3, 0)]),
+        ("thank you for marrying me. that's the whole text", [('Thank you for saying yes', "🥹 stop. no don't stop", 8, 5, 0), ('Best decision ever', "I'm screenshotting this for future arguments", 6, 4, 0)]),
+    ],
+    ('partner', 'baby'): [
+        ("look at {kid} sleeping. I can't believe we made a whole person", [('Best thing we ever did', "I cried at a nappy. this is my life now", 7, 5, 0), ('Do not wake them', "I'm whispering by text", 5, 4, 0)]),
+        ("{kid} grabbed my finger and now I'd fight a bear for them", [('Same. Bears beware', "team parents", 7, 5, 0), ('Please avoid bears', "fine. but I would", 5, 4, 0)]),
+        ("we have a baby. we have NO sleep. we have a baby though", [('Worth it', "worth it. send coffee", 6, 3, 0), ('Your turn tonight', "...it is my turn. ok. ok", 4, 2, 0)]),
+    ],
+    ('partner', 'casual_dating'): [
+        ("thinking about you. that's it. that's the text", [('Thinking about you too', "ok stop I'm blushing at work", 5, 3, 0), ('Bold move', "I'm a bold person. sometimes", 3, 2, 0)]),
+        ("saw a dog that looked like you. it's a compliment. it was a very handsome dog", [('Send the dog', "📸 see?? twins", 4, 3, 0), ('I will take it', "you should. top tier dog", 3, 2, 0)]),
+        ("friday plans? I found a free outdoor film thing", [('Free? I am in', "a person of culture and budgets. love that", 5, 3, 0), ('I have plans', "oh ok. next time then", -3, 0, 0)]),
+        ("my friends want to meet you. no pressure. they've already made a group chat about you", [('I am terrified. Yes', "they'll love you. probably", 5, 2, 0), ('Not yet', "fair. I'll tell them you're mysterious", -2, 0, 0)]),
+        ("I made your playlist the soundtrack to my commute. it's 40% bangers 60% why", [('The why is the point', "you're so weird. I like it", 4, 3, 0), ('Only bangers next time', "I'll grade it again friday", 3, 2, 0)]),
+        ("are we doing a 'good morning' text thing now? because good morning", [('Good morning ☀️', "ok we're doing it. cute. disgusting", 5, 3, 0), ('Too early for feelings', "noted. good morning anyway", 1, 1, 0)]),
+        ("tried to cook the thing you made. it's on fire. metaphorically. also slightly literally", [('Coming over', "bring the fire extinguisher and garlic bread", 5, 3, 0), ('Order pizza', "already did. you're very wise", 3, 2, 0)]),
+        ("I told my mum about you and she said 'finally'. so that's where we are", [('Your mum gets it', "she wants to feed you. be warned", 5, 2, 0), ('Finally what', "finally someone nice. her words", 4, 3, 0)]),
+    ],
+    ('partner', 'casual_together'): [
+        ("what do we have for dinner. and please don't say 'food'", [("I'll cook tonight", "you're the best person I've ever met", 5, 2, 0), ('Food', "I'm divorcing you. not really. maybe", -1, 2, 0)]),
+        ("can we have a no-phones night. just us, bad tv and snacks", [('Yes please', "phones in the drawer at 8. I'm serious", 6, 4, 0), ('After this one video', "that's what you said yesterday", -2, 0, 0)]),
+        ("I looked at our budget and we're actually doing ok?? proud of us", [('Team us', "team us. let's save for a trip", 6, 3, 0), ('Do not jinx it', "too late. jinxed. still proud", 3, 1, 0)]),
+        ("you left the wet towel on the bed again. I love you. move it", [('Moving it now', "my hero. a towel hero", 3, 1, 0), ('The towel lives there', "the towel will be evicted", -3, 1, 0)]),
+        ("random reminder that I like you. even when you snore", [('I do not snore', "you sound like a motorbike. a cute one", 5, 3, 0), ('Like you more', "impossible. we've been over this", 5, 3, 0)]),
+        ("your mum called me to ask if you're eating. are you eating", [('Yes, tell her yes', "she said she doesn't believe either of us", 3, 2, 0), ('Define eating', "I'm bringing you lunch. don't argue", 5, 1, 0)]),
+        ("I want to plan something nice for us this month. cheap but nice", [('Picnic at our spot?', "perfect. I'll bring the good blanket", 6, 4, 0), ('Too busy this month', "oh. ok. next month then", -4, -1, 0)]),
+        ("we need to talk about the electricity bill. not in a scary way. in a boring way", [("Let's look at it tonight", "romance is reading bills together", 4, 1, 0), ('Sounds scary', "it's boring. I promise. mostly", 1, 0, 0)]),
+        ("I'm proud of you. you've been working so hard", [('That means a lot', "I mean it. now rest", 6, 4, 0), ('You too', "we're very proud of each other. gross", 5, 3, 0)]),
+        ("do you want to grow old together or just old separately in the same house", [('Together, obviously', "good. I'm buying matching slippers", 6, 3, 0), ('Same house is fine', "romantic. truly", -2, 2, 0)]),
+    ],
+    ('partner', 'parents'): [
+        ("{kid} said a new word today. it was 'no'. they're definitely yours", [("That's my kid", "it's OUR kid. and they said it to me", 5, 3, 0), ('They are definitely yours', "ok they're both of ours. help", 4, 3, 0)]),
+        ("school pickup is at 3. who's doing it. not me. please not me", [("I've got it", "I owe you one. or seven", 5, 1, 0), ('Rock paper scissors', "fine. I'll lose on purpose", 3, 2, 0)]),
+        ("{kid} wants a party with a bouncy castle. I said 'ask your other parent'. good luck", [('Small party, no castle', "you're the bad cop now. congratulations", 3, 1, 0), ('Castle it is', "our wallet is crying", 4, 2, 0)]),
+        ("can we get a babysitter friday. I miss you. the grown-up version of you", [('Booking one now', "date night!! I'm wearing real shoes", 6, 4, 0), ('Too expensive', "ok. couch date then. still counts", 1, 0, 0)]),
+        ("{kid} drew our family. you have six arms. accurate honestly", [('I wish I had six arms', "same. we'd finally get dinner done", 4, 3, 0), ('Frame it', "it's already on the fridge", 5, 3, 0)]),
+        ("I did the maths on school fees for next year. we should talk. with snacks", [("Tonight, with snacks", "a budget date. how romantic", 5, 1, 0), ('I trust your maths', "that's not how money works, love", 2, 0, 0)]),
+    ],
+    ('partner', 'payday'): [
+        ("payday!! savings first, then dinner? I'll cook", [('Savings first', "look at us being adults", 5, 2, 0), ('Dinner first', "you're a bad influence. a cute one", 2, 2, 0)]),
+        ("money's in. let's not do the thing where it's gone by the 20th", [('Budget tonight', "deal. I'll bring the spreadsheet", 4, 1, 0), ('No promises', "...I'm hiding your card", -1, 2, 0)]),
+        ("treat for us this payday? one small thing", [('One small thing', "ice cream. the good one", 5, 3, 0), ('Save it', "boring. correct. ok", 2, 0, 0)]),
+    ],
+    ('partner', 'rough'): [
+        ("you seemed off this week. do you want to talk or do you want snacks and silence", [('Talk', "I'm here. take your time", 7, 5, 0), ('Snacks and silence', "on my way. bringing the big blanket", 6, 4, 0)]),
+        ("hey. I know things are a lot right now. I'm on your side", [('Thank you. Really', "always. we'll figure it out", 7, 5, 0), ("I'm fine", "ok. I'll be here when you're not fine", 2, 1, 0)]),
+    ],
+    ('partner', 'broke'): [
+        ("rough month money-wise? we can do free stuff for a bit. I like free stuff", [('Free stuff month', "park walks, library dates. I'm thrilled", 5, 3, 0), ('I am embarrassed', "don't be. it's us", 4, 2, 0)]),
+        ("I can cover groceries this week. don't argue. you'd do it for me", [('Thank you ❤️', "that's what we do", 5, 3, 0), ('I will pay you back', "you will not. ok fine, with hugs", 3, 2, 0)]),
+    ],
+    ('partner', 'birthday'): [
+        ("happy {age}th birthday to my favourite person 🎂 I planned something. don't ask", [("I'm asking", "you're getting a cake and a surprise. that's all", 7, 5, 0), ('I will not ask', "good. wear shoes you can walk in", 6, 4, 0)]),
+        ("{age}! you look great for someone who complains about their back", [('My back is fine', "you groaned getting off the sofa", 5, 4, 0), ('Thanks I think', "happy birthday ❤️ dinner's on me", 6, 4, 0)]),
+    ],
+    ('partner', 'distant'): [
+        ("can we talk tonight? I feel like we're not really talking lately", [("Yes. Let's talk", "thank you. I just miss us", 8, 2, 0), ("I'm busy tonight", "you're always busy lately", -6, -2, 0)]),
+        ("it's fine. everything's fine. I'm fine.", [('Is it fine though', "no. it's not. can we fix it", 6, 1, 0), ('Ok good', "...ok.", -6, -2, 0)]),
+        ("I made dinner. you didn't come home. it's in the fridge", [('Sorry. I should have called', "you should have. thank you for saying it", 5, 1, 0), ('Work ran late', "it always does now", -5, -2, 0)]),
+        ("do you still want this? I need to know", [('Yes. I want us', "then show me. please", 8, 2, 0), ('I don\'t know', "that's an answer too", -10, -4, 0)]),
     ],
 }

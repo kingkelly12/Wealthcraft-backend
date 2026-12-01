@@ -1,0 +1,238 @@
+# Late Again | challenge | Clock | job |
+You're 40 minutes late for the third time this month. Your manager is standing by your desk.
+- Apologise and fix your mornings | 0 | 0 | 2 | 0 | Alarm moved, bag packed the night before. You're early for a month straight.
+> boss +5
+- Blame the traffic again | 0 | 0 | -2 | 0 | "The traffic." Your manager checks the traffic app. It was clear.
+> if flag:warn_boss: fired, say "Your manager has a letter ready. It isn't a warning this time." | else: warn boss, boss -15
+
+# The Missed Deadline | emergency | AlertTriangle | job |
+The report was due at 9am. It's 9:40. Your manager has messaged twice: "?" and "??".
+- Own it and send what you have | 0 | 0 | 1 | 0 | You send a draft with an honest note and a new time. You hit it.
+> boss -5
+- Say the file got corrupted | 0 | 0 | -3 | 0 | You blame the file.
+> 50%: boss -5, say "Your manager believes you. You feel worse than if they hadn't." | else: boss -20, say "IT checks the file. It's fine. Your manager knows."
+
+# Drinks With the Team | opportunity | GlassWater | job |
+The team is going out after work. Your manager is coming. Rounds will be bought.
+- Go for two drinks | 30 | 0 | 4 | 0 | You laugh at your manager's stories, buy one round and leave before karaoke.
+> boss +10; friends +3
+- Go home | 0 | 0 | 1 | 0 | Your couch is great. On Monday they have inside jokes you don't get.
+> boss -3
+
+# The Big Presentation | opportunity | Presentation | job |
+You're presenting to the directors on Thursday. Your manager says "no pressure" with a lot of pressure.
+- Prepare all week | 0 | 0 | -2 | 0 | Three evenings of practice. On Thursday, you nail it.
+> boss +15; 30%: raise 150, say "A director asks your manager who you are. Next payslip: a raise."
+- Wing it | 0 | 0 | 2 | 0 | You're a natural, you think.
+> 40%: boss +5, say "You get away with it. Barely." | else: boss -15, say "You click past a slide you've never seen before. Silence."
+
+# Asking for a Raise | challenge | TrendingUp | job |
+You've done the job of two people for a year. Your salary hasn't moved.
+- Ask, with numbers | 0 | 0 | 2 | 0 | You bring a list: projects, results, what others earn.
+> 45%+boss: raise 250, boss +5, say "Your manager says yes. Shocked, but yes." | else: boss -3, say "Not this year. But your manager writes down your list."
+- Wait to be noticed | 0 | 0 | -2 | 0 | You keep waiting. Nobody notices people who wait quietly.
+
+# The Promotion Interview | opportunity | Award | job, boss>=55 |
+There's a team lead role open. Your manager says you should apply.
+- Apply and prepare properly | 0 | 0 | 3 | 0 | You study the role, practise answers, and ask past team leads for advice.
+> 50%+boss: raise 400, boss +10, say "You get it. Team lead. In your first meeting, three people call you 'boss' as a joke." | else: boss +5, say "They pick someone with more years. You're told 'next time' and they mean it."
+- Don't apply, it's too much stress | 0 | 0 | 2 | 0 | You stay in your lane. Your lane stays the same size.
+
+# The Reply-All Disaster | emergency | Mail | job |
+You replied "this meeting could have been an email 🙄" to what you thought was your friend. It was the whole department.
+- Send a short, funny apology | 0 | 0 | 2 | 0 | "That one was meant for me." Half the department laughs. Your manager smiles. Barely.
+> boss -5
+- Pretend it was a hack | 0 | 0 | -4 | 0 | "My account was hacked." IT says it wasn't.
+> boss -20
+
+# The Unpaid Overtime | challenge | Clock | job |
+Your manager wants you to "stay late a few nights" to finish a project. Not paid. "It'll be noticed."
+- Do it, and ask for time off in return | 0 | 0 | -3 | 0 | You stay four nights. You ask for two days off after. You get them.
+> boss +10
+- Say you can't this week | 0 | 0 | 2 | 0 | You keep your evenings.
+> boss -10
+
+# The Colleague Takes Credit | challenge | UserX | job |
+In the meeting, a colleague presents your idea as theirs. Your manager loves it.
+- Speak up calmly, with your emails | 0 | 0 | 3 | 0 | "Glad you liked it. I sent it on the 4th, here's the thread." Silence. Then your manager nods.
+> boss +10; friends -3
+- Let it go | 0 | 0 | -5 | 0 | They get a shout-out in the newsletter for your idea.
+
+# The Office Gossip | neutral | MessageCircle | job |
+Your desk neighbour wants to tell you who's getting fired, who's dating and who cried in the toilet.
+- Change the subject | 0 | 0 | 2 | 0 | You talk about the weather. They find someone else to tell.
+- Join in | 0 | 0 | 3 | 0 | You hear everything. Then you add something of your own.
+> 30%: boss -15, say "Your manager hears what you said. About your manager."
+
+# Sick Day at the Beach | challenge | Sun | job |
+It's a beautiful Friday. You could call in sick and go to the beach with your friends.
+- Go to work | 0 | 0 | -1 | 0 | You watch their beach photos at your desk.
+- Call in sick and go | 0 | 0 | 6 | 0 | Sun, sea, and a lot of photos. You tell your friends not to post them.
+> 30%: then "Caught at the Beach" in 1w | else: friends +5
+
+# Caught at the Beach | emergency | Camera | followup, job |
+Your manager has seen a friend's story: you, on the beach, on your "sick day".
+- Apologise and take it as unpaid leave | 0 | 0 | -3 | 0 | You own it. They take a day's pay and remember.
+> cash -80; boss -15
+- Say it was an old photo | 0 | 0 | -5 | 0 | The photo has a date stamp.
+> if flag:warn_boss: fired | else: warn boss, boss -20
+
+# The Side Hustle on Company Time | challenge | Laptop | job |
+Your phone-repair side hustle is booming. Customers message you all day, during work.
+- Keep it to evenings and weekends | 0 | 0 | 1 | 0 | You answer customers at lunch and after six. Slower growth, safe job.
+- Reply during work | 0 | 0 | 2 | 0 | More customers, more money, more screens hidden when your manager walks past.
+> income 80; 35%: then "The Laptop Audit" in 3w
+
+# The Laptop Audit | emergency | Laptop | followup, job |
+IT ran an audit. Your work laptop has 300 messages to phone-repair customers on it.
+- Come clean and offer to make up the hours | 0 | 0 | -3 | 0 | You explain, apologise and work late for two weeks.
+> 50%+boss: boss -15 | else: fired, say "Company policy. You're out."
+- Deny it | 0 | 0 | -6 | 0 | IT has screenshots.
+> fired
+
+# Two Remote Jobs at Once | challenge | Briefcase | job |
+A recruiter offers you a second full-time remote job. You'd do both quietly, and double your pay.
+- Take it | 0 | 0 | -4 | 0 | Two jobs, two salaries, two laptops on one desk, and back-to-back calls you take on mute.
+> income 1500; flag overemployed 52w; then "The Double-Booked Meeting" in 4w
+- Turn it down | 0 | 0 | 1 | 0 | One job is plenty. You sleep at night.
+
+# The Double-Booked Meeting | emergency | Calendar | followup, job, flag:overemployed |
+Both jobs scheduled a call at 10am. Both need your camera on. Both have your name on the agenda.
+- Quit the second job now | 0 | 0 | 3 | 0 | You hand back the second laptop. The pay was great, the panic wasn't.
+> income -1500; unflag overemployed
+- Try to do both | 0 | 0 | -6 | 0 | Two laptops, one face, two cameras.
+> 50%: income -1500, fired, unflag overemployed, say "Someone recognises you from the other company's LinkedIn. Both jobs end." | else: boss -10, say "You survive, sweating. It will happen again."
+
+# The Toxic Manager | emergency | Frown | job |
+Your manager shouts at you in front of the team for a mistake that wasn't yours.
+- Report it to HR, with dates and witnesses | 0 | 0 | 2 | 0 | HR listens. Two colleagues back you up.
+> 60%: boss +10, say "Your manager is moved to another team. The new one says good morning." | else: boss -20, say "HR does nothing. Your manager knows you reported it."
+- Start looking for another job | 0 | 0 | 1 | 0 | You update your CV that night. Plans are calming.
+> then "The Interview During Lunch" in 3w
+
+# The Interview During Lunch | opportunity | Briefcase | followup, job |
+A company you applied to wants an interview at 1pm tomorrow. You get one hour for lunch.
+- Go, in your best shirt | 0 | 0 | 3 | 0 | You run, you interview, you're back at 2:04. Nobody notices.
+> 55%: quit, hired, say "They offer you the job the next week. You resign with a smile." | else: say "They pick someone else. But it felt good to be wanted."
+- Ask to reschedule | 0 | 0 | 0 | 0 | They don't reschedule. They hire someone who came at 1pm.
+
+# The Work Bestie | opportunity | Users | job |
+A new colleague sits next to you, shares snacks and complains about meetings in exactly your tone.
+- Make them your work bestie | 0 | 0 | 5 | 0 | Lunch every day, eye-rolls in meetings, cover for each other on bad days.
+> friends +10
+- Keep it professional | 0 | 0 | 0 | 0 | Polite, friendly, distant. Work feels like work.
+
+# The Performance Review | challenge | ClipboardCheck | job |
+It's review season. Your manager will rate you from 1 to 5. Raises depend on it.
+- Prepare a list of what you achieved | 0 | 0 | 2 | 0 | You remind your manager of things they'd forgotten you did.
+> 40%+boss: raise 180, say "You get a 4. With a raise." | else: boss +5, say "A 3. Fair, but no raise this year."
+- Trust them to remember | 0 | 0 | 0 | 0 | They remember your one mistake from March.
+> boss -5
+
+# Restructuring | emergency | Building | job |
+The company is "restructuring". Twenty people will lose their jobs. Everyone's pretending to be busy.
+- Keep your head down and do great work | 0 | 0 | -3 | 0 | You work hard and hope.
+> 35%+boss: say "You're safe. This time." | else: laid_off 1200, say "Your name is on the list. You get a month's pay and a box."
+- Start applying elsewhere now | 0 | 0 | 1 | 0 | You line up interviews before the list comes out.
+> 35%+boss: say "You're safe, and you have options now." | else: laid_off 1200, hired, say "You're laid off, with a month's pay, and you start somewhere new the next Monday."
+
+# The Recruiter Calls | opportunity | Phone | job |
+A recruiter says a rival company will pay you 20% more for the same job.
+- Take the interview | 0 | 0 | 2 | 0 | Two interviews, a test, an offer.
+> 50%: quit, hired, say "You resign and start the new job, on better pay, with better coffee." | else: say "They pick an internal candidate. You know your price now, though."
+- Tell your manager and ask for a match | 0 | 0 | 1 | 0 | You mention the offer to your manager.
+> 50%+boss: raise 200, say "Your manager matches it." | else: boss -10, say "Your manager says 'then go'. Awkward."
+
+# The Office Romance Goes Public | challenge | Heart | flag:office_romance, partner |
+Someone saw you and {partner} holding hands in the car park. By lunch, the whole office knows.
+- Tell HR and your manager properly | 0 | 0 | 2 | 0 | You follow the policy. Your manager says "congratulations, and keep it out of meetings".
+> boss +3; partner +5
+- Deny everything | 0 | 0 | -3 | 0 | Nobody believes you. {partner} is hurt that you denied {him}.
+> partner -15; boss -5
+
+# The Office Party Speech | opportunity | Mic | job |
+You've been asked to give a toast at the end-of-year party. Your manager is in the front row.
+- Short, warm and funny | 0 | 0 | 5 | 0 | Two minutes. Everyone laughs, nobody is hurt, your manager raises a glass to you.
+> boss +10; friends +5
+- Roast everyone, including the boss | 0 | 0 | 3 | 0 | Big laughs. Then one big silence.
+> 50%: boss +10, say "Your manager laughs loudest." | else: boss -20, say "Your manager didn't find it funny."
+
+# Expenses Fudged | challenge | Receipt | job |
+Your colleague says everyone adds a few taxis to their expense claims. "It's basically a bonus."
+- Claim only what you spent | 0 | 0 | 2 | 0 | Your claims are boring and correct.
+> boss +3
+- Add a few taxis | 0 | 60 | 2 | 0 | $60 extra this month.
+> 25%: fired, say "Finance checks every claim this quarter. Yours shows rides on days you worked from home."
+
+# The Training Budget | opportunity | GraduationCap | job |
+Your company will pay for a professional course, if you commit to staying a year.
+- Take the course | 0 | 0 | -2 | 0 | Six weeks of evenings, one certificate, and your manager notices.
+> boss +10; 50%: raise 150
+- Skip it | 0 | 0 | 1 | 0 | Your evenings stay free. Your skills stay the same.
+
+# The Night Shift Offer | opportunity | Moon | job |
+Your employer needs people on night shifts for three months: +30% pay.
+- Take it | 0 | 0 | -5 | 0 | Three months of sleeping during the day. Your bank balance loves it. Your friends forget your face.
+> income 300; friends -5
+- Stay on days | 0 | 0 | 1 | 0 | Normal sleep. Normal pay.
+
+# The Coworker Asks to Borrow Money | challenge | HandCoins | job |
+A coworker asks to borrow $200 until payday. They've asked others too.
+- Lend it | 200 | 0 | 1 | 0 | You lend the $200.
+> 50%: cash 200, friends +5, say "They pay it back on payday, with a samosa." | else: friends -5, say "Payday comes. They avoid the kitchen when you're in it."
+- Say no, kindly | 0 | 0 | 0 | 0 | "I can't, sorry." They ask someone else.
+
+# The Union Meeting | challenge | Users | job |
+Your colleagues are organising to ask for better pay. They want you to sign.
+- Sign | 0 | 0 | 3 | 0 | You sign. Strength in numbers.
+> 50%: raise 120, say "The company agrees to a pay rise for everyone." | else: boss -10, say "Management isn't pleased. Nothing changes this year."
+- Stay out of it | 0 | 0 | -1 | 0 | You keep your head down. Your colleagues notice.
+> friends -5
+
+# Your Manager Leaves | neutral | DoorOpen | job |
+Your manager, who liked you, is leaving. The new one starts Monday and knows nothing about you.
+- Book a meeting with the new manager in week one | 0 | 0 | 2 | 0 | You introduce yourself and your work before anyone else does.
+> boss +10
+- Wait and see | 0 | 0 | 0 | 0 | The new manager forms opinions without you.
+> boss -10
+
+# The Work Trip Expense | opportunity | Plane | job |
+Your company is sending you to a conference. Hotel, flights and meals are paid. Everyone else is staying in the hotel bar until 3am.
+- Network properly and go to bed early | 0 | 0 | 3 | 0 | You collect twelve business cards and make two real contacts.
+> boss +5; 30%: raise 100
+- Party with everyone | 0 | 0 | 5 | 0 | Great night. You miss the morning keynote, where your boss was speaking.
+> boss -10
+
+# Your Boss Asks You to Lie | emergency | ShieldAlert | job |
+Your manager asks you to tell a client the project is "almost done". It's barely started.
+- Say no, and suggest telling the truth | 0 | 0 | 3 | 0 | You explain it'll be worse later. Your manager grumbles.
+> 50%: boss +10, say "The client appreciates the honesty and extends the deadline." | else: boss -10
+- Tell the client what your manager wants | 0 | 0 | -3 | 0 | You lie. The client finds out a month later.
+> 50%: boss +5 | else: boss -15, say "The client complains. Your manager says it was your call."
+
+# Burnout | emergency | Battery | job |
+You haven't had a day off in four months. You forgot your own phone number this morning.
+- Take a week off | 0 | 0 | 8 | 0 | You sleep, walk, see the sun. You come back a person.
+> boss -3
+- Push through | 0 | 0 | -8 | 0 | You push through. Your body has other plans.
+> 40%: cash -300, boss -10, say "You're signed off sick for two weeks. Unpaid, mostly."
+
+# The Kitchen Thief | neutral | Utensils | job |
+Someone keeps eating the lunch with your name on it. You've set a trap: very, very spicy food.
+- Spring the trap | 0 | 0 | 5 | 0 | Your manager walks out of the kitchen crying and red-faced.
+> boss -5
+- Just buy lunch | 10 | 0 | -1 | 0 | $10 for a sad sandwich. Justice is expensive.
+
+# Working From Home Request | challenge | Home | job |
+You want to work from home twice a week to save on fares. Your manager is "old school".
+- Ask with a plan | 0 | 0 | 2 | 0 | You show how much you get done at home.
+> 50%+boss: income 60, say "Two days a week at home: $60 a month saved on fares." | else: say "Not now, maybe in six months."
+- Just start doing it | 0 | 0 | 3 | 0 | You "work from home" on Fridays without asking.
+> if flag:warn_boss: fired | else: warn boss, boss -15
+
+# The Probation Review | challenge | ClipboardCheck | job |
+Your three-month probation ends this week. Your manager will decide if you stay.
+- Ask for feedback early and fix it | 0 | 0 | 2 | 0 | You ask what to improve, then do it.
+> boss +10
+- Assume it's fine | 0 | 0 | 0 | 0 | It's probably fine.
+> if boss<35: fired, say "Your manager says it isn't working out." | else: say "It's fine. Mostly luck."

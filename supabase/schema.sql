@@ -366,7 +366,8 @@ create table public.liabilities (
   id                uuid primary key default gen_random_uuid(),
   user_id           uuid not null references public.profiles(user_id) on delete cascade,
   name              text not null,
-  liability_type    text not null check (liability_type in ('bank_loan', 'p2p_loan', 'luxury')),
+  liability_type    text not null constraint liabilities_liability_type_check
+                    check (liability_type in ('bank_loan', 'p2p_loan', 'luxury', 'personal_loan')),  -- personal_loan: from a life event
   amount            numeric(15,2) not null,          -- original principal
   interest_rate     numeric(6,2) not null default 0, -- percent
   monthly_payment   numeric(15,2) not null default 0,
@@ -462,7 +463,12 @@ alter table public.life_events add column if not exists season_emoji text;
 alter table public.life_events add column if not exists pack text;
 -- Who an event fits (migration 20261220000000): job | rental | vehicle | student_loan | payday; null = anyone.
 alter table public.life_events add column if not exists requires text
-  check (requires is null or requires in ('job', 'rental', 'vehicle', 'student_loan', 'payday'));
+  constraint life_events_requires_check
+  check (requires is null or requires in ('job', 'no_job', 'rental', 'vehicle', 'student_loan', 'payday'));
+-- Consequences (migration 20261227000000, app/game/story.py): who an event fits, and whether it can
+-- change a big thing (at most one such event is dealt a week).
+alter table public.life_events add column if not exists conditions jsonb;
+alter table public.life_events add column if not exists major boolean not null default false;
 
 create table public.life_event_choices (
   id                  uuid primary key default gen_random_uuid(),
@@ -474,6 +480,7 @@ create table public.life_event_choices (
   choice_order        integer not null default 0,
   impact_sanity       integer not null default 0,
   impact_income       numeric(15,2) not null default 0,
+  effects             jsonb,                        -- what the choice does beyond cash and sanity (app/game/story.py)
   created_at          timestamptz not null default now()
 );
 create index life_event_choices_event_idx on public.life_event_choices (life_event_id, choice_order);
@@ -827,6 +834,16 @@ create table public.player_relationships (
   updated_at  timestamptz not null default now(),
   primary key (user_id, character)
 );
+
+-- Your life story for the current life (app/game/story.py): who you are and who you're into, standing,
+-- warnings, partner, exes, children, pregnancy, follow-up events, alimony and child support.
+create table public.player_story (
+  user_id     uuid primary key references public.profiles(user_id) on delete cascade,
+  version     integer not null default 0,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.player_story enable row level security;
 
 create table public.cast_messages (
   id           uuid primary key default gen_random_uuid(),

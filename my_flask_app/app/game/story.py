@@ -1,0 +1,769 @@
+"""
+Your life story: what life events change beyond cash and sanity.
+
+A choice can change your home, job, car, credit and relationships, and some
+consequences come back weeks later. Everything lives in one row per player
+(player_story.data), reset when a new life starts:
+
+    identity   {'gender': 'guy'|'girl', 'into': 'guys'|'girls'}  (asked once; romance needs it)
+    standing   {'landlord', 'boss', 'friends', 'car', 'neighbours', 'kids': 0..100}
+    flags      {name: last week it lasts, or None for until removed}  e.g. warn_landlord, crb_listed
+    partner    {name, gender, avatar, stage, score, since, cohabiting, rent_share} or None
+    exes       [{name, gender, was, divorced, until}]
+    kids       [{name, gender, born, lives_with: 'you'|'ex', other_parent}]
+    pregnancy  {due, who: 'you'|'partner', other_parent} or None
+    followups  [{title, week}]  events dealt to you on or after that week
+    payments   {'alimony': n, 'child_support': n}  a month; negative = you receive it
+    last_major_week
+
+Events say who they fit (life_events.conditions, a list of tokens, see fits())
+and choices say what they do (life_event_choices.effects, compiled from the
+text files by scripts/events/build_new_events.py, see resolve()/apply_choice()).
+
+Mom, Jordan, your roommate and your ex keep their scores in player_relationships
+(app/game/cast.py); the rest are here.
+"""
+import logging
+import random
+import re
+import uuid as _uuid
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from app import supabase
+from app.services.balance_service import BalanceService
+
+logger = logging.getLogger(__name__)
+
+STAGES = ['single', 'dating', 'committed', 'engaged', 'married']
+STAGE_LABEL = {'single': 'Single', 'dating': 'Dating', 'committed': 'In a relationship', 'engaged': 'Engaged', 'married': 'Married'}
+STANDING_START = {'landlord': 50, 'boss': 50, 'friends': 50, 'car': 80, 'neighbours': 50, 'kids': 70}
+CAST_METERS = {'mom', 'bestie', 'roommate', 'ex'}
+PREGNANCY_WEEKS = 38
+BIRTH_EVENT = 'The Baby Is Here'
+WEEKS_PER_YEAR = 52
+
+from app.game.story_text import MAJOR, kind as _kind, walk as _walk, is_major  # noqa: E402,F401
+
+# What each change touches, for the area icons on a choice before you pick it.
+AREA_OF = {
+    'landlord': 'home', 'neighbours': 'home', 'roommate': 'home', 'evict': 'home', 'move_home': 'home',
+    'boss': 'work', 'fired': 'work', 'laid_off': 'work', 'raise': 'work', 'hired': 'work', 'quit': 'work',
+    'car': 'car', 'car_writeoff': 'car', 'car_sold': 'car',
+    'credit': 'credit', 'debt': 'credit', 'borrow': 'credit', 'crb': 'credit',
+    'partner': 'love', 'ex': 'love', 'meet': 'love', 'stage': 'love', 'move_in': 'love', 'move_out': 'love',
+    'breakup': 'love', 'separate': 'love', 'reconcile': 'love', 'divorce': 'love', 'marry': 'love',
+    'alimony': 'love', 'engage': 'love',
+    'mom': 'family', 'kids': 'family', 'pregnant': 'family', 'end_pregnancy': 'family', 'birth': 'family',
+    'adopt': 'family', 'custody': 'family', 'child_support': 'family',
+    'bestie': 'friends', 'friends': 'friends',
+}
+METER_LABEL = {'landlord': 'Landlord', 'boss': 'Boss', 'friends': 'Friends', 'car': 'Car condition',
+               'neighbours': 'Neighbours', 'kids': 'Your kids', 'mom': 'Mom', 'bestie': 'Jordan', 'credit': 'Credit score'}
+WARNINGS = {'warn_landlord': '⚠️ Warning from your landlord', 'warn_boss': '⚠️ Warning at work',
+            'crb_listed': '🚫 Listed with the credit bureau', 'uninsured': '🚗 Car not insured',
+            'heartbreak': '💔 Heartbroken', 'separated': '🏚️ Separated'}
+
+NAMES = {
+    'girl': ['Nicole', 'Milan', 'Amani', 'Zawadi', 'Nia', 'Imani', 'Sasha', 'Maya', 'Leila', 'Grace', 'Whitney', 'Jada', 'Aaliyah',
+             'Palmer', 'Chloe', 'Aisha', 'Zuri', 'Naomi', 'Joy', 'Kendi', 'Melanie', 'Vanessa', 'Tamara', 'Sofia', 'Ivy', 'Natalia'],
+    'guy': ['Kelly', 'Wayne', 'Martin', 'Kamau', 'Mark', 'Baraka', 'Tevin', 'Liam', 'Marcus', 'Jabari', 'Omar',
+            'Mike', 'Ian', 'Kiptoo', 'Lucas', 'Nathan', 'Malik', 'Tariq', 'Noah', 'Ryan', 'Collins', 'Jack', 'Andre', 'Sami'],
+}
+KID_NAMES = {
+    'girl': ['Amara', 'Neema', 'Zara', 'Lily', 'Merlin', 'Ella', 'Adele', 'Jasmine', 'Ruby', 'Rose'],
+    'guy': ['Jayden', 'Kendrick', 'Leo', 'Nasir', 'Lewis', 'Pharrell', 'Chris', 'Max', 'Cole', 'Ari'],
+}
+PRONOUNS = {
+    'guy': {'he': 'he', 'him': 'him', 'his': 'his', 'himself': 'himself'},
+    'girl': {'he': 'she', 'him': 'her', 'his': 'her', 'himself': 'herself'},
+}
+
+
+# --- the row ----------------------------------------------------------------------
+
+def blank() -> dict:
+    return {'identity': {}, 'standing': {}, 'flags': {}, 'partner': None, 'exes': [], 'kids': [],
+            'pregnancy': None, 'followups': [], 'payments': {}, 'last_major_week': None}
+
+
+def load(uid):
+    """(data, version); version None = no row yet."""
+    rows = supabase.table('player_story').select('version, data').eq('user_id', str(uid)).limit(1).execute().data
+    if rows:
+        return {**blank(), **(rows[0].get('data') or {})}, int(rows[0]['version'])
+    return blank(), None
+
+
+def _save(uid, data, version) -> bool:
+    now = datetime.now(timezone.utc).isoformat()
+    if version is None:
+        try:
+            supabase.table('player_story').insert({'user_id': str(uid), 'version': 1, 'data': data, 'updated_at': now}).execute()
+            return True
+        except Exception as e:
+            if '23505' in str(e) or 'duplicate' in str(e).lower():
+                return False
+            raise
+    res = supabase.table('player_story').update({'data': data, 'version': version + 1, 'updated_at': now}) \
+        .eq('user_id', str(uid)).eq('version', version).execute()
+    return bool(res.data)
+
+
+def mutate(uid, fn, attempts=6):
+    """Re-read, apply fn(data) (return False to skip) and save, retrying if another request saved first."""
+    for _ in range(attempts):
+        data, version = load(uid)
+        if fn(data) is False:
+            return data
+        if _save(uid, data, version):
+            return data
+    raise RuntimeError(f'Could not save the life story for {uid}')
+
+
+def reset(uid):
+    """A new life starts with a new story."""
+    supabase.table('player_story').delete().eq('user_id', str(uid)).execute()
+
+
+def set_identity(uid, gender, into):
+    if gender not in ('guy', 'girl') or into not in ('guys', 'girls'):
+        raise ValueError('gender must be guy or girl, into must be guys or girls')
+
+    def fn(d):
+        d['identity'] = {'gender': gender, 'into': into}
+        p = d.get('partner')
+        if p and p.get('gender') != _partner_gender(d):   # changed who you're into: that relationship ends quietly
+            d['exes'].append({'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'was': p.get('stage')})
+            d['partner'] = None
+    return mutate(uid, fn)
+
+
+# --- reading the story ------------------------------------------------------------------
+
+def _partner_gender(d):
+    return {'guys': 'guy', 'girls': 'girl'}.get((d.get('identity') or {}).get('into'))
+
+
+def stage(d):
+    return (d.get('partner') or {}).get('stage') or 'single'
+
+
+def flag_on(d, name, week) -> bool:
+    if name not in (d.get('flags') or {}):
+        return False
+    until = d['flags'][name]
+    return until is None or int(until) >= int(week)
+
+
+def kid_age(kid, week) -> int:
+    return max(0, (int(week) - int(kid['born'])) // WEEKS_PER_YEAR)
+
+
+def meter(d, ctx, name):
+    if name == 'partner':
+        return int((d.get('partner') or {}).get('score', 0))
+    if name in CAST_METERS:
+        return int((ctx.get('rel') or {}).get(name, 50))
+    if name == 'credit':
+        return int(ctx.get('credit_score') or 650)
+    if name in STANDING_START:
+        return int((d.get('standing') or {}).get(name, STANDING_START[name]))
+    if name == 'kids_count':
+        return len(d.get('kids') or [])
+    return None
+
+
+_CMP = re.compile(r'^(\w+)\s*(<=|>=|<|>|=)\s*(-?\d+)$')
+_ROMANCE = ('stage:', 'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'single')
+LEGACY = ('job', 'rental', 'vehicle', 'student_loan', 'payday', 'owner')
+SPECIAL = {'followup', 'urgent'}
+
+
+def _test(t, ctx, d, week) -> bool:
+    if t in SPECIAL:
+        return True
+    if t in LEGACY:
+        return bool(ctx.get(t))
+    if t == 'no_job':
+        return not ctx.get('job')
+    if t == 'no_rental':
+        return not ctx.get('rental') and not ctx.get('owner')
+    if t.startswith('player:'):
+        return (d.get('identity') or {}).get('gender') == t[7:]
+    if t.startswith(_ROMANCE) and not (d.get('identity') or {}).get('into'):
+        return False   # romance starts once the player has said who they're into
+    if t == 'single':
+        return stage(d) == 'single'
+    if t.startswith('stage:'):
+        want = t[6:]
+        plus = want.endswith('+')
+        want = want.rstrip('+')
+        if want not in STAGES:
+            return False
+        return STAGES.index(stage(d)) >= STAGES.index(want) if plus else stage(d) == want
+    if t == 'partner':
+        return d.get('partner') is not None
+    if t == 'cohabiting':
+        return bool((d.get('partner') or {}).get('cohabiting'))
+    if t in ('opposite_sex', 'same_sex'):
+        p = d.get('partner')
+        if not p:
+            return False
+        differ = p.get('gender') != (d.get('identity') or {}).get('gender')
+        return differ if t == 'opposite_sex' else not differ
+    if t.startswith('flag:'):
+        return flag_on(d, t[5:], week)
+    if t == 'kids':
+        return bool(d.get('kids'))
+    if t == 'kids_home':
+        return any(k.get('lives_with', 'you') == 'you' for k in d.get('kids') or [])
+    if t.startswith('kid_age:'):
+        lo, _, hi = t[8:].partition('-')
+        return any(int(lo) <= kid_age(k, week) <= int(hi or lo) for k in d.get('kids') or [])
+    if t == 'pregnant':
+        return d.get('pregnancy') is not None
+    if t == 'ex':
+        return bool(d.get('exes'))
+    if t == 'divorced':
+        return any(e.get('divorced') for e in d.get('exes') or [])
+    if t == 'pays_support':
+        return any(float(v or 0) > 0 for v in (d.get('payments') or {}).values())
+    if t.startswith('age:'):
+        lo, _, hi = t[4:].partition('-')
+        age = ctx.get('age')
+        return age is not None and int(lo) <= int(age) <= int(hi or 99)
+    m = _CMP.match(t)
+    if m:
+        value = meter(d, ctx, m.group(1))
+        if value is None or (m.group(1) == 'partner' and not d.get('partner')):
+            return False
+        n = int(m.group(3))
+        return {'<': value < n, '>': value > n, '<=': value <= n, '>=': value >= n, '=': value == n}[m.group(2)]
+    logger.warning(f'Unknown event condition: {t}')
+    return False
+
+
+def ok(token, ctx, d, week) -> bool:
+    return not _test(token[1:], ctx, d, week) if token.startswith('!') else _test(token, ctx, d, week)
+
+
+def fits(conditions, ctx, d, week) -> bool:
+    return all(ok(t, ctx, d, week) for t in conditions or [])
+
+
+def due_followups(d, week):
+    return [f for f in d.get('followups') or [] if int(f['week']) <= int(week)]
+
+
+# --- text -----------------------------------------------------------------------------
+
+_TOKEN = re.compile(r'\{(\w+)\}')
+
+
+def the_kid(d, conditions=None, week=None):
+    """
+    The child an event is about: the eldest who fits its kid_age (and kids_home) conditions, so
+    "The National Exams" names your 17-year-old, not the toddler. Without those: the youngest.
+    """
+    kids = d.get('kids') or []
+    if not kids:
+        return None
+    conds = conditions or []
+    ranges = [c[8:] for c in conds if c.startswith('kid_age:')]
+    fits = kids
+    if ranges and week is not None:
+        lo, _, hi = ranges[0].partition('-')
+        fits = [k for k in kids if int(lo) <= kid_age(k, week) <= int(hi or lo)]
+    if 'kids_home' in conds:
+        fits = [k for k in fits if k.get('lives_with', 'you') == 'you']
+    if not fits:
+        return kids[-1]
+    return min(fits, key=lambda k: int(k['born'])) if ranges else fits[-1]
+
+
+def fill(text, d, conditions=None, week=None):
+    """{partner} and {he}/{him}/{his}/{himself} (capitalised: {He}...), {ex}, {kid} and {kid_he}..."""
+    if not text or '{' not in text:
+        return text
+    p = d.get('partner')
+    ex = (d.get('exes') or [None])[-1]
+    kid = the_kid(d, conditions, week)
+    person = p or ex or {'name': 'them', 'gender': _partner_gender(d) or 'guy'}
+
+    def sub(m):
+        key = m.group(1)
+        low = key[0].lower() + key[1:]
+        cap = key[0].isupper()
+        if low == 'partner':
+            out = person['name']
+        elif low == 'ex':
+            out = (ex or person)['name']
+        elif low == 'kid':
+            out = (kid or {}).get('name', 'the baby')
+        elif low.startswith('kid_') and low[4:] in PRONOUNS['guy']:
+            out = PRONOUNS[(kid or {}).get('gender', 'guy')][low[4:]]
+        elif low.startswith('ex_') and low[3:] in PRONOUNS['guy']:
+            out = PRONOUNS[(ex or person).get('gender', 'guy')][low[3:]]
+        elif low in PRONOUNS['guy']:
+            out = PRONOUNS[person.get('gender', 'guy')][low]
+        else:
+            return m.group(0)
+        return out[0].upper() + out[1:] if cap else out
+    return _TOKEN.sub(sub, text)
+
+
+# --- effects ----------------------------------------------------------------------------
+
+def preview(steps):
+    """What a choice can touch, before you pick it: {'areas': [...], 'risky': bool}."""
+    areas, risky = [], False
+    for s in _walk(steps):
+        if 'chance' in s or (_kind(s) in MAJOR):
+            risky = True
+        area = AREA_OF.get(_kind(s))
+        if s.get('flag', '').startswith('warn_'):
+            area, risky = AREA_OF.get(s['flag'][5:], area), True
+        if area and area not in areas:
+            areas.append(area)
+    return {'areas': areas, 'risky': risky}
+
+
+def resolve(steps, ctx, d, week, rng):
+    """Roll chances and pick branches: the flat list of things that actually happen."""
+    out = []
+    for s in steps or []:
+        if 'chance' in s:
+            p = float(s['chance'])
+            if s.get('odds'):   # each point of standing above (below) 50 adds (takes) one percentage point
+                p += (meter(d, ctx, s['odds']) or 50) / 100 - 0.5
+            p = min(0.95, max(0.05, p))
+            out += resolve(s.get('do') if rng.random() < p else s.get('else'), ctx, d, week, rng)
+        elif 'if' in s:
+            out += resolve(s.get('do') if all(ok(c, ctx, d, week) for c in s['if']) else s.get('else'), ctx, d, week, rng)
+        else:
+            out.append(s)
+    return out
+
+
+def _avatar(gender, rng):
+    hair = rng.choice([0, 2, 4, 5, 6] if gender == 'guy' else [1, 2, 3, 5, 0])
+    return {'skin': rng.randrange(6), 'hair': hair, 'hairColor': rng.randrange(6), 'eyes': rng.randrange(4),
+            'accessory': rng.choice([0, 0, 1, 2, 4] if gender == 'guy' else [0, 0, 1, 3, 3]), 'bg': rng.randrange(6)}
+
+
+def _new_person(d, rng, gender=None):
+    gender = gender or _partner_gender(d) or 'girl'
+    taken = {e['name'] for e in d.get('exes') or []}
+    names = [n for n in NAMES[gender] if n not in taken] or NAMES[gender]
+    return {'name': rng.choice(names), 'gender': gender, 'avatar': _avatar(gender, rng)}
+
+
+def _end_partner(d, week, divorced=False):
+    p = d.get('partner')
+    if not p:
+        return None
+    d['exes'].append({'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'was': p.get('stage'),
+                      'divorced': divorced, 'until': week})
+    d['partner'] = None
+    d['flags']['heartbreak'] = week + 8
+    d['flags'].pop('separated', None)
+    return p
+
+
+def _clamp(v):
+    return max(0, min(100, int(v)))
+
+
+def _story_step(d, s, week, rng, chips):
+    """One step's change to the story itself (safe to re-apply on a retry: it only touches d)."""
+    kind = _kind(s)
+    p = d.get('partner')
+    if 'm' in s and s['m'] not in CAST_METERS and s['m'] != 'credit':
+        delta = int(s['d'])
+        if s['m'] == 'partner':
+            if p:
+                p['score'] = _clamp(p.get('score', 50) + delta)
+                chips.append({'area': 'love', 'text': f"{p['name']} {delta:+d}", 'tone': 'good' if delta > 0 else 'bad'})
+        else:
+            d['standing'][s['m']] = _clamp(d['standing'].get(s['m'], STANDING_START.get(s['m'], 50)) + delta)
+            chips.append({'area': AREA_OF.get(s['m'], 'life'), 'text': f"{METER_LABEL.get(s['m'], s['m'].title())} {delta:+d}",
+                          'tone': 'good' if delta > 0 else 'bad'})
+    elif kind == 'flag':
+        d['flags'][s['flag']] = (week + int(s['w'])) if s.get('w') else None
+        if s['flag'] in WARNINGS:
+            chips.append({'area': AREA_OF.get(s['flag'][5:], 'life'), 'text': WARNINGS[s['flag']], 'tone': 'bad'})
+    elif kind == 'unflag':
+        d['flags'].pop(s['unflag'], None)
+    elif kind == 'then':
+        d['followups'].append({'title': s['then'], 'week': week + max(1, int(s.get('w') or 1))})
+    elif kind == 'meet':
+        if not p:
+            person = _new_person(d, rng)
+            d['partner'] = {**person, 'stage': 'dating', 'score': 55, 'since': week, 'cohabiting': False}
+            chips.append({'area': 'love', 'text': f"💘 You're seeing {person['name']}", 'tone': 'good'})
+    elif kind in ('stage', 'engage', 'marry'):
+        to = {'engage': 'engaged', 'marry': 'married'}.get(kind) or s.get('to')
+        if p and to in STAGES and to != 'single':
+            p['stage'] = to
+            text = {'dating': f"💘 Dating {p['name']}", 'committed': "❤️ It's official",
+                    'engaged': '💍 Engaged', 'married': f"💒 Married to {p['name']}"}[to]
+            chips.append({'area': 'love', 'text': text, 'tone': 'good'})
+    elif kind == 'move_in':
+        if p:
+            p['cohabiting'] = True
+            p['rent_share'] = float(s.get('n') or 300)
+            chips.append({'area': 'love', 'text': f"🏠 Living with {p['name']}", 'tone': 'good'})
+    elif kind == 'move_out':
+        if p and p.get('cohabiting'):
+            p['cohabiting'] = False
+            chips.append({'area': 'love', 'text': f"📦 {p['name']} moved out", 'tone': 'bad'})
+    elif kind in ('breakup', 'divorce'):
+        gone = _end_partner(d, week, divorced=kind == 'divorce')
+        if gone:
+            text = f"📄 Divorced from {gone['name']}" if kind == 'divorce' else f"💔 Broke up with {gone['name']}"
+            chips.append({'area': 'love', 'text': text, 'tone': 'bad'})
+    elif kind == 'separate':
+        if p:
+            d['flags']['separated'] = None
+            p['cohabiting'] = False
+            chips.append({'area': 'love', 'text': WARNINGS['separated'], 'tone': 'bad'})
+    elif kind == 'reconcile':
+        if p and 'separated' in d['flags']:
+            d['flags'].pop('separated', None)
+            p['cohabiting'] = True
+            chips.append({'area': 'love', 'text': '🤝 Back together', 'tone': 'good'})
+    elif kind in ('alimony', 'child_support'):
+        d['payments'][kind] = float(s.get('n') or 0)
+        n = d['payments'][kind]
+        label = 'Alimony' if kind == 'alimony' else 'Child support'
+        if n:
+            chips.append({'area': 'family', 'text': f"{label}: {'you pay' if n > 0 else 'you get'} ${abs(n):,.0f} a month",
+                          'tone': 'bad' if n > 0 else 'good'})
+    elif kind == 'custody':
+        for k in d['kids']:
+            k['lives_with'] = 'ex' if s.get('to') == 'ex' else 'you'
+        chips.append({'area': 'family', 'text': '👧 The kids live with you' if s.get('to') != 'ex' else '👧 The kids live with their other parent',
+                      'tone': 'neutral'})
+    elif kind == 'pregnant':
+        me = (d.get('identity') or {}).get('gender')
+        if p and p.get('gender') != me and not d.get('pregnancy'):
+            d['pregnancy'] = {'due': week + PREGNANCY_WEEKS, 'who': 'you' if me == 'girl' else 'partner', 'other_parent': p['name']}
+            d['followups'].append({'title': BIRTH_EVENT, 'week': week + PREGNANCY_WEEKS})
+            chips.append({'area': 'family', 'text': '🍼 A baby is on the way', 'tone': 'neutral'})
+    elif kind == 'end_pregnancy':
+        if d.get('pregnancy'):
+            d['pregnancy'] = None
+            d['followups'] = [f for f in d['followups'] if f['title'] != BIRTH_EVENT]
+            chips.append({'area': 'family', 'text': 'The pregnancy has ended', 'tone': 'neutral'})
+    elif kind in ('birth', 'adopt'):
+        gender = rng.choice(['girl', 'guy'])
+        other = (d.get('pregnancy') or {}).get('other_parent') or (p or {}).get('name')
+        born = week if kind == 'birth' else week - rng.randrange(0, 3) * WEEKS_PER_YEAR
+        kid = {'name': rng.choice(KID_NAMES[gender]), 'gender': gender, 'born': born, 'lives_with': 'you', 'other_parent': other}
+        d['kids'].append(kid)
+        if kind == 'birth':
+            d['pregnancy'] = None
+        chips.append({'area': 'family', 'text': f"👶 {kid['name']} {'is born' if kind == 'birth' else 'is home'}", 'tone': 'good'})
+    elif kind == 'crb':
+        d['flags']['crb_listed'] = week + int(s.get('w') or 26)
+        chips.append({'area': 'credit', 'text': WARNINGS['crb_listed'], 'tone': 'bad'})
+    if kind in MAJOR:
+        d['last_major_week'] = week
+
+
+def _money(uid, amount, reason):
+    amount = Decimal(str(amount))
+    if amount > 0:
+        BalanceService.add_balance(uid, amount, reason, category='life_story')
+        return amount
+    if amount < 0:
+        have = max(Decimal('0'), BalanceService.get_current_balance(uid))
+        take = min(have, -amount)   # a consequence takes what you have; it doesn't block the card
+        if take > 0:
+            BalanceService.subtract_balance(uid, take, reason, category='life_story')
+        return -take
+    return Decimal('0')
+
+
+def _credit(uid, delta):
+    prof = supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data
+    score = int((prof[0].get('credit_score') if prof else None) or 650)
+    new = max(300, min(850, score + int(delta)))
+    supabase.table('profiles').update({'credit_score': new}).eq('user_id', uid).execute()
+    return new - score
+
+
+def _end_rental(uid):
+    from app.game import roommates
+    rows = supabase.table('player_rentals').select('id').eq('player_id', uid).eq('is_active', True).execute().data or []
+    for r in rows:
+        supabase.table('player_rentals').update({'is_active': False, 'ended_at': datetime.now(timezone.utc).isoformat()}) \
+            .eq('id', r['id']).execute()
+    roommates.end_all_for(uid)
+    return bool(rows)
+
+
+def _lose_job(uid):
+    jobs = supabase.table('jobs').select('id, title, kind').eq('user_id', uid).eq('is_current', True).execute().data or []
+    main = next((j for j in jobs if (j.get('kind') or 'job') != 'gig'), None)
+    if not main:
+        return None
+    supabase.table('jobs').update({'is_current': False, 'end_date': datetime.now(timezone.utc).isoformat()}).eq('id', main['id']).execute()
+    from app.services.profile_service import ProfileService
+    ProfileService.recalculate_monthly_income(_uuid.UUID(uid))
+    return main['title']
+
+
+def _hire(uid):
+    """A job offer that came out of a story (an interview that went well): the best-paid main job you qualify for."""
+    from app.game import careers
+    current = supabase.table('jobs').select('id, kind').eq('user_id', uid).eq('is_current', True).execute().data or []
+    if any((j.get('kind') or 'job') != 'gig' for j in current):
+        return None
+    listings = [j for j in supabase.table('job_market').select('*').execute().data or [] if j.get('kind') != 'gig']
+    exp = careers.experience(uid)
+    fits = [j for j in listings if careers.check(j, exp)['eligible']]
+    if not fits:
+        return None
+    job = max(fits, key=lambda j: float(j.get('salary') or 0))
+    supabase.table('jobs').insert({
+        'id': str(_uuid.uuid4()), 'user_id': uid, 'job_market_id': job['id'], 'title': job['title'],
+        'company': job.get('company'), 'salary': job['salary'], 'level': job.get('level', 'entry'),
+        'experience_months': job.get('experience_months', 0), 'industry': job.get('industry'),
+        'months_worked': 0, 'is_current': True, 'kind': 'job', 'weekly_pay': 0, 'sanity_per_week': 0,
+    }).execute()
+    from app.services.profile_service import ProfileService
+    ProfileService.recalculate_monthly_income(_uuid.UUID(uid))
+    return job
+
+
+def _add_debt(uid, s):
+    principal = Decimal(str(s['n']))
+    months = max(1, int(s.get('months') or 12))
+    rate = Decimal(str(s.get('rate') or 0))
+    r = rate / 1200
+    payment = principal / months if r == 0 else principal * r / (1 - (1 + r) ** -months)
+    payment = payment.quantize(Decimal('0.01'))
+    owed = payment * months
+    supabase.table('liabilities').insert({
+        'user_id': uid, 'name': s.get('name') or 'Personal loan', 'liability_type': 'personal_loan',
+        'amount': float(principal), 'interest_rate': float(rate), 'monthly_payment': float(payment),
+        'remaining_balance': float(owed), 'total_interest': float(owed - principal), 'remaining_term': months,
+    }).execute()
+    return payment
+
+
+def _external(uid, s, chips, totals):
+    """One step's change outside the story: money, jobs, homes, debts, the cast. Runs once."""
+    kind = _kind(s)
+    if 'm' in s and s['m'] in CAST_METERS:
+        from app.game import cast
+        new = cast.adjust(uid, s['m'], int(s['d']))
+        name = {'mom': 'Mom', 'bestie': 'Jordan'}.get(s['m']) or cast.CAST[s['m']]['name']
+        if s['m'] == 'roommate':
+            from app.game import roommates
+            name = roommates.roommate_name(uid) or name
+        chips.append({'area': AREA_OF[s['m']], 'text': f"{name} {int(s['d']):+d}", 'tone': 'good' if s['d'] > 0 else 'bad'})
+        return new
+    if 'm' in s and s['m'] == 'credit':
+        moved = _credit(uid, s['d'])
+        if moved:
+            chips.append({'area': 'credit', 'text': f'Credit score {moved:+d}', 'tone': 'good' if moved > 0 else 'bad'})
+    elif kind == 'cash':
+        totals['cash'] += _money(uid, s['cash'], 'Life')
+    elif kind == 'sanity':
+        res = supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': int(s['sanity'])}).execute()
+        totals['sanity'] += int(s['sanity'])
+        totals['new_sanity'] = int(res.data) if res.data is not None else None
+    elif kind == 'income':
+        from app.services.profile_service import ProfileService
+        ProfileService.update_monthly_income(_uuid.UUID(uid), float(s['income']))
+        totals['income'] += Decimal(str(s['income']))
+    elif kind in ('evict', 'move_home'):
+        if _end_rental(uid):
+            chips.append({'area': 'home', 'text': '🏠 Evicted: back at your parents\'' if kind == 'evict' else "🏠 Moved back to your parents'",
+                          'tone': 'bad'})
+    elif kind in ('fired', 'laid_off', 'quit'):
+        title = _lose_job(uid)
+        if title:
+            label = {'fired': 'Fired', 'laid_off': 'Laid off', 'quit': 'You resigned'}[kind]
+            chips.append({'area': 'work', 'text': f"💼 {label}: {title}", 'tone': 'neutral' if kind == 'quit' else 'bad'})
+            if kind == 'laid_off' and s.get('n'):
+                totals['cash'] += _money(uid, s['n'], 'Redundancy pay')
+    elif kind == 'hired':
+        job = _hire(uid)
+        if job:
+            chips.append({'area': 'work', 'text': f"💼 Hired: {job['title']}{' at ' + job['company'] if job.get('company') else ''}", 'tone': 'good'})
+    elif kind == 'raise':
+        from app.game import week_service
+        got = week_service._raise_main_job(uid, Decimal(str(s['n'])))
+        if got:
+            totals['income'] += got
+            chips.append({'area': 'work', 'text': f"💼 Raise: +${float(got):,.0f} a month", 'tone': 'good'})
+    elif kind in ('debt', 'borrow'):
+        payment = _add_debt(uid, s)
+        if kind == 'borrow':
+            totals['cash'] += _money(uid, s['n'], s.get('name') or 'Loan')
+        chips.append({'area': 'credit', 'text': f"💳 New debt: ${float(s['n']):,.0f} (${float(payment):,.0f} a month)", 'tone': 'bad'})
+    elif kind == 'crb':
+        _credit(uid, -int(s.get('n') or 60))
+    elif kind in ('car_writeoff', 'car_sold'):
+        rows = supabase.table('player_liabilities').select('id, liability_items(category)').eq('player_id', uid).eq('is_active', True).execute().data or []
+        car = next((r for r in rows if ((r.get('liability_items') or {}).get('category') or '').lower() == 'vehicle'), None)
+        if car:
+            supabase.table('player_liabilities').update({'is_active': False}).eq('id', car['id']).execute()
+            chips.append({'area': 'car', 'text': '🚗 Car sold' if kind == 'car_sold' else '🚗 Your car is written off',
+                          'tone': 'neutral' if kind == 'car_sold' else 'bad'})
+
+
+def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
+    """
+    Carry out a choice's effects. Returns {'chips', 'say', 'cash', 'sanity', 'income', 'new_sanity'}:
+    the consequence chips for the outcome screen, extra outcome text from the branch that happened,
+    and any extra money, sanity and income on top of the choice's own.
+    """
+    uid = str(uid)
+    totals = {'chips': [], 'say': '', 'cash': Decimal('0'), 'sanity': 0, 'income': Decimal('0'), 'new_sanity': None}
+    if not effects:
+        return totals
+    rng = rng or random.Random()
+    data, _ = load(uid)
+    flat = resolve(effects, ctx, data, week, rng)
+    totals['say'] = ' '.join(fill(s['say'], data, conditions, week) for s in flat if 'say' in s)
+
+    # 1. The story (pure, retried on a conflict). The same random generator state is replayed each try.
+    seed = rng.random()
+    story_chips = []
+
+    def fn(d):
+        story_chips.clear()
+        local = random.Random(seed)
+        for s in flat:
+            _story_step(d, s, week, local, story_chips)
+    after = mutate(uid, fn)
+
+    # 2. Everything outside the story, once.
+    chips = list(story_chips)
+    for s in flat:
+        try:
+            _external(uid, s, chips, totals)
+        except Exception as e:
+            logger.error(f'Life story effect {s} failed for {uid}: {e}', exc_info=True)
+    if any(_kind(s) in ('debt', 'borrow', 'car_writeoff', 'car_sold', 'cash') for s in flat):
+        try:
+            from app.services.profile_service import ProfileService
+            ProfileService.recalculate_net_worth(_uuid.UUID(uid))
+        except Exception as e:
+            logger.warning(f'Net worth refresh after life story effects failed for {uid}: {e}')
+    if any('then' in s for s in flat):
+        chips.append({'area': 'life', 'text': "⏳ You'll hear more about this", 'tone': 'neutral'})
+    _tell_the_cast(uid, flat, data, after)
+    totals['chips'] = [dict(c, text=fill(c['text'], after, conditions, week)) for c in chips]
+    return totals
+
+
+def _tell_the_cast(uid, flat, before, after):
+    """Your partner is in your phone too: a breakup moves their texts to your ex's thread; big moments get a text."""
+    from app.game import cast
+    kinds = {_kind(s) for s in flat}
+    was, now = before.get('partner'), after.get('partner')
+    try:
+        if was and kinds & {'breakup', 'divorce'} and (not now or now.get('name') != was.get('name')):
+            cast.partner_became_ex(uid, int(was.get('score', 50)))
+        stages = {s.get('to') for s in flat if _kind(s) == 'stage'}
+        moments = set()
+        if 'meet' in kinds and now and (not was or now.get('name') != was.get('name')):
+            moments.add('met')
+        if 'committed' in stages:
+            moments.add('committed')
+        if 'engage' in kinds or 'engaged' in stages:
+            moments.add('engaged')
+        if 'marry' in kinds or 'married' in stages:
+            moments.add('married')
+        if kinds & {'birth', 'adopt'}:
+            moments.add('baby')
+        if moments:
+            cast.milestone(uid, moments, after)
+    except Exception as e:   # texts are flavour: never fail a choice over them
+        logger.warning(f'Partner texts after a choice failed for {uid}: {e}')
+
+
+# --- the month ------------------------------------------------------------------------------
+
+KID_MONTHLY = ((0, 220), (1, 200), (3, 180), (6, 220), (13, 260))   # (from age, $ a month): food, clothes, health
+ADULT = 18           # from 18 a child costs nothing a month, unless they're at university (until 22)
+UNIVERSITY = 300     # a month, with the kid_university flag
+DAYCARE = 250        # a month, under 5, with the daycare flag
+SCHOOL = {'public': 40, 'private': 300}   # a month, from age 4
+
+
+def month_lines(uid, week, game_years, rent=None):
+    """
+    The family's month: [(label, amount, note)], amount > 0 is a cost, < 0 is money in.
+    Children living with you, alimony and child support, and a partner's share of the rent.
+    """
+    d, _ = load(uid)
+    inflation = Decimal(str(1.05 ** max(0.0, float(game_years))))
+    lines = []
+    for k in d.get('kids') or []:
+        if k.get('lives_with', 'you') != 'you':
+            continue
+        age = kid_age(k, week)
+        if age >= ADULT:
+            if age <= 22 and flag_on(d, 'kid_university', week):
+                lines.append((f"{k['name']}'s university", (Decimal(UNIVERSITY) * inflation).quantize(Decimal('0.01')), f'age {age}'))
+            continue   # grown up: they pay their own way
+        cost = next(c for a, c in reversed(KID_MONTHLY) if age >= a)
+        note = [f'age {age}']
+        if age < 5 and flag_on(d, 'daycare', week):
+            cost += DAYCARE
+            note.append('daycare')
+        if age >= 4:
+            school = 'private' if flag_on(d, 'school_private', week) else 'public'
+            cost += SCHOOL[school]
+            note.append(f'{school} school')
+        lines.append((f"Raising {k['name']}", (Decimal(cost) * inflation).quantize(Decimal('0.01')), ' · '.join(note)))
+    minors = any(kid_age(k, week) < ADULT for k in d.get('kids') or [])
+    for key, label in (('alimony', 'Alimony'), ('child_support', 'Child support')):
+        n = Decimal(str((d.get('payments') or {}).get(key) or 0))
+        if key == 'child_support' and not minors:
+            continue   # support ends when the youngest turns 18
+        if n:
+            lines.append((label if n > 0 else f'{label} received', n.quantize(Decimal('0.01')), None))
+    p = d.get('partner')
+    if p and p.get('cohabiting'):
+        if rent:
+            lines.append((f"{p['name']}'s half of the rent", -(Decimal(str(rent)) / 2).quantize(Decimal('0.01')), 'Living together'))
+        else:
+            share = (Decimal(str(p.get('rent_share') or 300)) * inflation).quantize(Decimal('0.01'))
+            lines.append((f"Your half of the rent at {p['name']}'s", share, 'Living together'))
+    return lines
+
+
+# --- the app's view ---------------------------------------------------------------------------
+
+def public(uid, week, ctx=None):
+    """Your life at a glance: identity, standing, partner, kids, warnings, payments."""
+    d, _ = load(uid)
+    ctx = ctx or {}
+    p = d.get('partner')
+    from app.game import cast
+    out = {
+        'identity': d.get('identity') or None,
+        'standing': [{'key': k, 'label': METER_LABEL[k], 'score': meter(d, ctx, k)} for k in ('landlord', 'boss', 'friends', 'car', 'neighbours')]
+                    + ([{'key': 'kids', 'label': METER_LABEL['kids'], 'score': meter(d, ctx, 'kids')}] if d.get('kids') else []),
+        'partner': p and {
+            'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'stage': p.get('stage'),
+            'stage_label': STAGE_LABEL.get(p.get('stage'), ''), 'score': int(p.get('score', 50)),
+            'label': cast.relationship_label(int(p.get('score', 50))), 'cohabiting': bool(p.get('cohabiting')),
+            'weeks': max(0, int(week) - int(p.get('since') or week)),
+        },
+        'exes': [{'name': e['name'], 'divorced': bool(e.get('divorced'))} for e in d.get('exes') or []],
+        'kids': [{'name': k['name'], 'gender': k['gender'], 'age': kid_age(k, week), 'lives_with': k.get('lives_with', 'you')}
+                 for k in d.get('kids') or []],
+        'pregnancy': d.get('pregnancy') and {'weeks_left': max(0, int(d['pregnancy']['due']) - int(week)), 'who': d['pregnancy']['who']},
+        'warnings': [WARNINGS[f] for f in WARNINGS if flag_on(d, f, week)],
+        'payments': {k: float(v) for k, v in (d.get('payments') or {}).items() if v},
+    }
+    return out

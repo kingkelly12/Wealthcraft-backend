@@ -1,0 +1,230 @@
+# The Warning Light | challenge | AlertTriangle | vehicle |
+An orange light is glowing on your dashboard. The car still drives fine. Mostly.
+- Take it to a mechanic | 60 | 0 | 2 | 0 | $60. A loose sensor, fixed in ten minutes.
+> car +10
+- Ignore it | 0 | 0 | 0 | 0 | The light stays on. You put a sticker over it.
+> car -20; 35%: then "The Breakdown" in 3w
+
+# The Breakdown | emergency | Car | followup, vehicle |
+Your car dies on the highway at rush hour. Smoke. Hooting. A man selling sunglasses offers advice.
+- Tow it to a proper garage | 450 | 0 | -3 | 0 | $450 for the tow and the repair. It runs again.
+> car +20
+- Let a roadside mechanic fix it cheap | 120 | 0 | -1 | 0 | $120 and a lot of duct tape.
+> car -10; 40%: car_writeoff, say "Two weeks later the engine gives up for good."
+
+# The Service Is Due | neutral | Wrench | vehicle |
+Your car is due a service. The garage quotes $180.
+- Do the full service | 180 | 0 | 2 | 0 | Oil, filters, brakes checked. Your car purrs.
+> car +15
+- Skip it this year | 0 | 0 | 1 | 0 | Saved $180. For now.
+> car -15
+
+# The Insurance Renewal | challenge | Shield | vehicle |
+Your car insurance renews next week: $70 a month. Money's tight.
+- Renew it | 0 | 0 | 2 | 0 | Covered for another year.
+> unflag uninsured
+- Let it lapse for a few months | 0 | 0 | 1 | 70 | $70 a month back in your pocket. And no cover at all.
+> flag uninsured 26w
+
+# The Accident | emergency | Car | vehicle |
+A matatu clips your car at a roundabout. Your bumper is hanging off.
+- Claim on your insurance | 0 | 0 | -2 | 0 | You file the claim.
+> if flag:uninsured: car_writeoff, cash -800, say "You're not insured. The repair costs more than the car is worth. $800 to tow it and settle the other driver." | else: cash -100, car -10, say "The insurer pays. You pay the $100 excess."
+- Settle on the spot with cash | 200 | 0 | -1 | 0 | $200 to the other driver, and you fix the bumper with cable ties.
+> car -20
+
+# The Traffic Police Stop | challenge | ShieldAlert | vehicle |
+A traffic officer stops you. Your insurance sticker is expired. The officer suggests "we can sort this here".
+- Ask for a proper ticket | 0 | 0 | 2 | 0 | You ask for the official fine.
+> if flag:uninsured: cash -150, say "A $150 fine at the court. Expensive, but clean." | else: say "Your new sticker is in the glove box. You find it. You're on your way."
+- Pay the "small fee" | 20 | 0 | -3 | 0 | $20. You feel bad all day.
+
+# Lending Your Car | challenge | Key | vehicle |
+Your friend wants to borrow your car for the weekend for "a quick trip upcountry".
+- Say no, kindly | 0 | 0 | 0 | 0 | They take the bus. They're a little cold for a week.
+> friends -3
+- Lend it | 0 | 0 | 2 | 0 | You hand over the keys.
+> 60%: friends +5, say "It comes back washed and full of fuel. Legend." | else: car -25, friends -10, say "It comes back with a dent and an empty tank."
+
+# The Speeding Camera | challenge | Camera | vehicle |
+A speed camera caught you doing 80 in a 50 zone. Fine: $100, and points on your licence.
+- Pay it and slow down | 100 | 0 | 1 | 0 | Paid. Cruise control set.
+> flag licence_points 52w
+- Ignore the letter | 0 | 0 | -2 | 0 | The fine doubles.
+> cash -200; if flag:licence_points: flag licence_suspended 8w, say "Too many points. Your licence is suspended for eight weeks." | else: flag licence_points 52w
+
+# The Suspended Licence | challenge | Bus | flag:licence_suspended, vehicle |
+Your licence is suspended. Your car sits outside. You take the bus.
+- Take the bus and learn your lesson | 60 | 0 | -2 | 0 | $60 in fares. You read three books on the bus.
+- Drive anyway | 0 | 0 | 1 | 0 | You drive anyway.
+> 30%: car_writeoff, cash -500, say "Stopped at a checkpoint. Your car is impounded and you can't afford to get it back."
+
+# Buying a Used Car | opportunity | Car | !vehicle, job |
+A used car is for sale for $3,000. The seller says "one owner, never been in an accident".
+- Pay a mechanic $50 to check it first | 50 | 0 | 2 | 0 | The mechanic finds a cracked frame, badly hidden.
+> say "You walk away. That $50 saved you $3,000."
+- Buy it on trust | 3000 | 0 | 5 | 0 | It's yours. It drives well for a month.
+> 40%: then "The Breakdown" in 4w
+
+# The Ride-Hail Side Hustle | opportunity | Car | vehicle, job |
+You could drive for a ride-hail app on weekends: about $250 a month after fuel.
+- Do it | 0 | 0 | -3 | 250 | Weekends behind the wheel. Your car ages faster.
+> car -15
+- Keep your weekends | 0 | 0 | 2 | 0 | Your car stays yours.
+
+# The Fuel Price Jump | neutral | Fuel | vehicle |
+Fuel prices went up 15% overnight.
+- Drive less, carpool to work | 0 | 0 | 2 | 0 | You share rides with two colleagues. Cheaper and less lonely.
+> friends +5
+- Keep driving everywhere | 40 | 0 | -1 | 0 | $40 more this month.
+
+# The Parking Fine | challenge | ParkingCircle | vehicle |
+You parked for "two minutes". Your car has been clamped. Release: $60.
+- Pay the release fee | 60 | 0 | -1 | 0 | $60 and a lesson.
+- Argue with the clamper | 0 | 0 | -3 | 0 | It doesn't work.
+> cash -100; say "Now it's $100, plus a tow."
+
+# The Car Wash Business | opportunity | Droplets | vehicle |
+Your neighbour runs a car wash. They'll wash your car weekly for $15 a month.
+- Sign up | 15 | 0 | 3 | 0 | Your car shines. Your neighbour likes you.
+> neighbours +5; car +5
+- Wash it yourself | 0 | 0 | 0 | 0 | You never do.
+> car -5
+
+# The Pothole | emergency | AlertTriangle | vehicle |
+You hit a pothole at speed. Your tyre bursts.
+- Replace the tyre properly | 90 | 0 | -1 | 0 | $90 for a new tyre.
+- Use a second-hand tyre | 30 | 0 | 0 | 0 | $30, and a tyre with a past.
+> car -10
+
+# The Car Upgrade | challenge | Car | vehicle, job |
+Your friends all have newer cars. A dealer offers a trade-in plus a loan.
+- Keep your car | 0 | 0 | 1 | 0 | Your car is paid off. That's the flex.
+- Trade in and upgrade | 0 | 0 | 6 | 0 | A shiny new car and a loan for five years.
+> debt 9000 14% 60m "Car loan"; car +40
+
+# The Car Theft | emergency | Lock | vehicle |
+Your car was stolen from outside a mall.
+- Report it and claim insurance | 0 | 0 | -5 | 0 | You file the claim.
+> if flag:uninsured: car_writeoff, say "No insurance. Your car is gone, and so is its value." | else: car_writeoff, cash 2500, say "The insurer pays $2,500 for the car."
+- Track it with the app | 0 | 0 | -3 | 0 | The tracker shows it 200km away. The police recover it, stripped.
+> car -40
+
+# The Road Trip | opportunity | Map | vehicle |
+Your friends want a road trip to the coast in your car. They'll split fuel.
+- Go | 60 | 0 | 7 | 0 | Two days, five friends, one terrible playlist. Best weekend of the year.
+> friends +10; car -5
+- Say your car isn't up to it | 0 | 0 | 0 | 0 | They take a bus. You see the photos.
+> friends -5
+
+# The Learner Driver | opportunity | GraduationCap | !vehicle |
+A driving school offers lessons: $200 for the full course and the test.
+- Sign up | 200 | 0 | 3 | 0 | Ten lessons and one nervous test.
+> 70%: flag driving_licence 520w, say "You pass first time." | else: say "You fail on the parking. Again next month."
+- Not yet | 0 | 0 | 0 | 0 | The bus is fine.
+
+# The Drink-Driving Choice | emergency | Wine | vehicle |
+You've had three drinks at a party. Your car is outside.
+- Take a taxi and fetch the car tomorrow | 25 | 0 | 2 | 0 | $25 well spent.
+- Drive home | 0 | 0 | 1 | 0 | It's only 10 minutes.
+> 35%: flag licence_suspended 26w, cash -600, car_writeoff, say "A checkpoint. You spend the night in a cell. Fine, suspension, and your car is impounded."
+
+# The Mechanic's Upsell | challenge | Wrench | vehicle |
+The mechanic says you need new brakes, new shocks and "an engine flush" for $700.
+- Get a second opinion | 0 | 0 | 2 | 0 | Another mechanic says only the brakes are needed: $150.
+> cash -150; car +10
+- Pay for everything | 700 | 0 | -1 | 0 | $700. The car drives exactly the same.
+> car +10
+
+# The Car Pool at Work | opportunity | Users | vehicle, job |
+Three colleagues live near you. They'd pay $40 a month each for a lift to work.
+- Start the car pool | 0 | 0 | 2 | 120 | $120 a month. Mornings are louder.
+> friends +5; car -5
+- Drive alone | 0 | 0 | 1 | 0 | Peace and quiet.
+
+# The Car Accident Witness | neutral | Eye | vehicle |
+You saw a hit-and-run. The victim's family asks you to give a statement.
+- Give the statement | 0 | 0 | 3 | 0 | A long afternoon at the police station. The family thanks you.
+> friends +3
+- Say you didn't see much | 0 | 0 | -2 | 0 | You didn't want the hassle.
+
+# Selling Your Car | challenge | Banknote | vehicle |
+A buyer offers $2,500 for your car. You'd go back to public transport.
+- Sell it | 0 | 2500 | 2 | 0 | $2,500 in your account. No more fuel, insurance or repairs.
+> car_sold
+- Keep it | 0 | 0 | 0 | 0 | Your freedom has a price, and it's worth it.
+
+# The Car Insurance Hike | challenge | Shield | vehicle |
+After your claim, your insurer has raised your premium by $20 a month.
+- Shop around | 0 | 0 | 2 | 0 | You find a cheaper insurer.
+> 60%: say "Same cover, $10 cheaper than before." | else: say "Everyone quotes the same. You stay."
+- Pay it | 0 | 0 | -1 | -20 | $20 more a month.
+
+# The Car That Won't Start | challenge | Battery | vehicle |
+Your car won't start on a Monday morning. Late for work.
+- Call a taxi to work, fix the car later | 30 | 0 | 0 | 0 | $30 taxi, $80 new battery.
+> cash -80
+- Jump-start it with a neighbour | 0 | 0 | 2 | 0 | Your neighbour comes out in a dressing gown with cables.
+> neighbours +5; boss -3
+
+# The Long Drive Home | neutral | Map | vehicle |
+It's the festive season. Driving home upcountry takes eight hours in traffic.
+- Drive, with breaks | 80 | 0 | 3 | 0 | $80 of fuel, eight hours, a lot of roadside roasted maize.
+> mom +10; car -5
+- Take the bus | 50 | 0 | 2 | 0 | You sleep the whole way. Your car rests.
+> mom +10
+
+# The Car Tracker | opportunity | MapPin | vehicle |
+A tracker costs $10 a month and can find your car if it's stolen. Your insurer gives a discount for it.
+- Install it | 0 | 0 | 2 | -5 | $10 a month, $5 off insurance. Peace of mind.
+> flag car_tracker 520w
+- Skip it | 0 | 0 | 0 | 0 | Nobody would steal your car. Probably.
+
+# The Scratch in the Car Park | challenge | Car | vehicle |
+You scratched someone's car while parking. Nobody saw.
+- Leave a note with your number | 0 | 0 | 3 | 0 | The owner calls, thanks you for your honesty, and says it's fine.
+> 60%: say "They don't charge you anything." | else: cash -120, say "They ask for $120. Fair."
+- Drive off | 0 | 0 | -4 | 0 | You drive off. A camera saw.
+> 40%: cash -400, say "The owner tracks you down. $400 and a very awkward conversation."
+
+# The Matatu Instead | neutral | Bus | vehicle |
+Fuel, parking and traffic: driving to work costs $150 a month. The matatu costs $50.
+- Take the matatu | 0 | 0 | 0 | 100 | $100 a month saved, and some very loud music.
+- Keep driving | 0 | 0 | 2 | 0 | Comfort costs $100 a month.
+
+# The Car for Your Sibling | challenge | Users | vehicle |
+Your younger sibling wants to borrow your car to practise for their driving test.
+- Go with them and teach them | 0 | 0 | 3 | 0 | Three Saturdays. They pass. Mom cries.
+> mom +10
+- Let them take it alone | 0 | 0 | 1 | 0 | They take it alone.
+> 40%: car -30, say "They come back with the side mirror in their hand."
+
+# The Valet at the Wedding | neutral | Car | vehicle |
+At a wedding, a "valet" offers to park your car for $5.
+- Park it yourself | 0 | 0 | 1 | 0 | You walk an extra two minutes.
+- Use the valet | 5 | 0 | 2 | 0 | Very fancy.
+> 15%: car -25, say "The valet takes it for a joyride. Your car comes back smelling of chips."
+
+# The Electric Car Dream | opportunity | Zap | vehicle, job |
+An electric car would save $100 a month in fuel. It costs $6,000 more than your car is worth.
+- Stay with your car | 0 | 0 | 0 | 0 | Maybe in a few years.
+- Trade up on a loan | 0 | 0 | 5 | 100 | $100 a month saved on fuel, and a new loan.
+> debt 6000 12% 48m "Electric car loan"; car +40
+
+# The Car Wash Scam | challenge | Droplets | vehicle |
+A roadside car wash says your car needs "a full engine wash" for $40.
+- Just the outside, thanks | 5 | 0 | 1 | 0 | $5. Shiny.
+- Do the engine wash | 40 | 0 | -1 | 0 | $40, and the car won't start for an hour afterwards.
+> car -10
+
+# The Insurance Excess | challenge | Shield | vehicle |
+A renewal offer: pay $15 more a month for zero excess on claims.
+- Take the zero-excess cover | 0 | 0 | 2 | -15 | More cover, no surprises.
+- Keep the normal cover | 0 | 0 | 0 | 0 | You'll pay the excess if anything happens.
+
+# The Old Car's Last Days | emergency | Car | vehicle, car<35 |
+Your car is falling apart. The mechanic says it's "not worth fixing any more".
+- Sell it for parts and use public transport | 0 | 300 | 1 | 0 | $300 for parts. Freedom from repairs.
+> car_sold
+- Keep patching it | 250 | 0 | -2 | 0 | $250 every month or two.
+> car +10

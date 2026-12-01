@@ -1,0 +1,233 @@
+# The CV Makeover | opportunity | FileText | no_job |
+Your CV is two pages of "team player" and "hard-working". A friend in HR offers to fix it for $30.
+- Pay for the makeover | 30 | 0 | 3 | 0 | One page, real results, numbers. Recruiters start replying.
+> flag strong_cv 26w; 40%: hired, say "Two weeks later: an offer."
+- Keep the old one | 0 | 0 | 0 | 0 | "Team player." "Hard-working." "Detail-orinted." Nobody replies.
+
+# The Interview Outfit Dilemma | challenge | Shirt | no_job |
+You have an interview tomorrow. Your only blazer has a stain from 2022.
+- Borrow one from a friend | 0 | 0 | 2 | 0 | Your friend's blazer fits perfectly and smells of their perfume. You feel unstoppable.
+> friends +3; 45%: hired, say "You get the job. You return the blazer with a thank-you cake."
+- Go in the stained one | 0 | 0 | -2 | 0 | You spend the interview covering the stain with your hand.
+> 25%: hired, say "They hire you anyway. Skills beat stains."
+
+# The 'Small' Test Project | challenge | Laptop | no_job |
+A company asks for a "small test project" before the interview. It's basically their whole marketing plan.
+- Do a short version and say so | 0 | 0 | 2 | 0 | You send three strong pages and a note: "Happy to go deeper once we're working together."
+> 45%: hired, say "They like the confidence. You're hired."
+- Do the whole thing | 0 | 0 | -4 | 0 | Two weekends of free work.
+> 30%: hired, say "They hire you." | else: say "Ghosted. Three months later you see your plan on their billboards."
+
+# The Mass Application Day | neutral | Send | no_job |
+You could send 60 copy-pasted applications today, or 6 tailored ones.
+- Six, each one tailored | 0 | 0 | 2 | 0 | Six real letters to six real companies.
+> 40%: hired, say "Two interviews, one offer."
+- Sixty, copy-pasted | 0 | 0 | -2 | 0 | Sixty applications. You forgot to change the company name in twelve.
+> 15%: hired
+
+# Networking Event | opportunity | Users | no_job |
+There's an industry mixer tonight. Free entry, $8 drinks, and people who hire.
+- Go and talk to five people | 16 | 0 | 2 | 0 | You talk to five people, follow up with three the next day.
+> 35%: hired, say "One of them messages: 'We have an opening, are you free Monday?'"
+- Stay home and apply online | 0 | 0 | 0 | 0 | You apply to four jobs from your bed. Silence.
+
+# The Job Scam | emergency | AlertTriangle | no_job |
+A "recruiter" offers you a job abroad paying $3,000 a month. You just need to pay $250 for "visa processing".
+- Check the company, then walk away | 0 | 0 | 3 | 0 | The company doesn't exist. The recruiter's number is linked to four scam reports.
+- Pay the fee | 250 | 0 | -6 | 0 | The recruiter stops answering the day the money lands.
+
+# Unemployment Blues | challenge | Cloud | no_job |
+Six weeks without work. You haven't left the house in three days.
+- Make a daily routine | 0 | 0 | 5 | 0 | Up at 7, applications till 12, a walk, a course in the afternoon. You feel like you again.
+> 25%: hired
+- Sleep until noon | 0 | 0 | -5 | 0 | The days blur. The bank balance doesn't.
+
+# Mom's Friend Has a Job | opportunity | Phone | no_job |
+Mom says her friend's company needs someone. "I already told her you're very serious."
+- Call Mom's friend | 0 | 0 | 2 | 0 | You call, you're polite, you're very serious.
+> mom +10; 50%: hired, say "The job is yours. Mom tells everyone she found it."
+- Say you'll find your own | 0 | 0 | 0 | 0 | Pride. Mom sighs.
+> mom -5
+
+# The Gig While You Search | opportunity | Bike | no_job |
+A delivery app is signing up riders: weekly pay, flexible hours.
+- Sign up for now | 0 | 0 | -1 | 0 | Rain, traffic and tips. It pays the bills while you look.
+> income 300
+- Hold out for a proper job | 0 | 0 | 0 | 0 | You keep applying. Your savings keep shrinking.
+> cash -150; say "Another month of savings: $150 gone."
+
+# The Career Change Course | opportunity | GraduationCap | |
+A 6-month coding bootcamp promises "a tech job or your money back". It costs $1,200.
+- Enrol and read the small print first | 1200 | 0 | -3 | 0 | Six months of evenings. You read the money-back terms: you must apply to 40 jobs a month.
+> 45%: quit, hired, say "A junior developer job, three months after you finish."
+- Learn free online instead | 0 | 0 | 2 | 0 | Slower, but free. You build a small project every month.
+> 20%: quit, hired
+
+# Going Freelance | challenge | Laptop | job |
+A client offers you enough freelance work to replace your salary, for six months at least.
+- Quit and go freelance | 0 | 0 | 4 | 0 | You're your own boss. Your boss is very demanding.
+> quit; income 1800; flag freelance 52w; then "The Client Who Won't Pay" in 6w
+- Keep the job, freelance on weekends | 0 | 0 | -3 | 0 | Two jobs, one body. The money is great. Saturdays are gone.
+> income 500
+
+# The Client Who Won't Pay | emergency | Clock | followup, flag:freelance |
+Your biggest client is 60 days late on a $1,500 invoice. They keep saying "next week".
+- Stop work until they pay | 0 | 0 | 2 | 0 | You pause the project.
+> 60%: cash 1500, say "They pay within three days." | else: income -600, say "They find someone else. And never pay."
+- Keep working and hope | 0 | 0 | -4 | 0 | You keep working. They keep promising.
+> 40%: cash 1500 | else: income -600, say "They go bust. You're one of 30 people they owe."
+
+# Starting a Small Business | opportunity | Store | |
+A stall in the market is for rent: $150 a month. You've always wanted to sell second-hand clothes.
+- Start it, small | 400 | 0 | 4 | 0 | $400 for stock and the first month. Saturdays at the stall.
+> 55%: income 250, say "By month three it makes about $250 a month after costs." | else: income -150, say "Slow months. It costs you $150 a month to keep going."
+- Keep dreaming | 0 | 0 | 0 | 0 | One day.
+
+# The Business Partner | challenge | Handshake | |
+A friend wants to start a business with you. They have the idea, you'd bring the money: $1,000.
+- Put it in writing first | 1000 | 0 | 2 | 0 | A simple agreement: who owns what, who does what.
+> 50%: income 300, friends +5, say "The business works. Your friendship works too, because it's written down." | else: friends -5, say "It doesn't work out, but the agreement keeps it civil."
+- Hand over the money on a handshake | 1000 | 0 | 3 | 0 | You trust them.
+> 35%: income 300 | else: friends -20, say "They spend it on 'branding' and vanish."
+
+# The Pyramid Scheme Opportunity | emergency | AlertTriangle | |
+An old friend wants you to "be your own boss" selling supplements: just $300 for your starter kit, then recruit three friends.
+- Say no | 0 | 0 | 2 | 0 | You say no. Your friend stops liking your photos.
+> friends -3
+- Buy the starter kit | 300 | 0 | -4 | 0 | You now own 40 tubs of protein powder and three fewer friends.
+> friends -10
+
+# The Promotion Abroad | opportunity | Plane | job, boss>=60 |
+Your company offers you a two-year post in another country, with a 40% raise and a flat.
+- Take it | 0 | 0 | 4 | 0 | New country, new job, new everything.
+> raise 600; if partner: partner -15, say "{partner} says {he}'ll try long distance."
+- Stay | 0 | 0 | 0 | 0 | You stay near home. Your manager is disappointed.
+> boss -5
+
+# Your Side Hustle Took Off | opportunity | TrendingUp | |
+Your weekend baking side hustle has more orders than you can handle.
+- Hire a helper and grow | 200 | 0 | 2 | 0 | A helper, a bigger oven and a logo.
+> income 400
+- Keep it small | 0 | 0 | 3 | 0 | Small, fun and yours.
+> income 100
+
+# The Exit Interview | neutral | DoorOpen | job |
+You've decided to leave. HR asks for honest feedback in your exit interview.
+- Be honest and kind | 0 | 0 | 3 | 0 | You say what worked and what didn't, without naming names. They thank you.
+> quit; flag good_reference 104w
+- Unload everything | 0 | 0 | 4 | 0 | You name names. It feels amazing for ten minutes.
+> quit; flag bad_reference 104w
+
+# The Reference Check | challenge | Phone | flag:bad_reference, no_job |
+A company wants to hire you. They're calling your old manager for a reference.
+- Ask them to call someone else from that job | 0 | 0 | 0 | 0 | You offer a former colleague instead.
+> 50%: hired
+- Hope your old manager forgot | 0 | 0 | -3 | 0 | Your old manager didn't forget.
+> 15%: hired
+
+# The Glowing Reference | opportunity | Star | flag:good_reference, no_job |
+Your old manager has told a recruiter you're "the best person I've worked with".
+- Take the interview | 0 | 0 | 4 | 0 | You walk in with the job half won.
+> 75%: hired
+- Wait for something better | 0 | 0 | 0 | 0 | Something better doesn't come this month.
+
+# The Salary Negotiation Offer | challenge | DollarSign | no_job |
+A company offers you a job, but at $200 a month less than you hoped.
+- Negotiate, politely | 0 | 0 | 2 | 0 | You ask for the number you want, with reasons.
+> 60%: hired, income 100, say "They meet you halfway. Halfway is $100 a month you'd never have had." | else: say "They withdraw the offer. Rare, but it happens."
+- Accept straight away | 0 | 0 | 3 | 0 | A job is a job.
+> hired
+
+# The Toxic Workplace Offer | challenge | AlertTriangle | no_job |
+A company offers you a well-paid job. Every online review says the manager is a nightmare.
+- Take it anyway | 0 | 0 | -3 | 0 | Good pay, bad vibes.
+> hired; flag toxic_job 52w
+- Keep looking | 0 | 0 | 2 | 0 | You trust the reviews.
+
+# The Toxic Job Breaks You | emergency | Frown | job, flag:toxic_job |
+Six months at the toxic job. You cry on Sunday nights.
+- Quit with savings to cover three months | 0 | 0 | 6 | 0 | You walk out. You breathe.
+> quit; unflag toxic_job
+- Stay for the money | 0 | 0 | -7 | 0 | The money is good. You aren't.
+> boss -10
+
+# Your Industry Is Changing | challenge | Cpu | job |
+New software is doing half of what your team used to do. Your manager says "upskill or get left behind".
+- Learn the new tools | 0 | 0 | -2 | 0 | Two months of learning. You become the person everyone asks.
+> boss +15; flag upskilled 104w
+- Hope it passes | 0 | 0 | 1 | 0 | It doesn't pass.
+> boss -10; flag outdated 52w
+
+# The AI Layoffs | emergency | Cpu | job |
+The company is replacing a team with an AI tool. Yours might be next.
+- Be the person who runs the tool | 0 | 0 | 2 | 0 | You volunteer to learn it first.
+> 55%+boss: boss +10, say "You become the person who runs the tool. Your job is safe." | else: laid_off 1000, say "They pick someone who already knew it. A month's pay and a goodbye."
+- Wait and see | 0 | 0 | -3 | 0 | You wait.
+> if flag:outdated: laid_off 800, say "Your skills are the ones the tool replaced." | else: boss -5, say "Your team survives this round. Just."
+
+# The Weekend Gig | opportunity | Calendar | job |
+A wedding company needs extra staff on Saturdays: $50 a day, plus food.
+- Take it | 0 | 0 | -2 | 0 | Saturdays serving cake to strangers. $200 a month and a lot of free cake.
+> income 200; friends -3
+- Keep your weekends | 0 | 0 | 2 | 0 | Saturdays are for rest.
+
+# The Moonlighting Clause | challenge | FileText | job |
+Your contract says you can't work for anyone else. Your side gig is for a competitor.
+- Drop the side gig | 0 | 0 | 1 | 0 | You drop it. Less money, no risk.
+- Keep it quiet | 0 | 0 | 2 | 0 | It's only a few hours.
+> income 250; 30%: fired, say "Someone at the competitor mentions your name. Contract breached."
+
+# The Internship Offer | opportunity | GraduationCap | no_job, age:18-23 |
+A big company offers you a three-month internship: $250 a month and a great name on your CV.
+- Take it | 0 | 0 | 3 | 0 | Little pay, a lot of coffee runs, and a manager who remembers you.
+> income 250; then "After the Internship" in 12w
+- Hold out for a paid job | 0 | 0 | 0 | 0 | You keep applying.
+
+# After the Internship | opportunity | Briefcase | followup |
+Your internship is ending. Your manager asks if you'd like to stay on.
+- Yes, full-time | 0 | 0 | 6 | 0 | A real job, a real salary.
+> income -250; hired
+- No, you want something else | 0 | 0 | 2 | 0 | You leave with a great reference.
+> income -250; flag good_reference 104w
+
+# The Professional Exam | challenge | BookOpen | job |
+A professional exam would raise your pay by 15%. It costs $400 and six months of study.
+- Sign up and study | 400 | 0 | -4 | 0 | Six months of flashcards.
+> 60%: raise 300, say "You pass. A raise and three new letters after your name." | else: say "You fail by two points. You can resit in six months."
+- Not this year | 0 | 0 | 1 | 0 | Maybe next year.
+
+# Two Hours Each Way | challenge | Bus | job |
+Your commute is two hours each way. A flat near work costs $150 a month more than yours.
+- Move closer | 300 | 0 | 6 | -150 | $300 to move. Four hours of your life back every day.
+> boss +5
+- Keep commuting | 0 | 0 | -4 | 0 | Four hours a day on a bus. You finish a lot of podcasts.
+
+# The Boss's Favourite | challenge | Crown | job |
+Your colleague is clearly the boss's favourite and gets all the good projects.
+- Ask your boss for a stretch project | 0 | 0 | 2 | 0 | You ask, directly.
+> 50%+boss: boss +10, say "You get the next big project." | else: say "'Maybe next time.'"
+- Complain to colleagues | 0 | 0 | -2 | 0 | It gets back to the boss.
+> boss -10
+
+# The Harassment | emergency | ShieldAlert | job |
+A senior colleague keeps making comments about your body and standing too close.
+- Report it, with notes and dates | 0 | 0 | 2 | 0 | You report it formally. It's hard, and it's right.
+> 65%: boss +10, say "HR investigates. The colleague is disciplined." | else: boss -10, say "HR moves slowly. You're moved to another floor, not them."
+- Avoid them | 0 | 0 | -6 | 0 | You eat lunch at your desk and take the stairs. Every day.
+
+# The Company Car | opportunity | Car | job, boss>=60 |
+Your manager offers you a company car for your new role. It'll be taxed as a benefit.
+- Take it | 0 | 0 | 4 | -50 | A free car, minus $50 a month in tax. Way cheaper than your own.
+- Keep using your own transport | 0 | 0 | 0 | 0 | No new tax, no new car.
+
+# The Office Move | neutral | Building | job |
+Your office is moving to the other side of the city. Your commute will double.
+- Ask to work from home more | 0 | 0 | 2 | 0 | You ask for three home days.
+> 50%+boss: say "Yes, three days at home." | else: cash -100, say "No. An extra $100 a month in fares."
+- Accept it | 0 | 0 | -3 | 0 | An hour more on the bus each way.
+> cash -100
+
+# The Bonus | opportunity | Gift | job, boss>=60, payday |
+It's bonus season. Your manager liked your year: a $1,000 bonus.
+- Save most of it | 200 | 1000 | 5 | 0 | $800 saved, $200 on something nice.
+- Spend it this weekend | 1000 | 1000 | 6 | 0 | It's gone by Monday. It was a great weekend.
