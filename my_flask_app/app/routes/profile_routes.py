@@ -189,6 +189,23 @@ def get_comprehensive_dashboard(current_user_id: str):
                 logger.warning(f"Relationship lookup failed: {e}")
                 return None
 
+        # Their relationship status and children, from their life story (app/game/story.py)
+        def love_of():
+            try:
+                from app.game import story
+                d = story.blank()
+                for uid in user_ids:
+                    found, version = story.load(uid)
+                    if version is not None:
+                        d = found
+                        break
+                clock = supabase.table('player_game_clock').select('week').in_('user_id', user_ids).limit(1).execute().data
+                week = int(clock[0]['week']) if clock else 1
+                return {**story.love_status(d), 'family': story.family_status(d, week), 'partner': story.partner_card(d, week)}
+            except Exception as e:
+                logger.warning(f"Relationship status lookup failed: {e}")
+                return None
+
         # Their timeline: what they bought, sold, started and quit
         def activity_of():
             try:
@@ -199,7 +216,7 @@ def get_comprehensive_dashboard(current_user_id: str):
                 return []
 
         (assets, liabilities, jobs, rental, followers_res, following_res, rank_res,
-         relationship, activity) = parallel(
+         relationship, activity, love) = parallel(
             lambda: supabase.table('user_assets').select('*').in_('user_id', user_ids).execute().data or [],
             liabilities_of,
             lambda: supabase.table('jobs').select('*').in_('user_id', user_ids).eq('is_current', True).execute().data or [],
@@ -209,6 +226,7 @@ def get_comprehensive_dashboard(current_user_id: str):
             lambda: supabase.table('profiles').select('id', count='exact').gt('net_worth', net_worth).execute(),
             relationship_of,
             activity_of,
+            love_of,
         )
         rank = (rank_res.count or 0) + 1
 
@@ -254,6 +272,10 @@ def get_comprehensive_dashboard(current_user_id: str):
                 'activity': activity,
                 'balance_sheet': balance_sheet,
                 'relationship': relationship,
+                # Relationship status {'emoji', 'text', 'stage'} ("💍 Engaged to Amani") and their children
+                # {'family': "👧 Neema (6) · 👦 Leo (2)" or None}, and their partner's card {'partner': {name, avatar,
+                # stage_label, together, living_together} or None}.
+                'love': love,
                 'jobs': jobs,
                 'rental': rental,
                 'education': education,

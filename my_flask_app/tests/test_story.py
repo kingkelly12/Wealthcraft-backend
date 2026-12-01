@@ -267,3 +267,95 @@ def test_grown_children_cost_nothing_unless_at_university_and_support_ends(playe
 def test_lives_run_to_fifty():
     from app.game import life
     assert life.MAX_AGE == 50 and life.chapter_for(41) == 'The big 4-0'
+
+
+# --- moving in with your partner, and your roommate ---------------------------------------------
+
+def _friend(fake, name):
+    import uuid as _u
+    uid = str(_u.uuid4())
+    fake.rows('profiles').append({'user_id': uid, 'username': name, 'sanity': 60, 'monthly_income': 0, 'base_monthly_income': 0})
+    return uid
+
+
+def test_a_roommate_in_someone_elses_place_moves_out(player, fake_supabase):
+    host = _friend(fake_supabase, 'alex')
+    fake_supabase.rows('player_rentals').append({'id': 'r-host', 'player_id': host, 'is_active': True, 'monthly_rent': 800})
+    fake_supabase.rows('roommates').append({'id': 'arr', 'leaseholder_id': host, 'roommate_id': player, 'status': 'active', 'rent_share': 0.5})
+    story.set_identity(player, 'guy', 'girls')
+    chips = _apply(player, '> meet; move_in')['chips']
+    assert fake_supabase.rows('roommates')[0]['status'] == 'ended'
+    assert any("moved out of alex's place" in c['text'] for c in chips)
+    assert any(n['user_id'] == host and 'moved out' in n['title'] for n in fake_supabase.rows('notifications'))
+
+
+def test_your_roommate_stays_on_a_third_until_asked_to_leave(player, fake_supabase):
+    from app.game import cast, roommates
+    mate = _friend(fake_supabase, 'sam_real')
+    fake_supabase.rows('player_rentals').append({'id': 'r1', 'player_id': player, 'is_active': True, 'monthly_rent': 900})
+    fake_supabase.rows('roommates').append({'id': 'arr', 'leaseholder_id': player, 'roommate_id': mate, 'status': 'active', 'rent_share': 0.5})
+    story.set_identity(player, 'girl', 'guys')
+    chips = _apply(player, '> meet; move_in')['chips']
+    assert fake_supabase.rows('roommates')[0]['rent_share'] == roommates.THREE_WAY
+    assert any('three ways' in c['text'] for c in chips)
+    assert story.load(player)[0]['followups'][-1]['title'] == "Three's a Crowd"
+    partner = story.load(player)[0]['partner']['name']
+    assert story.month_lines(player, 20, 0.4, rent=900, partner_share=1 / 3) == [
+        (f"{partner}'s third of the rent", Decimal('-300.00'), 'Living together, with your roommate')]
+    # Asking them to leave: four weeks' notice, then the move-out event ends it.
+    _apply(player, '> roommate_notice', week=13)
+    assert story.load(player)[0]['followups'][-1] == {'title': 'Your Roommate Moves Out', 'week': 17}
+    _apply(player, '> roommate_out', week=17)
+    assert fake_supabase.rows('roommates')[0]['status'] == 'ended'
+
+
+def test_a_breakup_puts_the_roommate_back_on_half(player, fake_supabase):
+    mate = _friend(fake_supabase, 'kim')
+    fake_supabase.rows('player_rentals').append({'id': 'r1', 'player_id': player, 'is_active': True, 'monthly_rent': 900})
+    fake_supabase.rows('roommates').append({'id': 'arr', 'leaseholder_id': player, 'roommate_id': mate, 'status': 'active', 'rent_share': 0.5})
+    story.set_identity(player, 'guy', 'guys')
+    _apply(player, '> meet; move_in')
+    _apply(player, '> breakup', week=20)
+    assert fake_supabase.rows('roommates')[0]['rent_share'] == 0.5
+
+
+def test_sam_moves_out_when_your_partner_moves_in(player, fake_supabase):
+    from app.game import cast
+    fake_supabase.rows('player_rentals').append({'id': 'r1', 'player_id': player, 'is_active': True, 'monthly_rent': 900})
+    story.set_identity(player, 'guy', 'girls')
+    assert 'roommate' in cast.present_cast(player)
+    chips = _apply(player, '> meet; move_in')['chips']
+    assert any('Sam moved out' in c['text'] for c in chips)
+    assert 'roommate' not in cast.present_cast(player)
+    ctx = week_service._player_context(player, 12)
+    assert not week_service._eligible({'character': 'roommate'}, ctx)
+
+
+def test_relationship_status_text():
+    assert story.love_status(story.blank()) == {'emoji': '💘', 'text': 'Single', 'stage': 'single'}
+    d = _with(partner={'name': 'Amani', 'gender': 'girl', 'stage': 'committed', 'cohabiting': True})
+    assert story.love_status(d)['text'] == 'In a relationship with Amani, living together'
+    d['partner']['stage'] = 'married'
+    assert story.love_status(d) == {'emoji': '💒', 'text': 'Married to Amani', 'stage': 'married'}
+    d['flags']['separated'] = None
+    assert story.love_status(d)['text'] == 'Separated from Amani'
+    assert story.love_status(_with(exes=[{'name': 'Amani', 'divorced': True}]))['text'] == 'Divorced'
+
+
+
+def test_children_on_the_profile():
+    d = _with(kids=[{'name': 'Leo', 'gender': 'guy', 'born': 4 * 52}, {'name': 'Neema', 'gender': 'girl', 'born': 0}])
+    assert story.family_status(d, 6 * 52) == '👧 Neema (6) · 👦 Leo (2)'
+    d['pregnancy'] = {'due': 400, 'who': 'you'}
+    assert story.family_status(d, 6 * 52).endswith('· 🍼 Baby on the way')
+    assert story.family_status(story.blank(), 10) is None
+
+
+
+def test_partner_card_on_the_profile():
+    assert story.partner_card(story.blank(), 10) is None
+    d = _with(partner={'name': 'Amani', 'gender': 'girl', 'avatar': {'skin': 2}, 'stage': 'married', 'since': 10, 'cohabiting': True})
+    assert story.partner_card(d, 10 + 2 * 52 + 5) == {'name': 'Amani', 'gender': 'girl', 'avatar': {'skin': 2}, 'stage_label': 'Married',
+                                                      'together': '2 years together', 'living_together': True}
+    assert story.partner_card(d, 10 + 9)['together'] == '2 months together'
+    assert story.partner_card(d, 12)['together'] == 'Just started'

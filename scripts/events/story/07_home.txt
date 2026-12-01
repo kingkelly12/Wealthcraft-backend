@@ -309,3 +309,17 @@ Your landlord offers to sell you the flat over five years: part of each month's 
 - Get a lawyer to check it, then sign | 300 | 0 | 5 | 0 | $300 for the lawyer. The deal is real.
 > flag house_fund 260w; landlord +10
 - Say no thanks | 0 | 0 | 0 | 0 | You prefer to stay flexible.
+
+# Three's a Crowd | challenge | Users | followup, cohabiting, has_roommate |
+You, {partner} and your roommate share one bathroom, one fridge and one very full sofa. The rent split three ways is great. The queue for the shower isn't.
+- Keep sharing, all three of you | 0 | 0 | -2 | 0 | A rota for the bathroom, a shelf each in the fridge, and the cheapest rent you've ever paid.
+> friends +5; partner -5
+- Ask your roommate to move out | 0 | 0 | 2 | 0 | It's an awkward conversation. You give them four weeks and help them look for a place.
+> roommate_notice; partner +10; friends -5
+
+# Your Roommate Moves Out | neutral | Box | followup, has_roommate |
+Moving day. Your roommate's boxes are in the hallway and their van is double-parked outside.
+- Help them move | 20 | 0 | 3 | 0 | You carry boxes, buy them lunch and promise to visit. The flat feels bigger, and quieter.
+> roommate_out; friends +5
+- Say goodbye at the door | 0 | 0 | 1 | 0 | A quick hug at the door. Then the flat is very quiet.
+> roommate_out

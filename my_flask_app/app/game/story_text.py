@@ -26,11 +26,13 @@ Steps:
     evict move_home fired quit hired meet engage marry breakup divorce separate reconcile move_out
     (hired: the best-paid main job you have the experience for, if you have none)
     pregnant end_pregnancy birth adopt car_writeoff car_sold
+    roommate_notice (four weeks' notice to your real roommate) roommate_out (they move out)
 
 Conditions (the event header's 4th field, comma separated; also after "if"):
     job no_job rental no_rental vehicle student_loan payday owner
     single stage:X stage:X+ partner cohabiting opposite_sex same_sex player:guy|girl
     flag:NAME kids kids_home kid_age:A-B pregnant ex divorced pays_support age:A-B
+    has_roommate (a real roommate shares your rented place)
     <meter><op>N (e.g. partner<45, boss>=60)   followup (only as a follow-up)   urgent (dealt first)
     !<condition> negates.
 """
@@ -38,7 +40,8 @@ import re
 
 METERS = {'partner', 'landlord', 'boss', 'friends', 'car', 'neighbours', 'kids', 'mom', 'bestie', 'roommate', 'ex', 'credit'}
 BARE = {'evict', 'move_home', 'fired', 'quit', 'hired', 'meet', 'engage', 'marry', 'breakup', 'divorce', 'separate', 'reconcile',
-        'move_out', 'pregnant', 'end_pregnancy', 'birth', 'adopt', 'car_writeoff', 'car_sold'}
+        'move_out', 'pregnant', 'end_pregnancy', 'birth', 'adopt', 'car_writeoff', 'car_sold',
+        'roommate_notice', 'roommate_out'}
 NUMBERED = {'raise', 'laid_off', 'move_in', 'alimony', 'child_support'}
 STAGES = {'dating', 'committed', 'engaged', 'married'}
 WARN_WEEKS = 26
@@ -70,7 +73,7 @@ def is_major(all_steps) -> bool:
 
 _COND_WORDS = {'job', 'no_job', 'rental', 'no_rental', 'vehicle', 'student_loan', 'payday', 'owner', 'single',
                'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'kids', 'kids_home', 'pregnant', 'ex', 'divorced',
-               'pays_support', 'followup', 'urgent'}
+               'pays_support', 'followup', 'urgent', 'has_roommate'}
 _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|married)\+?)|(?:player:(?:guy|girl))|'
                       r'(?:flag:\w+)|(?:kid_age:\d+(?:-\d+)?)|(?:age:\d+(?:-\d+)?)|'
                       r'(?:(?:' + '|'.join(sorted(METERS)) + r')(?:<=|>=|<|>|=)-?\d+))$')

@@ -49,7 +49,7 @@ from app.game.story_text import MAJOR, kind as _kind, walk as _walk, is_major  #
 AREA_OF = {
     'landlord': 'home', 'neighbours': 'home', 'roommate': 'home', 'evict': 'home', 'move_home': 'home',
     'boss': 'work', 'fired': 'work', 'laid_off': 'work', 'raise': 'work', 'hired': 'work', 'quit': 'work',
-    'car': 'car', 'car_writeoff': 'car', 'car_sold': 'car',
+    'car': 'car', 'car_writeoff': 'car', 'car_sold': 'car', 'roommate_notice': 'home', 'roommate_out': 'home',
     'credit': 'credit', 'debt': 'credit', 'borrow': 'credit', 'crb': 'credit',
     'partner': 'love', 'ex': 'love', 'meet': 'love', 'stage': 'love', 'move_in': 'love', 'move_out': 'love',
     'breakup': 'love', 'separate': 'love', 'reconcile': 'love', 'divorce': 'love', 'marry': 'love',
@@ -67,12 +67,12 @@ WARNINGS = {'warn_landlord': '⚠️ Warning from your landlord', 'warn_boss': '
 NAMES = {
     'girl': ['Nicole', 'Milan', 'Amani', 'Zawadi', 'Nia', 'Imani', 'Sasha', 'Maya', 'Leila', 'Grace', 'Whitney', 'Jada', 'Aaliyah',
              'Palmer', 'Chloe', 'Aisha', 'Zuri', 'Naomi', 'Joy', 'Kendi', 'Melanie', 'Vanessa', 'Tamara', 'Sofia', 'Ivy', 'Natalia'],
-    'guy': ['Kelly', 'Wayne', 'Martin', 'Kamau', 'Mark', 'Baraka', 'Tevin', 'Liam', 'Marcus', 'Jabari', 'Omar',
+    'guy': ['Kelly', 'Wayne', 'Martin', 'Kamau', 'Mark', 'Baraka', 'Tevin', 'Liam', 'Marcus', 'Jabari', 'Omar', 'Curtis', 'Darius',
             'Mike', 'Ian', 'Kiptoo', 'Lucas', 'Nathan', 'Malik', 'Tariq', 'Noah', 'Ryan', 'Collins', 'Jack', 'Andre', 'Sami'],
 }
 KID_NAMES = {
-    'girl': ['Amara', 'Neema', 'Zara', 'Lily', 'Merlin', 'Ella', 'Adele', 'Jasmine', 'Ruby', 'Rose'],
-    'guy': ['Jayden', 'Kendrick', 'Leo', 'Nasir', 'Lewis', 'Pharrell', 'Chris', 'Max', 'Cole', 'Ari'],
+    'girl': ['Amara', 'Neema', 'Britney', 'Zara', 'Lily', 'Celine', 'Merlin', 'Ella', 'Adele', 'Mariah', 'Jasmine', 'Ruby', 'Rose'],
+    'guy': ['Jayden', 'Kendrick', 'Leo', 'Nasir', 'Lewis', 'Bob', 'Jamie', 'Pharrell', 'Morgan', 'Chris', 'Max', 'Cole', 'Ari'],
 }
 PRONOUNS = {
     'guy': {'he': 'he', 'him': 'him', 'his': 'his', 'himself': 'himself'},
@@ -124,6 +124,16 @@ def mutate(uid, fn, attempts=6):
 def reset(uid):
     """A new life starts with a new story."""
     supabase.table('player_story').delete().eq('user_id', str(uid)).execute()
+
+
+def set_gender(uid, gender):
+    """Half of the identity question (Jordan asks it in two texts). Romance waits for who you're into."""
+    if gender not in ('guy', 'girl'):
+        raise ValueError('gender must be guy or girl')
+    into = (load(uid)[0].get('identity') or {}).get('into')
+    if into:
+        return set_identity(uid, gender, into)
+    return mutate(uid, lambda d: d.update(identity={'gender': gender}))
 
 
 def set_identity(uid, gender, into):
@@ -189,6 +199,8 @@ def _test(t, ctx, d, week) -> bool:
         return not ctx.get('job')
     if t == 'no_rental':
         return not ctx.get('rental') and not ctx.get('owner')
+    if t == 'has_roommate':
+        return bool(ctx.get('real_roommate'))
     if t.startswith('player:'):
         return (d.get('identity') or {}).get('gender') == t[7:]
     if t.startswith(_ROMANCE) and not (d.get('identity') or {}).get('into'):
@@ -591,6 +603,24 @@ def _external(uid, s, chips, totals):
             chips.append({'area': 'work', 'text': f"💼 {label}: {title}", 'tone': 'neutral' if kind == 'quit' else 'bad'})
             if kind == 'laid_off' and s.get('n'):
                 totals['cash'] += _money(uid, s['n'], 'Redundancy pay')
+    elif kind == 'move_in':
+        from app.game import roommates
+        d = load(uid)[0]
+        more, three_way = roommates.partner_moves_in(uid, (d.get('partner') or {}).get('name'))
+        chips.extend(more)
+        if three_way:
+            totals.setdefault('then', []).append(("Three's a Crowd", 3))
+    elif kind == 'roommate_notice':
+        from app.game import roommates
+        name = roommates.give_notice(uid)
+        if name:
+            chips.append({'area': 'home', 'text': f'📝 {name} has four weeks to move out', 'tone': 'neutral'})
+            totals.setdefault('then', []).append(('Your Roommate Moves Out', 4))
+    elif kind == 'roommate_out':
+        from app.game import roommates
+        name = roommates.roommate_leaves(uid)
+        if name:
+            chips.append({'area': 'home', 'text': f'📦 {name} moved out', 'tone': 'neutral'})
     elif kind == 'hired':
         job = _hire(uid)
         if job:
@@ -656,6 +686,9 @@ def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
             ProfileService.recalculate_net_worth(_uuid.UUID(uid))
         except Exception as e:
             logger.warning(f'Net worth refresh after life story effects failed for {uid}: {e}')
+    if totals.get('then'):   # follow-ups that depend on what happened outside the story (a roommate)
+        later = totals.pop('then')
+        after = mutate(uid, lambda d: d['followups'].extend({'title': t, 'week': week + w} for t, w in later))
     if any('then' in s for s in flat):
         chips.append({'area': 'life', 'text': "⏳ You'll hear more about this", 'tone': 'neutral'})
     _tell_the_cast(uid, flat, data, after)
@@ -669,6 +702,9 @@ def _tell_the_cast(uid, flat, before, after):
     kinds = {_kind(s) for s in flat}
     was, now = before.get('partner'), after.get('partner')
     try:
+        if (was or {}).get('cohabiting') and not (now or {}).get('cohabiting'):
+            from app.game import roommates
+            roommates.partner_moves_out(uid)
         if was and kinds & {'breakup', 'divorce'} and (not now or now.get('name') != was.get('name')):
             cast.partner_became_ex(uid, int(was.get('score', 50)))
         stages = {s.get('to') for s in flat if _kind(s) == 'stage'}
@@ -698,7 +734,7 @@ DAYCARE = 250        # a month, under 5, with the daycare flag
 SCHOOL = {'public': 40, 'private': 300}   # a month, from age 4
 
 
-def month_lines(uid, week, game_years, rent=None):
+def month_lines(uid, week, game_years, rent=None, partner_share=0.5):
     """
     The family's month: [(label, amount, note)], amount > 0 is a cost, < 0 is money in.
     Children living with you, alimony and child support, and a partner's share of the rent.
@@ -734,7 +770,10 @@ def month_lines(uid, week, game_years, rent=None):
     p = d.get('partner')
     if p and p.get('cohabiting'):
         if rent:
-            lines.append((f"{p['name']}'s half of the rent", -(Decimal(str(rent)) / 2).quantize(Decimal('0.01')), 'Living together'))
+            share = Decimal(str(partner_share))
+            label = f"{p['name']}'s half of the rent" if share >= Decimal('0.5') else f"{p['name']}'s third of the rent"
+            lines.append((label, -(Decimal(str(rent)) * share).quantize(Decimal('0.01')),
+                          'Living together' if share >= Decimal('0.5') else 'Living together, with your roommate'))
         else:
             share = (Decimal(str(p.get('rent_share') or 300)) * inflation).quantize(Decimal('0.01'))
             lines.append((f"Your half of the rent at {p['name']}'s", share, 'Living together'))
@@ -742,6 +781,86 @@ def month_lines(uid, week, game_years, rent=None):
 
 
 # --- the app's view ---------------------------------------------------------------------------
+
+def love_status(d):
+    """
+    A player's relationship status for their profile, as everyone sees it: "💍 Engaged to Amani",
+    "📄 Divorced", "💘 Single". {'emoji', 'text', 'stage'}.
+    """
+    p = d.get('partner')
+    if p:
+        name = p.get('name') or 'someone'
+        if 'separated' in (d.get('flags') or {}):
+            return {'emoji': '🏚️', 'text': f'Separated from {name}', 'stage': 'separated'}
+        emoji, text = {
+            'dating': ('💘', f'Dating {name}'),
+            'committed': ('❤️', f'In a relationship with {name}'),
+            'engaged': ('💍', f'Engaged to {name}'),
+            'married': ('💒', f'Married to {name}'),
+        }.get(p.get('stage'), ('💘', f'Seeing {name}'))
+        if p.get('cohabiting') and p.get('stage') in ('dating', 'committed'):
+            text += ', living together'
+        return {'emoji': emoji, 'text': text, 'stage': p.get('stage')}
+    if any(e.get('divorced') for e in d.get('exes') or []):
+        return {'emoji': '📄', 'text': 'Divorced', 'stage': 'divorced'}
+    return {'emoji': '💘', 'text': 'Single', 'stage': 'single'}
+
+
+def partner_card(d, week):
+    """
+    The partner as their own little card on a profile: name, face, stage and how long together
+    ("2 years together"). None when single.
+    """
+    p = d.get('partner')
+    if not p:
+        return None
+    weeks = max(0, int(week) - int(p.get('since') or week))
+    years, rest = divmod(weeks, WEEKS_PER_YEAR)
+    months = rest * 12 // WEEKS_PER_YEAR
+    together = (f"{years} year{'s' if years != 1 else ''} together" if years
+                else f"{months} month{'s' if months != 1 else ''} together" if months
+                else 'Just started')
+    stage = 'Separated' if 'separated' in (d.get('flags') or {}) else STAGE_LABEL.get(p.get('stage'), 'Dating')
+    return {'name': p['name'], 'gender': p.get('gender'), 'avatar': p.get('avatar'), 'stage_label': stage,
+            'together': together, 'living_together': bool(p.get('cohabiting'))}
+
+
+def family_status(d, week):
+    """
+    A player's children for their profile: "👧 Neema (6) · 👦 Leo (2)", with "🍼 Baby on the way" when
+    one is coming. None without either.
+    """
+    kids = sorted(d.get('kids') or [], key=lambda k: int(k['born']))   # eldest first
+    parts = [f"{'👧' if k.get('gender') == 'girl' else '👦'} {k['name']} ({kid_age(k, week)})" for k in kids]
+    if d.get('pregnancy'):
+        parts.append('🍼 Baby on the way')
+    return ' · '.join(parts) or None
+
+
+def milestones(d, ctx):
+    """
+    The path a life can take, for the "Your life" card: what you've reached so far this life, and what's
+    still ahead (so a new player can see that dating, marriage and children are in the game).
+    """
+    p = d.get('partner') or {}
+    exes = d.get('exes') or []
+    reached = {STAGES.index(p['stage'])} if p.get('stage') in STAGES else set()
+    reached |= {STAGES.index(e['was']) for e in exes if e.get('was') in STAGES}
+    reached |= {STAGES.index('married') for e in exes if e.get('divorced')}
+    top = max(reached) if reached else 0
+    path = [
+        ('job', '💼', 'First job', bool(ctx.get('job'))),
+        ('place', '🔑', 'Own place', bool(ctx.get('rental') or ctx.get('owner'))),
+        ('date', '💘', 'First date', bool(p or exes)),
+        ('official', '❤️', 'Official', top >= STAGES.index('committed')),
+        ('engaged', '💍', 'Engaged', top >= STAGES.index('engaged')),
+        ('married', '💒', 'Married', top >= STAGES.index('married')),
+        ('child', '👶', 'First child', bool(d.get('kids'))),
+        ('home', '🏡', 'Own a home', bool(ctx.get('owner'))),
+        ('fifty', '🎂', 'Reach 50', int(ctx.get('age') or 0) >= 50),
+    ]
+    return [{'key': k, 'emoji': e, 'label': label, 'done': done} for k, e, label, done in path]
+
 
 def public(uid, week, ctx=None):
     """Your life at a glance: identity, standing, partner, kids, warnings, payments."""
@@ -764,6 +883,7 @@ def public(uid, week, ctx=None):
                  for k in d.get('kids') or []],
         'pregnancy': d.get('pregnancy') and {'weeks_left': max(0, int(d['pregnancy']['due']) - int(week)), 'who': d['pregnancy']['who']},
         'warnings': [WARNINGS[f] for f in WARNINGS if flag_on(d, f, week)],
+        'milestones': milestones(d, ctx),
         'payments': {k: float(v) for k, v in (d.get('payments') or {}).items() if v},
     }
     return out

@@ -110,7 +110,9 @@ def present_cast(uid, d=None):
     if (d if d is not None else _story(uid)).get('partner'):
         keys.insert(0, 'partner')
     rental = supabase.table('player_rentals').select('id').eq('player_id', str(uid)).eq('is_active', True).limit(1).execute().data
-    if rental and not roommates.active_for(uid):
+    # Sam moves out when your partner moves in.
+    cohabiting = ((d if d is not None else _story(uid)).get('partner') or {}).get('cohabiting')
+    if rental and not roommates.active_for(uid) and not cohabiting:
         keys.insert(2, 'roommate')
     return keys
 
@@ -148,6 +150,42 @@ INTROS = {
         _opt('b', 'Thriving obviously', "liar. but I respect the delusion", rel=1),
     ]),
 }
+
+
+# Jordan asks who you are and who you're into, by text, after your first week: answering starts the
+# romance events (app/game/story.py). The "Your life" card on the Life tab asks the same, as a fallback.
+WHO_ASK = "ok real question. I'm setting you up with someone 😏 first things first: you're a..."
+INTO_ASK = "love that. and who are we looking for?"
+
+
+def _ask_identity(uid, d, week):
+    """Jordan's question, once per life, if you haven't answered it anywhere yet."""
+    if ((d or {}).get('identity') or {}).get('into'):
+        return False
+    asked = supabase.table('cast_messages').select('id').eq('user_id', str(uid)).eq('character', 'bestie') \
+        .eq('body', WHO_ASK).limit(1).execute().data
+    if asked:
+        return False
+    send(uid, 'bestie', WHO_ASK, week=week, push_due_at=datetime.now(timezone.utc) + PUSH_DELAY, replies=[
+        {**_opt('a', 'A guy', 'noted 📝', rel=2), 'action': 'gender:guy'},
+        {**_opt('b', 'A girl', 'noted 📝', rel=2), 'action': 'gender:girl'},
+    ])
+    return True
+
+
+def _identity_reply(uid, action, week):
+    """What happens after answering Jordan: the second question, or the matchmaking starts."""
+    from app.game import story
+    kind, _, value = (action or '').partition(':')
+    if kind == 'gender':
+        story.set_gender(uid, value)
+        send(uid, 'bestie', INTO_ASK, week=week, replies=[
+            {**_opt('a', 'Girls', "say less. I know someone 👀", rel=3, sanity=2), 'action': 'into:girls'},
+            {**_opt('b', 'Guys', "say less. I know someone 👀", rel=3, sanity=2), 'action': 'into:guys'},
+        ])
+    elif kind == 'into':
+        gender = (story.load(uid)[0].get('identity') or {}).get('gender') or 'guy'
+        story.set_identity(uid, gender, value)
 
 
 def ensure_intros(uid):
@@ -286,6 +324,8 @@ def react_to_week(uid, receipt):
             send(uid, character, body, week=week, replies=replies, push_due_at=push_at)
             used.add(character)
             sent += 1
+        # Jordan's matchmaking question, on top of the week's texts (it starts the romance events).
+        _ask_identity(uid, d, week)
         return sent
     except Exception as e:  # texts are flavour: never fail the week over them
         logger.error(f'Cast texts failed for {uid} week {week}: {e}')
@@ -362,6 +402,8 @@ def reply(uid, message_id, reply_id):
     if option.get('response'):
         send(uid, msg['character'], option['response'], week=msg.get('week'))
         mark_read(uid, msg['character'])
+    if option.get('action'):
+        _identity_reply(uid, option['action'], msg.get('week'))
     return {
         'relationship': {'score': score, 'label': relationship_label(score)},
         'effects': {'cash': float(cash), 'sanity': int(option.get('sanity') or 0), 'rel': int(option.get('rel') or 0)},

@@ -185,6 +185,7 @@ def _player_context(uid: str, week=None) -> dict:
         'owner': bool(owns.data),
         # Living in a friend's place counts as renting, for the cards.
         'rental': bool(rentals.data) or bool(roommate),
+        'real_roommate': bool(roommate),
         'balance': balance,
         'rel': rel,
         'roommate_name': roommate or cast.CAST['roommate']['name'],
@@ -201,6 +202,10 @@ def _eligible(card, ctx) -> bool:
         'no_rental': not ctx['rental'] and not ctx.get('owner'),
     }.get(req, True)
     if card.get('character') == 'roommate' and not ctx['rental']:
+        ok = False
+    # Sam, the made-up roommate, moved out when your partner moved in.
+    if card.get('character') == 'roommate' and not ctx.get('real_roommate') \
+            and ((ctx.get('story') or {}).get('partner') or {}).get('cohabiting'):
         ok = False
     who = card.get('character')
     if who and 'min_rel' in card and ctx['rel'].get(who, 50) < card['min_rel']:

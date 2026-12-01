@@ -359,6 +359,8 @@ def pushes(monkeypatch):
 
 def _birthday_texts(uid):
     """Mom and Jordan text; returns a moment after their pushes fall due."""
+    from app.game import story
+    story.set_identity(uid, 'guy', 'girls')   # already answered Jordan: no matchmaking text in the way
     assert cast.react_to_week(uid, {'week': 52, 'birthday': 19, 'totals': {}, 'cards': []}) == 2
     return datetime.now(timezone.utc) + cast.PUSH_DELAY + timedelta(minutes=5)
 
@@ -458,3 +460,32 @@ def test_the_ex_thread_uses_your_latest_ex(player, fake_supabase, user_id):
     assert all('Riley' not in b for b in lines)
     names = cast._names({'exes': [{'name': 'Amani'}], 'identity': {'gender': 'girl'}})
     assert names['ex'] == 'Amani' and names['spouse'] == 'wife' and names['fiance'] == 'fiancée'
+
+
+# --- Jordan asks who you're into -----------------------------------------------------------------
+
+def test_jordan_asks_after_the_first_week_and_the_answers_start_romance(client, auth_headers, player, fake_supabase, user_id):
+    from app.game import story
+    cast.react_to_week(user_id, {'week': 1, 'totals': {}, 'cards': []})
+    ask = next(m for m in fake_supabase.rows('cast_messages') if m['body'] == cast.WHO_ASK)
+    assert client.post(f"/api/texts/messages/{ask['id']}/reply/", json={'reply_id': 'b'}, headers=auth_headers).status_code == 200
+    assert story.load(user_id)[0]['identity'] == {'gender': 'girl'}
+    into = next(m for m in fake_supabase.rows('cast_messages') if m['body'] == cast.INTO_ASK)
+    assert not into['read_at']                                   # waiting for you, with a badge
+    client.post(f"/api/texts/messages/{into['id']}/reply/", json={'reply_id': 'b'}, headers=auth_headers)
+    assert story.load(user_id)[0]['identity'] == {'gender': 'girl', 'into': 'guys'}
+    # Asked once a life: not again next week, and not at all if answered on the Life tab.
+    cast.react_to_week(user_id, {'week': 2, 'totals': {}, 'cards': []})
+    assert sum(1 for m in fake_supabase.rows('cast_messages') if m['body'] == cast.WHO_ASK) == 1
+
+
+def test_the_path_shows_what_a_life_can_hold(player, user_id):
+    from app.game import story
+    from app.game.story_text import compile_effects
+    import random as _r
+    story.set_identity(user_id, 'guy', 'girls')
+    ctx = week_service._player_context(user_id, 10)
+    story.apply_choice(user_id, compile_effects('> meet; stage committed'), 10, ctx, rng=_r.Random(1))
+    path = {m['key']: m['done'] for m in story.public(user_id, 10, {'job': True})['milestones']}
+    assert path == {'job': True, 'place': False, 'date': True, 'official': True, 'engaged': False,
+                    'married': False, 'child': False, 'home': False, 'fifty': False}

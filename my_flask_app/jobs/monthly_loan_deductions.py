@@ -528,8 +528,10 @@ def _family_month(scope, profiles_map, get_summary, game_years):
             uid = str(user_id)
             rental = supabase.table('player_rentals').select('monthly_rent').eq('player_id', uid).eq('is_active', True).limit(1).execute().data
             rent = (rental[0].get('monthly_rent') if rental else None) or None
+            # A roommate sharing your place too: you, your partner and the roommate pay a third each.
+            mate = supabase.table('roommates').select('id').eq('leaseholder_id', uid).eq('status', 'active').limit(1).execute().data
             summ = get_summary(user_id)
-            for label, amount, note in story.month_lines(uid, week, game_years, rent=rent):
+            for label, amount, note in story.month_lines(uid, week, game_years, rent=rent, partner_share=1 / 3 if mate else 0.5):
                 with _guard(get_summary, user_id, label):
                     if amount < 0:
                         BalanceService.add_balance(user_id=uid, amount=-amount, reason=label, category='family')

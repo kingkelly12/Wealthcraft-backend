@@ -7,6 +7,9 @@ Roommate co-op: a real friend moves into your rental.
   the leaseholder (monthly_loan_deductions._roommate_rent). The leaseholder
   still pays the landlord the full rent, so the split nets out to 50/50.
 * Either side can leave; moving out or starting a new life ends it too.
+* Moving in with a partner (app/game/story.py): a roommate in someone else's place moves out; a
+  leaseholder's roommate stays, and the rent splits three ways (THREE_WAY) until the leaseholder asks
+  them to leave (four weeks' notice, then the "Your Roommate Moves Out" event ends it).
 """
 import logging
 from datetime import datetime, timezone
@@ -14,6 +17,8 @@ from datetime import datetime, timezone
 from app import supabase
 
 logger = logging.getLogger(__name__)
+
+THREE_WAY = 0.333   # a roommate's rent share once the leaseholder's partner moves in too
 
 
 class RoommateError(Exception):
@@ -119,8 +124,10 @@ def invite(uid, target):
         raise RoommateError('ALREADY_INVITED', 'You already invited them.', 409)
 
     rental = _active_rental(uid)
+    from app.game import story
+    share = THREE_WAY if (story.load(uid)[0].get('partner') or {}).get('cohabiting') else 0.5
     row = supabase.table('roommates').insert({
-        'leaseholder_id': uid, 'roommate_id': target, 'rental_id': rental['id'], 'status': 'pending', 'rent_share': 0.5,
+        'leaseholder_id': uid, 'roommate_id': target, 'rental_id': rental['id'], 'status': 'pending', 'rent_share': share,
     }).execute().data[0]
 
     me = _usernames([uid]).get(uid, {}).get('username', 'A friend')
@@ -195,6 +202,73 @@ def leave(uid):
 
 def end(arr_id):
     supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()}).eq('id', arr_id).eq('status', 'active').execute()
+
+
+def _tell(uid, title, message):
+    """A push and an entry in Notifications for the other side of an arrangement."""
+    try:
+        from app.services.push_notification_service import ExpoPushService
+        ExpoPushService.send_notification_to_user(supabase, str(uid), title, message, notification_type='social',
+                                                  data={'screen': '/(tabs)/squad'})
+    except Exception as e:
+        logger.warning(f'Roommate push failed: {e}')
+    supabase.table('notifications').insert({'user_id': str(uid), 'type': 'social', 'title': title, 'message': message, 'read': False}).execute()
+
+
+def _name(uid):
+    return _usernames([uid]).get(str(uid), {}).get('username', 'Your roommate')
+
+
+def partner_moves_in(uid, partner_name):
+    """
+    You and your partner move in together. Returns (chips, three_way):
+    * you're someone's roommate: you move out of their place (and they're told);
+    * you hold the lease and have a roommate: they stay, and the rent splits three ways;
+    * you rent alone: Sam, the made-up roommate, moves out to make room.
+    """
+    uid = str(uid)
+    arr = active_for(uid)
+    if arr and str(arr['roommate_id']) == uid:
+        end(arr['id'])
+        holder = arr['leaseholder_id']
+        _tell(holder, f'🏠 {_name(uid)} moved out', f'{_name(uid)} moved in with their partner. The rent is all yours again.')
+        return [{'area': 'home', 'text': f"📦 You moved out of {_name(holder)}'s place", 'tone': 'neutral'}], False
+    if arr:
+        supabase.table('roommates').update({'rent_share': THREE_WAY}).eq('id', arr['id']).execute()
+        mate = arr['roommate_id']
+        _tell(mate, f"🏠 {_name(uid)}'s partner moved in", 'Three of you now share the place: your rent share drops to a third.')
+        return [{'area': 'home', 'text': f'🏠 The rent now splits three ways with {_name(mate)}', 'tone': 'good'}], True
+    if _active_rental(uid):
+        return [{'area': 'home', 'text': '🎧 Sam moved out: "guess I\'m being replaced by love. keep the bass amp"', 'tone': 'neutral'}], False
+    return [], False
+
+
+def partner_moves_out(uid):
+    """Your partner moved out (a breakup, a separation): a roommate's share goes back to half."""
+    arr = active_for(uid)
+    if not arr or str(arr['leaseholder_id']) != str(uid) or float(arr['rent_share']) >= 0.5:
+        return
+    supabase.table('roommates').update({'rent_share': 0.5}).eq('id', arr['id']).execute()
+    _tell(arr['roommate_id'], f"🏠 {_name(uid)}'s partner moved out", "It's just the two of you again: your rent share goes back to half.")
+
+
+def give_notice(uid):
+    """The leaseholder asks their roommate to leave: four weeks' notice (the end comes with a follow-up event)."""
+    arr = active_for(uid)
+    if not arr or str(arr['leaseholder_id']) != str(uid):
+        return None
+    _tell(arr['roommate_id'], f'🏠 {_name(uid)} needs the room back', 'You have four weeks to find a new place.')
+    return _name(arr['roommate_id'])
+
+
+def roommate_leaves(uid):
+    """The notice is up: the roommate moves out of the leaseholder's place."""
+    arr = active_for(uid)
+    if not arr or str(arr['leaseholder_id']) != str(uid):
+        return None
+    end(arr['id'])
+    _tell(arr['roommate_id'], '🏠 Moving day', f"Your time at {_name(uid)}'s place is up. Find a new home on the Rentals screen.")
+    return _name(arr['roommate_id'])
 
 
 def end_all_for(uid):
