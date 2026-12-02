@@ -36,7 +36,7 @@ The caretaker says you can have the empty house before it's advertised, for a sm
 # Water Rationing Week | emergency | Droplets | rental |
 The taps have been dry for four days. The water vendor's price has doubled since Monday.
 - Buy jerrycans from the vendor | 20 | 0 | 2 | 0 | $20 of water carried up three floors. You shower like it's a luxury, because this week it is.
-- Share a storage tank with your neighbours | 40 | 0 | 5 | 0 | $40 for your share of a tank. Next time the taps go dry, your floor has water for a week.
+- Share a tank with neighbours | 40 | 0 | 5 | 0 | $40 for your share of a tank. Next time the taps go dry, your floor has water for a week.
 
 # The Tokens Ran Out | emergency | Zap | rental |
 Your prepaid electricity ran out at 9pm, halfway through cooking, and your mobile money balance is zero.

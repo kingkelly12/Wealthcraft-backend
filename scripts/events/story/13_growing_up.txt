@@ -7,21 +7,21 @@
 
 # The First House Party | challenge | PartyPopper | kid_age:14-17, kids_home |
 {kid} wants to go to a house party on Saturday. You don't know the parents.
-- Call the parents, then agree on a pick-up time | 0 | 0 | 2 | 0 | The parents are home and lovely. You pick {kid} up at 11. {Kid_he} pretends to be embarrassed.
+- Call the parents, set a pick-up | 0 | 0 | 2 | 0 | The parents are home and lovely. You pick {kid} up at 11. {Kid_he} pretends to be embarrassed.
 > kids +5
 - Say no | 0 | 0 | -1 | 0 | {kid} sulks all weekend.
 > kids -10; 30%: then "The Sneaking Out" in 2w
 
 # The Sneaking Out | emergency | Moon | followup, kid_age:13-17, kids_home |
 At 1am you find {kid}'s bed empty and the window open.
-- Stay calm, find {kid_him}, talk in the morning | 15 | 0 | -3 | 0 | A $15 taxi to fetch {kid_him} from a friend's. In the morning, a long honest talk.
+- Find {kid_him}, talk tomorrow | 15 | 0 | -3 | 0 | A $15 taxi to fetch {kid_him} from a friend's. In the morning, a long honest talk.
 > kids +5
 - Ground {kid_him} for a month | 0 | 0 | -4 | 0 | A month of silence and slammed doors.
 > kids -15
 
 # The National Exams | challenge | GraduationCap | kid_age:16-17, kids_home |
 {kid}'s final school exams are in two months. Extra tuition costs $150.
-- Pay for tuition and make a study plan together | 150 | 0 | 2 | 0 | Two months of evenings at the table, you quizzing {kid_him}.
+- Pay for tuition, plan together | 150 | 0 | 2 | 0 | Two months of evenings at the table, you quizzing {kid_him}.
 > kids +10; flag kid_good_grades 260w
 - Trust {kid_him} to manage | 0 | 0 | 1 | 0 | {kid} manages. Mostly.
 > 50%: flag kid_good_grades 260w
@@ -47,7 +47,7 @@ At 1am you find {kid}'s bed empty and the window open.
 
 # {Kid} Moves Out | opportunity | Home | kid_age:18-25, kids_home |
 {kid} has found a room to rent with friends and is moving out on Saturday.
-- Help with the move and the first month's rent | 300 | 0 | 5 | 0 | You carry boxes, fix a shelf and leave a full fridge. The house is so quiet that night.
+- Help with the move and rent | 300 | 0 | 5 | 0 | You carry boxes, fix a shelf and leave a full fridge. The house is so quiet that night.
 > kids +15
 - Help with the move only | 0 | 0 | 4 | 0 | You drive the van. {kid} hugs you for a long time.
 > kids +10
@@ -89,7 +89,7 @@ At 1am you find {kid}'s bed empty and the window open.
 
 # Your Kid Helps You Out | opportunity | Heart | kid_age:22-32, kids>=60 |
 {kid} insists on sending you $100 a month "for everything you did".
-- Accept it, and save it for {kid_his} future | 0 | 0 | 6 | 0 | You put every dollar in a fund in {kid_his} name. {Kid_he} will find out one day.
+- Save it for {kid_his} future | 0 | 0 | 6 | 0 | You put every dollar in a fund in {kid_his} name. {Kid_he} will find out one day.
 > kids +5
 - Accept it gratefully | 0 | 0 | 5 | 100 | $100 a month from your own child. The circle closes.
 > kids +5
@@ -98,7 +98,7 @@ At 1am you find {kid}'s bed empty and the window open.
 {kid} hasn't said a full sentence to you in three weeks. Only "fine" and "whatever".
 - Do something together, no lectures | 30 | 0 | 4 | 0 | A drive, a burger, {kid_his} music. Somewhere on the highway, {kid_he} starts talking.
 > kids +15
-- Take the phone until the attitude changes | 0 | 0 | -2 | 0 | The silence gets louder.
+- Take the phone away | 0 | 0 | -2 | 0 | The silence gets louder.
 > kids -10
 
 # Driving Lessons | opportunity | Car | kid_age:17-20 |
@@ -117,7 +117,7 @@ At 1am you find {kid}'s bed empty and the window open.
 
 # Back Home After University | challenge | Home | kid_age:21-26, !kids_home |
 {kid} finished university and wants to move back home while looking for work.
-- Yes, with a plan and a small contribution | 0 | 0 | 3 | 0 | Six months, $50 a month towards food, and a job by month four.
+- Yes, with a plan and rent | 0 | 0 | 3 | 0 | Six months, $50 a month towards food, and a job by month four.
 > kids +10; cash 200; say "{kid} chips in $200 over the months."
 - Yes, no rules | 0 | 0 | -2 | 0 | A year later {kid}'s sofa has a permanent dent.
 > kids +5; cash -600; say "A year of extra food and bills: $600."
@@ -135,7 +135,7 @@ You could pay an extra $200 a month on your mortgage and finish it ten years ear
 
 # The Career Plateau | challenge | TrendingUp | job, age:35-50 |
 You've been in the same role for eight years. Younger colleagues are being promoted past you.
-- Learn something new and ask for a stretch role | 0 | 0 | 2 | 0 | A course, a conversation, a new project.
+- Learn new skills, ask for more | 0 | 0 | 2 | 0 | A course, a conversation, a new project.
 > 50%+boss: raise 300, say "A senior role, finally." | else: boss +5
 - Stay comfortable | 0 | 0 | 1 | 0 | Comfortable is fine. Comfortable is also how plateaus work.
 
@@ -148,7 +148,7 @@ A financial adviser says you should save 15% of your income for retirement. You 
 Mom can't live alone any more. A care home costs $500 a month. She could also move in with you.
 - She moves in with you | 0 | 0 | -2 | 0 | Mom moves in. Full house, full heart, less space.
 > mom +20; cash -200; say "An extra $200 a month in food and care."
-- Share the care home cost with your siblings | 200 | 0 | 1 | 0 | Your share is $200 a month. You visit every Sunday.
+- Split a care home with siblings | 200 | 0 | 1 | 0 | Your share is $200 a month. You visit every Sunday.
 > mom +10
 
 # The Empty Nest | neutral | Home | kids, !kids_home, partner |

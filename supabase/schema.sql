@@ -902,6 +902,9 @@ alter table public.jobs add column if not exists weekly_pay numeric(12,2) not nu
 alter table public.jobs add column if not exists months_worked integer not null default 0;
 alter table public.jobs add column if not exists industry text;
 alter table public.jobs add column if not exists sanity_per_week integer not null default 0;
+-- Where a real employer is from (migration 20261222000000_brand_jobs.sql): kenya | global; null = fictional.
+alter table public.job_market add column if not exists brand_region text
+  check (brand_region is null or brand_region in ('kenya', 'global'));
 do $$ begin
   alter table public.job_market add constraint job_market_kind_check check (kind in ('job', 'gig'));
 exception when duplicate_object then null; end $$;

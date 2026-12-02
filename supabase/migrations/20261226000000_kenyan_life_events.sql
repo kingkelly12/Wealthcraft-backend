@@ -108,7 +108,7 @@ WITH e AS (
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Buy jerrycans from the vendor', '$20 of water carried up three floors. You shower like it''s a luxury, because this week it is.', 20, 0, 1, 2, 0),
-    ('Share a storage tank with your neighbours', '$40 for your share of a tank. Next time the taps go dry, your floor has water for a week.', 40, 0, 2, 5, 0)
+    ('Share a tank with neighbours', '$40 for your share of a tank. Next time the taps go dry, your floor has water for a week.', 40, 0, 2, 5, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
 -- 9. The Tokens Ran Out

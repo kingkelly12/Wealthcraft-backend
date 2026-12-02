@@ -63,7 +63,7 @@ A letter arrives for {partner}: {he} owes $6,000 on three credit cards. {He} nev
 
 # The Long-Distance Offer | challenge | Plane | stage:committed+ |
 {partner} got a dream job offer in another city, eight hours away. {He} wants to know what you think before {he} answers.
-- Tell {him} to take it, you'll make it work | 0 | 0 | 2 | 0 | You support it completely. Then you learn about bus timetables.
+- Tell {him} to go, you'll manage | 0 | 0 | 2 | 0 | You support it completely. Then you learn about bus timetables.
 > partner +15; flag long_distance 26w; then "The Long-Distance Months" in 6w
 - Ask {him} to stay | 0 | 0 | -2 | 0 | You ask {him} to turn it down.
 > 50%: partner -20, say "{He} stays. {He} also mentions the job every time you argue." | else: partner +5, say "{He} was hoping you'd ask. {He} stays happily."
@@ -156,7 +156,7 @@ You're going to propose to {partner}. A jeweller says an engagement ring "should
 A very attractive person at your gym keeps asking you to spot them, and now wants to "grab a smoothie sometime".
 - Mention your partner, keep it friendly | 0 | 0 | 2 | 0 | "My partner loves that place too!" The smoothie invitation evaporates.
 > partner +3
-- Go for the smoothie, don't mention {partner} | 0 | 0 | 2 | 0 | It's just a smoothie. It doesn't feel like just a smoothie.
+- Go, don't mention {partner} | 0 | 0 | 2 | 0 | It's just a smoothie. It doesn't feel like just a smoothie.
 > flag temptation 12w; then "The Smoothie Becomes Dinner" in 2w
 
 # The Smoothie Becomes Dinner | emergency | Flame | followup, partner, flag:temptation |

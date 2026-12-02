@@ -1,6 +1,6 @@
 # The Late-Night Visitors | challenge | Users | rental |
 Your friends stay until 2am every weekend. The building's rules say quiet after 10pm.
-- Move the hangouts to the rooftop or a bar | 30 | 0 | 2 | 0 | Same friends, less noise at home.
+- Move hangouts to a bar | 30 | 0 | 2 | 0 | Same friends, less noise at home.
 > neighbours +5; landlord +5
 - Keep hosting late | 0 | 0 | 3 | 0 | Great nights.
 > 40%: warn landlord, landlord -15, say "A neighbour complains to the landlord."
@@ -26,7 +26,7 @@ You want to paint your bedroom a deep green. The lease says "no alterations".
 
 # The Cockroach Invasion | emergency | Bug | rental |
 You turned on the kitchen light and something ran. Many somethings.
-- Tell the landlord and get the building treated | 0 | 0 | 2 | 0 | The whole building is treated. Gone in a week.
+- Get the whole building treated | 0 | 0 | 2 | 0 | The whole building is treated. Gone in a week.
 > landlord +5; neighbours +5
 - Spray your flat only | 20 | 0 | -1 | 0 | They move next door and come back.
 
@@ -45,7 +45,7 @@ Your water heater broke. The landlord says it'll be fixed next week.
 
 # The Spare Key | neutral | Key | rental |
 Your landlord asks for a spare key "for emergencies".
-- Give it, and ask for notice before visits | 0 | 0 | 2 | 0 | Clear rules, a happy landlord.
+- Yes, but ask for notice first | 0 | 0 | 2 | 0 | Clear rules, a happy landlord.
 > landlord +5
 - Refuse | 0 | 0 | 1 | 0 | The landlord is offended.
 > landlord -10
@@ -72,7 +72,7 @@ The flat next door has become a short-term rental. There are new strangers every
 
 # The Rent Receipt | neutral | Receipt | rental |
 Your landlord takes rent in cash and never gives receipts.
-- Ask for receipts, or pay by bank transfer | 0 | 0 | 2 | 0 | The landlord grumbles, then agrees to transfers. Now you have proof.
+- Ask for receipts or pay by bank | 0 | 0 | 2 | 0 | The landlord grumbles, then agrees to transfers. Now you have proof.
 > flag rent_proof 520w
 - Keep paying cash | 0 | 0 | 0 | 0 | Easier. Until there's a dispute.
 
@@ -120,7 +120,7 @@ Your landlord says you've been the best tenant: next month is free.
 
 # The Lift Breaks Down | neutral | ArrowUp | rental |
 You live on the seventh floor. The lift has been broken for a week.
-- Organise the tenants to push for a repair | 0 | 0 | 2 | 0 | A group letter. Fixed in three days.
+- Rally tenants for a repair | 0 | 0 | 2 | 0 | A group letter. Fixed in three days.
 > neighbours +10; landlord -3
 - Take the stairs | 0 | 0 | 1 | 0 | Leg day, every day.
 

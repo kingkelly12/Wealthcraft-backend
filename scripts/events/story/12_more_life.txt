@@ -14,7 +14,7 @@ It's Valentine's Day. Restaurants have "special menus" at double the price. {par
 
 # Meeting {His} Friends' Expectations | challenge | Users | stage:dating+ |
 {partner}'s friends go out to expensive clubs every weekend and expect you to keep up.
-- Join sometimes, suggest cheaper plans other times | 50 | 0 | 3 | 0 | You go once a month and host a games night the other weeks. Everyone comes.
+- Join some weekends, not all | 50 | 0 | 3 | 0 | You go once a month and host a games night the other weeks. Everyone comes.
 > partner +5; friends +5
 - Keep up every weekend | 200 | 0 | 2 | 0 | $200 a month in nights out. Fun, and expensive.
 > partner +5
@@ -170,14 +170,14 @@ A bank will lend you $5,000 for a plot of land at 13%.
 
 # The Payday Splurge | challenge | ShoppingBag | payday |
 It's payday. A new pair of trainers is calling your name: $180.
-- Wait a week and see if you still want them | 0 | 0 | 1 | 0 | A week later, you don't.
+- Wait a week, then decide | 0 | 0 | 1 | 0 | A week later, you don't.
 - Buy them now | 180 | 0 | 4 | 0 | New trainers. Empty wallet by the 20th.
 
 # The Credit Card Cashback | opportunity | CreditCard | flag:credit_card |
 Your card offers 2% cashback if you put all your spending on it and pay it off every month.
 - Do it carefully | 0 | 0 | 2 | 20 | About $20 a month back.
 > credit +5
-- Use it for everything and pay the minimum | 0 | 0 | 2 | 0 | Cashback 2%. Interest 24%.
+- Use it and pay the minimum | 0 | 0 | 2 | 0 | Cashback 2%. Interest 24%.
 > debt 800 24% 24m "Credit card balance"
 
 # The Car Insurance Comparison | opportunity | Shield | vehicle |

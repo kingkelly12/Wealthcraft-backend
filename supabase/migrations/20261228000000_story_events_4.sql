@@ -214,12 +214,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Move the hangouts to the rooftop or a bar', 'Same friends, less noise at home.', 30, 0, 1, 2, 0, '[{"m":"neighbours","d":5},{"m":"landlord","d":5}]'::jsonb),
+    ('Move hangouts to a bar', 'Same friends, less noise at home.', 30, 0, 1, 2, 0, '[{"m":"neighbours","d":5},{"m":"landlord","d":5}]'::jsonb),
     ('Keep hosting late', 'Great nights.', 0, 0, 2, 3, 0, '[{"chance":0.4,"do":[{"flag":"warn_landlord","w":26},{"m":"landlord","d":-15},{"say":"A neighbour complains to the landlord."}],"else":[]}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'Your friends stay until 2am every weekend. The building''s rules say quiet after 10pm.', event_type = 'challenge', icon_name = 'Users', conditions = '["rental"]'::jsonb, major = false WHERE title = 'The Late-Night Visitors';
 UPDATE life_event_choices c SET outcome_description = 'Same friends, less noise at home.', cost = 30, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"neighbours","d":5},{"m":"landlord","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Late-Night Visitors' AND c.choice_label = 'Move the hangouts to the rooftop or a bar';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Late-Night Visitors' AND c.choice_label = 'Move hangouts to a bar';
 UPDATE life_event_choices c SET outcome_description = 'Great nights.', cost = 0, benefit = 0, impact_sanity = 3, impact_income = 0, effects = '[{"chance":0.4,"do":[{"flag":"warn_landlord","w":26},{"m":"landlord","d":-15},{"say":"A neighbour complains to the landlord."}],"else":[]}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Late-Night Visitors' AND c.choice_label = 'Keep hosting late';
 
@@ -286,12 +286,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Tell the landlord and get the building treated', 'The whole building is treated. Gone in a week.', 0, 0, 1, 2, 0, '[{"m":"landlord","d":5},{"m":"neighbours","d":5}]'::jsonb),
+    ('Get the whole building treated', 'The whole building is treated. Gone in a week.', 0, 0, 1, 2, 0, '[{"m":"landlord","d":5},{"m":"neighbours","d":5}]'::jsonb),
     ('Spray your flat only', 'They move next door and come back.', 20, 0, 2, -1, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'You turned on the kitchen light and something ran. Many somethings.', event_type = 'emergency', icon_name = 'Bug', conditions = '["rental"]'::jsonb, major = false WHERE title = 'The Cockroach Invasion';
 UPDATE life_event_choices c SET outcome_description = 'The whole building is treated. Gone in a week.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"landlord","d":5},{"m":"neighbours","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Cockroach Invasion' AND c.choice_label = 'Tell the landlord and get the building treated';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Cockroach Invasion' AND c.choice_label = 'Get the whole building treated';
 UPDATE life_event_choices c SET outcome_description = 'They move next door and come back.', cost = 20, benefit = 0, impact_sanity = -1, impact_income = 0, effects = null::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Cockroach Invasion' AND c.choice_label = 'Spray your flat only';
 
@@ -340,12 +340,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Give it, and ask for notice before visits', 'Clear rules, a happy landlord.', 0, 0, 1, 2, 0, '[{"m":"landlord","d":5}]'::jsonb),
+    ('Yes, but ask for notice first', 'Clear rules, a happy landlord.', 0, 0, 1, 2, 0, '[{"m":"landlord","d":5}]'::jsonb),
     ('Refuse', 'The landlord is offended.', 0, 0, 2, 1, 0, '[{"m":"landlord","d":-10}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'Your landlord asks for a spare key "for emergencies".', event_type = 'neutral', icon_name = 'Key', conditions = '["rental"]'::jsonb, major = false WHERE title = 'The Spare Key';
 UPDATE life_event_choices c SET outcome_description = 'Clear rules, a happy landlord.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"landlord","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Spare Key' AND c.choice_label = 'Give it, and ask for notice before visits';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Spare Key' AND c.choice_label = 'Yes, but ask for notice first';
 UPDATE life_event_choices c SET outcome_description = 'The landlord is offended.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = '[{"m":"landlord","d":-10}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Spare Key' AND c.choice_label = 'Refuse';
 
@@ -412,12 +412,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Ask for receipts, or pay by bank transfer', 'The landlord grumbles, then agrees to transfers. Now you have proof.', 0, 0, 1, 2, 0, '[{"flag":"rent_proof","w":520}]'::jsonb),
+    ('Ask for receipts or pay by bank', 'The landlord grumbles, then agrees to transfers. Now you have proof.', 0, 0, 1, 2, 0, '[{"flag":"rent_proof","w":520}]'::jsonb),
     ('Keep paying cash', 'Easier. Until there''s a dispute.', 0, 0, 2, 0, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'Your landlord takes rent in cash and never gives receipts.', event_type = 'neutral', icon_name = 'Receipt', conditions = '["rental"]'::jsonb, major = false WHERE title = 'The Rent Receipt';
 UPDATE life_event_choices c SET outcome_description = 'The landlord grumbles, then agrees to transfers. Now you have proof.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"flag":"rent_proof","w":520}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Rent Receipt' AND c.choice_label = 'Ask for receipts, or pay by bank transfer';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Rent Receipt' AND c.choice_label = 'Ask for receipts or pay by bank';
 UPDATE life_event_choices c SET outcome_description = 'Easier. Until there''s a dispute.', cost = 0, benefit = 0, impact_sanity = 0, impact_income = 0, effects = null::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Rent Receipt' AND c.choice_label = 'Keep paying cash';
 
@@ -556,12 +556,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Organise the tenants to push for a repair', 'A group letter. Fixed in three days.', 0, 0, 1, 2, 0, '[{"m":"neighbours","d":10},{"m":"landlord","d":-3}]'::jsonb),
+    ('Rally tenants for a repair', 'A group letter. Fixed in three days.', 0, 0, 1, 2, 0, '[{"m":"neighbours","d":10},{"m":"landlord","d":-3}]'::jsonb),
     ('Take the stairs', 'Leg day, every day.', 0, 0, 2, 1, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'You live on the seventh floor. The lift has been broken for a week.', event_type = 'neutral', icon_name = 'ArrowUp', conditions = '["rental"]'::jsonb, major = false WHERE title = 'The Lift Breaks Down';
 UPDATE life_event_choices c SET outcome_description = 'A group letter. Fixed in three days.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"neighbours","d":10},{"m":"landlord","d":-3}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Lift Breaks Down' AND c.choice_label = 'Organise the tenants to push for a repair';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Lift Breaks Down' AND c.choice_label = 'Rally tenants for a repair';
 UPDATE life_event_choices c SET outcome_description = 'Leg day, every day.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = null::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Lift Breaks Down' AND c.choice_label = 'Take the stairs';
 
@@ -916,12 +916,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Join sometimes, suggest cheaper plans other times', 'You go once a month and host a games night the other weeks. Everyone comes.', 50, 0, 1, 3, 0, '[{"m":"partner","d":5},{"m":"friends","d":5}]'::jsonb),
+    ('Join some weekends, not all', 'You go once a month and host a games night the other weeks. Everyone comes.', 50, 0, 1, 3, 0, '[{"m":"partner","d":5},{"m":"friends","d":5}]'::jsonb),
     ('Keep up every weekend', '$200 a month in nights out. Fun, and expensive.', 200, 0, 2, 2, 0, '[{"m":"partner","d":5}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{partner}''s friends go out to expensive clubs every weekend and expect you to keep up.', event_type = 'challenge', icon_name = 'Users', conditions = '["stage:dating+"]'::jsonb, major = false WHERE title = 'Meeting {His} Friends'' Expectations';
 UPDATE life_event_choices c SET outcome_description = 'You go once a month and host a games night the other weeks. Everyone comes.', cost = 50, benefit = 0, impact_sanity = 3, impact_income = 0, effects = '[{"m":"partner","d":5},{"m":"friends","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Meeting {His} Friends'' Expectations' AND c.choice_label = 'Join sometimes, suggest cheaper plans other times';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Meeting {His} Friends'' Expectations' AND c.choice_label = 'Join some weekends, not all';
 UPDATE life_event_choices c SET outcome_description = '$200 a month in nights out. Fun, and expensive.', cost = 200, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"partner","d":5}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Meeting {His} Friends'' Expectations' AND c.choice_label = 'Keep up every weekend';
 
@@ -1348,12 +1348,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Wait a week and see if you still want them', 'A week later, you don''t.', 0, 0, 1, 1, 0, null::jsonb),
+    ('Wait a week, then decide', 'A week later, you don''t.', 0, 0, 1, 1, 0, null::jsonb),
     ('Buy them now', 'New trainers. Empty wallet by the 20th.', 180, 0, 2, 4, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'It''s payday. A new pair of trainers is calling your name: $180.', event_type = 'challenge', icon_name = 'ShoppingBag', conditions = '["payday"]'::jsonb, major = false WHERE title = 'The Payday Splurge';
 UPDATE life_event_choices c SET outcome_description = 'A week later, you don''t.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = null::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Payday Splurge' AND c.choice_label = 'Wait a week and see if you still want them';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Payday Splurge' AND c.choice_label = 'Wait a week, then decide';
 UPDATE life_event_choices c SET outcome_description = 'New trainers. Empty wallet by the 20th.', cost = 180, benefit = 0, impact_sanity = 4, impact_income = 0, effects = null::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Payday Splurge' AND c.choice_label = 'Buy them now';
 
@@ -1367,13 +1367,13 @@ WITH e AS (
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Do it carefully', 'About $20 a month back.', 0, 0, 1, 2, 20, '[{"m":"credit","d":5}]'::jsonb),
-    ('Use it for everything and pay the minimum', 'Cashback 2%. Interest 24%.', 0, 0, 2, 2, 0, '[{"act":"debt","n":800,"rate":24,"months":24,"name":"Credit card balance"}]'::jsonb)
+    ('Use it and pay the minimum', 'Cashback 2%. Interest 24%.', 0, 0, 2, 2, 0, '[{"act":"debt","n":800,"rate":24,"months":24,"name":"Credit card balance"}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'Your card offers 2% cashback if you put all your spending on it and pay it off every month.', event_type = 'opportunity', icon_name = 'CreditCard', conditions = '["flag:credit_card"]'::jsonb, major = false WHERE title = 'The Credit Card Cashback';
 UPDATE life_event_choices c SET outcome_description = 'About $20 a month back.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 20, effects = '[{"m":"credit","d":5}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Credit Card Cashback' AND c.choice_label = 'Do it carefully';
 UPDATE life_event_choices c SET outcome_description = 'Cashback 2%. Interest 24%.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"act":"debt","n":800,"rate":24,"months":24,"name":"Credit card balance"}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Credit Card Cashback' AND c.choice_label = 'Use it for everything and pay the minimum';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Credit Card Cashback' AND c.choice_label = 'Use it and pay the minimum';
 
 -- 77. The Car Insurance Comparison
 WITH e AS (
@@ -1726,12 +1726,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Call the parents, then agree on a pick-up time', 'The parents are home and lovely. You pick {kid} up at 11. {Kid_he} pretends to be embarrassed.', 0, 0, 1, 2, 0, '[{"m":"kids","d":5}]'::jsonb),
+    ('Call the parents, set a pick-up', 'The parents are home and lovely. You pick {kid} up at 11. {Kid_he} pretends to be embarrassed.', 0, 0, 1, 2, 0, '[{"m":"kids","d":5}]'::jsonb),
     ('Say no', '{kid} sulks all weekend.', 0, 0, 2, -1, 0, '[{"m":"kids","d":-10},{"chance":0.3,"do":[{"then":"The Sneaking Out","w":2}],"else":[]}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{kid} wants to go to a house party on Saturday. You don''t know the parents.', event_type = 'challenge', icon_name = 'PartyPopper', conditions = '["kid_age:14-17","kids_home"]'::jsonb, major = false WHERE title = 'The First House Party';
 UPDATE life_event_choices c SET outcome_description = 'The parents are home and lovely. You pick {kid} up at 11. {Kid_he} pretends to be embarrassed.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"kids","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The First House Party' AND c.choice_label = 'Call the parents, then agree on a pick-up time';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The First House Party' AND c.choice_label = 'Call the parents, set a pick-up';
 UPDATE life_event_choices c SET outcome_description = '{kid} sulks all weekend.', cost = 0, benefit = 0, impact_sanity = -1, impact_income = 0, effects = '[{"m":"kids","d":-10},{"chance":0.3,"do":[{"then":"The Sneaking Out","w":2}],"else":[]}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The First House Party' AND c.choice_label = 'Say no';
 
@@ -1744,12 +1744,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Stay calm, find {kid_him}, talk in the morning', 'A $15 taxi to fetch {kid_him} from a friend''s. In the morning, a long honest talk.', 15, 0, 1, -3, 0, '[{"m":"kids","d":5}]'::jsonb),
+    ('Find {kid_him}, talk tomorrow', 'A $15 taxi to fetch {kid_him} from a friend''s. In the morning, a long honest talk.', 15, 0, 1, -3, 0, '[{"m":"kids","d":5}]'::jsonb),
     ('Ground {kid_him} for a month', 'A month of silence and slammed doors.', 0, 0, 2, -4, 0, '[{"m":"kids","d":-15}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'At 1am you find {kid}''s bed empty and the window open.', event_type = 'emergency', icon_name = 'Moon', conditions = '["followup","kid_age:13-17","kids_home"]'::jsonb, major = false WHERE title = 'The Sneaking Out';
 UPDATE life_event_choices c SET outcome_description = 'A $15 taxi to fetch {kid_him} from a friend''s. In the morning, a long honest talk.', cost = 15, benefit = 0, impact_sanity = -3, impact_income = 0, effects = '[{"m":"kids","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Sneaking Out' AND c.choice_label = 'Stay calm, find {kid_him}, talk in the morning';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Sneaking Out' AND c.choice_label = 'Find {kid_him}, talk tomorrow';
 UPDATE life_event_choices c SET outcome_description = 'A month of silence and slammed doors.', cost = 0, benefit = 0, impact_sanity = -4, impact_income = 0, effects = '[{"m":"kids","d":-15}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Sneaking Out' AND c.choice_label = 'Ground {kid_him} for a month';
 
@@ -1762,12 +1762,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Pay for tuition and make a study plan together', 'Two months of evenings at the table, you quizzing {kid_him}.', 150, 0, 1, 2, 0, '[{"m":"kids","d":10},{"flag":"kid_good_grades","w":260}]'::jsonb),
+    ('Pay for tuition, plan together', 'Two months of evenings at the table, you quizzing {kid_him}.', 150, 0, 1, 2, 0, '[{"m":"kids","d":10},{"flag":"kid_good_grades","w":260}]'::jsonb),
     ('Trust {kid_him} to manage', '{kid} manages. Mostly.', 0, 0, 2, 1, 0, '[{"chance":0.5,"do":[{"flag":"kid_good_grades","w":260}],"else":[]}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{kid}''s final school exams are in two months. Extra tuition costs $150.', event_type = 'challenge', icon_name = 'GraduationCap', conditions = '["kid_age:16-17","kids_home"]'::jsonb, major = false WHERE title = 'The National Exams';
 UPDATE life_event_choices c SET outcome_description = 'Two months of evenings at the table, you quizzing {kid_him}.', cost = 150, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"m":"kids","d":10},{"flag":"kid_good_grades","w":260}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The National Exams' AND c.choice_label = 'Pay for tuition and make a study plan together';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The National Exams' AND c.choice_label = 'Pay for tuition, plan together';
 UPDATE life_event_choices c SET outcome_description = '{kid} manages. Mostly.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = '[{"chance":0.5,"do":[{"flag":"kid_good_grades","w":260}],"else":[]}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The National Exams' AND c.choice_label = 'Trust {kid_him} to manage';
 
@@ -1834,12 +1834,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Help with the move and the first month''s rent', 'You carry boxes, fix a shelf and leave a full fridge. The house is so quiet that night.', 300, 0, 1, 5, 0, '[{"m":"kids","d":15}]'::jsonb),
+    ('Help with the move and rent', 'You carry boxes, fix a shelf and leave a full fridge. The house is so quiet that night.', 300, 0, 1, 5, 0, '[{"m":"kids","d":15}]'::jsonb),
     ('Help with the move only', 'You drive the van. {kid} hugs you for a long time.', 0, 0, 2, 4, 0, '[{"m":"kids","d":10}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{kid} has found a room to rent with friends and is moving out on Saturday.', event_type = 'opportunity', icon_name = 'Home', conditions = '["kid_age:18-25","kids_home"]'::jsonb, major = false WHERE title = '{Kid} Moves Out';
 UPDATE life_event_choices c SET outcome_description = 'You carry boxes, fix a shelf and leave a full fridge. The house is so quiet that night.', cost = 300, benefit = 0, impact_sanity = 5, impact_income = 0, effects = '[{"m":"kids","d":15}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = '{Kid} Moves Out' AND c.choice_label = 'Help with the move and the first month''s rent';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = '{Kid} Moves Out' AND c.choice_label = 'Help with the move and rent';
 UPDATE life_event_choices c SET outcome_description = 'You drive the van. {kid} hugs you for a long time.', cost = 0, benefit = 0, impact_sanity = 4, impact_income = 0, effects = '[{"m":"kids","d":10}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = '{Kid} Moves Out' AND c.choice_label = 'Help with the move only';
 
@@ -1942,12 +1942,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Accept it, and save it for {kid_his} future', 'You put every dollar in a fund in {kid_his} name. {Kid_he} will find out one day.', 0, 0, 1, 6, 0, '[{"m":"kids","d":5}]'::jsonb),
+    ('Save it for {kid_his} future', 'You put every dollar in a fund in {kid_his} name. {Kid_he} will find out one day.', 0, 0, 1, 6, 0, '[{"m":"kids","d":5}]'::jsonb),
     ('Accept it gratefully', '$100 a month from your own child. The circle closes.', 0, 0, 2, 5, 100, '[{"m":"kids","d":5}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{kid} insists on sending you $100 a month "for everything you did".', event_type = 'opportunity', icon_name = 'Heart', conditions = '["kid_age:22-32","kids>=60"]'::jsonb, major = false WHERE title = 'Your Kid Helps You Out';
 UPDATE life_event_choices c SET outcome_description = 'You put every dollar in a fund in {kid_his} name. {Kid_he} will find out one day.', cost = 0, benefit = 0, impact_sanity = 6, impact_income = 0, effects = '[{"m":"kids","d":5}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Kid Helps You Out' AND c.choice_label = 'Accept it, and save it for {kid_his} future';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Kid Helps You Out' AND c.choice_label = 'Save it for {kid_his} future';
 UPDATE life_event_choices c SET outcome_description = '$100 a month from your own child. The circle closes.', cost = 0, benefit = 0, impact_sanity = 5, impact_income = 100, effects = '[{"m":"kids","d":5}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Kid Helps You Out' AND c.choice_label = 'Accept it gratefully';
 
@@ -1961,13 +1961,13 @@ WITH e AS (
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Do something together, no lectures', 'A drive, a burger, {kid_his} music. Somewhere on the highway, {kid_he} starts talking.', 30, 0, 1, 4, 0, '[{"m":"kids","d":15}]'::jsonb),
-    ('Take the phone until the attitude changes', 'The silence gets louder.', 0, 0, 2, -2, 0, '[{"m":"kids","d":-10}]'::jsonb)
+    ('Take the phone away', 'The silence gets louder.', 0, 0, 2, -2, 0, '[{"m":"kids","d":-10}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{kid} hasn''t said a full sentence to you in three weeks. Only "fine" and "whatever".', event_type = 'challenge', icon_name = 'Frown', conditions = '["kid_age:13-17","kids_home"]'::jsonb, major = false WHERE title = 'The Teenager''s Attitude';
 UPDATE life_event_choices c SET outcome_description = 'A drive, a burger, {kid_his} music. Somewhere on the highway, {kid_he} starts talking.', cost = 30, benefit = 0, impact_sanity = 4, impact_income = 0, effects = '[{"m":"kids","d":15}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Teenager''s Attitude' AND c.choice_label = 'Do something together, no lectures';
 UPDATE life_event_choices c SET outcome_description = 'The silence gets louder.', cost = 0, benefit = 0, impact_sanity = -2, impact_income = 0, effects = '[{"m":"kids","d":-10}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Teenager''s Attitude' AND c.choice_label = 'Take the phone until the attitude changes';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Teenager''s Attitude' AND c.choice_label = 'Take the phone away';
 
 -- 110. Driving Lessons
 WITH e AS (
@@ -2014,12 +2014,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Yes, with a plan and a small contribution', 'Six months, $50 a month towards food, and a job by month four.', 0, 0, 1, 3, 0, '[{"m":"kids","d":10},{"cash":200},{"say":"{kid} chips in $200 over the months."}]'::jsonb),
+    ('Yes, with a plan and rent', 'Six months, $50 a month towards food, and a job by month four.', 0, 0, 1, 3, 0, '[{"m":"kids","d":10},{"cash":200},{"say":"{kid} chips in $200 over the months."}]'::jsonb),
     ('Yes, no rules', 'A year later {kid}''s sofa has a permanent dent.', 0, 0, 2, -2, 0, '[{"m":"kids","d":5},{"cash":-600},{"say":"A year of extra food and bills: $600."}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = '{kid} finished university and wants to move back home while looking for work.', event_type = 'challenge', icon_name = 'Home', conditions = '["kid_age:21-26","!kids_home"]'::jsonb, major = false WHERE title = 'Back Home After University';
 UPDATE life_event_choices c SET outcome_description = 'Six months, $50 a month towards food, and a job by month four.', cost = 0, benefit = 0, impact_sanity = 3, impact_income = 0, effects = '[{"m":"kids","d":10},{"cash":200},{"say":"{kid} chips in $200 over the months."}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Back Home After University' AND c.choice_label = 'Yes, with a plan and a small contribution';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Back Home After University' AND c.choice_label = 'Yes, with a plan and rent';
 UPDATE life_event_choices c SET outcome_description = 'A year later {kid}''s sofa has a permanent dent.', cost = 0, benefit = 0, impact_sanity = -2, impact_income = 0, effects = '[{"m":"kids","d":5},{"cash":-600},{"say":"A year of extra food and bills: $600."}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Back Home After University' AND c.choice_label = 'Yes, no rules';
 
@@ -2068,12 +2068,12 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Learn something new and ask for a stretch role', 'A course, a conversation, a new project.', 0, 0, 1, 2, 0, '[{"chance":0.5,"odds":"boss","do":[{"act":"raise","n":300},{"say":"A senior role, finally."}],"else":[{"m":"boss","d":5}]}]'::jsonb),
+    ('Learn new skills, ask for more', 'A course, a conversation, a new project.', 0, 0, 1, 2, 0, '[{"chance":0.5,"odds":"boss","do":[{"act":"raise","n":300},{"say":"A senior role, finally."}],"else":[{"m":"boss","d":5}]}]'::jsonb),
     ('Stay comfortable', 'Comfortable is fine. Comfortable is also how plateaus work.', 0, 0, 2, 1, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'You''ve been in the same role for eight years. Younger colleagues are being promoted past you.', event_type = 'challenge', icon_name = 'TrendingUp', conditions = '["job","age:35-50"]'::jsonb, major = false WHERE title = 'The Career Plateau';
 UPDATE life_event_choices c SET outcome_description = 'A course, a conversation, a new project.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0, effects = '[{"chance":0.5,"odds":"boss","do":[{"act":"raise","n":300},{"say":"A senior role, finally."}],"else":[{"m":"boss","d":5}]}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Career Plateau' AND c.choice_label = 'Learn something new and ask for a stretch role';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Career Plateau' AND c.choice_label = 'Learn new skills, ask for more';
 UPDATE life_event_choices c SET outcome_description = 'Comfortable is fine. Comfortable is also how plateaus work.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = null::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Career Plateau' AND c.choice_label = 'Stay comfortable';
 
@@ -2105,13 +2105,13 @@ WITH e AS (
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('She moves in with you', 'Mom moves in. Full house, full heart, less space.', 0, 0, 1, -2, 0, '[{"m":"mom","d":20},{"cash":-200},{"say":"An extra $200 a month in food and care."}]'::jsonb),
-    ('Share the care home cost with your siblings', 'Your share is $200 a month. You visit every Sunday.', 200, 0, 2, 1, 0, '[{"m":"mom","d":10}]'::jsonb)
+    ('Split a care home with siblings', 'Your share is $200 a month. You visit every Sunday.', 200, 0, 2, 1, 0, '[{"m":"mom","d":10}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
 UPDATE life_events SET description = 'Mom can''t live alone any more. A care home costs $500 a month. She could also move in with you.', event_type = 'emergency', icon_name = 'Heart', conditions = '["age:35-50","mom>=0"]'::jsonb, major = false WHERE title = 'Your Parents Need Care';
 UPDATE life_event_choices c SET outcome_description = 'Mom moves in. Full house, full heart, less space.', cost = 0, benefit = 0, impact_sanity = -2, impact_income = 0, effects = '[{"m":"mom","d":20},{"cash":-200},{"say":"An extra $200 a month in food and care."}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Parents Need Care' AND c.choice_label = 'She moves in with you';
 UPDATE life_event_choices c SET outcome_description = 'Your share is $200 a month. You visit every Sunday.', cost = 200, benefit = 0, impact_sanity = 1, impact_income = 0, effects = '[{"m":"mom","d":10}]'::jsonb
-FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Parents Need Care' AND c.choice_label = 'Share the care home cost with your siblings';
+FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Parents Need Care' AND c.choice_label = 'Split a care home with siblings';
 
 -- 118. The Empty Nest
 WITH e AS (

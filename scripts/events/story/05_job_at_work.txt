@@ -85,7 +85,7 @@ Your phone-repair side hustle is booming. Customers message you all day, during 
 
 # The Laptop Audit | emergency | Laptop | followup, job |
 IT ran an audit. Your work laptop has 300 messages to phone-repair customers on it.
-- Come clean and offer to make up the hours | 0 | 0 | -3 | 0 | You explain, apologise and work late for two weeks.
+- Come clean, make up the hours | 0 | 0 | -3 | 0 | You explain, apologise and work late for two weeks.
 > 50%+boss: boss -15 | else: fired, say "Company policy. You're out."
 - Deny it | 0 | 0 | -6 | 0 | IT has screenshots.
 > fired
@@ -105,7 +105,7 @@ Both jobs scheduled a call at 10am. Both need your camera on. Both have your nam
 
 # The Toxic Manager | emergency | Frown | job |
 Your manager shouts at you in front of the team for a mistake that wasn't yours.
-- Report it to HR, with dates and witnesses | 0 | 0 | 2 | 0 | HR listens. Two colleagues back you up.
+- Report it to HR, with proof | 0 | 0 | 2 | 0 | HR listens. Two colleagues back you up.
 > 60%: boss +10, say "Your manager is moved to another team. The new one says good morning." | else: boss -20, say "HR does nothing. Your manager knows you reported it."
 - Start looking for another job | 0 | 0 | 1 | 0 | You update your CV that night. Plans are calming.
 > then "The Interview During Lunch" in 3w
@@ -191,7 +191,7 @@ Your colleagues are organising to ask for better pay. They want you to sign.
 
 # Your Manager Leaves | neutral | DoorOpen | job |
 Your manager, who liked you, is leaving. The new one starts Monday and knows nothing about you.
-- Book a meeting with the new manager in week one | 0 | 0 | 2 | 0 | You introduce yourself and your work before anyone else does.
+- Meet the new boss in week one | 0 | 0 | 2 | 0 | You introduce yourself and your work before anyone else does.
 > boss +10
 - Wait and see | 0 | 0 | 0 | 0 | The new manager forms opinions without you.
 > boss -10

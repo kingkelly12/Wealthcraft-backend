@@ -2,7 +2,7 @@
 {partner} has a folder of dream-wedding photos: 300 guests, a garden venue and a honeymoon on the coast. The estimate is $18,000.
 - Plan it together, within what you have | 4000 | 0 | 3 | 0 | You sit down with the numbers. It's smaller than the folder, but {he} chose every part of it with you.
 > partner +10; then "The Wedding Day" in 6w
-- Say it's too expensive, and leave it there | 0 | 0 | -3 | 0 | "Too expensive" ends the conversation. It doesn't end the folder. {He} goes quiet for days.
+- Say it costs too much | 0 | 0 | -3 | 0 | "Too expensive" ends the conversation. It doesn't end the folder. {He} goes quiet for days.
 > partner -25; flag wedding_refused 26w; then "The Wedding Argument" in 2w
 
 # The Wedding Argument | emergency | MessageCircle | followup, stage:engaged |
@@ -28,7 +28,7 @@ Your mum has added 60 people to the guest list. You've met eleven of them. {part
 
 # The Ruracio Talks | challenge | Users | stage:engaged |
 {partner}'s family has set the bride price talks for next month. The elders on both sides have opinions, and a list.
-- Let the families negotiate, with a budget agreed first | 800 | 0 | 3 | 0 | You and {partner} agree your limit first. The elders argue, eat, laugh and land close to it.
+- Agree a budget, then negotiate | 800 | 0 | 3 | 0 | You and {partner} agree your limit first. The elders argue, eat, laugh and land close to it.
 > partner +10; mom +5
 - Pay whatever they ask | 2500 | 0 | 2 | 0 | $2,500 and a lot of goats. Everyone is very impressed. Your savings are not.
 > partner +10; mom +10
@@ -62,7 +62,7 @@ You're married. The honeymoon options: a week at the coast for $1,500, or a week
 
 # Joint or Separate? | challenge | Landmark | stage:married |
 Now you're married, {partner} wants one bank account for everything. You've always kept your own.
-- One joint account, plus a small personal one each | 0 | 0 | 5 | 0 | Bills and goals together, a little private money each for guilt-free coffees.
+- One joint, one personal each | 0 | 0 | 5 | 0 | Bills and goals together, a little private money each for guilt-free coffees.
 > partner +10; credit +10
 - Keep everything separate | 0 | 0 | 0 | 0 | You keep your money apart. Every dinner becomes a calculation.
 > partner -10
@@ -76,7 +76,7 @@ Now you're married, {partner} wants one bank account for everything. You've alwa
 
 # Hidden Debt Revealed | emergency | CreditCard | stage:married |
 Your bank turned down a joint loan. The reason: {partner} has $9,000 of debt {he} never told you about.
-- Make a plan together, and set a rule: no more secrets | 0 | 0 | -3 | 0 | It's a long night. Then a budget. Then, slowly, trust.
+- Make a plan, no more secrets | 0 | 0 | -3 | 0 | It's a long night. Then a budget. Then, slowly, trust.
 > partner -5; flag partner_debt 104w; credit -15
 - Say you can't trust {him} anymore | 0 | 0 | -6 | 0 | You sleep on the sofa for a week.
 > partner -30; if partner<30: separate, then "The Separation" in 3w
@@ -125,7 +125,7 @@ You and {partner} haven't been on a date in four months. You mostly talk about b
 
 # The Big Fight About Money | emergency | Zap | stage:committed+, cohabiting |
 {partner} spent $800 on a new phone without asking. You spent $600 on concert tickets last month without asking.
-- Make a rule: anything over $200, you talk first | 0 | 0 | 4 | 0 | One simple rule. Fewer fights. More savings.
+- Over $200? Talk first | 0 | 0 | 4 | 0 | One simple rule. Fewer fights. More savings.
 > partner +10
 - Bring up every purchase since 2019 | 0 | 0 | -5 | 0 | You have receipts. Literally. {He} has some too.
 > partner -20; if partner<25: then "We Need to Talk" in 1w
@@ -181,9 +181,9 @@ The divorce papers are ready. {partner}'s lawyer wants half of everything you sa
 
 # The Custody Question | emergency | FileText | followup, stage:married, kids |
 The divorce is happening. The biggest question isn't money: who do the kids live with?
-- Agree: the kids live with you, {partner} pays support | 1500 | 0 | -4 | 0 | Lawyers, $1,500. The kids stay with you. {partner} pays child support every month.
+- Kids with you, {partner} pays | 1500 | 0 | -4 | 0 | Lawyers, $1,500. The kids stay with you. {partner} pays child support every month.
 > divorce; custody you; child_support -250
-- Agree: the kids live with {partner}, you pay support | 1500 | 0 | -7 | 0 | Lawyers, $1,500. Every other weekend is yours. So is $300 a month in child support.
+- Kids with {partner}, you pay | 1500 | 0 | -7 | 0 | Lawyers, $1,500. Every other weekend is yours. So is $300 a month in child support.
 > divorce; custody ex; child_support 300
 
 # Alimony | challenge | Scale | divorced, !flag:alimony_set |
@@ -202,7 +202,7 @@ You and {ex} need to agree on holidays, birthdays and school pick-ups. {ex} want
 
 # Late Child Support | challenge | Clock | divorced, kids_home |
 {ex} is two months behind on child support.
-- Remind {ex_him} kindly, then go to court if needed | 150 | 0 | 1 | 0 | A message, then a court filing for $150. The money starts coming again.
+- Remind {ex_him}, then court | 150 | 0 | 1 | 0 | A message, then a court filing for $150. The money starts coming again.
 > ex -5
 - Let it go to keep the peace | 0 | 0 | -3 | 0 | You cover it yourself. Peace is expensive.
 > cash -500; say "Two months of support: $500 out of your own pocket."
@@ -229,7 +229,7 @@ Someone lovely wants to take you out. You have a babysitter for exactly three ho
 
 # The Wedding You Can't Afford to Attend | challenge | Gem | partner |
 {partner}'s best friend is getting married abroad. Flights and hotel for two: $1,800.
-- Go together, and cut back for three months | 1800 | 0 | 6 | 0 | A beautiful wedding and three months of rice and beans.
+- Go together, cut back after | 1800 | 0 | 6 | 0 | A beautiful wedding and three months of rice and beans.
 > partner +15
 - {partner} goes alone | 0 | 0 | -2 | 0 | {He} goes alone and sends you photos of a beach.
 > partner -10
@@ -250,7 +250,7 @@ You lost your job. {partner} says {he} can cover the bills for a few months whil
 
 # Buying a Home Together | opportunity | Home | stage:married, cohabiting |
 You and {partner} have a combined deposit of $8,000 and a dream: a home of your own.
-- Start saving for the deposit together, seriously | 0 | 0 | 5 | 0 | A savings goal with both your names on it. Every month, the number climbs.
+- Start saving for a deposit | 0 | 0 | 5 | 0 | A savings goal with both your names on it. Every month, the number climbs.
 > partner +15; flag house_fund 104w
 - Keep renting, stay flexible | 0 | 0 | 1 | 0 | No mortgage, no stress. Also no home.
 > partner -3

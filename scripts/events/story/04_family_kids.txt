@@ -60,7 +60,7 @@ The clinic card says {kid} is due for jabs this month. {Kid_he} hates the clinic
 
 # Choosing a School | challenge | GraduationCap | kid_age:3-5, kids_home |
 {kid} starts school next year. The public school is free but crowded. The private one is $300 a month.
-- Public school, plus books and tutoring at home | 0 | 0 | 3 | 0 | You read with {kid} every night. {Kid_he} loves it.
+- Public school, tutor at home | 0 | 0 | 3 | 0 | You read with {kid} every night. {Kid_he} loves it.
 > kids +5; unflag school_private
 - Private school | 0 | 0 | 4 | 0 | Small classes, a swimming pool, and $300 a month for years to come.
 > flag school_private; kids +5
@@ -137,7 +137,7 @@ An insurance agent says a $50,000 life policy costs $15 a month: if you die, {ki
 
 # Single Parent Week | challenge | Baby | single, kids_home |
 School run, work, dinner, homework, bath, bed. Every day. Just you.
-- Ask Mom and a friend for one evening each | 0 | 0 | 5 | 0 | Two evenings a week to breathe. You're not a worse parent for asking.
+- Ask Mom and a friend for help | 0 | 0 | 5 | 0 | Two evenings a week to breathe. You're not a worse parent for asking.
 > mom +5; friends +5
 - Do it all alone | 0 | 0 | -6 | 0 | You can. It costs you a lot to prove it.
 
@@ -171,14 +171,14 @@ It's your weekend with {kid}. {Kid_he} lives with {ex} and has been looking forw
 
 # Black Tax Meets Baby | challenge | HandCoins | kids, payday |
 It's payday. Your parents need help with their medical bills, and {kid}'s school fees are due the same week.
-- Split it: some for your parents, the fees first | 200 | 0 | 1 | 0 | $200 to your parents, the rest to the fees. Hard maths, but a plan.
+- Fees first, then your parents | 200 | 0 | 1 | 0 | $200 to your parents, the rest to the fees. Hard maths, but a plan.
 > mom +5
 - Give your parents everything they asked | 450 | 0 | -2 | 0 | Your parents are covered. The fees are late.
 > mom +10; kids -5
 
 # Mom's Hospital Bill | emergency | Hospital | mom>=0 |
 Mom has been admitted to hospital. The bill is $1,200 and growing. Your siblings are "checking their finances".
-- Pay your share and organise your siblings | 400 | 0 | -2 | 0 | You pay $400 and set up a family group with a clear split. Everyone pays.
+- Pay your share, rally siblings | 400 | 0 | -2 | 0 | You pay $400 and set up a family group with a clear split. Everyone pays.
 > mom +15
 - Pay all of it yourself | 1200 | 0 | -4 | 0 | Mom is fine. Your savings aren't.
 > mom +20
@@ -192,7 +192,7 @@ Your uncles are fighting over your grandfather's land. One of them wants you on 
 
 # Your Sibling Moves In | challenge | Users | rental |
 Your younger sibling got a job in your city and needs a place "for a few weeks while I find something".
-- Yes, with a deadline and a share of the bills | 0 | 0 | 3 | 0 | Six weeks, $50 a week towards food. It works, mostly.
+- Yes, with a deadline and bills | 0 | 0 | 3 | 0 | Six weeks, $50 a week towards food. It works, mostly.
 > mom +10; cash 200; say "Your sibling chips in $200 over six weeks."
 - Yes, no rules | 0 | 0 | -2 | 0 | Six months later, they're still on your sofa, eating your food.
 > mom +10; cash -400; say "Six months of extra groceries and bills: about $400."
@@ -213,7 +213,7 @@ Your grandfather passed away. The family has set a contribution for the funeral:
 
 # Your Parents Are Getting Older | neutral | Heart | mom>=0 |
 Mom mentions, casually, that she's been forgetting things and her knees are bad.
-- Take her to a check-up and set up a small monthly support | 0 | 0 | 3 | 0 | A doctor, a plan, and $50 a month towards her care.
+- Check-up and monthly support | 0 | 0 | 3 | 0 | A doctor, a plan, and $50 a month towards her care.
 > mom +15; income -50
 - Tell her she's fine | 0 | 0 | -1 | 0 | She probably is. Probably.
 > mom -5

@@ -34,7 +34,8 @@ FIRST_DAY_WEEKS = 4          # a new player's first day: enough to reach payday 
 MAX_BANKED = 7               # catch-up for a missed weekend; no binging a month at once
 CARDS_PER_WEEK = 4
 MAX_LIFE_EVENTS = 2
-RECENT_DECKS_NO_REPEAT = 4   # everyday cards don't repeat within this many weeks
+RECENT_DECKS_NO_REPEAT = 4   # a card's default cooldown (cards can set a longer cooldown_weeks)
+EVERYDAY_LOOKBACK = 60       # weeks of decks read to cycle everyday cards (over one full cycle of 100 cards)
 
 
 class WeekError(Exception):
@@ -374,17 +375,28 @@ def _event_catalog():
     return cached('life_events', load, client=supabase)
 
 
+def _life_event_history(uid) -> dict:
+    """{life_event_id: when it was last dealt} over the player's whole history, every life."""
+    last, start, page = {}, 0, 1000
+    while True:
+        rows = supabase.table('user_life_events').select('life_event_id, created_at').eq('user_id', uid) \
+            .order('created_at').range(start, start + page - 1).execute().data or []
+        for r in rows:   # oldest first, so the latest time wins
+            last[r['life_event_id']] = str(r.get('created_at') or '')
+        if len(rows) < page:
+            return last
+        start += page
+
+
 def _life_event_cards(uid, rng, ctx, want):
     """Pending life events first (assigned before the player joined game time), then fresh ones."""
     cards = []
-    pending, recent, (all_events, choices) = parallel(
+    pending, last_seen, (all_events, choices) = parallel(
         lambda: supabase.table('user_life_events').select('id, life_event_id')
         .eq('user_id', uid).is_('choice_id', 'null').order('created_at').limit(MAX_LIFE_EVENTS).execute().data or [],
-        lambda: supabase.table('user_life_events').select('life_event_id')
-        .eq('user_id', uid).order('created_at', desc=True).limit(30).execute().data or [],
+        lambda: _life_event_history(uid),
         _event_catalog,
     )
-    seen = {r['life_event_id'] for r in recent}
     story_data = ctx.get('story')
 
     now, today = datetime.now(timezone.utc), _today()
@@ -416,15 +428,16 @@ def _life_event_cards(uid, rng, ctx, want):
     if spent:
         _take_followups(uid, spent, ctx)
 
+    # Never a repeat while an event you haven't had still fits your life (across all your lives).
+    # Only once you've had every one do repeats come back, the longest-ago first.
     random_pool = [e for e in events if not _followup_only(e) and len(choices.get(e['id'], [])) >= 2]
-    fresh = [e for e in random_pool if e['id'] not in seen]
-    if not fresh:  # played them all: allow repeats rather than an empty slot
-        fresh = random_pool
+    fresh = [e for e in random_pool if e['id'] not in last_seen]
     rng.shuffle(fresh)
     # Urgent events (your partner is about to leave), then new drops and in-season events first
     # (a stable sort keeps the shuffle within each group).
     fresh.sort(key=lambda e: ('urgent' not in (e.get('conditions') or []), badge(e, now) is None))
-    for event in fresh:
+    seen_before = sorted((e for e in random_pool if e['id'] in last_seen), key=lambda e: last_seen[e['id']])
+    for event in fresh + seen_before:
         if len(cards) >= want:
             break
         if event['id'] in used:
@@ -472,6 +485,38 @@ def _recent_everyday_keys(uid, week):
             if c.get('kind') == 'everyday' and week - int(r['week']) <= cooldown.get(c.get('key'), RECENT_DECKS_NO_REPEAT)}
 
 
+def _everyday_last_dealt(uid, week) -> dict:
+    """{card key: the last week it was dealt} over the recent decks of this life."""
+    longest = max([EVERYDAY_LOOKBACK] + [int(c.get('cooldown_weeks') or 0) for c in CARDS])
+    rows = supabase.table('player_weeks').select('week, cards').eq('user_id', uid) \
+        .gte('week', week - longest).lt('week', week).execute().data or []
+    last = {}
+    for r in rows:
+        for c in r.get('cards') or []:
+            if c.get('kind') == 'everyday' and c.get('key'):
+                last[c['key']] = max(last.get(c['key'], 0), int(r['week']))
+    return last
+
+
+def _everyday_picks(uid, week, ctx, rng, slots) -> list:
+    """
+    Everyday cards cycle like a shuffled deck: one only comes back once you've had every other card
+    that fits your life. Cards you haven't had come first, then the ones you had longest ago. A card
+    with its own cooldown_weeks (asking for a raise: once a year) never comes back sooner.
+    """
+    if slots <= 0:
+        return []
+    last = _everyday_last_dealt(uid, week)
+    pool = [c for c in CARDS if _eligible(c, ctx)
+            and not (c.get('cooldown_weeks') and c['key'] in last and week - last[c['key']] <= int(c['cooldown_weeks']))]
+    rng.shuffle(pool)
+    pool.sort(key=lambda c: last.get(c['key'], 0))   # never dealt (0) first; stable, so ties stay shuffled
+    fresh = [c for c in pool if c['key'] not in last]
+    # A relationship card (it only fits while a friendship is high or low) gets a slot when it's fresh.
+    gated = [c for c in fresh if 'min_rel' in c or 'max_rel' in c][:1]
+    return gated + [c for c in pool if c not in gated][:slots - len(gated)]
+
+
 def build_deck(user_id: str, week: int) -> list:
     """Deal a week: 1-2 life events and everyday cards, shuffled. Deterministic per (player, week)."""
     uid = str(user_id)
@@ -481,18 +526,7 @@ def build_deck(user_id: str, week: int) -> list:
     want_events = 1 if rng.random() < 0.5 else MAX_LIFE_EVENTS
     cards = _life_event_cards(uid, rng, ctx, want_events)
 
-    recent = _recent_everyday_keys(uid, week)
-    pool = [c for c in CARDS if _eligible(c, ctx) and c['key'] not in recent]
-    if len(pool) < CARDS_PER_WEEK:
-        # Short of cards: relax the 4-week no-repeat, but never a card's own longer cooldown
-        pool = [c for c in CARDS if _eligible(c, ctx)
-                and not (c.get('cooldown_weeks') and c['key'] in recent)]
-    slots = CARDS_PER_WEEK - len(cards)
-    gated = [c for c in pool if 'min_rel' in c or 'max_rel' in c]
-    picks = rng.sample(gated, k=min(1, len(gated), slots))
-    rest = [c for c in pool if c not in picks]
-    picks += rng.sample(rest, k=min(slots - len(picks), len(rest)))
-    cards += [_everyday_card(c, ctx) for c in picks]
+    cards += [_everyday_card(c, ctx) for c in _everyday_picks(uid, week, ctx, rng, CARDS_PER_WEEK - len(cards))]
 
     rng.shuffle(cards)
     for i, card in enumerate(cards):

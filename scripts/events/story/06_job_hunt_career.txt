@@ -120,7 +120,7 @@ You've decided to leave. HR asks for honest feedback in your exit interview.
 
 # The Reference Check | challenge | Phone | flag:bad_reference, no_job |
 A company wants to hire you. They're calling your old manager for a reference.
-- Ask them to call someone else from that job | 0 | 0 | 0 | 0 | You offer a former colleague instead.
+- Offer a different referee | 0 | 0 | 0 | 0 | You offer a former colleague instead.
 > 50%: hired
 - Hope your old manager forgot | 0 | 0 | -3 | 0 | Your old manager didn't forget.
 > 15%: hired

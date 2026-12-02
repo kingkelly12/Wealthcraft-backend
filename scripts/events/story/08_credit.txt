@@ -1,6 +1,6 @@
 # Your First Credit Card | opportunity | CreditCard | job |
 Your bank offers you a credit card with a $1,000 limit.
-- Take it, set it to pay in full every month | 0 | 0 | 3 | 0 | You use it for groceries and pay it off every month. Your credit score climbs quietly.
+- Take it, pay it off monthly | 0 | 0 | 3 | 0 | You use it for groceries and pay it off every month. Your credit score climbs quietly.
 > credit +25; flag credit_card 520w
 - Say no thanks | 0 | 0 | 0 | 0 | No card, no debt. Also no credit history.
 
@@ -46,7 +46,7 @@ The loan app's collectors are calling your contacts. Your boss got a message.
 
 # Listed with the Credit Bureau | emergency | ShieldAlert | flag:crb_listed |
 Your bank says you can't get a loan: you're listed with the credit bureau.
-- Pay the old debt and ask for a clearance certificate | 50 | 0 | 3 | 0 | You pay what you owe plus a fee. A clearance certificate takes 30 days.
+- Pay it, get a clearance letter | 50 | 0 | 3 | 0 | You pay what you owe plus a fee. A clearance certificate takes 30 days.
 > unflag crb_listed; credit +40
 - Ignore it | 0 | 0 | -3 | 0 | The listing stays for years.
 
@@ -65,7 +65,7 @@ A friend asks you to guarantee a $2,000 loan. "Just a signature."
 
 # The Identity Theft | emergency | Fingerprint | |
 Someone took a $600 loan in your name using a photo of your ID.
-- Report it to the police and the lender at once | 0 | 0 | -2 | 0 | Statements, forms, a police number. The lender cancels it.
+- Report it to police and lender | 0 | 0 | -2 | 0 | Statements, forms, a police number. The lender cancels it.
 > credit +5
 - Ignore it, it's not yours | 0 | 0 | -5 | 0 | It isn't yours. It's still on your record.
 > crb 26w
@@ -79,7 +79,7 @@ Your phone lost signal. An hour later, $300 left your mobile money account.
 
 # The 'Account Locked' Text | challenge | Mail | |
 A text from "your bank": "Your account is locked. Click here to verify."
-- Call your bank on the number on your card | 0 | 0 | 3 | 0 | It's a scam. The bank thanks you.
+- Call the number on your card | 0 | 0 | 3 | 0 | It's a scam. The bank thanks you.
 - Click and log in | 0 | 0 | -6 | 0 | You log in to a fake site.
 > cash -500; credit -10
 

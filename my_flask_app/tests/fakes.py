@@ -36,6 +36,7 @@ class _Query:
         self.is_single = False
         self.order_by = None
         self.limit_n = None
+        self.offset_n = 0
         self.count_mode = None
 
     # -- builders -------------------------------------------------------------
@@ -112,6 +113,11 @@ class _Query:
         self.limit_n = n
         return self
 
+    def range(self, start, end):
+        """Rows start..end inclusive, like PostgREST paging."""
+        self.offset_n, self.limit_n = start, end - start + 1
+        return self
+
     def single(self):
         self.is_single = True
         return self
@@ -173,6 +179,8 @@ class _Query:
         if self.order_by:
             col, desc = self.order_by
             match = sorted(match, key=lambda r: (r.get(col) is None, r.get(col)), reverse=desc)
+        if self.offset_n:
+            match = match[self.offset_n:]
         if self.limit_n is not None:
             match = match[: self.limit_n]
         total = len(match)

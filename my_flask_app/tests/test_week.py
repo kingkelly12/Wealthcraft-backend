@@ -2,6 +2,8 @@
 from datetime import timedelta
 from decimal import Decimal
 
+import random
+
 import pytest
 
 from app.game import week_service
@@ -365,3 +367,54 @@ def test_the_signup_clock_gets_the_first_day_weeks():
     schema = (Path(__file__).resolve().parents[2] / 'supabase' / 'schema.sql').read_text()
     default = re.search(r'banked_weeks\s+integer not null default (\d+)', schema)
     assert default and int(default.group(1)) == FIRST_DAY_WEEKS == 4
+
+
+# --- Freshness: no repeats while something new still fits ------------------------------------------
+
+def _history(fake, user_id, ids):
+    for i, eid in enumerate(ids):   # oldest first
+        fake.rows('user_life_events').append({'id': f'h{i}', 'user_id': user_id, 'life_event_id': eid,
+                                              'choice_id': f'{eid}-a', 'created_at': f'2026-01-01T00:{i // 60:02d}:{i % 60:02d}+00:00'})
+
+
+def test_a_life_event_never_repeats_while_an_unseen_one_fits(fake_supabase, user_id, player):
+    # 40 events had, one never had. The old rule only remembered the last 30, so the 10 oldest
+    # could come back while the new one waited.
+    for i in range(41):
+        _life_event(fake_supabase, f'ev{i}')
+    _history(fake_supabase, user_id, [f'ev{i}' for i in range(40)])
+    ctx = week_service._player_context(user_id, week=5)
+    for seed in range(12):
+        cards = week_service._life_event_cards(user_id, random.Random(seed), ctx, 1)
+        assert [c['life_event_id'] for c in cards] == ['ev40'], seed
+
+
+def test_once_every_event_was_had_the_longest_ago_comes_back_first(fake_supabase, user_id, player):
+    for i in range(5):
+        _life_event(fake_supabase, f'ev{i}')
+    _history(fake_supabase, user_id, ['ev3', 'ev1', 'ev4', 'ev0', 'ev2', 'ev3'])   # ev3 again most recently
+    ctx = week_service._player_context(user_id, week=5)
+    cards = week_service._life_event_cards(user_id, random.Random(1), ctx, 1)
+    assert [c['life_event_id'] for c in cards] == ['ev1']
+
+
+def test_everyday_cards_cycle_like_a_shuffled_deck(fake_supabase, user_id, player):
+    from app.game.weekly_cards import CARDS
+    ctx = week_service._player_context(user_id, week=1)
+    fits = {c['key'] for c in CARDS if week_service._eligible(c, ctx)}
+    dealt = []
+    for week in range(1, 101):
+        picks = week_service._everyday_picks(user_id, week, ctx, random.Random(week), 2)
+        fake_supabase.rows('player_weeks').append(
+            {'user_id': user_id, 'week': week, 'cards': [{'kind': 'everyday', 'key': c['key']} for c in picks]})
+        dealt += [c['key'] for c in picks]
+    first_cycle = dealt[:len(fits)]
+    assert len(set(first_cycle)) == len(first_cycle) == len(fits)    # every card once before any repeat
+    # After that, no card comes back sooner than about a full cycle (a week can straddle the
+    # boundary between two cycles, so allow two deals of slack).
+    last_at, gaps = {}, []
+    for i, key in enumerate(dealt):
+        if key in last_at:
+            gaps.append(i - last_at[key])
+        last_at[key] = i
+    assert gaps and min(gaps) >= len(fits) - 2, (min(gaps), len(fits))

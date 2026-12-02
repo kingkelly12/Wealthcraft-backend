@@ -7,7 +7,7 @@ Your landlord knocks at 11pm: the neighbours have complained about your music. A
 
 # Back in Your Old Bedroom | challenge | Home | followup, !rental |
 You've moved back in with your parents. Your old posters are still on the wall. Mom has rules.
-- Make the most of it: save hard for six months | 0 | 0 | 2 | 0 | No rent. You save every month and help around the house.
+- Save hard for six months | 0 | 0 | 2 | 0 | No rent. You save every month and help around the house.
 > mom +10; flag saving_at_home 26w
 - Treat it like a hotel | 0 | 0 | 1 | 0 | You come home late and leave dishes. Mom keeps count.
 > mom -15
@@ -212,7 +212,7 @@ Your street is starting a neighbourhood watch WhatsApp group with a monthly guar
 
 # The Flood Season | emergency | CloudRain | rental |
 Heavy rains. Water is coming under your door.
-- Move your things up and call the landlord | 0 | 0 | -1 | 0 | You save most things. The landlord fixes the drain.
+- Move things up, call landlord | 0 | 0 | -1 | 0 | You save most things. The landlord fixes the drain.
 > landlord +5
 - Sleep through it | 0 | 0 | -4 | 0 | You wake up to a floating rug.
 > cash -250; say "A ruined rug, mattress and phone charger: $250."
@@ -270,7 +270,7 @@ You're moving. Your landlord offers to write you a reference.
 The flat you're viewing is perfect, but the landlord asks for your payslips, references and a credit check.
 - Hand them over | 0 | 0 | 2 | 0 | You send everything.
 > if flag:crb_listed: say "Your credit check fails. Another applicant gets the flat." | else: say "Approved. Sign the lease on the Rentals screen."
-- Say you'll pay six months upfront instead | 0 | 0 | 1 | 0 | The landlord is tempted, but wants the checks anyway.
+- Offer six months upfront | 0 | 0 | 1 | 0 | The landlord is tempted, but wants the checks anyway.
 
 # The Squatter Cousin | challenge | User | rental |
 Your cousin came for a weekend. It's been five weeks.

@@ -224,7 +224,7 @@ A renewal offer: pay $15 more a month for zero excess on claims.
 
 # The Old Car's Last Days | emergency | Car | vehicle, car<35 |
 Your car is falling apart. The mechanic says it's "not worth fixing any more".
-- Sell it for parts and use public transport | 0 | 300 | 1 | 0 | $300 for parts. Freedom from repairs.
+- Sell it, take the bus | 0 | 300 | 1 | 0 | $300 for parts. Freedom from repairs.
 > car_sold
 - Keep patching it | 250 | 0 | -2 | 0 | $250 every month or two.
 > car +10
