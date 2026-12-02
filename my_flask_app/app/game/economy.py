@@ -142,6 +142,13 @@ def item_economics(item, owned=None):
 SHOWCASE_KINDS = {'cars': 'cars', 'motorbikes': 'motorbikes', 'boats': 'boats', 'aircraft': 'aircraft',
                   'vehicle': 'cars', 'boat': 'boats'}
 _MOTORBIKE_WORDS = ('bike', 'motorcycle', 'scooter')
+
+# A car or motorbike: what life events mean by "your car". 'vehicle' is the name before migration 20261213000000.
+ROAD_VEHICLES = {'cars', 'motorbikes', 'vehicle'}
+
+
+def is_vehicle(item) -> bool:
+    return (item.get('category') or '').lower() in ROAD_VEHICLES
 _EMOJI_BY_NAME = [
     ('jet ski', '🌊'), ('superyacht', '🛥️'), ('catamaran', '⛵'), ('boat', '🚤'),
     ('helicopter', '🚁'), ('jet', '🛩️'), ('aircraft', '🛩️'),

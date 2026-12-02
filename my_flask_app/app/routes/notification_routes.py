@@ -6,6 +6,7 @@ from flask import Blueprint, request, jsonify
 from pydantic import ValidationError, BaseModel, Field
 from app.utils.jwt_helper import require_auth
 from app.services.push_notification_service import ExpoPushService
+from app.services import fcm
 from app import supabase
 import logging
 import time
@@ -20,6 +21,9 @@ notification_bp = Blueprint('notification', __name__)
 # Pydantic schemas
 class RegisterTokenRequest(BaseModel):
     push_token: str = Field(..., min_length=1)
+    # Android only: the phone's Firebase token, so pushes can go straight through Firebase (see
+    # app/services/fcm.py). Left out by iPhones and older app versions, which clears any old one.
+    fcm_token: Optional[str] = None
 
 
 class TestPushRequest(BaseModel):
@@ -65,13 +69,25 @@ def register_push_token(current_user_id: str):
                 .neq('user_id', current_user_id) \
                 .execute()
 
-            result = supabase.table('profiles') \
-                .update({
-                    'expo_push_token': data.push_token,
-                    'push_token_updated_at': datetime.now(timezone.utc).isoformat()
-                }) \
-                .eq('user_id', current_user_id) \
-                .execute()
+            fcm_token = data.fcm_token if fcm.valid_token(data.fcm_token) else None
+            if fcm_token:  # same rule for the Firebase token: one phone, one player
+                supabase.table('profiles').update({'fcm_token': None}) \
+                    .eq('fcm_token', fcm_token).neq('user_id', current_user_id).execute()
+
+            row = {
+                'expo_push_token': data.push_token,
+                # None when this phone has none (iPhone, older app): an old phone's token must not
+                # keep getting this player's pushes.
+                'fcm_token': fcm_token,
+                'push_token_updated_at': datetime.now(timezone.utc).isoformat()
+            }
+            try:
+                result = supabase.table('profiles').update(row).eq('user_id', current_user_id).execute()
+            except Exception as e:
+                if 'fcm_token' not in str(e):
+                    raise
+                row.pop('fcm_token')  # database not migrated yet: keep the Expo token working
+                result = supabase.table('profiles').update(row).eq('user_id', current_user_id).execute()
             
             if not result.data:
                 return jsonify({
@@ -132,6 +148,7 @@ def unregister_push_token(current_user_id: str):
         query = supabase.table('profiles') \
             .update({
                 'expo_push_token': None,
+                'fcm_token': None,
                 'push_token_updated_at': datetime.now(timezone.utc).isoformat()
             }) \
             .eq('user_id', current_user_id)

@@ -4,6 +4,7 @@
 #   ./deploy.sh secrets   copy the secret settings from my_flask_app/.env into Secret Manager
 #   ./deploy.sh deploy    build the image in the cloud from the Dockerfile and deploy it
 #   ./deploy.sh all       secrets, then deploy (first time)
+#   ./deploy.sh fcm       let the server send Android pushes through Firebase (once)
 #   ./deploy.sh url       print the live address
 #   ./deploy.sh logs      show recent logs
 #
@@ -81,6 +82,20 @@ deploy() {
   url
 }
 
+# Android pushes go straight through Firebase (app/services/fcm.py) as the service's own identity, so
+# no key file is needed: that identity just needs permission to send on the Firebase project.
+FCM_PROJECT="${FCM_PROJECT_ID:-adulting-7e493}"
+fcm() {
+  NUM="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
+  echo "==> Letting ${NUM}-compute@developer.gserviceaccount.com send pushes on $FCM_PROJECT"
+  gcloud services enable fcm.googleapis.com --project "$FCM_PROJECT" --quiet
+  gcloud services enable fcm.googleapis.com --project "$PROJECT" --quiet
+  gcloud projects add-iam-policy-binding "$FCM_PROJECT" --quiet \
+    --member "serviceAccount:${NUM}-compute@developer.gserviceaccount.com" \
+    --role roles/firebasecloudmessaging.admin >/dev/null
+  echo "  done: the next pushes to Android phones go through Firebase"
+}
+
 url()  { gc run services describe "$SERVICE" --region "$REGION" --format='value(status.url)'; }
 logs() { gc run services logs read "$SERVICE" --region "$REGION" --limit 50; }
 
@@ -88,7 +103,8 @@ case "${1:-}" in
   secrets) secrets ;;
   deploy)  deploy ;;
   all)     secrets; deploy ;;
+  fcm)     fcm ;;
   url)     url ;;
   logs)    logs ;;
-  *) echo "Usage: $0 {secrets|deploy|all|url|logs}"; exit 1 ;;
+  *) echo "Usage: $0 {secrets|deploy|all|fcm|url|logs}"; exit 1 ;;
 esac

@@ -15,6 +15,10 @@ Flow
    clears tokens of uninstalled apps (DeviceNotRegistered). Without that step,
    dead tokens were never cleaned up on Android.
 
+Android phones that also registered an FCM device token (profiles.fcm_token) get their pushes
+straight from Firebase as notification messages, which Android shows even when a phone like a Vivo
+has put the app to sleep (app/services/fcm.py). If that fails, the push goes through Expo instead.
+
 Set EXPO_ACCESS_TOKEN if "Enhanced push security" is enabled for the Expo project.
 """
 import logging
@@ -58,21 +62,30 @@ class ExpoPushService:
 
     @classmethod
     def _get_tokens(cls, supabase_client, user_ids: Iterable[str]) -> Dict[str, str]:
-        """{user_id: token} for the given players, in one query per 200 ids."""
+        """{user_id: Expo token} for the given players."""
+        return cls._get_all_tokens(supabase_client, user_ids)[0]
+
+    @classmethod
+    def _get_all_tokens(cls, supabase_client, user_ids: Iterable[str]) -> Tuple[Dict[str, str], Dict[str, str]]:
+        """({user_id: Expo token}, {user_id: FCM token}) for the given players, one query per 200 ids."""
+        from app.services import fcm
         ids = list(dict.fromkeys(str(u) for u in user_ids if u))
         tokens: Dict[str, str] = {}
+        fcm_tokens: Dict[str, str] = {}
         for i in range(0, len(ids), 200):
             try:
-                rows = supabase_client.table('profiles').select('user_id, expo_push_token') \
+                rows = supabase_client.table('profiles').select('*') \
                     .in_('user_id', ids[i:i + 200]).execute().data or []
             except Exception as e:
-                logger.error(f"Error fetching Expo tokens: {e}")
+                logger.error(f"Error fetching push tokens: {e}")
                 continue
             for row in rows:
                 token = row.get('expo_push_token')
                 if cls.validate_push_token(token):
                     tokens[str(row['user_id'])] = token
-        return tokens
+                if fcm.valid_token(row.get('fcm_token')):
+                    fcm_tokens[str(row['user_id'])] = row['fcm_token']
+        return tokens, fcm_tokens
 
     @staticmethod
     def _build_message(token: str, title: str, body: str, notification_type: str, data: Optional[Dict]) -> Dict:
@@ -119,6 +132,38 @@ class ExpoPushService:
         except Exception as e:
             logger.warning(f"Failed to clear dead token: {e}")
 
+    @classmethod
+    def _send_via_fcm(cls, items, notification_type: str):
+        """
+        Send [(index, fcm_token, notification)] through Firebase, a few at a time (FCM has no batch
+        endpoint). Returns ({indexes delivered}, [dead tokens]).
+        """
+        if not items:
+            return set(), []
+        from concurrent.futures import ThreadPoolExecutor
+        from app.services import fcm
+
+        def one(item):
+            i, token, n = item
+            data = cls._build_message('', '', '', notification_type, n.get('data'))['data']
+            outcome, detail = fcm.send(token, n.get('title', ''), n.get('body', ''), data)
+            if outcome != 'ok':
+                logger.info(f"FCM push to {n.get('user_id')} not sent ({outcome}: {detail}); using Expo")
+            return i, token, outcome
+
+        with ThreadPoolExecutor(max_workers=min(8, len(items))) as pool:
+            results = list(pool.map(one, items))
+        return {i for i, _, o in results if o == 'ok'}, [t for _, t, o in results if o == 'dead']
+
+    @staticmethod
+    def _clear_dead_fcm_token(supabase_client, token: str) -> None:
+        """Forget an FCM token Firebase no longer knows (matched on the token, like Expo's)."""
+        try:
+            supabase_client.table('profiles').update({'fcm_token': None}).eq('fcm_token', token).execute()
+            logger.info("Cleared unregistered FCM token")
+        except Exception as e:
+            logger.warning(f"Failed to clear dead FCM token: {e}")
+
     # -------------------------------------------------------------------- send
 
     @classmethod
@@ -135,10 +180,21 @@ class ExpoPushService:
         if not user_notifications:
             return {'success': 0, 'failed': 0, 'skipped': 0}
 
-        tokens = cls._get_tokens(supabase_client, (n.get('user_id') for n in user_notifications))
+        tokens, fcm_tokens = cls._get_all_tokens(supabase_client, (n.get('user_id') for n in user_notifications))
+
+        # Android phones with an FCM token: straight through Firebase. Anything that doesn't get
+        # through that way falls back to Expo below.
+        fcm_sent, fcm_dead = cls._send_via_fcm(
+            [(i, fcm_tokens[str(n.get('user_id') or '')], n) for i, n in enumerate(user_notifications)
+             if str(n.get('user_id') or '') in fcm_tokens], notification_type)
+        for token in fcm_dead:
+            cls._clear_dead_fcm_token(supabase_client, token)
+
         outgoing: List[Tuple[str, str, Dict]] = []  # (user_id, token, message)
         skipped = 0
-        for n in user_notifications:
+        for i, n in enumerate(user_notifications):
+            if i in fcm_sent:
+                continue
             uid = str(n.get('user_id') or '')
             token = tokens.get(uid)
             if not token:
@@ -147,7 +203,8 @@ class ExpoPushService:
             outgoing.append((uid, token, cls._build_message(
                 token, n.get('title', ''), n.get('body', ''), notification_type, n.get('data'))))
 
-        success = failed = 0
+        success = len(fcm_sent)
+        failed = 0
         accepted = []
         for i in range(0, len(outgoing), cls.MAX_MESSAGES_PER_REQUEST):
             chunk = outgoing[i:i + cls.MAX_MESSAGES_PER_REQUEST]
@@ -174,7 +231,7 @@ class ExpoPushService:
             except Exception as e:
                 logger.warning(f"Could not store push tickets for receipt checks: {e}")
 
-        logger.info(f"Expo push: {success} sent, {failed} failed, {skipped} without a token")
+        logger.info(f"Push: {success} sent ({len(fcm_sent)} via FCM), {failed} failed, {skipped} without a token")
         return {'success': success, 'failed': failed, 'skipped': skipped}
 
     @classmethod

@@ -51,6 +51,7 @@ create table public.profiles (
   sanity                       integer not null default 100 check (sanity between 0 and 100),
   has_completed_onboarding     boolean not null default false,
   expo_push_token              text,
+  fcm_token                    text,          -- Android: Firebase token, pushes go straight through FCM (app/services/fcm.py)
   push_token_updated_at        timestamptz,
   last_active_at               timestamptz not null default now(),
   last_inactivity_ping_sent_at timestamptz,
@@ -790,7 +791,7 @@ create index push_test_sends_test_idx on public.push_test_sends (test, variant, 
 create table public.player_game_clock (
   user_id          uuid primary key references public.profiles(user_id) on delete cascade,
   week             integer not null default 1 check (week >= 1),   -- the week being played
-  banked_weeks     integer not null default 1 check (banked_weeks >= 0),
+  banked_weeks     integer not null default 4 check (banked_weeks >= 0),  -- = week_service.FIRST_DAY_WEEKS (the signup trigger relies on it)
   bank_updated_on  date not null default (now() at time zone 'utc')::date,
   last_nudged_on   date,                                            -- max one "week ready" push a day
   started_at       timestamptz not null default now(),
@@ -1119,7 +1120,7 @@ begin
   insert into public.transactions (user_id, type, category, amount, description)
   values (new.id, 'income', 'starting_balance', c_starting_balance, 'Starting cash');
 
-  -- Every player is on game time from the start (week 1, a day's weeks ready to play).
+  -- Every player is on game time from the start (week 1, the first day's 4 weeks ready to play: the column default).
   insert into public.player_game_clock (user_id) values (new.id) on conflict do nothing;
 
   return new;

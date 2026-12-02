@@ -355,3 +355,13 @@ def test_choices_are_fetched_in_batches(fake_supabase, monkeypatch):
         fake_supabase.rows('life_event_choices').append({'id': f'c{i}', 'life_event_id': f'e{i}', 'choice_order': 1})
     out = week_service._choices_for([f'e{i}' for i in range(400)])
     assert len(out) == 400 and max(seen) <= week_service.CHOICE_BATCH and len(seen) == 3
+
+
+def test_the_signup_clock_gets_the_first_day_weeks():
+    """The signup trigger creates the clock with the column default, so it must be the first-day allowance."""
+    import re
+    from pathlib import Path
+    from app.game.week_service import FIRST_DAY_WEEKS
+    schema = (Path(__file__).resolve().parents[2] / 'supabase' / 'schema.sql').read_text()
+    default = re.search(r'banked_weeks\s+integer not null default (\d+)', schema)
+    assert default and int(default.group(1)) == FIRST_DAY_WEEKS == 4

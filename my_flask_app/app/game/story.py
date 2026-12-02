@@ -640,7 +640,8 @@ def _external(uid, s, chips, totals):
         _credit(uid, -int(s.get('n') or 60))
     elif kind in ('car_writeoff', 'car_sold'):
         rows = supabase.table('player_liabilities').select('id, liability_items(category)').eq('player_id', uid).eq('is_active', True).execute().data or []
-        car = next((r for r in rows if ((r.get('liability_items') or {}).get('category') or '').lower() == 'vehicle'), None)
+        from app.game import economy
+        car = next((r for r in rows if economy.is_vehicle(r.get('liability_items') or {})), None)
         if car:
             supabase.table('player_liabilities').update({'is_active': False}).eq('id', car['id']).execute()
             chips.append({'area': 'car', 'text': '🚗 Car sold' if kind == 'car_sold' else '🚗 Your car is written off',
@@ -862,6 +863,18 @@ def milestones(d, ctx):
     return [{'key': k, 'emoji': e, 'label': label, 'done': done} for k, e, label, done in path]
 
 
+def standing_keys(d, ctx):
+    """The people (and the car) in your life right now: no landlord when you own your home, no boss
+    without a job, no car tile without a car. Friends are always there. With no context, show them all."""
+    if not ctx:
+        keys = ['landlord', 'boss', 'friends', 'car', 'neighbours']
+    else:
+        has = {'landlord': ctx.get('rental'), 'boss': ctx.get('job'), 'friends': True,
+               'car': ctx.get('vehicle'), 'neighbours': ctx.get('rental') or ctx.get('owner')}
+        keys = [k for k, on in has.items() if on]
+    return keys + (['kids'] if d.get('kids') else [])
+
+
 def public(uid, week, ctx=None):
     """Your life at a glance: identity, standing, partner, kids, warnings, payments."""
     d, _ = load(uid)
@@ -870,8 +883,7 @@ def public(uid, week, ctx=None):
     from app.game import cast
     out = {
         'identity': d.get('identity') or None,
-        'standing': [{'key': k, 'label': METER_LABEL[k], 'score': meter(d, ctx, k)} for k in ('landlord', 'boss', 'friends', 'car', 'neighbours')]
-                    + ([{'key': 'kids', 'label': METER_LABEL['kids'], 'score': meter(d, ctx, 'kids')}] if d.get('kids') else []),
+        'standing': [{'key': k, 'label': METER_LABEL[k], 'score': meter(d, ctx, k)} for k in standing_keys(d, ctx)],
         'partner': p and {
             'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'stage': p.get('stage'),
             'stage_label': STAGE_LABEL.get(p.get('stage'), ''), 'score': int(p.get('score', 50)),

@@ -177,3 +177,89 @@ def test_test_push_waits_so_the_player_can_leave_the_app(client, auth_headers, m
     # No delay: sent at once; too long: refused.
     assert client.post('/api/notifications/test-push/', json={}, headers=auth_headers).status_code == 200 and waited == [10]
     assert client.post('/api/notifications/test-push/', json={'delay': 60}, headers=auth_headers).status_code == 400
+
+
+# --- Android pushes straight through Firebase -------------------------------------------------------
+
+FCM_TOKEN = 'fcm-' + 'a' * 140
+
+
+@pytest.fixture
+def firebase(monkeypatch):
+    """Fake app.services.fcm.send. `firebase.outcome` decides what Firebase answers."""
+    class Firebase:
+        sent = []
+        outcome = ('ok', '')
+
+    def send(token, title, body, data):
+        Firebase.sent.append({'token': token, 'title': title, 'body': body, 'data': data})
+        return Firebase.outcome
+
+    monkeypatch.setattr('app.services.fcm.send', send)
+    Firebase.sent, Firebase.outcome = [], ('ok', '')
+    return Firebase
+
+
+def _android(fake, uid, expo_token, fcm_token=FCM_TOKEN):
+    _player(fake, uid, expo_token)
+    fake.rows('profiles')[-1]['fcm_token'] = fcm_token
+
+
+def test_android_pushes_go_through_firebase_not_expo(fake_supabase, expo, firebase):
+    _android(fake_supabase, 'droid', 'ExponentPushToken[d]')
+    _player(fake_supabase, 'iphone', 'ExponentPushToken[i]')
+    result = ExpoPushService.send_notifications_to_users(fake_supabase, [
+        {'user_id': 'droid', 'title': 'Payday', 'body': 'Rent is due', 'data': {'screen': '/week'}},
+        {'user_id': 'iphone', 'title': 'Payday', 'body': 'Rent is due'},
+    ], notification_type='payday')
+    assert result == {'success': 2, 'failed': 0, 'skipped': 0}
+    assert [m['to'] for batch in expo.sends for m in batch] == ['ExponentPushToken[i]']   # only the iPhone
+    assert len(firebase.sent) == 1
+    sent = firebase.sent[0]
+    assert sent['token'] == FCM_TOKEN and sent['title'] == 'Payday'
+    assert sent['data']['screen'] == '/week' and sent['data']['type'] == 'payday'   # tap routing intact
+
+
+@pytest.mark.parametrize('outcome', [('failed', 'HTTP 403'), ('failed', 'FCM not configured')])
+def test_firebase_failure_falls_back_to_expo(fake_supabase, expo, firebase, outcome):
+    firebase.outcome = outcome
+    _android(fake_supabase, 'droid', 'ExponentPushToken[d]')
+    result = ExpoPushService.send_notifications_to_users(fake_supabase, [{'user_id': 'droid', 'title': 't', 'body': 'b'}])
+    assert result['success'] == 1
+    assert [m['to'] for batch in expo.sends for m in batch] == ['ExponentPushToken[d]']
+    assert fake_supabase.rows('profiles')[-1]['fcm_token'] == FCM_TOKEN   # a config problem never wipes tokens
+
+
+def test_dead_firebase_token_is_forgotten_and_expo_used(fake_supabase, expo, firebase):
+    firebase.outcome = ('dead', 'UNREGISTERED')
+    _android(fake_supabase, 'droid', 'ExponentPushToken[d]')
+    result = ExpoPushService.send_notifications_to_users(fake_supabase, [{'user_id': 'droid', 'title': 't', 'body': 'b'}])
+    assert result['success'] == 1 and len(expo.sends) == 1
+    assert fake_supabase.rows('profiles')[-1]['fcm_token'] is None
+
+
+def test_firebase_message_is_shown_by_android_with_the_apps_tap_data():
+    import json
+    from app.services import fcm
+    m = fcm.build_message(FCM_TOKEN, 'Mom', 'Call me back', {'type': 'cast', 'screen': '/texts/mom', 'n': 3})['message']
+    assert m['notification'] == {'title': 'Mom', 'body': 'Call me back'}          # Android displays it itself
+    assert m['android']['priority'] == 'HIGH' and m['android']['notification']['channel_id'] == 'default'
+    assert all(isinstance(v, str) for v in m['data'].values())                    # FCM requires strings
+    assert json.loads(m['data']['body']) == {'type': 'cast', 'screen': '/texts/mom', 'n': 3}   # where expo-notifications reads data
+
+
+def test_register_saves_the_firebase_token_and_moves_it_between_players(client, fake_supabase, user_id):
+    _android(fake_supabase, 'someone-else', 'ExponentPushToken[old]')
+    _player(fake_supabase, user_id)
+    headers = {'Authorization': f'Bearer {make_token(user_id)}'}
+    r = client.post('/api/notifications/register-token/', json={'push_token': 'ExponentPushToken[me]', 'fcm_token': FCM_TOKEN}, headers=headers)
+    assert r.status_code == 200, r.get_json()
+    me = next(p for p in fake_supabase.rows('profiles') if p['user_id'] == user_id)
+    other = next(p for p in fake_supabase.rows('profiles') if p['user_id'] == 'someone-else')
+    assert me['fcm_token'] == FCM_TOKEN and other['fcm_token'] is None
+    # Same player, now on an iPhone (no Firebase token): the old Android token must stop getting pushes.
+    r = client.post('/api/notifications/register-token/', json={'push_token': 'ExponentPushToken[me2]'}, headers=headers)
+    assert r.status_code == 200 and me['fcm_token'] is None
+    # A malformed Firebase token is ignored; the Expo token still registers.
+    r = client.post('/api/notifications/register-token/', json={'push_token': 'ExponentPushToken[me3]', 'fcm_token': 'bad token'}, headers=headers)
+    assert r.status_code == 200 and me['expo_push_token'] == 'ExponentPushToken[me3]' and me['fcm_token'] is None

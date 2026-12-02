@@ -177,7 +177,7 @@ def _player_context(uid: str, week=None) -> dict:
         'age': life_mod.age_at(week, start_age)['years'] if week else None,
         'credit_score': int((prof[0].get('credit_score') if prof else None) or 650),
         # For life events (life_events.requires): a car or motorbike, a student loan, a payday week.
-        'vehicle': any((economy.item_of(i).get('category') or '').lower() == 'vehicle' for i in items.data or []),
+        'vehicle': any(economy.is_vehicle(economy.item_of(i)) for i in items.data or []),
         'student_loan': any((l.get('name') or '').lower() == 'student loan' for l in loans.data or []),
         'payday': bool(week and week_meta(week)['is_payday_week']),
         'job': bool(jobs.data),

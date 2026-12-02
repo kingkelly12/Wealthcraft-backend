@@ -359,3 +359,23 @@ def test_partner_card_on_the_profile():
                                                       'together': '2 years together', 'living_together': True}
     assert story.partner_card(d, 10 + 9)['together'] == '2 months together'
     assert story.partner_card(d, 12)['together'] == 'Just started'
+
+
+# --- Your life card: only the people (and car) in your life ---------------------------------
+
+def test_standing_tiles_follow_your_life():
+    renter = {'rental': True, 'job': True, 'vehicle': False, 'owner': False}
+    assert story.standing_keys({}, renter) == ['landlord', 'boss', 'friends', 'neighbours']
+    owner_with_car = {'rental': False, 'job': False, 'vehicle': True, 'owner': True}
+    assert story.standing_keys({}, owner_with_car) == ['friends', 'car', 'neighbours']
+    nothing_yet = {'rental': False, 'job': False, 'vehicle': False, 'owner': False}
+    assert story.standing_keys({'kids': [{'name': 'Ava'}]}, nothing_yet) == ['friends', 'kids']
+    assert story.standing_keys({}, {}) == ['landlord', 'boss', 'friends', 'car', 'neighbours']
+
+
+def test_cars_and_motorbikes_count_as_vehicles():
+    from app.game import economy
+    for cat in ('cars', 'motorbikes', 'vehicle', 'Cars'):
+        assert economy.is_vehicle({'category': cat})
+    for cat in ('boats', 'aircraft', 'gadgets', None):
+        assert not economy.is_vehicle({'category': cat})

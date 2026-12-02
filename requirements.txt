@@ -9,5 +9,6 @@ psycopg2-binary
 PyJWT[crypto]  # ES256 tokens from Supabase JWT signing keys need cryptography
 supabase
 requests
+google-auth  # Android pushes straight through Firebase (app/services/fcm.py), with the Cloud Run identity
 gunicorn
 gevent
