@@ -1386,20 +1386,3 @@ create policy "avatars owner update" on storage.objects for update to authentica
 create policy "avatars owner delete" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
 
--- Crash reports from the app (migration 20261229000000, app/routes/client_error_routes.py). Server only.
-create table public.client_errors (
-  id           uuid primary key default gen_random_uuid(),
-  user_id      uuid references public.profiles(user_id) on delete set null,
-  kind         text not null check (kind in ('fatal', 'caught', 'unclean_exit')),
-  message      text not null,
-  stack        text,
-  screen       text,
-  app_version  text,
-  update_id    text,
-  platform     text,
-  device       text,
-  happened_at  timestamptz,
-  created_at   timestamptz not null default now()
-);
-create index client_errors_created_idx on public.client_errors (created_at desc);
-alter table public.client_errors enable row level security;
