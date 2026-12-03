@@ -1275,6 +1275,10 @@ grant  execute on function public.get_top_players(integer)                    to
 -- =============================================================================
 alter table public.assets add column if not exists annual_drift numeric(6,4);
 alter table public.assets add column if not exists annual_volatility numeric(6,4);
+-- Funds tab grouping (Index funds, Mutual funds, Specialist funds, Hedge funds).
+alter table public.assets add column if not exists subcategory text;
+-- Fund income per unit needs cents and fractions of cents (migration 20261218000000_dividends_and_growth.sql).
+alter table public.assets alter column monthly_income type numeric(14,4);
 
 
 create table public.player_market_prices (

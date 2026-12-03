@@ -61,7 +61,8 @@ at the end lists any names it couldn't find (usually a typo). Lines without a li
 so you can fill in a list a bit at a time.
 
 `scripts/catalog/data/photos_todo.csv` already lists every item in the game with an empty
-`image_url` column, ready to fill in.
+`image_url` column, ready to fill in: homes, businesses, luxury items, and the two rental
+properties sold on the Stock Exchange (Studio Apartment Unit and Duplex).
 
 Photo tips: use `https://` links to the image itself (ending in .jpg, .png or .webp), about
 1080 pixels wide, portrait or square. Only use photos you have the right to use: your own,
