@@ -117,6 +117,42 @@ def _owned_grid(assets, liabilities, homes_list):
     return tiles
 
 
+def _investment_tiles(assets, owner_ids):
+    """
+    Stocks, crypto, funds, bonds... as tiles for the profile grid (after homes, items and businesses):
+    name, value, and this week's move in the owner's own market (app/game/market.py).
+    """
+    ids = [a['asset_id'] for a in assets if a.get('asset_id')]
+    listings = {}
+    if ids:
+        try:
+            listings = {str(r['id']): r for r in supabase.table('assets').select('id, name, category, image_url, price')
+                        .in_('id', ids).execute().data or []}
+        except Exception as e:
+            logger.warning(f"Asset listings for the investment tiles failed: {e}")
+    moves = {}
+    try:
+        from app.game import market
+        traded = list(listings.values())
+        for uid in owner_ids:   # the player's market lives under their auth id
+            for aid, p in market.view(uid, traded).items():
+                if p['change'] or aid not in moves:
+                    moves[aid] = p['change_pct']
+    except Exception as e:
+        logger.warning(f"Weekly moves for the investment tiles failed: {e}")
+    tiles = []
+    for a in assets:
+        row = listings.get(str(a.get('asset_id'))) or {}
+        category = (row.get('category') or a.get('asset_type') or '').lower()
+        if category == 'business':
+            continue
+        tiles.append({'kind': 'investment', 'id': a.get('id'), 'name': row.get('name') or a.get('name') or 'Investment',
+                      'image_url': row.get('image_url'), 'category': category or None, 'value': _num(a.get('value')),
+                      'note': None, 'change_pct': moves.get(str(a.get('asset_id')))})
+    tiles.sort(key=lambda t: -t['value'])
+    return tiles
+
+
 @profile_bp.route('/overview/', methods=['GET'])
 @require_auth
 def get_comprehensive_dashboard(current_user_id: str):
@@ -263,6 +299,8 @@ def get_comprehensive_dashboard(current_user_id: str):
                 'profile': profile.to_dict() if profile else None,
                 'balance': float(balance),
                 'assets': assets,
+                # Investments as grid tiles (the app shows them after the owned grid's other tiles).
+                'investments': _investment_tiles(assets, user_ids),
                 'liabilities': liabilities,
                 # Cars, boats, aircraft and luxury pieces to show off.
                 'showcase': economy.showcase(liabilities),

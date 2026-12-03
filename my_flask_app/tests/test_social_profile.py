@@ -98,6 +98,9 @@ def test_profile_overview_has_the_grid_timeline_balance_sheet_and_relationship(c
     assert data['owned'][0]['image_url'] == 'https://x/car.jpg'
     assert data['balance_sheet'] == {'cash': 12000.0, 'investments': 5000.0, 'businesses': 22000.0, 'homes': 0, 'possessions': 342000.0, 'debt': 18000.0}
     assert data['activity'][0]['text'] == 'Bought the Supercar'
+    # Investments come as their own tiles (not businesses), with this week's move from their market.
+    assert [(t['kind'], t['name'], t['value'], t['category']) for t in data['investments']] == [('investment', 'Index Fund', 5000.0, 'stocks')]
+    assert data['investments'][0]['change_pct'] == 0.0      # no week played yet: catalogue price, no move
     # Your own profile has no relationship block.
     assert client.get('/api/profile/overview/', headers=hm).get_json()['data']['relationship'] is None
 
@@ -116,3 +119,12 @@ def test_profiles_show_a_relationship_status(client, social):
     social.rows('player_game_clock').append({'user_id': them, 'week': 3 * 52})
     story.mutate(them, lambda d: d.update(kids=[{'name': 'Neema', 'gender': 'girl', 'born': 52}]))
     assert client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['love']['family'] == '👧 Neema (2)'
+
+
+def test_investment_tiles_show_this_weeks_move(client, social):
+    me, hm = _person(social, 'me')
+    social.rows('assets').append({'id': 'c1', 'name': 'Bitcoin', 'category': 'crypto', 'price': 100})
+    social.rows('user_assets').append({'id': 'ua9', 'user_id': me, 'asset_id': 'c1', 'value': 1250})
+    social.rows('player_market_prices').append({'user_id': me, 'asset_id': 'c1', 'price': 125, 'prev_price': 100, 'week': 3})
+    tile = client.get('/api/profile/overview/', headers=hm).get_json()['data']['investments'][0]
+    assert (tile['name'], tile['value'], tile['change_pct']) == ('Bitcoin', 1250.0, 25.0)
