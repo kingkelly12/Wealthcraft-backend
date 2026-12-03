@@ -219,6 +219,14 @@ MOOD_EVENTS = {
     'crypto_boom': 'Crypto is booming', 'meme_squeeze': 'Going wild', 'meme_dump': 'Shaken',
     'currency_shock': 'Jumpy',
 }
+# The Investments header shows the whole phrase (`headline`). `label` stays for app versions that
+# still build "Market is {label}" themselves.
+MOOD_HEADLINES = {
+    'stock_crash': 'Market is crashing', 'bull_run': 'Market is booming', 'crypto_winter': 'Crypto winter',
+    'crypto_boom': 'Crypto is booming', 'meme_squeeze': 'Meme stocks are going wild',
+    'meme_dump': 'Meme stocks are dumping', 'currency_shock': 'Currencies are jumpy',
+    'Rising': 'Market is rising', 'Falling': 'Market is falling', 'Steady': 'Market is steady',
+}
 MOOD_WEEKS = 4          # a crash or boom sets the mood this long
 MOOD_MOVE = 1.5         # % the average share has to move in a week to call it rising or falling
 
@@ -232,15 +240,14 @@ def mood(assets, prices, events, week) -> dict:
     fresh = [e for e in events or [] if week - int(e.get('week') or 0) < MOOD_WEEKS and e.get('kind') in MOOD_EVENTS]
     if fresh:
         e = sorted(fresh, key=lambda e: (order.index(e['kind']), -int(e.get('week') or 0)))[0]
-        return {'label': MOOD_EVENTS[e['kind']], 'emoji': e.get('emoji') or '🌀', 'tone': 'bad' if (e.get('shock_pct') or 0) < 0 else 'good'}
+        return {'label': MOOD_EVENTS[e['kind']], 'headline': MOOD_HEADLINES[e['kind']], 'emoji': e.get('emoji') or '🌀',
+                'tone': 'bad' if (e.get('shock_pct') or 0) < 0 else 'good'}
     moves = [prices[str(a['id'])]['change_pct'] for a in assets or []
              if (a.get('category') or '').lower() == 'stocks' and not is_meme(a) and str(a['id']) in prices]
     avg = sum(moves) / len(moves) if moves else 0.0
-    if avg >= MOOD_MOVE:
-        return {'label': 'Rising', 'emoji': '📈', 'tone': 'good'}
-    if avg <= -MOOD_MOVE:
-        return {'label': 'Falling', 'emoji': '📉', 'tone': 'bad'}
-    return {'label': 'Steady', 'emoji': '⚖️', 'tone': 'neutral'}
+    label, emoji, tone = ('Rising', '📈', 'good') if avg >= MOOD_MOVE else ('Falling', '📉', 'bad') if avg <= -MOOD_MOVE \
+        else ('Steady', '⚖️', 'neutral')
+    return {'label': label, 'headline': MOOD_HEADLINES[label], 'emoji': emoji, 'tone': tone}
 
 
 def recent_events(uid, limit=5) -> list:

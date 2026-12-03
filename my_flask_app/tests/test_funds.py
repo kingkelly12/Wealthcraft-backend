@@ -98,7 +98,7 @@ def test_mood_follows_this_weeks_shares():
 
 def test_a_crash_sets_the_mood_for_a_few_weeks_then_it_passes():
     crash = {'kind': 'stock_crash', 'week': 10, 'emoji': '📉', 'shock_pct': -22}
-    assert market.mood(STOCKS, _prices(3), [crash], 10) == {'label': 'Crashing', 'emoji': '📉', 'tone': 'bad'}
+    assert market.mood(STOCKS, _prices(3), [crash], 10) == {'label': 'Crashing', 'headline': 'Market is crashing', 'emoji': '📉', 'tone': 'bad'}
     assert market.mood(STOCKS, _prices(3), [crash], 13)['label'] == 'Crashing'
     assert market.mood(STOCKS, _prices(3), [crash], 14)['label'] == 'Rising'
 
@@ -131,3 +131,14 @@ def test_private_capital_is_locked_for_three_game_years(client, fake_supabase, w
     fake_supabase.rows('player_game_clock')[0]['week'] = 166
     assert client.post('/api/assets/sell/', json={'asset_id': holding['id']}, headers=headers).status_code == 200
     assert wallets[uid] == Decimal('250000')
+
+
+def test_every_mood_has_a_headline_that_reads_on_its_own():
+    from app.game import market as m
+    assert set(m.MOOD_EVENTS) | {'Rising', 'Falling', 'Steady'} == set(m.MOOD_HEADLINES)
+    for kind, phrase in m.MOOD_HEADLINES.items():
+        assert phrase[0].isupper() and not phrase.startswith('Market is Market')
+        assert not phrase.startswith('Market is In ') and 'Market is Crypto' not in phrase
+    assert market.mood(STOCKS, _prices(0.1), [], 10)['headline'] == 'Market is steady'
+    winter = {'kind': 'crypto_winter', 'week': 9, 'emoji': '🥶', 'shock_pct': -45}
+    assert market.mood(STOCKS, _prices(0.1), [winter], 10) == {'label': 'In a crypto winter', 'headline': 'Crypto winter', 'emoji': '🥶', 'tone': 'bad'}
