@@ -3,7 +3,7 @@ Squads (see app/game/squads.py).
 
 GET    /api/squads/                          your squad (members, goal, race, feed) or null
 POST   /api/squads/                          {"name", "emoji"} start a squad
-PUT    /api/squads/                          {"name"?, "emoji"?} owner only (PATCH works too)
+PUT    /api/squads/                          {"name"?, "emoji"?, "goal_type"?, "goal_level"?} owner only (PATCH works too)
 GET    /api/squads/preview/?code=XXXXXX      name, emoji and size of a squad before joining
 POST   /api/squads/join/                     {"code"}
 POST   /api/squads/leave/
@@ -54,7 +54,7 @@ def create_squad(current_user_id: str):
 @require_auth
 def update_squad(current_user_id: str):
     b = _body()
-    return _run(squads.update, current_user_id, b.get('name'), b.get('emoji'))
+    return _run(squads.update, current_user_id, b.get('name'), b.get('emoji'), b.get('goal_level'), b.get('goal_type'))
 
 
 @squads_bp.route('/preview/', methods=['GET'])

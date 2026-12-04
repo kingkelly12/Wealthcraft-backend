@@ -949,7 +949,15 @@ create table public.squads (
   settled_week   date not null,                         -- Monday of the last week whose MVP was decided
   goal_hit_week  date not null default '2000-01-03',    -- Monday of the last week the squad goal was hit
   streak         integer not null default 0,            -- consecutive weeks the goal was hit
-  last_mvp       jsonb                                  -- {user_id, username, growth, week_start}
+  last_mvp       jsonb,                                 -- {user_id, username, growth, week_start}
+  goal_type       text not null default 'net_worth',    -- the owner's pick: net_worth | income, from goal_level_from on
+  goal_type_prev  text not null default 'net_worth',    -- the goal before goal_level_from
+  goal_level      text not null default 'steady',       -- how hard: chill | steady | grind, from goal_level_from on
+  goal_level_prev text not null default 'steady',       -- the level before goal_level_from
+  goal_level_from date not null default '2000-01-03',   -- Monday the pick starts (always a week ahead)
+  constraint squads_goal_level_check
+    check (goal_level in ('chill', 'steady', 'grind') and goal_level_prev in ('chill', 'steady', 'grind')
+           and goal_type in ('net_worth', 'income') and goal_type_prev in ('net_worth', 'income'))
 );
 
 create table public.squad_members (
@@ -980,6 +988,7 @@ create table public.squad_member_weeks (
   user_id          uuid not null references public.profiles(user_id) on delete cascade,
   week_start       date not null,
   start_net_worth  numeric(14,2) not null default 0,
+  start_income     numeric(14,2),                 -- monthly income when the week began (the income goal)
   end_net_worth    numeric(14,2),                 -- net worth at their last finished game week of the week (MVP is judged on it)
   weeks_played     integer not null default 0,
   primary key (squad_id, user_id, week_start)

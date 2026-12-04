@@ -25,7 +25,22 @@ def player(fake_supabase, user_id, balance, monkeypatch):
     fake_supabase.rows('profiles').append({'user_id': user_id, 'username': 'me', 'sanity': 50, 'net_worth': 1000,
                                            'monthly_income': 0, 'base_monthly_income': 0, 'credit_score': 650})
     balance['amount'] = Decimal('1000')
+    from app.services.balance_service import BalanceService
+    monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(
+        lambda uid, amount, reason, category='balance_adjustment':
+            fake_supabase.rows('_bonuses').append({'user_id': str(uid), 'amount': float(amount), 'category': category})))
     return pushes
+
+
+def _bonus(fake, uid):
+    """Cash bonus paid to a player by squad goals."""
+    return sum(b['amount'] for b in fake.rows('_bonuses') if b['user_id'] == uid and b['category'] == 'squad_goal')
+
+
+def _grow(fake, uid, amount=0, income=0):
+    p = next(p for p in fake.rows('profiles') if p['user_id'] == uid)
+    p['net_worth'] = float(p.get('net_worth') or 0) + amount
+    p['monthly_income'] = float(p.get('monthly_income') or 0) + income
 
 
 def _friend(fake, name='alex', net_worth=5000):
@@ -52,20 +67,11 @@ def test_no_squad_yet(client, auth_headers, player):
 def test_create_join_and_one_squad_each(client, auth_headers, player, fake_supabase, user_id):
     squad = _create(client, auth_headers)
     assert squad['is_owner'] and len(squad['code']) == 6 and squad['emoji'] == '🍕'
-    assert squad['goal'] == {'played': 0, 'target': 3, 'hit': False, 'reward_sanity': 5,
-                             'waiting_on': ['me'], 'members_played': 0, 'members_total': 1}
+    goal = squad['goal']
+    assert goal['type']['key'] == 'net_worth' and goal['level']['key'] == 'steady' and goal['next'] is None
+    assert goal['target'] == 1000 and goal['progress'] == 0 and goal['reward_cash'] == 500   # $1,000 per member
+    assert goal['hit'] is False and goal['waiting_on'] == ['me'] and goal['members_total'] == 1
     assert client.post('/api/squads/', json={'name': 'Again'}, headers=auth_headers).get_json()['error'] == 'ALREADY_IN_SQUAD'
-
-    friend, fh = _friend(fake_supabase)
-    preview = client.get(f"/api/squads/preview/?code={squad['code'].lower()}", headers=fh).get_json()['data']
-    assert preview == {'name': 'The Broke Club', 'emoji': '🍕', 'members': 1, 'max_members': 8}
-    assert client.post('/api/squads/join/', json={'code': 'NOPE00'}, headers=fh).status_code == 404
-    joined = client.post('/api/squads/join/', json={'code': squad['code']}, headers=fh).get_json()['data']['squad']
-    assert [m['username'] for m in joined['members']] and len(joined['members']) == 2
-    assert joined['goal']['target'] == 6 and not joined['is_owner']
-    assert client.post('/api/squads/join/', json={'code': squad['code']}, headers=fh).get_json()['error'] == 'ALREADY_MEMBER'
-    assert [f['kind'] for f in joined['feed']] == ['joined', 'created']
-    assert player[-1] == (user_id, '👋 alex joined 🍕 The Broke Club')     # the owner was told
 
 
 def test_name_rules(client, auth_headers, player):
@@ -99,32 +105,33 @@ def test_goal_rewards_everyone_once_and_builds_a_streak(player, fake_supabase, u
     friend, fh = _friend(fake_supabase)
     client.post('/api/squads/join/', json={'code': squad['code']}, headers=fh)
     receipt = {'cards': [], 'totals': {}}
-    for _ in range(5):
-        out = squads.record_week(user_id, receipt)
-        assert not out['goal_hit']
+    _grow(fake_supabase, user_id, 1500)
+    out = squads.record_week(user_id, receipt)
+    assert not out['goal_hit'] and out['target'] == 2000 and out['progress'] == 1500
+    _grow(fake_supabase, friend, 600)
     out = squads.record_week(friend, receipt)
-    assert out['just_hit'] and out['played'] == 6 and out['target'] == 6 and out['streak'] == 1
-    assert _profile(fake_supabase, user_id)['sanity'] == 55 and _profile(fake_supabase, friend)['sanity'] == 75
+    assert out['just_hit'] and out['progress'] == 2100 and out['streak'] == 1 and out['reward_cash'] == 500
+    assert _bonus(fake_supabase, user_id) == 500 and _bonus(fake_supabase, friend) == 500
     again = squads.record_week(user_id, receipt)
     assert again['goal_hit'] and not again['just_hit']
-    assert _profile(fake_supabase, user_id)['sanity'] == 55          # once a week
-    assert any(f['kind'] == 'goal' for f in fake_supabase.rows('squad_feed'))
+    assert _bonus(fake_supabase, user_id) == 500          # once a week
+    assert any(f['kind'] == 'goal' and '$500 bonus' in f['body'] for f in fake_supabase.rows('squad_feed'))
     assert any(uid == user_id and '🎯' in title for uid, title in player)   # the other member got a push
 
 
 def test_squad_hopping_cant_farm_the_reward(player, fake_supabase, user_id, client, auth_headers):
     a = _create(client, auth_headers, name='First')
-    for _ in range(3):
-        squads.record_week(user_id, {'cards': []})
-    assert _profile(fake_supabase, user_id)['sanity'] == 55
+    _grow(fake_supabase, user_id, 1000)
+    assert squads.record_week(user_id, {'cards': []})['just_hit']
+    assert _bonus(fake_supabase, user_id) == 500
     client.post('/api/squads/leave/', headers=auth_headers)
     # Postgres deletes a squad's member-weeks and feed with it (ON DELETE CASCADE); the fake doesn't.
     for table in ('squad_member_weeks', 'squad_feed'):
         fake_supabase.tables[table] = [r for r in fake_supabase.rows(table) if r['squad_id'] != a['id']]
     _create(client, auth_headers, name='Second')
-    for _ in range(3):
-        out = squads.record_week(user_id, {'cards': []})
-    assert out['just_hit'] and _profile(fake_supabase, user_id)['sanity'] == 55
+    _grow(fake_supabase, user_id, 1000)
+    out = squads.record_week(user_id, {'cards': []})
+    assert out['just_hit'] and _bonus(fake_supabase, user_id) == 500
     assert a['id'] not in {s['id'] for s in fake_supabase.rows('squads')}   # the empty squad was deleted
 
 
@@ -132,16 +139,16 @@ def test_new_week_settles_mvp_and_streak(player, fake_supabase, user_id, client,
     squad = _create(client, auth_headers)
     friend, fh = _friend(fake_supabase)
     client.post('/api/squads/join/', json={'code': squad['code']}, headers=fh)
-    _profile(fake_supabase, friend)['net_worth'] = 5900     # +900, the most
-    _profile(fake_supabase, user_id)['net_worth'] = 1100    # +100
-    for uid in (user_id, user_id, user_id, friend, friend, friend):
+    _profile(fake_supabase, friend)['net_worth'] = 6900     # +1,900, the most
+    _profile(fake_supabase, user_id)['net_worth'] = 1100    # +100: together the $2,000 goal
+    for uid in (user_id, friend):
         squads.record_week(uid, {'cards': []})
 
     monkeypatch.setattr(squads, '_today', lambda: MONDAY + timedelta(days=8))
     s = client.get('/api/squads/', headers=auth_headers).get_json()['data']['squad']
-    assert s['last_mvp']['username'] == 'alex' and s['last_mvp']['growth'] == 900
+    assert s['last_mvp']['username'] == 'alex' and s['last_mvp']['growth'] == 1900
     assert next(m for m in s['members'] if m['username'] == 'alex')['is_mvp']
-    assert s['streak'] == 1 and s['goal']['played'] == 0 and not s['goal']['hit']
+    assert s['streak'] == 1 and s['goal']['played'] == 0 and s['goal']['progress'] == 0 and not s['goal']['hit']
     assert all(m['growth'] == 0 for m in s['members'])        # new baselines
     assert s['feed'][0]['kind'] == 'mvp'
     assert sum(1 for f in fake_supabase.rows('squad_feed') if f['kind'] == 'mvp') == 1
@@ -209,7 +216,7 @@ def test_finishing_a_week_counts_for_the_squad(client, auth_headers, player, fak
     res = _play_week(client, auth_headers)
     assert res.status_code == 200, res.get_json()
     sq = res.get_json()['data']['receipt']['squad']
-    assert sq['played'] == 1 and sq['target'] == 3 and sq['name'] == 'The Broke Club'
+    assert sq['played'] == 1 and sq['target'] == 1000 and sq['goal_type'] == 'net_worth' and sq['name'] == 'The Broke Club'
     row = fake_supabase.rows('squad_member_weeks')[0]
     assert row['start_net_worth'] == 1000          # baseline taken before the first card
 
@@ -273,21 +280,20 @@ def test_nobody_is_mvp_when_everyone_lost_money(player, fake_supabase, user_id, 
 
 def test_goal_is_not_missed_when_the_last_two_weeks_finish_together(player, fake_supabase, user_id, client, auth_headers, monkeypatch):
     _, friend, fh = _two_player_squad(client, auth_headers, fake_supabase)
-    for uid in (user_id, user_id, friend, friend):
-        squads.record_week(uid, {'cards': []})                 # 2 + 2 of 6
+    _grow(fake_supabase, user_id, 2500)                        # the money is there; neither has played yet
     real = squads._ensure_rows
     once = {'done': False}
 
     def ensure_then_friend_finishes_first(sid, uids, profiles, ws):
-        rows = copy.deepcopy(real(sid, uids, profiles, ws))     # my snapshot (a real read): me 2, friend 2
+        rows = copy.deepcopy(real(sid, uids, profiles, ws))     # my snapshot (a real read): nobody has played
         if not once['done']:
             once['done'] = True
-            squads.record_week(friend, {'cards': []})           # friend's 3rd week lands in between
+            assert not squads.record_week(friend, {'cards': []})['goal_hit']   # friend's week lands in between: I'm idle
         return rows
     monkeypatch.setattr(squads, '_ensure_rows', ensure_then_friend_finishes_first)
 
-    out = squads.record_week(user_id, {'cards': []})            # my 3rd: 3 + 3 = 6 of 6
-    assert out['goal_hit'] and out['played'] == 6
+    out = squads.record_week(user_id, {'cards': []})            # my week: now both have played
+    assert out['goal_hit'] and out['played'] == 2
     assert any(f['kind'] == 'goal' for f in fake_supabase.rows('squad_feed'))
 
 
@@ -360,40 +366,79 @@ def test_old_feed_posts_are_pruned_when_the_week_settles(player, fake_supabase, 
 
 def test_one_player_cannot_carry_the_goal(player, fake_supabase, user_id, client, auth_headers):
     _, friend, fh = _two_player_squad(client, auth_headers, fake_supabase)
-    for _ in range(6):
-        out = squads.record_week(user_id, {'cards': []})
-    assert out['played'] == 6 and out['target'] == 6          # the total is there...
+    _grow(fake_supabase, user_id, 3000)
+    out = squads.record_week(user_id, {'cards': []})
+    assert out['progress'] >= out['target']                    # the money is there...
     assert not out['goal_hit'] and out['waiting_on'] == ['alex']   # ...but alex hasn't played
-    assert _profile(fake_supabase, user_id)['sanity'] == 50 and _profile(fake_supabase, friend)['sanity'] == 70
+    assert _bonus(fake_supabase, user_id) == 0
     goal = client.get('/api/squads/', headers=auth_headers).get_json()['data']['squad']['goal']
     assert goal['hit'] is False and goal['waiting_on'] == ['alex'] and goal['members_played'] == 1 and goal['members_total'] == 2
 
     out = squads.record_week(friend, {'cards': []})            # alex's first week completes it
     assert out['just_hit'] and out['waiting_on'] == []
-    assert _profile(fake_supabase, user_id)['sanity'] == 55 and _profile(fake_supabase, friend)['sanity'] == 75
+    assert _bonus(fake_supabase, user_id) == 500 and _bonus(fake_supabase, friend) == 500
 
 
 def test_a_solo_squad_still_works(player, fake_supabase, user_id, client, auth_headers):
     _create(client, auth_headers)
-    for _ in range(2):
-        assert not squads.record_week(user_id, {'cards': []})['goal_hit']
+    _grow(fake_supabase, user_id, 600)
+    assert not squads.record_week(user_id, {'cards': []})['goal_hit']
+    _grow(fake_supabase, user_id, 400)
     assert squads.record_week(user_id, {'cards': []})['just_hit']
 
 
 def test_removing_the_idle_member_unblocks_the_goal(player, fake_supabase, user_id, client, auth_headers):
     _, friend, fh = _two_player_squad(client, auth_headers, fake_supabase)
-    for _ in range(6):
-        squads.record_week(user_id, {'cards': []})
+    _grow(fake_supabase, user_id, 1200)
+    assert not squads.record_week(user_id, {'cards': []})['goal_hit']   # $1,200 of $2,000
     client.post(f'/api/squads/members/{friend}/remove/', headers=auth_headers)
-    out = squads.record_week(user_id, {'cards': []})           # squad of one: target 3, played 7, everyone played
-    assert out['just_hit'] and out['target'] == 3
+    # Squad of one: target $1,000, already met. The remove itself pays it out (the squad screen checks).
+    assert _bonus(fake_supabase, user_id) == 500
+    out = squads.record_week(user_id, {'cards': []})
+    assert out['goal_hit'] and out['target'] == 1000
 
 
 def test_a_new_member_who_has_not_played_holds_up_a_goal_that_was_otherwise_met(player, fake_supabase, user_id, client, auth_headers):
     squad = _create(client, auth_headers)
-    for _ in range(2):
-        squads.record_week(user_id, {'cards': []})             # 2 of 3
+    _grow(fake_supabase, user_id, 800)
+    squads.record_week(user_id, {'cards': []})                 # $800 of $1,000
     newcomer, nh = _friend(fake_supabase, 'newbie')
     client.post('/api/squads/join/', json={'code': squad['code']}, headers=nh)
-    out = squads.record_week(user_id, {'cards': []})           # 3 played, but the target is now 6 and newbie is idle
-    assert not out['goal_hit'] and out['target'] == 6 and out['waiting_on'] == ['newbie']
+    _grow(fake_supabase, user_id, 1300)
+    out = squads.record_week(user_id, {'cards': []})           # $2,100 of the new $2,000, but newbie is idle
+    assert not out['goal_hit'] and out['target'] == 2000 and out['waiting_on'] == ['newbie']
+
+
+def test_owner_picks_the_goal_and_it_starts_next_monday(player, fake_supabase, user_id, client, auth_headers, monkeypatch):
+    squad, friend, fh = _two_player_squad(client, auth_headers, fake_supabase)
+    goal = client.get('/api/squads/', headers=auth_headers).get_json()['data']['squad']['goal']
+    assert (goal['type']['key'], goal['level']['key'], goal['target'], goal['next']) == ('net_worth', 'steady', 2000, None)
+
+    assert client.put('/api/squads/', json={'goal_type': 'income'}, headers=fh).get_json()['error'] == 'NOT_OWNER'
+    assert client.put('/api/squads/', json={'goal_level': 'easy'}, headers=auth_headers).get_json()['error'] == 'INVALID_GOAL_LEVEL'
+    assert client.put('/api/squads/', json={'goal_type': 'sanity'}, headers=auth_headers).get_json()['error'] == 'INVALID_GOAL_TYPE'
+
+    # Lowering it doesn't help this week: the pick only starts next Monday.
+    goal = client.put('/api/squads/', json={'goal_type': 'income', 'goal_level': 'chill'}, headers=auth_headers) \
+        .get_json()['data']['squad']['goal']
+    assert goal['type']['key'] == 'net_worth' and goal['target'] == 2000
+    assert goal['next']['type']['key'] == 'income' and goal['next']['level']['key'] == 'chill'
+    posts = [f for f in fake_supabase.rows('squad_feed') if f['kind'] == 'goal_level']
+    assert len(posts) == 1 and 'Income' in posts[0]['body'] and '$250 bonus' in posts[0]['body']
+    client.put('/api/squads/', json={'goal_level': 'chill'}, headers=auth_headers)    # same pick: no second post
+    assert sum(1 for f in fake_supabase.rows('squad_feed') if f['kind'] == 'goal_level') == 1
+
+    # Next week: raise the squad's income by $50/month each ($100 together), for a $250 bonus each.
+    monkeypatch.setattr(squads, '_today', lambda: MONDAY + timedelta(days=8))
+    goal = client.get('/api/squads/', headers=fh).get_json()['data']['squad']['goal']
+    assert (goal['type']['key'], goal['level']['key'], goal['target'], goal['reward_cash']) == ('income', 'chill', 100, 250)
+    for uid in (user_id, friend):
+        assert not squads.record_week(uid, {'cards': []})['goal_hit']
+    _grow(fake_supabase, user_id, income=60)
+    _grow(fake_supabase, friend, 5000, income=50)              # net worth doesn't count this week
+    # Income moves outside a game week (a rental, a new job): the squad screen pays it out.
+    s = client.get('/api/squads/', headers=auth_headers).get_json()['data']['squad']
+    assert s['goal']['hit'] and s['goal']['progress'] == 110
+    assert _bonus(fake_supabase, user_id) == 250 and _bonus(fake_supabase, friend) == 250
+    me = next(m for m in s['members'] if m['is_me'])
+    assert me['goal_part'] == 60

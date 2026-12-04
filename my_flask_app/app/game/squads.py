@@ -7,10 +7,15 @@ Squads: a named crew of up to MAX_MEMBERS players who play together.
   player's game clock is different:
   - The race: members are ranked by net worth growth this week (net worth now
     minus at the start of the week), so a low earner can beat a high earner.
-  - The squad goal (co-op): play GOAL_PER_MEMBER game weeks per member between
-    you, AND every member plays at least MIN_WEEKS_PER_MEMBER of them (one player
-    can't carry the squad). Hitting it gives every member +GOAL_SANITY sanity
-    (once a week per player, even if they hop squads) and extends the squad streak.
+  - The squad goal (co-op): grow the squad's combined net worth, or its combined
+    monthly income, by a target this week, AND every member plays at least
+    MIN_WEEKS_PER_MEMBER game week (one player can't carry the squad). Hitting it
+    pays every member the level's cash bonus (once a week per player, even if they
+    hop squads) and extends the squad streak.
+  - The owner picks the goal (GOAL_TYPES: net worth or income) and how hard
+    (GOAL_LEVELS: Chill, Steady, Grind; harder pays more). A pick starts next
+    Monday, so a goal can't be lowered mid-week to finish it early. Stored as
+    goal_type/goal_level (from goal_level_from on) and goal_type_prev/goal_level_prev.
   - Last week's MVP: the member who played and grew the most.
 * Settlement (MVP, streak) happens lazily the first time anyone touches the
   squad in a new week, claimed with an optimistic update on settled_week.
@@ -30,9 +35,23 @@ from app import supabase
 logger = logging.getLogger(__name__)
 
 MAX_MEMBERS = 8
-GOAL_PER_MEMBER = 3
+# What the squad chases together. Progress is measured from where each member stood at the start
+# of the calendar week (squad_member_weeks), so the target is the same all week.
+GOAL_TYPES = {
+    'net_worth': {'label': 'Net worth', 'emoji': '📈', 'verb': 'Grow your net worth'},
+    'income':    {'label': 'Income',    'emoji': '💼', 'verb': 'Raise your monthly income'},
+}
+DEFAULT_GOAL_TYPE = 'net_worth'
+# How hard, and the cash bonus each member gets for hitting it. Net worth targets are per member,
+# or a share of the squad's starting net worth when that's bigger, so a rich squad still has to
+# work for it. Income targets are per member per month.
+GOAL_LEVELS = {
+    'chill':  {'label': 'Chill',  'emoji': '😌', 'net_worth': 500,  'net_worth_pct': 0.01, 'income': 50,  'cash': 250},
+    'steady': {'label': 'Steady', 'emoji': '💪', 'net_worth': 1000, 'net_worth_pct': 0.02, 'income': 100, 'cash': 500},
+    'grind':  {'label': 'Grind',  'emoji': '🔥', 'net_worth': 2500, 'net_worth_pct': 0.04, 'income': 250, 'cash': 1000},
+}
+DEFAULT_GOAL_LEVEL = 'steady'
 MIN_WEEKS_PER_MEMBER = 1      # nobody rides for free: every member plays at least this many weeks
-GOAL_SANITY = 5
 BIG_SWING = 500             # a card worth at least this much makes the feed
 POSTS_PER_WEEK = 2          # feed posts one finished game week can make
 FEED_LIMIT = 30
@@ -102,13 +121,17 @@ def _profiles(ids):
     ids = [str(i) for i in ids if i]
     if not ids:
         return {}
-    rows = supabase.table('profiles').select('user_id, username, profile_picture_url, net_worth, sanity') \
+    rows = supabase.table('profiles').select('user_id, username, profile_picture_url, net_worth, monthly_income, sanity') \
         .in_('user_id', ids).execute().data or []
     return {str(r['user_id']): r for r in rows}
 
 
 def _nw(profile) -> float:
     return float((profile or {}).get('net_worth') or 0)
+
+
+def _income(profile) -> float:
+    return float((profile or {}).get('monthly_income') or 0)
 
 
 def _week_rows(sid, ws):
@@ -125,7 +148,7 @@ def _ensure_rows(sid, uids, profiles, ws):
         try:
             row = supabase.table('squad_member_weeks').insert({
                 'squad_id': sid, 'user_id': uid, 'week_start': ws.isoformat(),
-                'start_net_worth': _nw(profiles.get(uid)), 'weeks_played': 0,
+                'start_net_worth': _nw(profiles.get(uid)), 'start_income': _income(profiles.get(uid)), 'weeks_played': 0,
             }).execute().data[0]
             rows[uid] = row
         except Exception as e:  # another request created it first
@@ -214,6 +237,81 @@ def _played(rows, member_ids):
     return total, idle
 
 
+def _goal_keys(squad, ws=None):
+    """(goal type, goal level) in force for calendar week ws (default this week)."""
+    ws = ws or week_start()
+    new = ws.isoformat() >= str(squad.get('goal_level_from') or '2000-01-03')
+    t = squad.get('goal_type') if new else squad.get('goal_type_prev')
+    lv = squad.get('goal_level') if new else squad.get('goal_level_prev')
+    return (t if t in GOAL_TYPES else DEFAULT_GOAL_TYPE), (lv if lv in GOAL_LEVELS else DEFAULT_GOAL_LEVEL)
+
+
+def _type_info(key):
+    t = GOAL_TYPES[key]
+    return {'key': key, 'label': t['label'], 'emoji': t['emoji'], 'verb': t['verb']}
+
+
+def _level_info(key):
+    lv = GOAL_LEVELS[key]
+    return {'key': key, 'label': lv['label'], 'emoji': lv['emoji'],
+            'net_worth': lv['net_worth'], 'income': lv['income'], 'cash': lv['cash']}
+
+
+def _contribution(gtype, row, profile):
+    """How much one member moved the squad toward the goal this week (can be negative)."""
+    row = row or {}
+    if gtype == 'income':
+        start = row.get('start_income')
+        now = _income(profile)
+        return round(now - (float(start) if start is not None else now), 2)   # rows from before income was tracked: 0
+    return round(_nw(profile) - float(row.get('start_net_worth') or 0), 2)
+
+
+def _target(gtype, level, rows, member_ids):
+    lv = GOAL_LEVELS[level]
+    n = max(1, len(member_ids))
+    if gtype == 'income':
+        return float(lv['income'] * n)
+    start = sum(max(0.0, float((rows.get(i) or {}).get('start_net_worth') or 0)) for i in member_ids)
+    raw = max(lv['net_worth'] * n, lv['net_worth_pct'] * start)
+    return float(-(-raw // 50) * 50)   # round up to $50 so the target reads cleanly
+
+
+def _goal(squad, rows, member_ids, profiles, ws):
+    """This week's goal: what, how hard, the target, each member's part and the total."""
+    gtype, level = _goal_keys(squad, ws)
+    parts = {i: _contribution(gtype, rows.get(i), profiles.get(i)) for i in member_ids}
+    _, idle = _played(rows, member_ids)
+    return {'type': gtype, 'level': level, 'target': _target(gtype, level, rows, member_ids),
+            'progress': round(sum(parts.values()), 2), 'parts': parts, 'idle': idle,
+            'cash': GOAL_LEVELS[level]['cash']}
+
+
+def _check_goal(squad, member_ids, profiles, rows, ws, actor=None):
+    """
+    Pay out the goal the moment it's met (a finished week, or a purchase seen on the squad
+    screen). Returns (just_hit, streak). Claimed atomically on goal_hit_week.
+    """
+    g = _goal(squad, rows, member_ids, profiles, ws)
+    already = str(squad.get('goal_hit_week')) == ws.isoformat()
+    if already or g['idle'] or g['progress'] < g['target']:
+        return False, _effective_streak(squad, ws)
+    prev = ws - timedelta(days=7)
+    streak = (int(squad.get('streak') or 0) if str(squad.get('goal_hit_week')) == prev.isoformat() else 0) + 1
+    claimed = supabase.table('squads').update({'goal_hit_week': ws.isoformat(), 'streak': streak}) \
+        .eq('id', squad['id']).eq('goal_hit_week', squad['goal_hit_week']).execute()
+    if not claimed.data:
+        return False, _effective_streak(_squad(squad['id']) or squad, ws)
+    squad.update(claimed.data[0])
+    _reward(squad['id'], member_ids, ws, g['cash'], squad.get('name') or 'Squad')
+    fire = f' · 🔥 {streak}-week streak' if streak > 1 else ''
+    cash = _money(g['cash']).lstrip('+')
+    _post(squad['id'], None, 'goal', '🎯', f'Squad goal hit! Everyone gets a {cash} bonus{fire}')
+    _push([i for i in member_ids if i != actor], f"🎯 {squad['emoji']} {squad['name']} hit the squad goal",
+          f'{cash} bonus for everyone.{fire}')
+    return True, streak
+
+
 def _effective_streak(squad, ws):
     hit = str(squad.get('goal_hit_week'))
     if hit in (ws.isoformat(), (ws - timedelta(days=7)).isoformat()):
@@ -288,40 +386,26 @@ def record_week(uid, receipt):
         _post(sid, uid, kind, emoji, body)
 
     played, idle = _played(rows, member_ids)
-    target = GOAL_PER_MEMBER * len(member_ids)
     already = str(squad.get('goal_hit_week')) == ws.isoformat()
-    just_hit = False
-    streak = _effective_streak(squad, ws)
-    if not already and played >= target and not idle:
-        streak = (int(squad.get('streak') or 0) if str(squad.get('goal_hit_week')) == prev.isoformat() else 0) + 1
-        claimed = supabase.table('squads').update({'goal_hit_week': ws.isoformat(), 'streak': streak}) \
-            .eq('id', sid).eq('goal_hit_week', squad['goal_hit_week']).execute()
-        if claimed.data:
-            just_hit = True
-            _reward(sid, member_ids, ws)
-            fire = f' · 🔥 {streak}-week streak' if streak > 1 else ''
-            _post(sid, None, 'goal', '🎯', f'Squad goal hit! Everyone gets +{GOAL_SANITY} sanity{fire}')
-            _push([i for i in member_ids if i != uid], f"🎯 {squad['emoji']} {squad['name']} hit the squad goal",
-                  f'+{GOAL_SANITY} sanity for everyone.{fire}')
-        else:
-            streak = _effective_streak(_squad(sid) or squad, ws)
+    just_hit, streak = _check_goal(squad, member_ids, profiles, rows, ws, actor=uid)
+    g = _goal(squad, rows, member_ids, profiles, ws)
 
     return {
         'name': squad['name'], 'emoji': squad['emoji'],
-        'played': played, 'target': target,
+        'played': played, 'goal_type': g['type'], 'progress': g['progress'], 'target': g['target'],
         'waiting_on': [] if already or just_hit else [profiles.get(i, {}).get('username', 'Someone') for i in idle],
         'goal_hit': already or just_hit, 'just_hit': just_hit,
-        'reward_sanity': GOAL_SANITY, 'streak': streak,
+        'reward_cash': g['cash'], 'streak': streak,
     }
 
-
-def _reward(sid, member_ids, ws):
+def _reward(sid, member_ids, ws, cash, squad_name):
     """
-    +GOAL_SANITY to each member, at most once per player per calendar week, whatever
+    The level's cash bonus to each member, at most once per player per calendar week, whatever
     squad. Tracked in squad_rewards (primary key user + week), which outlives the
     squad: the flag used to live on squad_member_weeks, which Postgres deletes with
     an emptied squad, so leaving, re-creating and replaying paid out again.
     """
+    from app.services.balance_service import BalanceService
     for uid in member_ids:
         got = supabase.table('squad_rewards').select('user_id').eq('user_id', uid) \
             .eq('week_start', ws.isoformat()).limit(1).execute()
@@ -334,9 +418,9 @@ def _reward(sid, member_ids, ws):
                 logger.warning(f'Squad reward claim for {uid} failed: {e}')
             continue
         try:
-            supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': GOAL_SANITY}).execute()
+            BalanceService.add_balance(uid, cash, f'Squad goal bonus: {squad_name}', category='squad_goal')
         except Exception as e:
-            logger.warning(f'Squad goal sanity for {uid} failed: {e}')
+            logger.warning(f'Squad goal bonus for {uid} failed: {e}')
 
 
 def on_life_ended(uid, summary):
@@ -355,8 +439,8 @@ def on_life_started(uid, life_number, background_name, background_emoji, reset):
     if not m:
         return
     if reset:
-        nw = _nw(_profiles([uid]).get(uid))
-        supabase.table('squad_member_weeks').update({'start_net_worth': nw}) \
+        p = _profiles([uid]).get(uid)
+        supabase.table('squad_member_weeks').update({'start_net_worth': _nw(p), 'start_income': _income(p)}) \
             .eq('squad_id', m['squad_id']).eq('user_id', uid).eq('week_start', week_start().isoformat()).execute()
     _post(m['squad_id'], uid, 'new_life', background_emoji or '🐣', f'started life #{life_number} as {background_name}')
 
@@ -364,7 +448,9 @@ def on_life_started(uid, life_number, background_name, background_emoji, reset):
 # --- the squad screen -----------------------------------------------------------------
 
 def _empty():
-    return {'squad': None, 'max_members': MAX_MEMBERS, 'emojis': EMOJIS, 'reactions': REACTIONS}
+    return {'squad': None, 'max_members': MAX_MEMBERS, 'emojis': EMOJIS, 'reactions': REACTIONS,
+            'goal_types': [_type_info(k) for k in GOAL_TYPES],
+            'goal_levels': [_level_info(k) for k in GOAL_LEVELS]}
 
 
 def _reaction_summary(feed_ids, uid):
@@ -396,6 +482,10 @@ def state(uid):
     member_ids = [str(x['user_id']) for x in members]
     profiles = _profiles(member_ids)
     rows = _ensure_rows(sid, member_ids, profiles, ws)
+    # Income and net worth also move outside a game week (buying a rental, a stock rally):
+    # pay the goal out as soon as anyone looks and it's met.
+    _check_goal(squad, member_ids, profiles, rows, ws, actor=uid)
+    g = _goal(squad, rows, member_ids, profiles, ws)
     looks = avatars_for(member_ids)
     last_mvp = squad.get('last_mvp')
     if not last_mvp or last_mvp.get('week_start') != (ws - timedelta(days=7)).isoformat():
@@ -411,7 +501,8 @@ def state(uid):
             'user_id': pid, 'username': p.get('username', 'Someone'), 'profile_picture_url': p.get('profile_picture_url'),
             'avatar': look.get('avatar'), 'age': look.get('age'), 'sanity': p.get('sanity'),
             'net_worth': _nw(p), 'growth': round(_nw(p) - float(r.get('start_net_worth') or 0), 2),
-            'weeks_played': int(r.get('weeks_played') or 0), 'role': x.get('role', 'member'),
+            'weeks_played': int(r.get('weeks_played') or 0), 'goal_part': g['parts'].get(pid, 0.0),
+            'role': x.get('role', 'member'),
             'is_me': pid == uid, 'is_mvp': bool(last_mvp and last_mvp.get('user_id') == pid),
         })
     people.sort(key=lambda p: (-p['growth'], -p['net_worth']))
@@ -432,6 +523,8 @@ def state(uid):
     played = sum(p['weeks_played'] for p in people)
     hit = str(squad.get('goal_hit_week')) == ws.isoformat()
     idle = [p['username'] for p in people if p['weeks_played'] < MIN_WEEKS_PER_MEMBER]
+    type_now, level_now = _goal_keys(squad, ws)
+    type_next, level_next = _goal_keys(squad, ws + timedelta(days=7))
     return {
         **_empty(),
         'squad': {
@@ -441,8 +534,13 @@ def state(uid):
             'week_start': ws.isoformat(),
             'resets_at': f'{(ws + timedelta(days=7)).isoformat()}T00:00:00Z',
             'goal': {
-                'played': played, 'target': GOAL_PER_MEMBER * len(people),
-                'hit': hit, 'reward_sanity': GOAL_SANITY,
+                'type': _type_info(type_now), 'level': _level_info(level_now),
+                'progress': g['progress'], 'target': g['target'],
+                'hit': hit, 'reward_cash': g['cash'],
+                # Next week's goal, when the owner changed it.
+                'next': {'type': _type_info(type_next), 'level': _level_info(level_next)}
+                        if (type_next, level_next) != (type_now, level_now) else None,
+                'played': played,
                 # Who the squad is still waiting on (every member must play a week)
                 'waiting_on': [] if hit else idle,
                 'members_played': len(people) - len(idle), 'members_total': len(people),
@@ -584,7 +682,7 @@ def remove_member(uid, target):
     return state(uid)
 
 
-def update(uid, name=None, emoji=None):
+def update(uid, name=None, emoji=None, level=None, gtype=None):
     uid = str(uid)
     m = membership(uid)
     if not m or m.get('role') != 'owner':
@@ -596,8 +694,38 @@ def update(uid, name=None, emoji=None):
         changes['emoji'] = _clean_emoji(emoji, strict=True)
     if changes:
         supabase.table('squads').update(changes).eq('id', m['squad_id']).execute()
+    if level is not None or gtype is not None:
+        _set_goal(uid, m['squad_id'], gtype, level)
     return state(uid)
 
+
+def _set_goal(uid, sid, gtype=None, level=None):
+    """
+    The owner picks next week's goal and/or how hard. It starts next Monday: this week
+    keeps the goal it began with, so nobody can lower it mid-week to finish it early.
+    """
+    if gtype is not None and str(gtype).strip().lower() not in GOAL_TYPES:
+        raise SquadError('INVALID_GOAL_TYPE', 'Pick Net worth or Income.')
+    if level is not None and str(level).strip().lower() not in GOAL_LEVELS:
+        raise SquadError('INVALID_GOAL_LEVEL', 'Pick Chill, Steady or Grind.')
+    squad = _squad(sid)
+    if not squad:
+        raise SquadError('NOT_FOUND', 'That squad no longer exists.', 404)
+    ws = week_start()
+    nxt = ws + timedelta(days=7)
+    now_t, now_l = _goal_keys(squad, ws)
+    cur_t, cur_l = _goal_keys(squad, nxt)
+    new_t = str(gtype).strip().lower() if gtype is not None else cur_t
+    new_l = str(level).strip().lower() if level is not None else cur_l
+    if (new_t, new_l) == (cur_t, cur_l):
+        return   # already next week's goal: nothing to change or announce
+    supabase.table('squads').update({
+        'goal_type_prev': now_t, 'goal_level_prev': now_l,
+        'goal_type': new_t, 'goal_level': new_l, 'goal_level_from': nxt.isoformat(),
+    }).eq('id', sid).execute()
+    t, lv = GOAL_TYPES[new_t], GOAL_LEVELS[new_l]
+    _post(sid, uid, 'goal_level', '🎯',
+          f"set next week's goal: {t['emoji']} {t['label']}, {lv['emoji']} {lv['label']} ({_money(lv['cash']).lstrip('+')} bonus each)")
 
 def invite(uid, target):
     uid = str(uid)
