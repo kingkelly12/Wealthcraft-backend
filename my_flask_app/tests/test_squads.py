@@ -26,9 +26,12 @@ def player(fake_supabase, user_id, balance, monkeypatch):
                                            'monthly_income': 0, 'base_monthly_income': 0, 'credit_score': 650})
     balance['amount'] = Decimal('1000')
     from app.services.balance_service import BalanceService
-    monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(
-        lambda uid, amount, reason, category='balance_adjustment':
-            fake_supabase.rows('_bonuses').append({'user_id': str(uid), 'amount': float(amount), 'category': category})))
+    real_add = BalanceService.add_balance   # the in-memory wallet from the balance fixture
+
+    def add_balance(uid, amount, reason, category='balance_adjustment'):
+        fake_supabase.rows('_bonuses').append({'user_id': str(uid), 'amount': float(amount), 'category': category})
+        return real_add(uid, amount, reason, category)
+    monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(add_balance))
     return pushes
 
 

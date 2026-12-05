@@ -35,7 +35,7 @@ MAX_BANKED = 7               # catch-up for a missed weekend; no binging a month
 CARDS_PER_WEEK = 4
 MAX_LIFE_EVENTS = 2
 RECENT_DECKS_NO_REPEAT = 4   # a card's default cooldown (cards can set a longer cooldown_weeks)
-EVERYDAY_LOOKBACK = 60       # weeks of decks read to cycle everyday cards (over one full cycle of 100 cards)
+EVERYDAY_LOOKBACK = 160      # weeks of decks read to cycle everyday cards (over one full cycle of 300 cards at ~2 a week)
 
 
 class WeekError(Exception):
@@ -195,13 +195,21 @@ def _player_context(uid: str, week=None) -> dict:
 
 def _eligible(card, ctx) -> bool:
     req = card.get('requires')
+    has_partner = bool((ctx.get('story') or {}).get('partner'))
     ok = {
         None: True,
         'job': ctx['job'],
         'no_job': not ctx['job'],
         'rental': ctx['rental'],
         'no_rental': not ctx['rental'] and not ctx.get('owner'),
+        'owner': bool(ctx.get('owner')),
+        'vehicle': bool(ctx.get('vehicle')),
+        'no_vehicle': not ctx.get('vehicle'),
+        'partner': has_partner,
+        'single': not has_partner,
     }.get(req, True)
+    if card.get('character') == 'partner' and not has_partner:
+        ok = False
     if card.get('character') == 'roommate' and not ctx['rental']:
         ok = False
     # Sam, the made-up roommate, moved out when your partner moved in.
@@ -244,7 +252,7 @@ def _everyday_card(card, ctx=None) -> dict:
     who = people(None, (ctx or {}).get('story') or {})   # your latest ex from the life story, else Riley
 
     def fill(text):
-        return text.replace('{roommate}', name).replace('{ex}', who['ex']['name'])
+        return text.replace('{roommate}', name).replace('{ex}', who['ex']['name']).replace('{partner}', who['partner']['name'])
 
     def side(sid, c):
         return {

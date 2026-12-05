@@ -7,7 +7,7 @@ import random
 import pytest
 
 from app.game import week_service
-from app.game.weekly_cards import CARDS
+from app.game.weekly_cards import CARDS, CARDS_BY_KEY
 
 
 # --- card library invariants ------------------------------------------------------
@@ -24,7 +24,38 @@ def test_every_card_has_a_free_way_out(card):
     for side in ('left', 'right'):
         assert card[side]['label'] and card[side]['outcome']
     assert card['title'] and card['body'] and card['teaser'] and card['icon']
-    assert card.get('requires') in (None, 'job', 'no_job', 'rental', 'no_rental')
+    assert card.get('requires') in (None, 'job', 'no_job', 'rental', 'no_rental', 'owner',
+                                    'vehicle', 'no_vehicle', 'partner', 'single')
+    # Longer choice labels get cut off on the card.
+    assert len(card['left']['label']) <= 30 and len(card['right']['label']) <= 30
+    # Small stakes: big swings belong in life events.
+    for side in ('left', 'right'):
+        assert -150 <= card[side].get('cash', 0) <= 150 and -8 <= card[side].get('sanity', 0) <= 8
+
+
+def test_there_are_300_everyday_cards():
+    assert len(CARDS) == 300
+
+
+@pytest.mark.parametrize('card', [c for c in CARDS if c.get('character') == 'partner'], ids=lambda c: c['key'])
+def test_partner_cards_use_the_name_not_pronouns(card):
+    import re
+    text = ' '.join([card['title'], card['body'], card['teaser']]
+                    + [card[s][f] for s in ('left', 'right') for f in ('label', 'outcome')])
+    assert not re.search(r"\b(he|she|him|her|his|hers|himself|herself)\b", text, re.I)
+
+
+def test_new_card_gates():
+    ctx = {'job': True, 'rental': False, 'owner': False, 'vehicle': False, 'rel': {}, 'story': {}}
+    elig = week_service._eligible
+    assert not elig({'requires': 'vehicle'}, ctx) and elig({'requires': 'no_vehicle'}, ctx)
+    assert not elig({'requires': 'owner'}, ctx) and elig({'requires': 'single'}, ctx)
+    assert not elig({'requires': 'partner'}, ctx) and not elig({'character': 'partner'}, ctx)
+    ctx = {**ctx, 'vehicle': True, 'owner': True, 'story': {'partner': {'name': 'Alex', 'score': 60}}}
+    assert elig({'requires': 'vehicle'}, ctx) and elig({'requires': 'owner'}, ctx)
+    assert elig({'character': 'partner'}, ctx) and not elig({'requires': 'single'}, ctx)
+    card = week_service._everyday_card(CARDS_BY_KEY['what_to_eat'], ctx)
+    assert card['body'].startswith('Alex says') and card['character']['name'] == 'Alex'
 
 
 def test_week_meta():
@@ -403,7 +434,7 @@ def test_everyday_cards_cycle_like_a_shuffled_deck(fake_supabase, user_id, playe
     ctx = week_service._player_context(user_id, week=1)
     fits = {c['key'] for c in CARDS if week_service._eligible(c, ctx)}
     dealt = []
-    for week in range(1, 101):
+    for week in range(1, 301):
         picks = week_service._everyday_picks(user_id, week, ctx, random.Random(week), 2)
         fake_supabase.rows('player_weeks').append(
             {'user_id': user_id, 'week': week, 'cards': [{'kind': 'everyday', 'key': c['key']} for c in picks]})

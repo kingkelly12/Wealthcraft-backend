@@ -17,7 +17,11 @@ Writing rules (keep the voice consistent when adding cards):
 Fields per choice: label, outcome, cash (signed $), sanity (signed), income
 (signed $/month, permanent; use sparingly), rel (signed change to the card's
 character's relationship).
-`requires`: optional 'job' | 'no_job' | 'rental' | 'no_rental'.
+`requires`: optional 'job' | 'no_job' | 'rental' | 'no_rental' | 'owner' (lives in a
+home they own) | 'vehicle' | 'no_vehicle' | 'partner' | 'single'. A 'partner' character
+card is only dealt to players with a partner; `{partner}` becomes their name (write
+those cards without pronouns).
+Choice labels: at most 30 characters, or they're cut off on the card.
 `character`: optional cast key (cast.py) the card is about.
 `min_rel` / `max_rel`: only deal the card when that relationship is at least /
 at most this value. `{roommate}` in text becomes your roommate's name.
@@ -881,5 +885,9 @@ CARDS = [
         'right': {'label': 'Push for more', 'outcome': 'An hour on the phone and some firm words. They give you $60.', 'cash': 60, 'sanity': -4},
     },
 ]
+
+# The job, the home, the car, love and family (200 more cards).
+from app.game.weekly_cards_life import MORE_CARDS  # noqa: E402
+CARDS = CARDS + MORE_CARDS
 
 CARDS_BY_KEY = {c['key']: c for c in CARDS}
