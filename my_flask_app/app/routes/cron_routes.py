@@ -15,6 +15,7 @@ from jobs.event_deadlines import run_event_deadlines
 from jobs.inactive_users_monitor import run_inactive_users_monitor
 from jobs.week_ready_nudge import run_week_ready_nudge
 from jobs.cast_pushes import run_cast_pushes
+from jobs.tester_quiz import run_tester_quiz
 
 cron_bp = Blueprint('cron', __name__)
 
@@ -188,4 +189,16 @@ def cron_cast_pushes():
     except Exception as e:
         import logging
         logging.getLogger(__name__).error(f"Cast pushes failed: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+
+
+@cron_bp.route('/tester-quiz/', methods=['POST'], strict_slashes=False)
+@require_cron_secret
+def cron_tester_quiz():
+    """Jordan's money-quiz invitations for players who are away — Schedule: 0 15 * * *"""
+    try:
+        return jsonify({'success': True, 'data': run_tester_quiz()}), 200
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception('Tester quiz job failed')
         return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500

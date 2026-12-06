@@ -56,6 +56,7 @@ create table public.profiles (
   last_active_at               timestamptz not null default now(),
   last_inactivity_ping_sent_at timestamptz,
   last_free_recovery_at        timestamptz,                         -- daily cooldown for free 'touch grass'
+  founding_tester_no           integer unique check (founding_tester_no between 1 and 1000),  -- first 1,000 players (migration 20261231990000)
   created_at                   timestamptz not null default now(),
   updated_at                   timestamptz not null default now()
 );
@@ -1394,4 +1395,95 @@ create policy "avatars owner update" on storage.objects for update to authentica
   using (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
 create policy "avatars owner delete" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- Founding Testers and website enquiries (migration 20261231990000) ---------------------------
+create sequence if not exists public.founding_tester_seq;
+
+create or replace function public.assign_founding_tester()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+  v_no bigint;
+begin
+  if new.founding_tester_no is null then
+    v_no := nextval('public.founding_tester_seq');
+    if v_no <= 1000 then
+      new.founding_tester_no := v_no;
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_founding_tester on public.profiles;
+create trigger profiles_founding_tester
+  before insert on public.profiles
+  for each row execute function public.assign_founding_tester();
+
+revoke execute on function public.assign_founding_tester() from public, anon, authenticated;
+
+-- Website enquiries (pilots, partnerships, advisors). Written by the server only.
+create table if not exists public.partner_enquiries (
+  id           uuid primary key default gen_random_uuid(),
+  kind         text not null default 'pilot' check (kind in ('pilot', 'partner', 'advisor', 'ios', 'other')),
+  name         text not null check (char_length(name) between 2 and 120),
+  email        text not null check (char_length(email) between 5 and 200),
+  organisation text check (char_length(organisation) <= 200),
+  role         text check (char_length(role) <= 120),
+  message      text check (char_length(message) <= 4000),
+  handled      boolean not null default false,
+  created_at   timestamptz not null default now()
+);
+create index if not exists partner_enquiries_created_idx on public.partner_enquiries (created_at desc);
+alter table public.partner_enquiries enable row level security;   -- no policies: only the server's service key reads or writes
+
+-- Founding Testers: feedback and the money quiz (migration 20261231995000) -------------------------
+create table if not exists public.tester_feedback (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  kind           text not null check (kind in ('bug', 'confusing', 'idea', 'love')),
+  message        text not null check (char_length(message) between 3 and 4000),
+  screen         text check (char_length(screen) <= 200),
+  app_version    text check (char_length(app_version) <= 60),
+  platform       text check (char_length(platform) <= 60),
+  device         text check (char_length(device) <= 120),
+  screenshot     text check (char_length(screenshot) <= 300),   -- path in the private `feedback` bucket
+  handled        boolean not null default false,
+  created_at     timestamptz not null default now()
+);
+create index if not exists tester_feedback_created_idx on public.tester_feedback (created_at desc);
+create index if not exists tester_feedback_user_idx on public.tester_feedback (user_id, created_at desc);
+alter table public.tester_feedback enable row level security;
+
+create table if not exists public.money_quiz_attempts (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  phase       text not null check (phase in ('pre', 'post')),
+  answers     jsonb not null,               -- {question id: option index}
+  score       integer not null check (score >= 0),
+  out_of      integer not null check (out_of > 0),
+  confidence  integer check (confidence between 1 and 5),
+  game_week   integer,                      -- the player's game week when they took it
+  created_at  timestamptz not null default now(),
+  unique (user_id, phase)
+);
+alter table public.money_quiz_attempts enable row level security;
+
+create table if not exists public.money_quiz_invites (
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  phase    text not null check (phase in ('pre', 'post')),
+  sent_at  timestamptz not null default now(),
+  primary key (user_id, phase)
+);
+alter table public.money_quiz_invites enable row level security;
+
+-- Screenshots: private. Players upload into their own folder; nobody but the server can read them.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('feedback', 'feedback', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "feedback owner write" on storage.objects;
+create policy "feedback owner write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'feedback' and auth.uid()::text = (storage.foldername(name))[1]);
 

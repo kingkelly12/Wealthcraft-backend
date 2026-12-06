@@ -22,6 +22,7 @@ class Profile(db.Model):
     engagement_days = db.Column(db.Integer, default=0)
     sanity = db.Column(db.Integer, default=100, nullable=False)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
+    founding_tester_no = db.Column(db.Integer, nullable=True, unique=True)  # first 1,000 players; set by a database trigger
     created_at = db.Column(db.DateTime(timezone=True), default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     last_active_at = db.Column(db.DateTime(timezone=True), default=datetime.utcnow, nullable=False)
@@ -48,5 +49,6 @@ class Profile(db.Model):
             'trading_profits': float(self.trading_profits) if self.trading_profits else 0,
             'has_completed_onboarding': self.has_completed_onboarding,
             'profile_picture_url': self.profile_picture_url,
+            'founding_tester_no': self.founding_tester_no,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
