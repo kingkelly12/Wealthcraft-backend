@@ -3,7 +3,9 @@ Founding Testers: the Feedback button and the money quiz (app/game/money_quiz.py
 
 GET  /api/testers/quiz/       the quiz due now (if any), its questions, and the result once both are done
 POST /api/testers/quiz/       {"phase": "pre"|"post", "answers": {question id: option index}, "confidence": 1-5}
-POST /api/testers/feedback/   {"kind", "message", "screen", "app_version", "platform", "device", "screenshot"}
+POST /api/testers/feedback/   {"kind", "message", "screen", "app_version", "platform", "device", "screenshot", "challenge"}
+GET  /api/testers/program/    Build with us: roles, this week's Builder Challenge, the player's role and contributions
+POST /api/testers/program/    {"heard_from"} once after sign-up, or the application: {"role", "status", "course"}
 """
 import logging
 import re
@@ -12,14 +14,15 @@ import time
 from flask import Blueprint, jsonify, request
 
 from app import supabase
-from app.game import money_quiz
+from app.game import builder_program, money_quiz
+from app.game.builder_program import ProgramError
 from app.game.money_quiz import QuizError
 from app.utils.jwt_helper import require_auth
 
 tester_bp = Blueprint('testers', __name__)
 logger = logging.getLogger(__name__)
 
-KINDS = ('bug', 'confusing', 'idea', 'love')
+KINDS = ('bug', 'confusing', 'idea', 'love', 'challenge')
 FIELDS = {'screen': 200, 'app_version': 60, 'platform': 60, 'device': 120}
 MAX_PER_DAY = 20
 
@@ -76,9 +79,15 @@ def feedback(current_user_id: str):
     try:
         if kind not in KINDS:
             raise QuizError('VALIDATION_ERROR', 'Pick what kind of feedback this is.')
+        challenge = body.get('challenge') or None
+        if kind == 'challenge' and not challenge:
+            raise QuizError('VALIDATION_ERROR', 'Which challenge is this for?')
+        if challenge and not builder_program.challenge_open(challenge):
+            raise QuizError('VALIDATION_ERROR', "That challenge isn't taking entries.")
         if not 3 <= len(message) <= 4000:
             raise QuizError('VALIDATION_ERROR', 'Tell us a little more (at least a few words).')
-        row = {'user_id': uid, 'kind': kind, 'message': message, 'screenshot': _screenshot(uid, body.get('screenshot'))}
+        row = {'user_id': uid, 'kind': kind, 'message': message, 'screenshot': _screenshot(uid, body.get('screenshot')),
+               'challenge': challenge}
         for k, limit in FIELDS.items():
             v = str(body.get(k) or '').strip()[:limit]
             row[k] = v or None
@@ -94,3 +103,27 @@ def feedback(current_user_id: str):
         logger.exception('Saving feedback failed')
         return jsonify({'success': False, 'error': 'SAVE_FAILED', 'message': "Your feedback didn't send. Please try again."}), 500
     return jsonify({'success': True}), 201
+
+
+@tester_bp.route('/program/', methods=['GET'])
+@require_auth
+def program_state(current_user_id: str):
+    try:
+        return jsonify({'success': True, 'data': builder_program.state(current_user_id)}), 200
+    except Exception as e:
+        logger.exception('Program state failed')
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+
+
+@tester_bp.route('/program/', methods=['POST'])
+@require_auth
+def program_save(current_user_id: str):
+    body = request.get_json(silent=True) or {}
+    try:
+        builder_program.save_profile(current_user_id, body)
+        return jsonify({'success': True, 'data': builder_program.state(current_user_id)}), 200
+    except ProgramError as e:
+        return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': e.message}), e.status
+    except Exception as e:
+        logger.exception('Program save failed')
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500

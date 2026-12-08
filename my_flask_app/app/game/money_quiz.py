@@ -19,6 +19,10 @@ from app import supabase
 
 POST_AFTER_DAYS = 30
 POST_AFTER_WEEKS = 70
+# Build with us picks people after 31 January, so on 24 January the second quiz opens for everyone
+# who took the first at least a week earlier: every candidate's before-and-after counts.
+POST_OPEN_FOR_ALL = datetime(2027, 1, 24, tzinfo=timezone(timedelta(hours=3)))
+POST_MIN_DAYS = 7
 REWARD = {'pre': 500, 'post': 1000}   # play money, a thank-you
 
 DONT_KNOW = "I don't know"
@@ -120,8 +124,11 @@ def _game_week(uid):
 
 
 def post_due_at(pre):
-    """When the second quiz opens: 30 days after the first, or 70 game weeks later if that comes first."""
-    return _time(pre['created_at']) + timedelta(days=POST_AFTER_DAYS)
+    """When the second quiz opens: 30 days after the first (or 24 January, if that's sooner and at
+    least a week after the first), or 70 game weeks later if that comes first."""
+    taken = _time(pre['created_at'])
+    due = taken + timedelta(days=POST_AFTER_DAYS)
+    return min(due, max(POST_OPEN_FOR_ALL, taken + timedelta(days=POST_MIN_DAYS)))
 
 
 def post_open(uid, pre, now=None, week=None):
