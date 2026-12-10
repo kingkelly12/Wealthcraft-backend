@@ -1,35 +1,23 @@
 """
-Build with us: the Founding Team recruitment, run inside the game.
+Build with us: the volunteer programme, run inside the game.
 
-Playing is the interview. A player picks the role they want, plays, and sends feedback and weekly
-Builder Challenges through the Feedback screen until DEADLINE. After that the team picks up to 100
-people from the `builder_shortlist` view (supabase/migrations/20261231996000_builder_program.sql),
-which adds up each player's feedback scores (given by the team, 0-3), challenges done, days played
-and money-quiz improvement.
+Everyone who signs up is a volunteer tester: there is no separate sign-up. Players help shape Adulting
+into a financial education course for college and university students by playing, sending feedback
+and taking a weekly Builder Challenge through the Feedback screen. Nothing is paid: there are no
+roles, no pay and no hiring decision.
 
-There is no CV, no form and no interview: the role, student or graduate, and course are the whole
-application.
+The `volunteer_contributors` view (supabase/migrations/20261231998000_volunteer_program.sql) ranks
+players by what they've contributed, for credits and thank-yous.
+
+`role` is left over from the paid-roles version (December 2026). A profile that still has one gets a
+one-time notice that paid roles have ended; acknowledging it clears the role.
 """
 from datetime import date, datetime, timedelta, timezone
 
 from app import supabase
 
 NAIROBI = timezone(timedelta(hours=3))
-DEADLINE = datetime(2027, 1, 31, 23, 59, 59, tzinfo=NAIROBI)
 FIRST_WEEK = date(2026, 12, 7)          # a Monday: challenge 1 opens; one more each Monday
-MAX_ROLES = 100
-CONTRACT_NOTE = ('3-month contracts. Paid roles start when our pilot funding lands in February 2027; '
-                 'selected testers get first offers.')
-
-ROLES = [
-    {'id': 'qa_playtester', 'title': 'QA Playtester', 'pay': 21000, 'track': 'Testing'},
-    {'id': 'eng_intern', 'title': 'Software Engineering Intern', 'pay': 25000, 'track': 'Engineering'},
-    {'id': 'eng_junior', 'title': 'Junior Software Engineer', 'pay': 50000, 'track': 'Engineering'},
-    {'id': 'design_intern', 'title': 'UI/UX Design Intern', 'pay': 25000, 'track': 'Design'},
-    {'id': 'design_junior', 'title': 'Junior UI/UX Designer', 'pay': 45000, 'track': 'Design'},
-    {'id': 'finance', 'title': 'Finance & Learning Associate', 'pay': 30000, 'track': 'Finance'},
-]
-ROLE_IDS = {r['id'] for r in ROLES}
 STATUSES = ('student', 'graduate')
 
 HEARD_FROM = [
@@ -46,24 +34,24 @@ HEARD_FROM = [
 ]
 HEARD_IDS = {h['id'] for h in HEARD_FROM}
 
-# One a week. `for` is who it suits best; everyone can do every challenge.
+# One a week, open from its Monday onwards. `for` is who it suits best; everyone can do every challenge.
 CHALLENGES = [
     {'id': 'first_10', 'title': 'Your first 10 minutes', 'for': 'Everyone',
      'ask': 'Start fresh and tell us what confused you, what hooked you, and where you nearly quit.'},
-    {'id': 'bug_hunt', 'title': 'Bug hunt', 'for': 'Engineering · Testing',
+    {'id': 'bug_hunt', 'title': 'Bug hunt', 'for': 'Testers · Coders',
      'ask': 'Find something broken. Tell us exactly how to make it happen again, and attach a screenshot.'},
-    {'id': 'money_maths', 'title': 'Check the money maths', 'for': 'Finance · Engineering',
+    {'id': 'money_maths', 'title': 'Check the money maths', 'for': 'Finance & economics · Coders',
      'ask': 'Pick a loan, a repayment or an investment return in the game. Is the maths right? Show your working.'},
-    {'id': 'make_it_kenyan', 'title': 'Make it Kenyan', 'for': 'Finance · Everyone',
+    {'id': 'make_it_kenyan', 'title': 'Make it Kenyan', 'for': 'Finance & economics · Everyone',
      'ask': 'Rent, salaries, prices, SACCOs, chamas, money market funds, T-bills, mobile loans: what should the game get closer to real life, and with what numbers?'},
-    {'id': 'redesign', 'title': 'Redesign one screen', 'for': 'Design · Engineering',
+    {'id': 'redesign', 'title': 'Redesign one screen', 'for': 'Designers · Everyone',
      'ask': 'Pick one screen. What would you change and why? Attach a sketch or mock-up, or describe it well enough for an engineer to build it.'},
     {'id': 'game_loop', 'title': 'Fix the game loop', 'for': 'Everyone',
      'ask': 'Where does the game get boring or repetitive? What would bring you back every day?'},
     {'id': 'life_event', 'title': 'Write a life event', 'for': 'Everyone',
      'ask': 'A real situation from your life or a friend\'s: what happens, two choices, and what each one costs.'},
-    {'id': 'your_pitch', 'title': 'Your pitch', 'for': 'Everyone',
-     'ask': 'If you joined the team, what is the first thing you would build or fix, and how?'},
+    {'id': 'big_idea', 'title': 'The course you never got', 'for': 'Everyone',
+     'ask': 'What should every college student learn about money before they graduate? Tell us the lesson you wish you had, and how the game could teach it.'},
 ]
 CHALLENGE_IDS = {c['id'] for c in CHALLENGES}
 
@@ -77,16 +65,12 @@ def opens_at(index):
     return datetime(d.year, d.month, d.day, tzinfo=NAIROBI)
 
 
-def is_open(now=None):
-    return _now(now) <= DEADLINE
-
-
 def challenge_open(challenge_id, now=None):
-    """A challenge takes entries from the Monday it opens until the deadline."""
+    """A challenge takes entries from the Monday it opens, and stays open."""
     now = _now(now)
     for i, c in enumerate(CHALLENGES):
         if c['id'] == challenge_id:
-            return opens_at(i) <= now <= DEADLINE
+            return opens_at(i) <= now
     return False
 
 
@@ -102,7 +86,12 @@ class ProgramError(Exception):
 
 
 def save_profile(uid, body):
-    """Saves only the fields sent. heard_from is asked once, after sign-up; the rest is the application."""
+    """
+    Saves only the fields sent:
+      heard_from          asked once, after sign-up
+      status, course      optional, about you (not asked in the app at the moment)
+      ack_role_change     the player has read that paid roles have ended
+    """
     uid = str(uid)
     row = {}
     if 'heard_from' in body:
@@ -110,13 +99,12 @@ def save_profile(uid, body):
             raise ProgramError('Pick where you heard about Adulting.')
         row['heard_from'] = body['heard_from']
     if 'role' in body:
-        if body['role'] is not None and body['role'] not in ROLE_IDS:
-            raise ProgramError('Pick a role.')
-        if body['role'] and not is_open():
-            raise ProgramError('Applications closed on 31 January.', 409)
-        row['role'] = body['role']
+        # Older app versions still send a paid role. They've ended; say so plainly.
+        raise ProgramError('Paid roles have ended. Adulting is now a volunteer project: update the app to see how to help.', 410)
+    if body.get('ack_role_change') is True:
+        row['role'] = None
     if 'status' in body:
-        if body['status'] not in STATUSES:
+        if body['status'] is not None and body['status'] not in STATUSES:
             raise ProgramError('Pick student or graduate.')
         row['status'] = body['status']
     if 'course' in body:
@@ -159,19 +147,20 @@ def state(uid, now=None):
     challenges, current = [], None
     for i, c in enumerate(CHALLENGES):
         start = opens_at(i)
-        open_ = start <= now <= DEADLINE
         if start <= now:
             current = c['id']
-        challenges.append({**c, 'week': i + 1, 'opens_at': start.isoformat(), 'open': open_, 'done': c['id'] in done})
+        challenges.append({**c, 'week': i + 1, 'opens_at': start.isoformat(), 'open': start <= now, 'done': c['id'] in done})
+    me = profile(uid)
     return {
-        'open': now <= DEADLINE,
-        'deadline': DEADLINE.isoformat(),
-        'max_roles': MAX_ROLES,
-        'contract_note': CONTRACT_NOTE,
-        'roles': ROLES,
+        # For app versions from before the volunteer change (December 2026), which read these: `open`
+        # false hides their hiring card, and the empty fields stop them crashing. Remove once every
+        # tester has the update.
+        'open': False, 'roles': [], 'max_roles': 0, 'contract_note': '', 'deadline': '2027-01-31T23:59:59+03:00',
         'heard_from_options': HEARD_FROM,
-        'profile': profile(uid),
+        'profile': me,
+        # Picked a paid role before they were removed, and hasn't seen the notice yet.
+        'role_ended': bool(me and me.get('role')),
         'challenges': challenges,
-        'current': current if now <= DEADLINE else None,
+        'current': current,
         'contributions': mine,
     }

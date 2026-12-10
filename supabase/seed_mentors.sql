@@ -94,14 +94,14 @@ INSERT INTO mentor_messages (mentor_id, trigger_type, message_template, cta_text
 (
   '11111111-1111-1111-1111-111111111111',
   'overextension',
-  'Whoa {username}, you''re overextending. {liability_percentage}% of your assets are tied up in liabilities.
+  'Whoa {username}, you''re overextending. You owe {liability_percentage}% of everything you own, and your biggest debt is your {biggest_debt}.
 
 That''s a house of cards. One bad month and it all collapses.
 
-Action: Sell non-essential liabilities. That fancy car? It''s costing you wealth. Consolidate and simplify.
+Action: Pay down your {biggest_debt} faster and don''t borrow again until it shrinks. If you own things you don''t really use, selling them can clear it sooner.
 
-Rich people buy assets. Broke people buy liabilities disguised as assets.',
-  'Review Liabilities',
+Rich people borrow to buy assets. Broke people borrow to buy liabilities disguised as assets.',
+  'Review Loans',
   'navigate_to_liabilities',
   '{"liability_ratio_min": 0.4}',
   5,

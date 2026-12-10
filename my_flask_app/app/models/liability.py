@@ -14,6 +14,7 @@ class Liability(db.Model):
     interest_rate = db.Column(db.Numeric(5, 2), default=0, nullable=False)
     monthly_payment = db.Column(db.Numeric(15, 2), default=0, nullable=False)
     remaining_balance = db.Column(db.Numeric(15, 2))
+    total_interest = db.Column(db.Numeric(15, 2), default=0)   # interest in the original balance
     due_date = db.Column(db.DateTime(timezone=True))
     p2p_loan_id = db.Column(UUID(as_uuid=True))
     created_at = db.Column(db.DateTime(timezone=True), default=datetime.utcnow, nullable=False)

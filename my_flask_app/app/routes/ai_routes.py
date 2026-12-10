@@ -127,7 +127,7 @@ def mentor_chat(current_user_id: str):
             return jsonify({
                 'success': False,
                 'error': 'AI_UNAVAILABLE',
-                'message': 'AI service is temporarily unavailable. Try again later.'
+                'message': f"{mentor.name} can't reply right now. Your message wasn't sent and doesn't count towards today's limit. Try again later."
             }), 503
 
         # 3. Save the mentor's AI response as an interaction

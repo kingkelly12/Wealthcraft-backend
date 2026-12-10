@@ -4,8 +4,8 @@ Founding Testers: the Feedback button and the money quiz (app/game/money_quiz.py
 GET  /api/testers/quiz/       the quiz due now (if any), its questions, and the result once both are done
 POST /api/testers/quiz/       {"phase": "pre"|"post", "answers": {question id: option index}, "confidence": 1-5}
 POST /api/testers/feedback/   {"kind", "message", "screen", "app_version", "platform", "device", "screenshot", "challenge"}
-GET  /api/testers/program/    Build with us: roles, this week's Builder Challenge, the player's role and contributions
-POST /api/testers/program/    {"heard_from"} once after sign-up, or the application: {"role", "status", "course"}
+GET  /api/testers/program/    Build with us (volunteers): this week's Builder Challenge, whether the player has joined, contributions
+POST /api/testers/program/    {"heard_from"} once after sign-up; {"joined", "status", "course"}; {"ack_role_change": true}
 """
 import logging
 import re

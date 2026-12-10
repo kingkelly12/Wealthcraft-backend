@@ -1507,14 +1507,11 @@ alter table public.tester_profiles enable row level security;
 create index if not exists tester_feedback_unscored_idx on public.tester_feedback (created_at) where score is null;
 
 -- Points: each feedback score point x3, each challenge done x2, each day played x1 (up to 30),
--- each question gained between the two quizzes x1. A guide for picking, not the decision.
-create or replace view public.builder_shortlist as
+-- each question gained between the two quizzes x1.
+create or replace view public.volunteer_contributors as
 select
-  tp.user_id,
+  p.user_id,
   p.username,
-  tp.role,
-  tp.status,
-  tp.course,
   tp.heard_from,
   coalesce(f.sent, 0)        as feedback_sent,
   coalesce(f.unscored, 0)    as feedback_unscored,
@@ -1526,20 +1523,20 @@ select
   post.score                 as quiz_after,
   coalesce(f.score, 0) * 3 + coalesce(f.challenges, 0) * 2 + least(coalesce(w.days, 0), 30)
     + greatest(coalesce(post.score - pre.score, 0), 0) as points
-from public.tester_profiles tp
-join public.profiles p on p.user_id = tp.user_id
+from public.profiles p
+left join public.tester_profiles tp on tp.user_id = p.user_id
 left join lateral (
   select count(*) as sent, count(*) filter (where score is null) as unscored,
          sum(score) as score, count(distinct challenge) as challenges
-  from public.tester_feedback where user_id = tp.user_id
+  from public.tester_feedback where user_id = p.user_id
 ) f on true
 left join lateral (
   select count(distinct (completed_at at time zone 'Africa/Nairobi')::date) as days, count(*) as weeks
-  from public.player_weeks where user_id = tp.user_id and status = 'completed'
+  from public.player_weeks where user_id = p.user_id and status = 'completed'
 ) w on true
-left join public.money_quiz_attempts pre on pre.user_id = tp.user_id and pre.phase = 'pre'
-left join public.money_quiz_attempts post on post.user_id = tp.user_id and post.phase = 'post'
-where tp.role is not null
+left join public.money_quiz_attempts pre on pre.user_id = p.user_id and pre.phase = 'pre'
+left join public.money_quiz_attempts post on post.user_id = p.user_id and post.phase = 'post'
+where coalesce(f.sent, 0) > 0 or coalesce(w.weeks, 0) > 0
 order by points desc;
 
-revoke all on public.builder_shortlist from anon, authenticated;
+revoke all on public.volunteer_contributors from anon, authenticated;

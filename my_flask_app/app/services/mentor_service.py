@@ -72,6 +72,7 @@ CTA_ROUTES = {
 TRIGGER_ROUTES = {
     'poor_credit_score': '/banking',         # the credit score lives in The Bank
     'overworking': '/(tabs)/jobs',           # "Review Schedule": the jobs and gigs
+    'overextension': '/loans',               # the debt: Your loans, where you can pay it down
 }
 
 
@@ -146,8 +147,15 @@ class MentorService:
         # Debt actually owed (not original principal)
         debts = Liability.query.filter(Liability.user_id == player_id,
                                        Liability.remaining_balance > 0).all()
-        total_debt = sum(float(d.remaining_balance or 0) for d in debts)
+        # What clearing each loan costs today: interest not yet earned isn't owed (economy.payoff_amount).
+        from app.game import economy
+        owed = {d.id: float(economy.payoff_amount({'remaining_balance': d.remaining_balance, 'amount': d.amount,
+                                                   'total_interest': getattr(d, 'total_interest', 0)}))
+                for d in debts}
+        total_debt = sum(owed.values())
         total_monthly_debt = sum(float(d.monthly_payment or 0) for d in debts)
+        biggest = max(debts, key=lambda d: owed[d.id], default=None)
+        biggest_debt_name = (biggest.name or 'loan').lower() if biggest else None
 
         balance = UserBalance.query.filter_by(user_id=player_id).first()
         cash = float(balance.current_balance) if balance else 0.0
@@ -201,6 +209,7 @@ class MentorService:
             'total_assets': total_assets,
             'lifestyle_value': lifestyle_value,
             'total_liabilities': total_debt,
+            'biggest_debt_name': biggest_debt_name,
             'cash': cash,
             'cash_ratio': cash_ratio,
             'monthly_income': monthly_income,
@@ -261,7 +270,8 @@ class MentorService:
         everything_owned = cash + total_assets + metrics.get('lifestyle_value', 0)
         if total_debt > 0 and everything_owned > 0 and total_debt / everything_owned > 0.4:
             add('overextension', 'strategic', 5,
-                liability_percentage=int(total_debt / everything_owned * 100))
+                liability_percentage=int(total_debt / everything_owned * 100),
+                biggest_debt=metrics.get('biggest_debt_name') or 'loan')
 
         # "Expenses" = actual operating spending, not income.
         monthly_spend = max(metrics.get('total_expenses', 0), metrics.get('monthly_debt_payments', 0))

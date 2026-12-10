@@ -57,7 +57,10 @@ def _call_qwen_api(prompt: str, system_instruction: Optional[str] = None, json_m
 
     try:
         response = requests.post(QWEN_API_URL, headers=headers, json=payload, timeout=30)
-        response.raise_for_status()
+        if response.status_code >= 400:
+            # The body says why (e.g. "insufficient_quota" when the free tier runs out).
+            logger.error(f"Qwen API refused the request ({response.status_code}): {response.text[:300]}")
+            return None
         data = response.json()
         
         # Extract text from standard OpenAI-compatible choices structure
@@ -207,6 +210,10 @@ class AIService:
         Send a player message to a mentor and get an AI-generated response.
 
         Returns structured dict matching the JSON contract, or None on failure.
+
+        There is deliberately no canned fallback here: a template can't answer what the player
+        actually said ("I didn't buy a fancy car" got a generic portfolio review). On None the
+        route tells the player the mentor can't reply right now, and nothing is saved or counted.
         """
         # Build system prompt with live financial data
         system_prompt = MENTOR_SYSTEM_PROMPTS.get(mentor_role, MENTOR_SYSTEM_PROMPTS['strategic'])
@@ -235,17 +242,18 @@ class AIService:
         try:
             response_text = _call_qwen_api(full_prompt, system_instruction=system_prompt)
             if not response_text:
-                return AIService._fallback_response(mentor_role, username, metrics)
-            
+                return None
+
             parsed = AIService._parse_json_response(response_text)
             if not parsed:
-                return AIService._fallback_response(mentor_role, username, metrics)
+                logger.error("Mentor chat: the AI reply wasn't valid JSON")
+                return None
 
             return AIService._normalize_mentor_reply(parsed, username)
 
         except Exception as e:
             logger.error(f"Qwen API call failed for mentor chat: {e}")
-            return AIService._fallback_response(mentor_role, username, metrics)
+            return None
 
     @staticmethod
     def _parse_json_response(text: str) -> Optional[Dict]:
@@ -461,56 +469,6 @@ class AIService:
             f"Account Age (months): {metrics.get('account_age_months', 0):.0f}\n"
             f"Sanity: {metrics.get('sanity', 100)}"
         )
-
-    @staticmethod
-    def _fallback_response(mentor_role: str, username: str, metrics: Dict) -> Dict:
-        """Template-based fallback when AI is unavailable."""
-        net_worth = metrics.get('net_worth', 0)
-        dti = metrics.get('debt_to_income_ratio', 0)
-        s_verdict = "not bad, but we can do better." if net_worth > 0 else "we need to change this. Now."
-        r_verdict = "manageable." if dti < 0.4 else "concerning."
-        e_verdict = "I see you are doing well — so proud!" if net_worth > 0 else "I know things are tough, but I believe in you."
-
-        fallbacks = {
-            'strategic': {
-                'message': (
-                    f"Hey {username}, I am reviewing your portfolio right now. "
-                    f"Your net worth is ${net_worth:,.0f} — {s_verdict}\n\n"
-                    f"Check your investments and let us build some momentum."
-                ),
-                'tone': 'tough_love',
-            },
-            'risk_analyst': {
-                'message': (
-                    f"Hi {username}, I have been looking at your numbers. "
-                    f"Your debt-to-income is {dti:.0%} — {r_verdict}\n\n"
-                    f"Let us review your financial position together."
-                ),
-                'tone': 'neutral',
-            },
-            'emotional': {
-                'message': (
-                    f"Sweetheart, I just wanted to check in on you. "
-                    f"{e_verdict}\n\n"
-                    f"Remember, I am always here for you.\n\nLove, Mom/Dad"
-                ),
-                'tone': 'encouraging',
-            },
-        }
-
-        fallback = fallbacks.get(mentor_role, fallbacks['strategic'])
-        return {
-            'message': fallback['message'],
-            'tone': fallback['tone'],
-            'suggested_actions': [{
-                'label': 'View Dashboard',
-                'screen': '/(tabs)/index',
-                'params': {},
-                'icon': 'home',
-            }],
-            'follow_up_question': None,
-            'relationship_points': 5,
-        }
 
     @staticmethod
     def _fallback_greeting(mentor_role: str, username: str, metrics: Dict) -> Dict:
