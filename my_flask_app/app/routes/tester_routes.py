@@ -5,7 +5,10 @@ GET  /api/testers/quiz/       the quiz due now (if any), its questions, and the 
 POST /api/testers/quiz/       {"phase": "pre"|"post", "answers": {question id: option index}, "confidence": 1-5}
 POST /api/testers/feedback/   {"kind", "message", "screen", "app_version", "platform", "device", "screenshot", "challenge"}
 GET  /api/testers/program/    Build with us (volunteers): this week's Builder Challenge, whether the player has joined, contributions
-POST /api/testers/program/    {"heard_from"} once after sign-up; {"joined", "status", "course"}; {"ack_role_change": true}
+POST /api/testers/program/    {"heard_from"}; {"status", "course"}; {"ack_role_change": true}
+GET  /api/testers/cohort/     the player's class (cohort) or null, and the classes open to pick
+POST /api/testers/cohort/     {"code"}: join the class picked from that list
+DELETE /api/testers/cohort/   leave the class
 """
 import logging
 import re
@@ -14,8 +17,9 @@ import time
 from flask import Blueprint, jsonify, request
 
 from app import supabase
-from app.game import builder_program, money_quiz
+from app.game import builder_program, cohorts, money_quiz
 from app.game.builder_program import ProgramError
+from app.game.cohorts import CohortError
 from app.game.money_quiz import QuizError
 from app.utils.jwt_helper import require_auth
 
@@ -126,4 +130,39 @@ def program_save(current_user_id: str):
         return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Program save failed')
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+
+
+@tester_bp.route('/cohort/', methods=['GET'])
+@require_auth
+def cohort_get(current_user_id: str):
+    try:
+        return jsonify({'success': True, 'data': {'cohort': cohorts.mine(current_user_id),
+                                                  'options': cohorts.options()}}), 200
+    except Exception as e:
+        logger.exception('Cohort lookup failed')
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+
+
+@tester_bp.route('/cohort/', methods=['POST'])
+@require_auth
+def cohort_join(current_user_id: str):
+    body = request.get_json(silent=True) or {}
+    try:
+        return jsonify({'success': True, 'data': {'cohort': cohorts.join(current_user_id, body.get('code'))}}), 200
+    except CohortError as e:
+        return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': e.message}), e.status
+    except Exception as e:
+        logger.exception('Joining a cohort failed')
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+
+
+@tester_bp.route('/cohort/', methods=['DELETE'])
+@require_auth
+def cohort_leave(current_user_id: str):
+    try:
+        cohorts.leave(current_user_id)
+        return jsonify({'success': True, 'data': {'cohort': None}}), 200
+    except Exception as e:
+        logger.exception('Leaving a cohort failed')
         return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500

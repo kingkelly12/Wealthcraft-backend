@@ -105,11 +105,9 @@ def test_days_played_count_calendar_days_in_nairobi(env, user_id):
     assert mine['weeks_played'] == 3 and mine['days_played'] == 2
 
 
-def test_second_quiz_opens_for_everyone_on_24_january():
+def test_second_quiz_opens_30_days_after_the_first():
     pre = lambda d: {'created_at': d.isoformat()}
-    # took the first in early January: 24 January, not a month later
-    assert money_quiz.post_due_at(pre(at(2027, 1, 5))) == money_quiz.POST_OPEN_FOR_ALL
-    # took it in December: a month later is sooner
-    assert money_quiz.post_due_at(pre(at(2026, 12, 10))) == at(2026, 12, 10) + timedelta(days=30)
-    # took it on 22 January: still a week to learn first
-    assert money_quiz.post_due_at(pre(at(2027, 1, 22))) == at(2027, 1, 29)
+    # the same rule for everyone, whatever the date: no early opening for a hiring deadline
+    for taken in (at(2026, 12, 10), at(2027, 1, 5), at(2027, 1, 22)):
+        assert money_quiz.post_due_at(pre(taken)) == taken + timedelta(days=30)
+    assert not hasattr(money_quiz, 'POST_OPEN_FOR_ALL')

@@ -28,6 +28,8 @@ at most this value. `{roommate}` in text becomes your roommate's name.
 `cooldown_weeks`: deal the card at most once in this many weeks (default:
 RECENT_DECKS_NO_REPEAT). `income_to`: 'job' puts the income change on the
 current main job's salary instead of permanent base income.
+`season_start` / `season_end`: 'MM-DD'; deal the card only between those dates (may wrap the
+new year), e.g. the festive spending cards in December and the broke-January ones in January.
 """
 
 CARDS = [
@@ -886,7 +888,7 @@ CARDS = [
     },
 ]
 
-# The job, the home, the car, love and family (200 more cards).
+# The job, the home, the car, love and family, December, January and more everyday life (320 more cards).
 from app.game.weekly_cards_life import MORE_CARDS  # noqa: E402
 CARDS = CARDS + MORE_CARDS
 

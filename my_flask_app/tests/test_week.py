@@ -33,8 +33,29 @@ def test_every_card_has_a_free_way_out(card):
         assert -150 <= card[side].get('cash', 0) <= 150 and -8 <= card[side].get('sanity', 0) <= 8
 
 
-def test_there_are_300_everyday_cards():
-    assert len(CARDS) == 300
+def test_there_are_420_everyday_cards():
+    assert len(CARDS) == 420
+
+
+def test_festive_cards_come_in_december_and_broke_cards_in_january():
+    from datetime import date
+    from app.game.week_service import in_season
+    dec = [c for c in CARDS if c.get('season_start') == '12-01']
+    jan = [c for c in CARDS if c.get('season_start') == '01-01']
+    assert len(dec) == 30 and len(jan) == 25
+    assert all(in_season(c, date(2027, 12, 20)) and not in_season(c, date(2027, 1, 10)) for c in dec)
+    assert all(in_season(c, date(2027, 1, 10)) and not in_season(c, date(2027, 6, 1)) for c in jan)
+    year_round = [c for c in CARDS if not c.get('season_start')]
+    assert all(in_season(c, date(2027, 6, 1)) for c in year_round)
+
+
+def test_out_of_season_cards_are_not_dealt(fake_supabase, user_id, player, monkeypatch):
+    from datetime import date
+    import random
+    monkeypatch.setattr(week_service, '_today', lambda: date(2027, 6, 15))
+    ctx = week_service._player_context(user_id, week=3)
+    picks = week_service._everyday_picks(user_id, 3, ctx, random.Random(1), 420)
+    assert picks and not any(c.get('season_start') for c in picks)
 
 
 @pytest.mark.parametrize('card', [c for c in CARDS if c.get('character') == 'partner'], ids=lambda c: c['key'])
@@ -429,10 +450,12 @@ def test_once_every_event_was_had_the_longest_ago_comes_back_first(fake_supabase
     assert [c['life_event_id'] for c in cards] == ['ev1']
 
 
-def test_everyday_cards_cycle_like_a_shuffled_deck(fake_supabase, user_id, player):
+def test_everyday_cards_cycle_like_a_shuffled_deck(fake_supabase, user_id, player, monkeypatch):
+    from datetime import date
     from app.game.weekly_cards import CARDS
+    monkeypatch.setattr(week_service, '_today', lambda: date(2027, 6, 15))   # no seasonal cards in June
     ctx = week_service._player_context(user_id, week=1)
-    fits = {c['key'] for c in CARDS if week_service._eligible(c, ctx)}
+    fits = {c['key'] for c in CARDS if week_service._eligible(c, ctx) and week_service.in_season(c, date(2027, 6, 15))}
     dealt = []
     for week in range(1, 301):
         picks = week_service._everyday_picks(user_id, week, ctx, random.Random(week), 2)

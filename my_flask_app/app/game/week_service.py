@@ -515,7 +515,8 @@ def _everyday_picks(uid, week, ctx, rng, slots) -> list:
     if slots <= 0:
         return []
     last = _everyday_last_dealt(uid, week)
-    pool = [c for c in CARDS if _eligible(c, ctx)
+    today = _today()
+    pool = [c for c in CARDS if _eligible(c, ctx) and in_season(c, today)
             and not (c.get('cooldown_weeks') and c['key'] in last and week - last[c['key']] <= int(c['cooldown_weeks']))]
     rng.shuffle(pool)
     pool.sort(key=lambda c: last.get(c['key'], 0))   # never dealt (0) first; stable, so ties stay shuffled
