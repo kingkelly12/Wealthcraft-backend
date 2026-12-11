@@ -1,0 +1,374 @@
+# The Tap-to-Pay Weekend | challenge | CreditCard | |
+You tapped your card 23 times this weekend. Your banking app sent one notification: "Hey. You OK?"
+- Try a cash-only week | 0 | 60 | 2 | 0 | Handing over real notes physically hurts. You spend $60 less and guard your wallet like a pirate.
+- Keep tapping, it's just a beep | 140 | 0 | 2 | 0 | Beep. Beep. Beep. Every beep was money. $140 of it.
+> 40%: credit -5, say "Your card is declined buying gum. The cashier says 'happens to everyone' in a voice that means it doesn't."
+
+# The Blender That Died | challenge | Receipt | |
+Your new $90 blender made one smoothie, then a burning smell, then silence. The shop says: "No refunds, sorry."
+- Show the receipt, ask again politely | 0 | 90 | 4 | 0 | "Faulty goods" turn out to be magic words. Full refund. You leave like a lawyer in a film.
+- Shrug and buy another one | 90 | 0 | -3 | 0 | The second blender works. The first lives in a cupboard as a $90 monument to not asking.
+
+# The Gym Contract | challenge | Dumbbell | |
+You've paid $300 for a year at a gym you've visited twice. Once was to cancel. They said no.
+- Stop adding to it, walk outside | 0 | 0 | 3 | 0 | The $300 is gone whatever you do. You stop chasing it and walk in the park. The ducks don't judge.
+- Buy a $200 trainer pack "to make it worth it" | 200 | 0 | -2 | 0 | Now $500 is gone, and Trainer Brad has your number.
+> then "Trainer Brad Checks In" in 3w
+
+# Trainer Brad Checks In | challenge | Dumbbell | followup |
+"Rise and grind!!! 5am session??" Trainer Brad has texted 14 times. You've been to one session. It was a lot.
+- Go anyway, you paid for it | 0 | 0 | -3 | 0 | You go. You see Brad in your dreams. The money still isn't coming back.
+- Mute Brad, accept the loss | 0 | 0 | 4 | 0 | Money you've already spent shouldn't decide what you do next. Brad will be fine.
+
+# Start Saving Next Month | challenge | Hourglass | job |
+Your bank offers to move $50 to savings automatically every payday. Today, you'd rather have a hoodie.
+- Set it up now | 0 | 0 | 2 | -50 | Present You is annoyed. Future You, in an older hoodie, is very grateful.
+> flag auto_save 260w
+- Next month (every month) | 0 | 0 | 3 | 0 | Next month becomes next year. Future You is drafting a strongly worded letter.
+> then "A Letter From Future You" in 26w
+
+# A Letter From Future You | neutral | Mail | followup |
+Six months of "next month" later, you could have had $300 saved. You have $0 and four hoodies.
+- Set it up for real this time | 0 | 0 | 4 | -50 | Done in two minutes. Six months lost to putting off two minutes.
+> flag auto_save 260w
+- Next month. Definitely | 0 | 0 | -3 | 0 | Future You has stopped writing. Future You is just tired now.
+
+# "I'm Just Bad With Money" | neutral | BookOpen | |
+At brunch, a friend says "I'm just bad with money" and orders the $19 avocado toast. Everyone nods. You nod too.
+- Learn one money thing a week | 0 | 0 | 4 | 20 | Nobody is born good with money. Three months in, you can read a payslip and you've found $20 a month of waste.
+> friends +5
+- Make it your personality | 19 | 0 | 2 | 0 | "Bad with money" is now your brand. The brand is expensive.
+
+# The App Paying 20% | challenge | Landmark | |
+"Savings Paradise" pays 20% a year. Your bank pays 4%. Paradise's logo is a winking coin.
+- Check it's licensed and protected | 0 | 0 | 3 | 0 | It isn't. Your savings stay in a boring, licensed bank with deposit protection. Boring is beautiful.
+- Move $1,000 to Paradise | 1000 | 0 | 3 | 0 | Day one: your balance says $1,016! Day forty: "Paradise is under maintenance."
+> then "Paradise Is Under Maintenance" in 6w
+
+# Paradise Is Under Maintenance | emergency | AlertTriangle | followup |
+The savings app has been "under maintenance" for three weeks. The winking coin now looks smug.
+- Report it to the regulator | 0 | 100 | -4 | 0 | Months later, the liquidators send you $100. Unlicensed means unprotected.
+- Wait, it'll come back | 0 | 0 | -6 | 0 | It doesn't. The founders are reportedly on a yacht. The yacht is called Paradise.
+
+# Overtime Dries Up | challenge | Clock | job |
+Overtime is cancelled. Your pay drops $150 a month. Your spending hasn't heard the news.
+- Cut the budget this week | 0 | 0 | -1 | -150 | Two subscriptions gone, more home cooking. Tight, but the numbers add up again.
+- Carry on, it'll come back | 0 | 0 | 2 | -150 | Your card quietly covers the gap. Then loudly doesn't.
+> debt 600 22% 12m "Card: overtime gap"; credit -5
+
+# The Dream Apartment | challenge | Building | job, rental |
+A flat with a rooftop pool! Rent: $1,400. Your pay: $2,000. The agent says "You only live once."
+- Stay where you are | 0 | 0 | -1 | 0 | No pool. But rent stays around a third of your pay, and you still eat food.
+- Sign the lease | 400 | 0 | 6 | -500 | The pool is lovely. You can't afford to do anything except sit next to it.
+> then "Living by the Pool" in 8w
+
+# Living by the Pool | challenge | Building | followup, rental |
+Rent now eats 70% of your pay. Dinner is noodles, eaten beside a beautiful pool, alone.
+- Move somewhere cheaper | 300 | 0 | 3 | 400 | Rent drops back to a third of your pay. You miss the pool for exactly one week.
+> landlord -5
+- Hang on with the credit card | 0 | 0 | -5 | 0 | Your card buys the groceries. The pool water is starting to look a lot like debt.
+> debt 900 24% 18m "Card: pool life"; credit -10; warn landlord
+
+# The Bank Balance Mystery | challenge | Search | job |
+You earned $2,000 last month. You spent $2,300. Nobody, including you, knows how.
+- Track every dollar for a month | 0 | 0 | 2 | 100 | $310 went on "snacks." Who did this? You did. Seeing it is enough to fix it.
+- Blame the economy | 0 | 0 | 1 | 0 | The economy is real, but it didn't buy those three hoodies.
+> debt 300 24% 12m "Card: mystery spending"; credit -5
+
+# The Bali Group Trip | challenge | Plane | |
+Your friends are going to Bali. "$2,000 each, flights included. You HAVE to come!" You have $400.
+- Skip it, save for your own trip | 0 | 0 | -3 | 0 | The FOMO is brutal for a week. Next year you go somewhere lovely, paid for with cash.
+> friends -5
+- Put it on a loan | 0 | 0 | 8 | 0 | Bali is incredible. The tan lasts three weeks. The loan lasts eighteen months.
+> debt 2000 20% 18m "Holiday loan"; then "The Bali Bill" in 10w
+
+# The Bali Bill | challenge | Receipt | followup |
+Your holiday loan payment just left. The tan is gone. The photos are still up. You'd like the money back.
+- Cut back and pay extra | 0 | 0 | -2 | 0 | Six lean months and the loan is gone. Next trip, you save first and fly second.
+> credit +5
+- Book the next trip on credit too | 0 | 0 | 4 | 0 | "Treat yourself" becomes a lifestyle. A lifestyle with interest.
+> debt 1500 20% 18m "Holiday loan 2"; credit -10
+
+# The Cupcake Empire | opportunity | Cake | |
+Your cupcakes sold out at the weekend market! $400 in sales! You feel like a tycoon.
+- Count your costs first | 0 | 120 | 3 | 0 | Flour, eggs, boxes, stall fee, petrol: $280. Profit: $120. Smaller, but real, and now you know it.
+- Celebrate with a $300 dinner | 580 | 400 | 6 | 0 | Then you remember the $280 of ingredients. Your empire lost $180 today.
+
+# The Shoebox Accounts | challenge | Box | |
+Your side hustle's accounts are a shoebox of receipts and a sticky note saying "Kevin owes $40??"
+- Start a simple spreadsheet | 0 | 0 | 3 | 30 | Money in, money out, every week. You find $30 a month you'd been forgetting to charge for.
+- The shoebox is a system | 0 | 0 | 1 | 0 | The shoebox gets rained on. So does any idea of what you earned.
+> 50%: cash -150, say "You can't prove your costs to the tax office, so you're taxed on everything. The shoebox wins."
+
+# The Side Hustle Tax Letter | emergency | FileText | |
+The tax office has noticed your $6,000 of side hustle income. You had not noticed the tax office.
+- Declare it and agree a plan | 600 | 0 | -2 | 0 | $600 in instalments. You now put 20% of side income aside, in its own account.
+> flag tax_pot 260w
+- Pretend you didn't see it | 0 | 0 | -6 | 0 | The tax office has a better memory than you.
+> then "The Second Tax Letter" in 8w
+
+# The Second Tax Letter | emergency | FileText | followup |
+Same letter, bigger number, red ink. It's $900 now, with penalties and interest.
+- Pay it | 900 | 0 | -3 | 0 | Ouch. You open a separate account just for tax money. Never again.
+> flag tax_pot 260w
+- Ignore it harder | 0 | 0 | -8 | 0 | They take it straight from your salary, along with a note to your employer.
+> cash -1100; boss -10
+
+# The Commission-Only Gig | challenge | Briefcase | |
+A sales side gig: "Earn up to $10,000 a month!" Basic pay: $0. The recruiter wears sunglasses indoors.
+- Ask what people actually earn | 0 | 0 | 2 | 0 | The average is $600 a month, and that's the good ones. You keep looking, unbothered.
+- Sign up, you're a natural | 0 | 0 | 5 | 0 | Month one: 41 calls, 1 sale, $85. Your mum bought it.
+> mom +5; 60%: cash -120, say "With no basic pay, a slow month still costs you bus fares and lunches."
+
+# The Mystery $12.99 | challenge | Receipt | |
+Your statement shows "$12.99 XLT*SVCS" every month for over a year. Nobody knows what XLT is.
+- Read your statements every month | 0 | 40 | 3 | 13 | XLT was a photo app you used once. You cancel, dispute it and get some back. Statements are now your thriller.
+- Statements are for accountants | 13 | 0 | 0 | 0 | XLT keeps eating. XLT is thriving.
+
+# Sending Money to a Cousin Abroad | challenge | Send | |
+Your cousin abroad needs $300. Your bank charges $35 plus a terrible exchange rate. A transfer app charges $4.
+- Compare the total cost first | 304 | 0 | 3 | 0 | Fee plus exchange rate: the app saves you $41. Your cousin gets more, you keep more.
+> mom +5
+- Use the bank, it's easier | 345 | 0 | -1 | 0 | $345 to send $300, and your cousin still gets less. The bank sends its warmest regards.
+
+# The Forgotten Account | opportunity | Landmark | |
+A letter: an account you opened in your teens has $230 in it and is "dormant." Past You was a saver?
+- Claim it, close what you don't use | 0 | 230 | 5 | 0 | ID, a form, a queue. $230 back. Past You is your new favourite person.
+- Leave it for later | 0 | 0 | 0 | 0 | Dormant fees nibble it. Then it's handed to the unclaimed money office, who are not in a hurry.
+
+# Tax Deadline Eve | emergency | Calculator | job |
+Your tax return is due at midnight. It's 10pm. You haven't started. Some receipts are in a jacket.
+- File it tonight | 0 | 80 | -2 | 0 | 11:58pm. Submitted. You also found $80 you can claim back. Who knew?
+- File it next week | 100 | 0 | 3 | 0 | Next week comes with a $100 late filing penalty attached.
+> flag tax_late 26w
+
+# The Tax Bracket Myth | neutral | TrendingUp | job |
+Your boss offers a raise. A coworker warns: "Don't take it, the higher tax band means you'll take home less!"
+- Take the raise | 0 | 0 | 5 | 150 | Only the money above the line is taxed at the higher rate. You take home more. The coworker still disagrees.
+> boss +5
+- Turn it down to "save tax" | 0 | 0 | -3 | 0 | Your boss stares. You've just turned down money to avoid paying tax on some of it.
+> boss -5
+
+# The Price at the Till | neutral | ShoppingBag | |
+The trainers are labelled $100. At the till: $108. "Sales tax," says the cashier, as if it's your fault.
+- Budget with the tax included | 108 | 0 | 2 | 0 | Where tax is added at the till, you now add it in your head. Fewer surprises.
+- Put back the socks to make it fit | 100 | 0 | -2 | 0 | You leave with trainers and no socks. Blisters by Thursday.
+
+# Your Interest Got Taxed | neutral | PiggyBank | |
+Your savings earned $200 interest this year. Then $30 went in tax. You feel personally robbed by maths.
+- Look for a tax-free savings account | 0 | 0 | 3 | 3 | Many countries have them. You move your savings and keep all the interest.
+- Keep cash at home in protest | 0 | 0 | -2 | 0 | You beat the taxman. Inflation beats you.
+> 20%: cash -200, say "The cash under your mattress has been chewed by a very determined mouse."
+
+# The $2,000 Bonus | opportunity | HandCoins | job |
+A $2,000 bonus! You also have a $2,000 loan at 15%. A friend says "flip sneakers, easy money."
+- Pay off the loan early | 0 | 0 | 4 | 90 | No more $90 a month, and about $400 of interest you'll never pay. At 15%, paying debt is a great return.
+- Buy sneakers to resell | 0 | 0 | 4 | 0 | 20,000 more pairs get released. Your "investment" is now just shoes. The loan still charges 15%.
+> 40%: cash +300, say "You sell two pairs at a profit. You tell everyone. You don't mention the other four."
+
+# The 10% Loan That Isn't | challenge | Calculator | |
+You need $1,000. One lender offers "just 10% flat." Your bank offers 15% on a reducing balance. Ten sounds smaller.
+- Compare the total cost | 0 | 0 | 3 | 0 | Flat 10% is charged on the full $1,000 the whole time, so it's about 18% in real terms. The bank wins.
+> borrow 1000 15% 12m "Bank loan"
+- 10 is less than 15, obviously | 0 | 0 | 2 | 0 | Your old maths teacher appears in a dream: "Obviously?" You pay more than you had to.
+> borrow 1000 18% 12m "Flat-rate loan"
+
+# Life Will Calm Down Soon | neutral | PiggyBank | |
+Your friend invests $50 a month and won't shut up about it. You'll start "when life calms down."
+- Start now, even with $50 | 0 | 0 | 3 | -50 | Interest earns interest, which earns interest. Slow, slow, slow, then not slow at all.
+> flag compound_start 520w
+- Start when life calms down | 0 | 0 | 2 | 0 | Life does not calm down. Life gets a dog.
+> then "The Compound Interest Chart" in 52w
+
+# The Compound Interest Chart | neutral | TrendingUp | followup |
+Your friend's pot has grown by $90 they never put in. "It just... appeared." Your pot is a jar with a button in it.
+- Start now | 0 | 0 | 4 | -50 | Late, but not too late. Every year you wait is the most expensive year.
+> flag compound_start 520w
+- Wait for a better time | 0 | 0 | -3 | 0 | The button in the jar has not compounded.
+
+# Uncle's Rule of 72 | neutral | Calculator | |
+At a wedding, an uncle says: "Divide 72 by the rate, that's how many years your money takes to double." He's holding two drinks.
+- Check it on your phone | 0 | 0 | 3 | 0 | At 8%, money doubles in about 9 years. He's right. At 24%, a card balance doubles in 3. Gulp.
+> credit +5
+- Dismiss it as wedding maths | 0 | 0 | 1 | 0 | You ignore it. Your forgotten card balance follows the rule of 72 anyway.
+> 30%: debt 300 24% 12m "Old card balance", say "A card you forgot about has nearly doubled. The uncle was right."
+
+# Your Savings Shrank | neutral | TrendingUp | |
+Your savings earned 2% this year. Prices rose 5%. You're richer on paper and poorer at the shop.
+- Move long-term money somewhere that beats prices | 0 | 0 | 3 | 10 | Emergency cash stays safe. Money for later goes in a fund that usually outruns price rises.
+- Who reads the news anyway | 0 | 0 | 0 | 0 | Your $1,000 buys what $970 bought last year. It's a very slow pickpocket.
+
+# The Rate Rise | challenge | ArrowUp | |
+The central bank raised rates. Your variable-rate loan just went up $60 a month. So did your blood pressure.
+- Adjust the budget, pay it down | 0 | 0 | -1 | -60 | You trim the budget. Higher rates also mean your savings earn more. Small mercies.
+- Borrow more to cope | 0 | 0 | 1 | -60 | A new loan, also at the new higher rates. You've invited the problem to move in.
+> debt 800 22% 12m "Coping loan"; credit -5
+
+# The Index Fund Explainer | opportunity | TrendingUp | job |
+A coworker explains index funds: "You buy a tiny bit of hundreds of companies, fees are low, and then you just... wait."
+- Start $50 a month | 0 | 0 | 3 | -50 | Spread across hundreds of companies, one bad one doesn't sink you. Boring and brilliant.
+> flag index_fund 520w
+- Pick one hot stock instead | 300 | 0 | 4 | 0 | You put $300 in a company a podcast mentioned. It makes AI for socks.
+> 50%: cash +150, say "Sock AI goes up! You feel like a genius. Do not do this again." | else: say "Sock AI goes to zero. The podcast has moved on to a new stock."
+
+# The Government Bill | neutral | Landmark | |
+The government is selling one-year bills paying 6%. Your friend calls them "boomer crypto."
+- Put $500 in for a year | 500 | 0 | 2 | 0 | Locked away, safe, boring.
+> then "The Bill Matures" in 52w
+- Leave it in your current account | 0 | 0 | 0 | 0 | Your $500 earns 0%. It's well rested, at least.
+
+# The Bill Matures | opportunity | Landmark | followup |
+Your government bill matured. $530 is back, right on time. No drama. Imagine that.
+- Buy another one | 0 | 30 | 3 | 0 | You keep the $30 interest and lock the $500 away again. "Boomer crypto" paid for pizza.
+- Take it all out | 0 | 530 | 3 | 0 | $530 back in your account. Slow, steady, and it never once kept you up at night.
+
+# Markets in Chaos | challenge | TrendingUp | |
+Your investments are down 20% this month. The headlines say "MARKETS IN CHAOS." Your stomach agrees.
+- Hold on, this is long-term money | 0 | 0 | -3 | 0 | You delete the app for a month and go outside.
+> then "Markets Soar" in 26w
+- Sell everything now | 200 | 0 | 2 | 0 | Relief! You've locked in the loss. The market recovers next month without you.
+
+# Markets Soar | opportunity | TrendingUp | followup |
+Remember the chaos? Your investments are now 12% above where they were before the dip. Same headline writers.
+- Keep holding | 0 | 250 | 5 | 0 | Patience paid. Time in the market beat timing the market.
+- Sell it all for a jet ski | 0 | 300 | 6 | 0 | It's a lovely jet ski. You no longer have investments, but you do have a jet ski.
+
+# All Your Money Is in a Plot | emergency | MapPin | |
+Every dollar you've saved is in a plot of land. Now your tooth needs $600. A plot can't pay a dentist.
+- Borrow from family, then build a cash buffer | 0 | 0 | -2 | 0 | Land is fine, but you can't sell one corner of it on a Tuesday. You start keeping cash too.
+> mom -5; flag cash_buffer 52w
+- Sell the land in a hurry | 600 | 1400 | -4 | 0 | Selling fast, you take $2,000 less than it's worth. The buyer can't believe their luck.
+
+# Five Goals, One Paycheck | neutral | ClipboardList | job |
+You want to invest, clear the card, start a business, save for a house and buy a jet ski. You have $300 spare.
+- Card first, then a safety net, then invest | 0 | 0 | 4 | 40 | High-interest debt, then emergency fund, then growth. Boring order, exciting results.
+> credit +10
+- Jet ski deposit | 300 | 0 | 6 | 0 | The jet ski is great. The card is still at 24%. Your emergency fund is a jet ski.
+
+# Your Net Worth Is Negative | neutral | Scale | |
+A video says "calculate your net worth." You add up what you own, minus what you owe. It's -$1,800.
+- Check it every three months | 0 | 0 | 2 | 0 | It's not a score of you as a person. It's a starting line. Three months later: -$1,200. Progress!
+> credit +5
+- Close the video, buy a watch | 200 | 0 | 3 | 0 | Your net worth is now -$2,000, plus a watch that lost half its value on the way home.
+
+# The Off-Plan Apartment | challenge | Building | job |
+A glossy brochure: "Pay $5,000 now for an apartment finished in 2 years!" The site is currently a goat.
+- Check the developer's record first | 0 | 0 | 3 | 0 | Their last two projects finished four years late. You keep your deposit and your sanity.
+- Pay the deposit | 5000 | 0 | 5 | 0 | The goat is moved. Building starts. Then pauses.
+> then "Still a Hole in the Ground" in 30w
+
+# Still a Hole in the Ground | emergency | Building | followup |
+Your off-plan apartment is a hole with a sign saying "Coming soon!" The goat is back.
+- Join the buyers' group, push for a refund | 0 | 2500 | -4 | 0 | Months of meetings later, you get half back. The goat seems to have a lawyer too.
+- Wait patiently | 0 | 0 | -6 | 0 | Your $5,000 is now a very expensive goat sanctuary.
+
+# Renting Out the Spare Room | opportunity | Key | owner |
+You could rent out your spare room for $400 a month. Your cousin's friend's guy "needs a place urgently."
+- Contract, deposit, references | 0 | 0 | 3 | 400 | A quiet nurse moves in, pays on the first and waters your plants. A unicorn.
+- Handshake deal with the guy | 0 | 0 | 2 | 400 | The guy pays once. Then the guy starts a band.
+> then "The Lodger's Band" in 8w
+
+# The Lodger's Band | emergency | Music | followup, owner |
+Your lodger hasn't paid in two months. Their band is called Unpaid Rent. They think that's funny.
+- Give proper notice, follow the law | 0 | 0 | -3 | -400 | It takes two months. Next time, there's a contract.
+> neighbours +5
+- Change the locks while they're out | 800 | 0 | -5 | -400 | That's illegal in most places. They take you to court. You pay. The band writes a song about you.
+> neighbours -10
+
+# The Car Loan Letter | emergency | Car | vehicle |
+You've missed two car loan payments. A letter says the lender may take the car. The car seems nervous.
+- Call the lender, agree a plan | 0 | 0 | -2 | 0 | Lenders prefer payments to tow trucks. You get three months of smaller payments.
+> credit -5
+- Hide the car at your aunt's | 0 | 0 | -6 | 0 | It's a great hiding spot for exactly two weeks.
+> then "The Tow Truck at 6am" in 3w
+
+# The Tow Truck at 6am | emergency | Car | followup, vehicle |
+6am. A tow truck. Your car is leaving without you. Your neighbour is filming.
+- Pay the arrears to get it back | 900 | 0 | -5 | 0 | Missed payments, towing and storage fees. The most expensive taxi ride of your life.
+> neighbours -5; credit -10
+- Let it go | 0 | 0 | -8 | 0 | They sell it at auction for less than you owe, and you still owe the difference. And you have no car.
+> car_sold; debt 2000 18% 24m "Car loan shortfall"; credit -20
+
+# The Overpayment | challenge | Smartphone | |
+You're selling a sofa for $200. A buyer "accidentally" sends $500 and asks for $300 back. Three crying emojis.
+- Check your real balance first | 0 | 200 | 4 | 0 | No $500 arrived, just a fake message. You block them and sell to a real person.
+- Refund the $300, be kind | 300 | 0 | -6 | 0 | The $500 never existed. Your $300 did. The sofa is still there, judging you.
+
+# The Loan With a Fee First | challenge | HandCoins | |
+"APPROVED! $3,000 loan! Just pay a $150 processing fee first." You didn't even apply.
+- Ignore it | 0 | 0 | 3 | 0 | Real lenders take fees out of the loan, never before it. Blocked.
+- Pay the fee | 150 | 0 | 3 | 0 | Now there's an "insurance fee." The loan is always one fee away.
+> then "Just One More Fee" in 2w
+
+# Just One More Fee | emergency | HandCoins | followup |
+"Your $3,000 is ready! Final release fee: $200." It's the fourth final fee.
+- Stop and report them | 0 | 0 | -3 | 0 | $150 gone, but not a cent more. You warn the group chat.
+> friends +5
+- Pay, it's surely the last | 200 | 0 | -6 | 0 | It is not the last. It is never the last.
+
+# Your Parcel Is Held | challenge | Mail | |
+A text: "Your parcel is held. Pay $1.99 here." You did order seventeen things this week.
+- Check the order in the real app | 0 | 0 | 3 | 0 | No parcel held. The link was built to steal your card. Deleted.
+- Pay the $1.99 | 640 | 0 | -2 | 0 | The $1.99 was fine. The $640 someone then spent on your card abroad was not.
+> 60%: cash +640, say "You called the bank straight away. They refund it after a week of forms."
+
+# The Perfect Match Abroad | challenge | Heart | single |
+You've chatted for months with a gorgeous oil-rig engineer. Today: "Baby, my bank is frozen. Can you send $800?"
+- Ask for a video call first | 0 | 0 | 2 | 0 | The camera is "broken." It's always broken. You block them. Heartbroken, but solvent.
+- Send it, it's love | 800 | 0 | 3 | 0 | They're so grateful. Then customs needs $1,500.
+> then "Customs Is Holding My Gold" in 3w
+
+# Customs Is Holding My Gold | emergency | Heart | followup |
+"Babe, customs is holding my gold. $1,500 and I fly to you!" Their photos look like a model's. They are a model's.
+- Reverse image search the photos | 0 | 0 | -4 | 0 | The photos belong to a fitness model with two million followers. You report the account.
+> bestie +5
+- Send it | 1500 | 0 | -8 | 0 | They never arrive. There was never any gold. There was never anyone.
+> bestie -5
+
+# Hi, It's Me, New Number | challenge | MessageCircle | |
+An unknown number: "Hi, it's me! Lost my phone. Can you pay this $400 bill urgently? Explain later x." It sounds like your sibling.
+- Call the old number | 0 | 0 | 3 | 0 | Your sibling answers mid-cereal. They never lost their phone. You block the scammer.
+- Pay it, family first | 400 | 0 | -5 | 0 | Your sibling calls later about something else. It wasn't them.
+> mom -5
+
+# The Instagram Money Manager | challenge | Search | |
+Someone posing with a rented supercar offers to "manage your money. 30% a month, guaranteed."
+- Check the regulator's register | 0 | 0 | 3 | 0 | Not licensed. Their name is, however, on a warning list. You keep scrolling.
+- Send them $500 | 500 | 0 | 4 | 0 | Month one: a screenshot showing +30%. Month two: the account is private.
+
+# The Claim Is Rejected | emergency | Shield | |
+Your phone insurance won't pay for the cracked screen. Clause 14b: "Not covered if dropped." That is how phones break.
+- Switch to cover you've actually read | 180 | 0 | 2 | -3 | You pay for this screen, then switch to cover that includes accidents. $3 more a month, actually useful.
+- Leave a furious review | 180 | 0 | -2 | 0 | Your one-star review gets two likes. You pay $180 for the screen and keep the useless policy.
+
+# The 3am Money Spiral | challenge | Moon | |
+It's 3am. You're awake thinking about rent, the card, and $20 you've owed someone since forever.
+- Write it all down tomorrow, make a plan | 0 | 0 | 6 | 0 | On paper it's three problems, not a monster. You sleep better and pay back the $20.
+> friends +5
+- Doomscroll until 5am | 60 | 0 | -5 | 0 | At 4am you buy a $60 sleep course from an advert. You fall asleep at 6.
+
+# Holding Your Bank Card | emergency | Lock | partner |
+{Partner} has started keeping your bank card "to help you save." You now have to ask for bus fare.
+- Talk to someone you trust, take it back | 0 | 0 | 2 | 0 | Your best friend says, gently, that this isn't normal. You take your card back and open your own account.
+> bestie +10; partner -10; flag own_account 520w
+- Go along with it | 0 | 0 | -8 | 0 | It's never really about saving. It gets tighter.
+> partner -5; then "Asking Permission to Spend" in 6w
+
+# Asking Permission to Spend | emergency | Lock | followup, partner |
+You had to explain a $4 coffee to {partner}. Your friends have noticed you've stopped coming out.
+- Get help, open your own account | 0 | 0 | 4 | 0 | Your bestie helps. Your money, your account. Controlling someone's money is abuse, and help exists.
+> bestie +10; partner -15; flag own_account 520w
+- Keep the peace | 0 | 0 | -8 | 0 | The peace costs your freedom. There's always a way back: a helpline, a friend, your bank.
+> friends -10; bestie -5
+
+# The Gift Arms Race | challenge | Gift | |
+Your family's gift swap has escalated. Last year a cousin gave everyone earbuds. This year you have $100.
+- Suggest a $20 Secret Santa | 0 | 0 | 3 | 0 | Half the family is quietly relieved. The cousin sulks. You start the year with no card debt.
+> mom +5
+- Match the cousin, on the card | 0 | 0 | 4 | 0 | Everyone loves their gifts. January does not love your statement.
+> debt 600 24% 12m "Card: gift arms race"; credit -5
+
+# The Screaming Tooth | emergency | Stethoscope | job |
+Your tooth is screaming. The dentist says $700. Your job comes with health cover you've never read.
+- Check your cover first | 150 | 0 | 2 | 0 | It covers most dental work! You pay $150. You've been paying for this cover for two years without knowing.
+- Pay cash, skip the paperwork | 700 | 0 | -3 | 0 | A colleague later asks why you didn't claim. You lie down on the break room floor.

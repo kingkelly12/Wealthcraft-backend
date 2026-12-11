@@ -2,7 +2,9 @@
 The money-knowledge quiz Founding Testers take twice: on day one ('pre') and again after a month of
 play ('post'). The change in score is the program's main result.
 
-The questions: the three widely used financial-literacy questions (compound interest, inflation,
+The questions (universal: $ amounts, no country's institutions, so anyone can take it; changing the
+wording must never move an option, because saved answers and money_quiz_key are option positions):
+the three widely used financial-literacy questions (compound interest, inflation,
 diversification), four on loans, credit, emergency savings and the true cost of credit, and a 1-5
 confidence rating. Every question has "I don't know", so guesses don't pass for knowledge.
 
@@ -27,10 +29,10 @@ QUESTIONS = [
     {
         'id': 'compound',
         'topic': 'Saving',
-        'text': 'You put KES 10,000 in a savings account that pays 2% interest a year. You leave it there for 5 years. How much is in the account?',
-        'options': ['More than KES 10,200', 'Exactly KES 10,200', 'Less than KES 10,200', DONT_KNOW],
+        'text': 'You put $1,000 in a savings account that pays 2% interest a year. You leave it there for 5 years. How much is in the account?',
+        'options': ['More than $1,020', 'Exactly $1,020', 'Less than $1,020', DONT_KNOW],
         'answer': 0,
-        'why': 'You earn 2% (KES 200) in the first year, then interest on that interest every year after. After 5 years it is about KES 11,041.',
+        'why': 'You earn 2% ($20) in the first year, then interest on that interest every year after. After 5 years it is about $1,104.',
     },
     {
         'id': 'inflation',
@@ -51,7 +53,7 @@ QUESTIONS = [
     {
         'id': 'loan_rate',
         'topic': 'Borrowing',
-        'text': 'You need KES 20,000 for one year. Loan A charges 5% a month. Loan B charges 20% a year. Which costs less?',
+        'text': 'You need $2,000 for one year. Loan A charges 5% a month. Loan B charges 20% a year. Which costs less?',
         'options': ['Loan A', 'Loan B', 'They cost the same', DONT_KNOW],
         'answer': 1,
         'why': '5% a month is 60% a year before compounding, three times Loan B. Many app loans quote a monthly or weekly rate, which hides how expensive they are.',
@@ -67,7 +69,7 @@ QUESTIONS = [
             DONT_KNOW,
         ],
         'answer': 0,
-        'why': 'Missed payments are reported to credit bureaus (CRB in Kenya). Lenders then refuse you or charge more.',
+        'why': 'Missed payments are reported to credit bureaus, which lenders check. They then refuse you or charge more.',
     },
     {
         'id': 'emergency',
@@ -85,10 +87,10 @@ QUESTIONS = [
     {
         'id': 'true_cost',
         'topic': 'Spending',
-        'text': 'A phone costs KES 50,000 cash, or KES 3,000 a month for 24 months. How much extra does paying monthly cost?',
-        'options': ['KES 3,000', 'KES 22,000', 'KES 72,000', DONT_KNOW],
+        'text': 'A phone costs $500 cash, or $30 a month for 24 months. How much extra does paying monthly cost?',
+        'options': ['$30', '$220', '$720', DONT_KNOW],
         'answer': 1,
-        'why': '24 payments of KES 3,000 is KES 72,000: KES 22,000 more than the cash price.',
+        'why': '24 payments of $30 is $720: $220 more than the cash price.',
     },
 ]
 

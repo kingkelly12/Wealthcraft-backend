@@ -23,6 +23,7 @@ Life events with consequences (app/game/story.py), written as plain text:
 
 Run:  python3 scripts/events/build_story_events.py > supabase/migrations/<date>_story_events.sql
       python3 scripts/events/build_story_events.py --count     (what's written so far)
+      python3 scripts/events/build_story_events.py --only 14_money_lessons.txt > ...   (one file's new events)
 The SQL is safe to re-run, and re-running it applies edits: new events are added once (by title)
 and then updated in place, so fix text and effects here and run it again. Never rename a choice
 label once live (it's how a choice is found).
@@ -284,6 +285,12 @@ def main():
         print('major:', sum(story_text.is_major([c['effects'] for c in e['choices']]) for e in events + ups))
         print('follow-up only:', sum('followup' in e['conditions'] for e in events))
         return
+    # --only FILE: just the new events in story/FILE (no upgrades), for a migration that adds one file.
+    if '--only' in sys.argv:
+        only = sys.argv[sys.argv.index('--only') + 1]
+        events, ups = [e for e in events if e['file'] == only], []
+        if not events:
+            sys.exit(f'no events in story/{only}')
     # --split N PREFIX: N files PREFIX_1.sql..PREFIX_N.sql, each a complete transaction small enough
     # to paste in the Supabase SQL Editor. Run them in order (later parts' follow-ups refer to earlier events
     # only by title, so any order works, but in order is tidier).
