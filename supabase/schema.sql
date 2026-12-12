@@ -417,6 +417,7 @@ create table public.chat_messages (
   timestamp    timestamptz not null default now(),
   status       text not null default 'sent' check (status in ('sent', 'delivered', 'read')),
   type         text not null default 'text' check (type in ('text', 'file', 'image')),
+  reply_to_id  uuid references public.chat_messages(id) on delete set null,  -- the message this one replies to
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   constraint chat_messages_sender_id_fkey    foreign key (sender_id)    references public.profiles(user_id) on delete cascade,
@@ -424,6 +425,7 @@ create table public.chat_messages (
 );
 create index chat_messages_pair_idx on public.chat_messages (sender_id, recipient_id, timestamp);
 create index chat_messages_recipient_idx on public.chat_messages (recipient_id, status);
+create index chat_messages_reply_to_idx on public.chat_messages (reply_to_id) where reply_to_id is not null;
 create trigger chat_messages_updated_at before update on public.chat_messages
   for each row execute function public.set_updated_at();
 

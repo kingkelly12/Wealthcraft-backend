@@ -9,6 +9,7 @@ class SendMessageRequest(BaseModel):
     """Request schema for sending a chat message"""
     recipient_id: UUID4 = Field(description="ID of the message recipient")
     content: str = Field(min_length=1, max_length=1000, description="Message content")
+    reply_to_id: Optional[UUID4] = Field(default=None, description="The earlier message in this chat being replied to")
     
     class Config:
         json_schema_extra = {

@@ -351,6 +351,7 @@ def test_every_line_is_well_formed():
         for body, options in lines:
             assert len(options) == 2 and all(len(o) == 5 and o[0] for o in options), body
     assert len(LINES[('roommate', 'casual')]) >= 30
+    assert len(bodies) >= 500
 
 
 # --- pushes, an hour later -----------------------------------------------------------------

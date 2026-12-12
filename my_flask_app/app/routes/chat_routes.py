@@ -61,9 +61,21 @@ def send_message(current_user_id: str):
                 'message': 'Recipient user not found'
             }), 404
         
+        # A reply must quote a message from this same conversation (either side of it).
+        reply_to_id = str(data.reply_to_id) if data.reply_to_id else None
+        if reply_to_id:
+            quoted = supabase.table('chat_messages').select('sender_id, recipient_id').eq('id', reply_to_id).limit(1).execute().data
+            pair = {current_user_id, str(data.recipient_id)}
+            if not quoted or {str(quoted[0]['sender_id']), str(quoted[0]['recipient_id'])} != pair:
+                return jsonify({
+                    'success': False,
+                    'error': 'INVALID_REPLY',
+                    'message': "That message isn't in this chat."
+                }), 400
+
         # Create message (sender_id from JWT, not request!)
         message_id = str(uuid.uuid4())
-        supabase.table('chat_messages').insert({
+        row = {
             'id': message_id,
             'sender_id': current_user_id,  # From JWT - cannot be spoofed!
             'recipient_id': str(data.recipient_id),
@@ -71,7 +83,10 @@ def send_message(current_user_id: str):
             'status': 'sent',
             'type': 'text',
             'timestamp': datetime.now(timezone.utc).isoformat()
-        }).execute()
+        }
+        if reply_to_id:
+            row['reply_to_id'] = reply_to_id
+        supabase.table('chat_messages').insert(row).execute()
         
         # Create notification for recipient
         supabase.table('notifications').insert({
