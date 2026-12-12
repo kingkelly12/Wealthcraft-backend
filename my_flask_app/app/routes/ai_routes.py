@@ -22,6 +22,15 @@ logger = logging.getLogger(__name__)
 
 ai_bp = Blueprint('ai', __name__)
 
+# Shown when the AI account is out of quota (AIService.mentors_upgrading). The app shows its own
+# "getting an upgrade" card for this code; the message is for older app versions.
+UPGRADING_MESSAGE = ("Our mentors have used up their free AI allowance, so we're upgrading it to give you "
+                     "better advice. Your message wasn't sent and doesn't count towards today's limit. Check back soon!")
+
+
+def _upgrading():
+    return jsonify({'success': False, 'error': 'MENTORS_UPGRADING', 'message': UPGRADING_MESSAGE}), 503
+
 
 @ai_bp.route('/mentor/chat/', methods=['POST'])
 @require_auth
@@ -63,6 +72,9 @@ def mentor_chat(current_user_id: str):
                 'error': 'MENTOR_NOT_FOUND',
                 'message': 'Mentor not found'
             }), 404
+
+        if AIService.mentors_upgrading():
+            return _upgrading()
 
         # Check rate limit
         rate_limit = AIService.check_rate_limit(current_user_id, mentor_id)
@@ -124,6 +136,8 @@ def mentor_chat(current_user_id: str):
 
         if not ai_response:
             db.session.rollback()
+            if AIService.mentors_upgrading():
+                return _upgrading()
             return jsonify({
                 'success': False,
                 'error': 'AI_UNAVAILABLE',
@@ -243,6 +257,7 @@ def mentor_greeting(current_user_id: str, mentor_id: str):
             'data': {
                 'greeting': greeting,
                 'rate_limit': rate_limit,
+                'mentors_upgrading': AIService.mentors_upgrading(),
             }
         }), 200
 
@@ -281,6 +296,7 @@ def mentor_history(current_user_id: str, mentor_id: str):
             'data': {
                 'history': history,
                 'rate_limit': rate_limit,
+                'mentors_upgrading': AIService.mentors_upgrading(),
                 'mentor': mentor.to_dict(),
             }
         }), 200

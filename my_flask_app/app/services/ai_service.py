@@ -9,6 +9,8 @@ Falls back gracefully to the existing template system if Qwen is unavailable.
 
 import json
 import logging
+import re
+import time
 import uuid
 import requests
 from datetime import datetime, timedelta, timezone
@@ -22,6 +24,23 @@ logger = logging.getLogger(__name__)
 
 QWEN_API_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
 
+# When the Qwen account runs out of quota (the free tier is used up, or billing lapses), every call is
+# refused. We remember that for a while, so players see "mentors are getting an upgrade" straight away
+# instead of waiting on a call that will fail. Per server instance; it clears itself.
+QUOTA_PAUSE_SECONDS = 600
+_QUOTA_ERROR = re.compile(r'quota|exhausted|arrearage|insufficient|billing|payment', re.I)
+_quota_out_until = 0.0
+
+
+def _is_quota_error(status: int, body: str) -> bool:
+    return status in (402, 403, 429) and bool(_QUOTA_ERROR.search(body or ''))
+
+
+def ai_out_of_quota() -> bool:
+    """True while the AI account is out of quota (see QUOTA_PAUSE_SECONDS)."""
+    return time.monotonic() < _quota_out_until
+
+
 def _call_qwen_api(prompt: str, system_instruction: Optional[str] = None, json_mode: bool = True) -> Optional[str]:
     """
     Call Qwen's OpenAI-compatible chat completions endpoint.
@@ -33,6 +52,9 @@ def _call_qwen_api(prompt: str, system_instruction: Optional[str] = None, json_m
     api_key = current_app.config.get('QWEN_API_KEY')
     if not api_key:
         logger.warning("QWEN_API_KEY not set — falling back to templates")
+        return None
+
+    if ai_out_of_quota():
         return None
 
     model = AIService.MODEL_NAME
@@ -60,6 +82,9 @@ def _call_qwen_api(prompt: str, system_instruction: Optional[str] = None, json_m
         if response.status_code >= 400:
             # The body says why (e.g. "insufficient_quota" when the free tier runs out).
             logger.error(f"Qwen API refused the request ({response.status_code}): {response.text[:300]}")
+            if _is_quota_error(response.status_code, response.text):
+                global _quota_out_until
+                _quota_out_until = time.monotonic() + QUOTA_PAUSE_SECONDS
             return None
         data = response.json()
         
@@ -192,6 +217,11 @@ class AIService:
     DAILY_MESSAGE_LIMIT = 3
     CONVERSATION_HISTORY_DEPTH = 10
     MODEL_NAME = "qwen-plus"
+
+    @staticmethod
+    def mentors_upgrading() -> bool:
+        """The AI account is out of quota: mentors can't reply until it's topped up."""
+        return ai_out_of_quota()
 
     # ── Mentor Chat ────────────────────────────────────────────────────────
 

@@ -40,3 +40,43 @@ def test_the_overextension_template_fills_and_mentions_no_car():
     template = re.search(r"message_template = '(.*?)',\n    cta_text", sql, re.S).group(1).replace("''", "'")
     text = template.format(username='Broke_ElonMusk', liability_percentage=92, biggest_debt='student loan')
     assert 'student loan' in text and not re.search(r'\bcar\b', text, re.I)
+
+
+# --- out of AI quota: mentors are "getting an upgrade" ---------------------------------------------
+
+class _Resp:
+    def __init__(self, status, text):
+        self.status_code, self.text = status, text
+
+
+def _qwen(app, monkeypatch, status, body):
+    """Call Qwen with requests.post faked; returns how many HTTP calls were made."""
+    from app.services import ai_service
+    calls = []
+    monkeypatch.setattr(ai_service, '_quota_out_until', 0.0)
+    monkeypatch.setattr(ai_service.requests, 'post', lambda *a, **k: calls.append(1) or _Resp(status, body))
+    app.config['QWEN_API_KEY'] = 'test-key'
+    with app.app_context():
+        assert ai_service._call_qwen_api('hi') is None
+        assert ai_service._call_qwen_api('hi again') is None
+    return len(calls)
+
+
+FREE_TIER_GONE = '{"error":{"message":"The free quota has been exhausted. To continue accessing the model on a paid basis, please complete your payment information"}}'
+
+
+def test_an_exhausted_free_tier_pauses_the_ai_and_skips_further_calls(app, monkeypatch):
+    assert _qwen(app, monkeypatch, 403, FREE_TIER_GONE) == 1
+    assert AIService.mentors_upgrading()
+
+
+def test_other_errors_dont_pause_the_ai(app, monkeypatch):
+    assert _qwen(app, monkeypatch, 500, 'internal error') == 2
+    assert not AIService.mentors_upgrading()
+
+
+def test_the_pause_clears_itself(app, monkeypatch):
+    from app.services import ai_service
+    _qwen(app, monkeypatch, 403, FREE_TIER_GONE)
+    monkeypatch.setattr(ai_service.time, 'monotonic', lambda: 10 ** 9)
+    assert not AIService.mentors_upgrading()
