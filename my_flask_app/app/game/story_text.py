@@ -33,6 +33,7 @@ Conditions (the event header's 4th field, comma separated; also after "if"):
     single stage:X stage:X+ partner cohabiting opposite_sex same_sex player:guy|girl
     flag:NAME kids kids_home kid_age:A-B pregnant ex divorced pays_support age:A-B
     has_roommate (a real roommate shares your rented place)
+    dream:KEY (the player picked that dream: app/game/dreams.py)
     <meter><op>N (e.g. partner<45, boss>=60)   followup (only as a follow-up)   urgent (dealt first)
     !<condition> negates.
 """
@@ -77,6 +78,7 @@ _COND_WORDS = {'job', 'no_job', 'rental', 'no_rental', 'vehicle', 'student_loan'
 _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|married)\+?)|(?:player:(?:guy|girl))|'
                       r'(?:flag:\w+)|(?:kid_age:\d+(?:-\d+)?)|(?:age:\d+(?:-\d+)?)|'
                       r'(?:mom_stage:(?:working|no_nights|part_time|retired)\+?)|'
+                      r'(?:dream:(?:retire_mom|find_love|first_car|own_home|family|owe_nobody|business|millionaire))|'
                       r'(?:(?:' + '|'.join(sorted(METERS)) + r')(?:<=|>=|<|>|=)-?\d+))$')
 
 

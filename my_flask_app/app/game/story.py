@@ -241,6 +241,8 @@ def _test(t, ctx, d, week) -> bool:
         return any(e.get('divorced') for e in d.get('exes') or [])
     if t == 'pays_support':
         return any(float(v or 0) > 0 for v in (d.get('payments') or {}).values())
+    if t.startswith('dream:'):   # the player picked this dream (app/game/dreams.py)
+        return t[6:] in (d.get('dreams') or [])
     if t == 'mom_goal':      # Retire Mom has started (app/game/mom.py)
         return bool(d.get('mom'))
     if t.startswith('mom_stage:'):

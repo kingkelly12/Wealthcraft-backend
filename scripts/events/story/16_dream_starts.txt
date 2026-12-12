@@ -1,0 +1,51 @@
+# Mom Called From the Night Shift | neutral | Phone | dream:retire_mom |
+It's 3am. Mom calls from the hospital break room, just to hear your voice. Behind her, a machine beeps and someone shouts for a nurse.
+- Tell her your plan to get her off nights | 0 | 0 | 4 | 0 | She laughs, then goes quiet. "Okay, baby. Okay." You can hear her smiling.
+> mom +6; flag dream_retire_mom_promise 52w
+- Tell her to get back to work | 0 | 0 | -2 | 0 | "Yes, boss." She does. She always does.
+> mom -2
+
+# Jordan's Rooftop Party | opportunity | PartyPopper | dream:find_love, !partner |
+Jordan's having people over on the roof. "Wear the good shirt. I've invited someone. Several someones, actually."
+- Go, even though you're tired | 20 | 0 | -3 | 0 | You bring snacks and stay later than you meant to.
+> friends +4; if single: meet, say "Someone laughs at your joke about the snacks. You swap numbers." | else: say "Jordan grills you about your type all night. Expect a text."
+- Stay in with a film | 0 | 0 | 4 | 0 | You sleep well. Somewhere, a party happens without you, and so does whoever was at it.
+> friends -2
+
+# Zero Down, Drive Today | challenge | Car | dream:first_car |
+A dealer's ad follows you around the internet: a shiny hatchback, $0 down, just $240 a month. "Offer ends Friday."
+- Do the maths first | 0 | 0 | 3 | 0 | $240 a month for five years is $14,400 for a $10,000 car. You start a car fund instead. Paying cash means no interest.
+> flag dream_first_car_saver 52w
+- Book a test drive | 0 | 0 | 2 | 0 | It smells of new plastic and bad decisions. The dealer says the offer ends Friday. It ends every Friday.
+> flag dream_first_car_itch 8w
+
+# Her First Flat at 26 | opportunity | Home | dream:own_home |
+Your friend's cousin bought her first flat at 26. At the housewarming she's giving tours of a cupboard she calls "the study".
+- Ask her exactly how she did it | 0 | 0 | 3 | 0 | "Twenty percent down. Six years of saving. A lot of rice." She writes her budget on a napkin. You keep the napkin.
+> friends +3; flag dream_own_home_plan 52w
+- Fill up on the free snacks | 0 | 0 | 4 | 0 | You eat eleven mini quiches and tell everyone you're "looking at places". You are looking at quiches.
+
+# Your Cousin's Baby Shower | neutral | Baby | dream:family |
+Your cousin is having a baby. Your aunt corners you by the cake: "And you? When?"
+- Bring a proper gift and ask what it costs | 40 | 0 | 2 | 0 | Nappies, a pram, childcare. Your cousin reads the numbers off her phone. You stop asking for cake.
+> mom +3; flag dream_family_costs 26w
+- Bring a card and dodge the question | 0 | 0 | 1 | 0 | "When I can afford the nappies," you say. Everyone laughs. You weren't joking.
+
+# Pre-Approved! | challenge | CreditCard | dream:owe_nobody |
+Your bank sends a shiny credit card you never asked for: a $2,000 limit at 29% interest. "Congratulations, you're pre-approved!"
+- Cut it up | 0 | 0 | 3 | 0 | Snip. Your first adult decision that felt like one. Your future self sends a thumbs up.
+> flag dream_owe_nobody_strong 26w
+- Keep it "for emergencies" | 0 | 0 | 2 | 0 | Emergencies turn out to include a jacket and two takeaways.
+> debt 500 29% 12m "Credit card"; say "You owe $500 at 29% now. That's about $80 in interest over the year."
+
+# The Chilli Sauce Stall | opportunity | Store | dream:business |
+Everyone loves your chilli sauce. A stall at the Saturday market costs $60. Your friend says, "Just try it."
+- Rent the stall | 60 | 0 | -2 | 0 | You're up at 5am filling jars.
+> flag dream_business_spark 52w; 60%: cash +140, say "You sell out by noon. A man buys six jars and asks for your card. You don't have a card yet." | else: cash +20, say "It rains. You sell four jars and eat the rest with crisps."
+- Keep it a dream for now | 0 | 0 | 2 | 0 | The sauce stays in your fridge. Someone else at the market sells a worse one.
+
+# The Compound Interest Video | neutral | TrendingUp | dream:millionaire |
+At 2am you watch a video: $200 a month from 18, at 7% a year, grows to about $285,000 by 50. Start at 30 and it's about $100,000.
+- Open your investments and look | 0 | 0 | 3 | 0 | Index funds, bonds, words you'll look up. You set a reminder: invest something on payday.
+> flag dream_millionaire_start 26w
+- Fall asleep to it | 0 | 0 | 4 | 0 | You dream about yachts. You wake up with $0 invested and a crick in your neck.

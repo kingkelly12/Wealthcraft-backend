@@ -335,6 +335,11 @@ def _life_event_card(event, choices, user_life_event_id=None, story_data=None, w
         if ch.get('effects'):
             out['effects'] = ch['effects']
             out.update(story.preview(ch['effects']))
+            # The player's own dreams this choice can change (app/game/dreams.py): their emoji go on it.
+            from app.game import dreams
+            touched = dreams.touched(ch['effects'], d)
+            if touched:
+                out['dreams'] = [{'key': k, 'emoji': dreams.DREAMS[k][0]} for k in touched]
         return out
     title = story.fill(event['title'], d, conds, week)
     card = {
@@ -435,6 +440,35 @@ def _life_event_cards(uid, rng, ctx, want):
         majors += 1 if event.get('major') else 0
     if spent:
         _take_followups(uid, spent, ctx)
+
+    # A life's first weeks: a first step towards each dream the player picked (dreams.py), one a week,
+    # in the order they picked them (week 1: their first dream). Dealt even if seen in an earlier life.
+    from app.game import dreams as dreams_mod
+    start = dreams_mod.start_for_week(story_data, ctx.get('week'))
+    if start and len(cards) < MAX_LIFE_EVENTS:
+        event = next((e for e in events if f'dream:{start}' in (e.get('conditions') or []) and e['id'] not in used
+                      and len(choices.get(e['id'], [])) >= 2), None)
+        if event:
+            card = _life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week'))
+            if _affordable(card, ctx['balance']):
+                cards.append(card)
+                used.add(event['id'])
+                majors += 1 if event.get('major') else 0
+
+    # A picked dream that only opens with an event (Retire Mom, from 20): it comes soon after it fits.
+    fitting = {e['title']: e for e in events}
+    for title in dreams_mod.openers(story_data):
+        event = fitting.get(title)
+        if not event or event['id'] in used or len(cards) >= MAX_LIFE_EVENTS or len(choices.get(event['id'], [])) < 2:
+            continue
+        last = _parse_ts(last_seen.get(event['id']))
+        if last and now - last < timedelta(days=dreams_mod.OPENER_EVERY_DAYS):
+            continue
+        card = _life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week'))
+        if _affordable(card, ctx['balance']):
+            cards.append(card)
+            used.add(event['id'])
+            majors += 1 if event.get('major') else 0
 
     # Never a repeat while an event you haven't had still fits your life (across all your lives).
     # Only once you've had every one do repeats come back, the longest-ago first.
@@ -1012,15 +1046,17 @@ def complete_week(user_id: str) -> dict:
             _course_finished(uid, c)
         return done
 
-    from app.game import cast, showroom, squads
-    texts, squad, courses_finished, wishlist_unlocked, nxt = parallel(
+    from app.game import cast, dreams, showroom, squads
+    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, nxt = parallel(
         guarded('Cast reactions', lambda: cast.react_to_week(uid, receipt), []),
         guarded('Squad update', lambda: squads.record_week(uid, receipt), None),
         guarded('Course update', courses_done, []),
         guarded('Wishlist check', lambda: showroom.after_week(uid), []),
+        guarded('Dreams', lambda: dreams.track(uid), []),
         lambda: state(uid, last_receipt=receipt),   # deals next week so the cliffhanger is a real card
     )
-    receipt.update({'texts': texts, 'squad': squad, 'courses_finished': courses_finished, 'wishlist_unlocked': wishlist_unlocked})
+    receipt.update({'texts': texts, 'squad': squad, 'courses_finished': courses_finished, 'wishlist_unlocked': wishlist_unlocked,
+                    'dreams_reached': dreams_reached})
 
     supabase.table('player_weeks').update({
         'status': 'completed', 'receipt': receipt, 'completed_at': receipt['completed_at'],

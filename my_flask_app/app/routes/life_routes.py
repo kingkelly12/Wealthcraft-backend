@@ -2,7 +2,9 @@
 Lives: character, age, backgrounds, endings (see app/game/life.py).
 
 GET   /api/life/           current life, backgrounds, past lives
-POST  /api/life/begin/     {"background": key | "original", "avatar": {...}}
+POST  /api/life/begin/     {"background": key | "original", "avatar": {...}, "dreams": [key, ...]}
+GET   /api/life/dreams/    your dreams and how close each is (app/game/dreams.py)
+PUT   /api/life/dreams/    {"dreams": [key, ...]} change them
 POST  /api/life/end/       end the current life -> summary with an ending
 PUT   /api/life/avatar/    {"avatar": {...}}
 GET   /api/life/avatars/?ids=a,b,c   other players' avatars (max 200)
@@ -13,7 +15,8 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from app.game import life
+from app.game import dreams, life
+from app.game.dreams import DreamError
 from app.game.life import LifeError
 from app.utils.jwt_helper import require_auth
 
@@ -24,7 +27,7 @@ logger = logging.getLogger(__name__)
 def _run(fn, *args):
     try:
         return jsonify({'success': True, 'data': fn(*args)}), 200
-    except LifeError as e:
+    except (LifeError, DreamError) as e:
         return jsonify({'success': False, 'error': e.code, 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Life request failed')
@@ -41,7 +44,22 @@ def get_life(current_user_id: str):
 @require_auth
 def begin(current_user_id: str):
     body = request.get_json(silent=True) or {}
-    return _run(life.begin_life, current_user_id, body.get('background'), body.get('avatar'))
+    return _run(life.begin_life, current_user_id, body.get('background'), body.get('avatar'), body.get('dreams'))
+
+
+@life_bp.route('/dreams/', methods=['GET'])
+@require_auth
+def get_dreams(current_user_id: str):
+    return _run(dreams.view, current_user_id)
+
+
+@life_bp.route('/dreams/', methods=['PUT'])
+@require_auth
+def set_dreams(current_user_id: str):
+    def save_and_view(uid, keys):
+        dreams.save(uid, keys)
+        return dreams.view(uid)
+    return _run(save_and_view, current_user_id, (request.get_json(silent=True) or {}).get('dreams'))
 
 
 @life_bp.route('/end/', methods=['POST'])

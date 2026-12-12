@@ -286,7 +286,14 @@ def state(user_id):
         'past_lives': past,
         'max_age': MAX_AGE,
         'min_weeks_before_retiring': MIN_WEEKS_BEFORE_RETIRING,
+        # What a new life can be played towards (app/game/dreams.py); 'control' players aren't asked.
+        'dreams': _dream_options(uid),
     }
+
+
+def _dream_options(uid):
+    from app.game import dreams
+    return {'group': dreams.variant(uid), 'max': dreams.MAX_DREAMS, 'options': dreams.catalog()}
 
 
 # --- endings ------------------------------------------------------------------------
@@ -464,6 +471,11 @@ def end_life(user_id):
         **_week_stats(uid),
     }
     try:
+        from app.game import dreams
+        summary.update(dreams.summary_fields(uid))   # each dream: reached, and at what age
+    except Exception as e:
+        logger.warning(f'Dreams summary for ended life failed for {uid}: {e}')
+    try:
         from app.game import mom
         summary.update(mom.summary_fields(uid))   # did you retire Mom, and at what age
     except Exception as e:
@@ -608,13 +620,19 @@ def _head_start(uid, bg):
         }).execute()
 
 
-def begin_life(user_id, background, avatar):
+def begin_life(user_id, background, avatar, dreams=None):
     """
     Start a life. 'original' keeps everything as it is (only for a player's
     first life when they already have progress); any other background resets
-    the run to its starting conditions.
+    the run to its starting conditions. dreams: what the player wants from this
+    life (app/game/dreams.py), kept in the new life's story.
     """
     uid = str(user_id)
+    from app.game import dreams as dreams_mod
+    try:
+        dreams = dreams_mod.clean(dreams)       # checked before anything is reset
+    except dreams_mod.DreamError as e:
+        raise LifeError(e.code, e.message, e.status)
     if current_life(uid):
         raise LifeError('LIFE_IN_PROGRESS', 'Finish your current life before starting a new one.', 409)
 
@@ -650,6 +668,11 @@ def begin_life(user_id, background, avatar):
         if '23505' in str(e) or 'duplicate' in str(e).lower():
             raise LifeError('LIFE_IN_PROGRESS', 'A life was just started in another session.', 409)
         raise
+    if dreams:
+        try:
+            dreams_mod.save(uid, dreams)
+        except Exception as e:   # the life has started: dreams can be picked again from the Life tab
+            logger.warning(f'Saving dreams for the new life failed for {uid}: {e}')
     try:
         from app.game import squads
         info = background_info(background) or ORIGINAL

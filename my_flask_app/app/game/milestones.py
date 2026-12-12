@@ -211,7 +211,10 @@ def plan(uid, d, week, present) -> dict:
                 continue
             candidates.append((how_far, key, fill, warm))
         if candidates and group == 'nudge' and f['sanity'] >= LOW_SANITY:
-            how_far, key, fill, warm = max(candidates, key=lambda c: c[0])   # the closest to done
+            # The player's own dreams first (dreams.py), then the closest to done.
+            from app.game import dreams
+            mine = {dreams.MILESTONE_OF.get(k) for k in dreams.chosen(data)}
+            how_far, key, fill, warm = max(candidates, key=lambda c: (c[1] in mine, c[0]))
             out['nudge'] = {'key': key, 'character': owner(key, present), 'fill': fill, 'link': LINK[key], 'warm': warm}
 
     story.mutate(uid, apply)
