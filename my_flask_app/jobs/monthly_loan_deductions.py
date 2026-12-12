@@ -139,6 +139,7 @@ def _run_month(scope, profiles_map, game_years):
         ('roommate rent and bills', lambda: _roommate_rent(scope, get_summary, game_years)),
         ('household bills', lambda: _charge_living_costs(scope, profiles_map, get_summary, game_years)),
         ('family', lambda: _family_month(scope, profiles_map, get_summary, game_years)),
+        ('mom', lambda: _mom_month(scope, profiles_map, get_summary, game_years)),
         ('asset income', lambda: _pay_asset_income(scope, get_summary)),
     )
     for name, step in steps:
@@ -541,6 +542,15 @@ def _family_month(scope, profiles_map, get_summary, game_years):
                         summ.debit(amount, label, note=note)
                     else:
                         summ.missed(amount, f"Missed: {label.lower()}", f"⚠️ Missed {label} (${amount:,.2f})", note=note)
+
+
+def _mom_month(scope, profiles_map, get_summary, game_years):
+    """Retire Mom (app/game/mom.py): her fund grows, your allowance and her cover are paid, her stage moves."""
+    from app.game import mom
+    week = int(round(float(game_years) * 52))
+    for user_id in profiles_map:
+        with _guard(get_summary, user_id, "Mom's month"):
+            mom.month(str(user_id), week, get_summary(user_id))
 
 
 def _pay_asset_income(scope, get_summary):

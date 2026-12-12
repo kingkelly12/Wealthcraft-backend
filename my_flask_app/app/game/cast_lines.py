@@ -686,6 +686,194 @@ LAST_LINES = {
         ("{kid} asked why we're always tired. I said 'because of you'. they said 'thank you'", [('They are not wrong', "tired and thanked. that's parenting", 5, 4, 0), ('Nap tonight, both of us', "after bedtime. if bedtime happens", 4, 3, 0)]),
     ],
 }
-for _batch in (MORE_LINES, LAST_LINES):
+# --------------------------------------------------------------------- Mom's Freedom (app/game/mom.py)
+# Once you've decided to help Mom retire, her texts follow her stage:
+#   stage_<stage>: what her life is like now (in place of some casual texts)
+#   reached_<stage>: the week she moves up a stage; slipped: the week she goes back a stage
+#   allowance: a payday when your allowance reached her; missed_allowance: a payday it didn't
+MOM_FREEDOM_LINES = {
+    ('mom', 'stage_working'): [
+        ("just finished a double. I sat down in the car and woke up 40 minutes later. the car is very comfortable", [('Mom please rest', "I'm resting now. in the car. still", 3, -1, 0), ('Is the car ok?', "the car is thriving. I am not", 2, 1, 0)]),
+        ("Mrs Patel in room 4 asked if I'm your sister. I'm keeping her", [('Mrs Patel has taste', "she gets extra pudding now", 3, 2, 0), ('Is she ok? Eyesight-wise?', "rude. she's perfect", 1, 2, 0)]),
+        ("they asked me to cover nights again. I said yes before my mouth checked with my knees", [('Your knees said no', "my knees never get a vote", 2, -1, 0), ("I'm working on it, Mom", "working on what, baby?", 4, 1, 0)]),
+        ("I bought new work shoes. the lady said they're for people who stand 12 hours. I said I'm her", [('Proud of those shoes', "they're ugly. they're beautiful", 3, 1, 0), ('You deserve slippers', "one day. in a garden", 4, 1, 0)]),
+        ("Gloria brought soup to the night shift. we ate it standing up. 2am soup is the best soup", [('Tell Gloria hi', "she says hi and eat a vegetable", 2, 1, 0), ('Sit down for soup', "sitting is for the weak and the retired", 2, 0, 0)]),
+        ("don't worry about me. I'm only telling you I'm tired so you know I'm a real person", [("I know. I'm on it", "on what? stop being mysterious", 4, 1, 0), ('Get some sleep', "after this shift. and the next one", 2, -1, 0)]),
+        ("a patient told me I have kind hands. then he asked for my pension number. hospitals are wild", [('Do NOT give him that', "I gave him a biscuit instead", 3, 2, 0), ('Kind hands though', "kind tired hands", 3, 1, 0)]),
+        ("my feet are speaking to me in a language I don't understand. it sounds like swearing", [('Feet in hot water tonight', "doctor child. yes ma'am", 3, 2, 0), ('Same, honestly', "you're too young for feet like mine", 1, 1, 0)]),
+    ],
+    ('mom', 'stage_no_nights'): [
+        ("I slept 8 hours. in a row. at NIGHT. is this what people have been doing this whole time", [('Welcome to sleep', "I feel like a new woman. a rested one", 4, 3, 0), ('Every night now', "every night!! I'm going to bed at 9 like a baby", 4, 3, 0)]),
+        ("I saw the sunrise from my bed instead of the car park. it's prettier from the bed", [('You earned that sunrise', "we earned it, baby", 5, 3, 0), ('Send a photo', "it's blurry. I was crying a bit", 4, 2, 0)]),
+        ("I made breakfast. like a normal person. eggs at 7am instead of crackers at 4", [('Eggs!', "two eggs. I'm going wild", 3, 2, 0), ('Proud of you', "proud of YOU. I'm just eating eggs", 5, 3, 0)]),
+        ("Gloria is jealous I'm off nights. I bring her soup now. the circle of soup", [('Gloria next', "you can't retire the whole hospital, baby", 4, 2, 0), ('Soup karma', "soup karma is real", 3, 2, 0)]),
+        ("I watched a whole film without falling asleep. I don't know how it ends because I've never seen the end of a film", [('How did it end?', "they kissed. then a dog. lovely", 3, 3, 0), ('Watch another', "I'm on number three. I'm a critic now", 3, 3, 0)]),
+        ("I have bags under my eyes still but they're smaller bags. carry-on size", [('Upgrade complete', "next stop: no bags", 3, 3, 0), ('You look great, Mom', "liar. sweet liar", 4, 2, 0)]),
+    ],
+    ('mom', 'stage_part_time'): [
+        ("choir update: I'm an alto now. I didn't know I was an alto. I've been an alto my whole life", [('Alto queen', "I'm the loudest alto. they love me. mostly", 4, 3, 0), ('Concert when?', "next month. front row. bring tissues", 4, 3, 0)]),
+        ("it's tuesday and I'm not at work. I keep checking my watch like someone's going to tell on me", [('Nobody is telling', "the watch knows", 3, 3, 0), ('Enjoy your tuesday', "I'm having a tuesday nap. scandalous", 4, 3, 0)]),
+        ("I went to the market in the MORNING. everyone there is retired. they think I'm young. I love it", [('You ARE young', "I'm 'market young'. it's a category", 4, 3, 0), ('Make some friends', "I've got three. one sells cheese", 3, 3, 0)]),
+        ("three days a week and I still come home tired. but the good tired. the 'I did a thing' tired", [('Good tired is good', "it's the best tired", 3, 2, 0), ('Two days next?', "don't push your luck. ok maybe", 4, 2, 0)]),
+        ("I planted tomatoes. I've named them. don't ask me their names. ok one is named after you", [('Which one?', "the tall one that leans. no offence", 4, 3, 0), ('Grow strong, tomato me', "it's doing better than you, sweetie", 3, 3, 0)]),
+        ("I had lunch with your aunt on a WEEKDAY. we were very loud. a waiter moved tables", [('Legends', "he came back for the dessert order", 3, 3, 0), ('Sorry, waiter', "the waiter loves us. he's scared but he loves us", 2, 3, 0)]),
+        ("I found a hobby. it's called 'not answering the work phone on my day off'", [('Best hobby', "I'm very good at it", 4, 3, 0), ("Teach me", "you're too young. answer your phone", 2, 2, 0)]),
+    ],
+    ('mom', 'stage_retired'): [
+        ("good morning!! here's my garden 🌱 it's 6am. I'm up anyway. 30 years of shifts don't leave your body", [('Beautiful 🌱', "the beans say thank you", 3, 2, 0), ('Mom it is 6am', "the garden doesn't care what time it is", 2, 1, 0)]),
+        ("I've joined a walking group. we walk 2km and then eat cake. it's mostly a cake group", [('Cake group is valid', "we're thinking of dropping the walk", 3, 3, 0), ('Walk the extra km', "you're not the boss of the cake group", 2, 3, 0)]),
+        ("I took a trip to see your aunt. on a TUESDAY. I'm drunk with power", [('Have fun!', "we went to the beach. I put my feet in. my feet cried", 4, 3, 0), ('Bring me something', "a stone. it's a nice stone", 3, 2, 0)]),
+        ("Gloria finally retired too. we're doing a crossword together every morning. we argue a lot", [('Tell Gloria congrats', "she says you did good, baby. I agree", 5, 3, 0), ("Who's winning?", "me. Gloria says it's her. it's me", 3, 3, 0)]),
+        ("someone at church asked what I do now. I said 'whatever I want'. she looked so jealous", [('As you should', "I'm saying it to everyone", 4, 3, 0), ('Iconic answer', "I practised it in the mirror", 3, 3, 0)]),
+        ("I sleep in until 7 now. SEVEN. your grandmother would be ashamed. she'd also be so happy", [('She would be proud', "she would. she'd want some cake too", 5, 3, 0), ('7 is still early mom', "don't push me", 2, 3, 0)]),
+        ("I'm learning to paint. I painted you. I'll show you when it stops looking like a potato", [('Show me the potato', "you asked for it 🥔", 4, 4, 0), ('Can\'t wait', "you'll wait. the potato needs work", 3, 3, 0)]),
+        ("I don't want you thinking I just sit around. today I reorganised the spice rack. by vibe", [('By vibe?', "cinnamon goes with paprika. trust me", 3, 3, 0), ('Living the dream', "I am. you did that", 5, 3, 0)]),
+        ("I went past the hospital today and waved at it. like an ex. a big tiring ex", [("You're free!", "free and waving. bye hospital", 4, 3, 0), ('Did it wave back?', "an ambulance honked. I'll count it", 3, 3, 0)]),
+    ],
+    ('mom', 'reached_no_nights'): [
+        ("I told my manager no more nights. she said ok. OK! I've been afraid of that word for 10 years. thank you baby", [("You deserve it", "we both do. come for dinner. at a NORMAL hour", 8, 4, 0), ('Told you', "you did. I'm still shaking a bit", 6, 3, 0)]),
+        ("my last night shift is done. I walked out at 7am and everyone else was going IN. I felt like a celebrity", [('You ARE a celebrity', "Gloria clapped. I cried in the car. normal", 8, 4, 0), ('Go to bed!', "going. and tonight I'll go to bed AGAIN", 6, 3, 0)]),
+    ],
+    ('mom', 'reached_part_time'): [
+        ("I'm part time now. three days. I don't know what to do with a wednesday. teach me how to wednesday", [('Nap. Eat. Repeat.', "nap at 2pm on a wednesday. criminal. I love it", 8, 4, 0), ('Call me on wednesdays', "every wednesday. you'll regret this", 8, 3, 0)]),
+        ("I handed in the form today. part time. the HR lady asked who's helping me and I said 'my baby' and she cried", [('Now I am crying', "we're all crying. it's a crying office", 8, 4, 0), ("Proud of you, Mom", "proud of YOU. I just signed a form", 7, 3, 0)]),
+    ],
+    ('mom', 'reached_retired'): [
+        ("I'm retired. I'm actually retired. I keep saying it out loud to the kettle. thank you, my baby. I don't have the words", [('You gave me everything first', "stop. I'm ugly crying on the bus", 10, 6, 0), ('Enjoy every second', "every second. starting with this nap", 9, 5, 0)]),
+        ("they gave me a cake that says HAPPY RETIREMENT GLORIA. Gloria is still working. I'm keeping the cake. I love you", [('Save me a slice', "you get the 'HAPPY'. I'm keeping 'RETIREMENT'", 10, 6, 0), ('Iconic. Love you too', "you did this. I'm framing the cake", 10, 5, 0)]),
+    ],
+    ('mom', 'slipped'): [
+        ("I picked up a few shifts again. don't be sad. I know things are tight. we'll get back there", [("I'll get us back there", "I know you will. eat something", 3, -2, 0), ("I'm sorry, Mom", "nothing to be sorry for. I'm proud of you", 4, -3, 0)]),
+        ("the hospital called and I said yes. it's only for a while. I'm still your retired mom in my heart", [('Only for a while', "only for a while. promise me you'll look after you too", 3, -2, 0), ('I let you down', "never say that to me again", 4, -3, 0)]),
+        ("back on some nights. Gloria says welcome back like it's a party. it is not a party", [('It will be temporary', "I believe you, baby", 3, -2, 0), ('Tell Gloria to stop', "she's brought soup. I'll let her live", 2, -1, 0)]),
+    ],
+    ('mom', 'allowance'): [
+        ("your money came in. I paid the light bill and bought one nice tea. a fancy one. with a string", [('Buy two next time', "two teas! who am I", 4, 2, 0), ('Fancy tea mom', "I'm drinking it slowly so it lasts", 4, 2, 0)]),
+        ("baby the money came. you don't have to. but you did. thank you", [('I want to', "I know. that's why I'm crying in the shop", 5, 2, 0), ('Always', "always. I'm writing that down", 5, 2, 0)]),
+        ("I got your allowance. I put some in the jar for your birthday. don't argue. it's my jar", [("Mom that's for you!", "it's my jar. my rules", 3, 2, 0), ("Can't argue with the jar", "nobody argues with the jar", 3, 2, 0)]),
+        ("payday for you is payday for me now. weird. nice weird. thank you sweetheart", [('Nice weird', "the nicest weird", 4, 2, 0), ("We're a team", "the best team. we need jackets", 5, 2, 0)]),
+    ],
+    ('mom', 'missed_allowance'): [
+        ("hi baby. the money didn't come this month. it's ok. are YOU ok? that's the important bit", [('Tight month, sorry', "don't be sorry. eat properly. I'll be fine", 2, -2, 0), ("I'll sort it", "I know you will. look after you first", 2, -1, 0)]),
+        ("no allowance this month. I'm not cross. I'm just checking you're not eating noodles for dinner again", [('...noodles', "I KNEW it. I'm sending soup", 1, -1, 0), ("I'm fine, really", "your 'really' is your dad's 'really'. I don't believe it", 1, -2, 0)]),
+        ("I noticed the money didn't come. I'm only mentioning it so you don't think I didn't notice. I always notice", [("You always notice", "I'm your mother. it's the job", 1, -1, 0), ('Next month, promise', "no promises. just look after yourself", 2, -1, 0)]),
+    ],
+}
+
+# ----------------------------------------------------------- Life milestones (app/game/milestones.py)
+# nudge_<milestone>: you're close (the first reply opens the screen to do it; {left} is what's left)
+# hit_<milestone>: the week you hit it. ('ex', 'noticed'): your ex heard ({what} = what you did)
+MILESTONE_LINES = {
+    ('mom', 'nudge_emergency_fund'): [
+        ("how much do you have saved for a rainy day. I'm asking because it's raining. also in general", [('Show me my savings', "good. {left} more and you can sleep at night. like me. I never sleep", 2, 0, 0), ('It rains less these days', "climate change is not a savings plan", 0, 0, 0)]),
+        ("your aunt's boiler broke and she had nothing put away. I'm not saying anything. I'm saying {left}", [("What's {left}?", "what you're short of three months' cushion. I did the maths. I always do the maths", 2, 0, 0), ('Mom stop doing my maths', "never", 0, 0, 0)]),
+        ("you're nearly at three months of rainy-day money. {left} to go. I'm so proud I could put it in a jar", [('Checking it now', "that's my baby", 3, 1, 0), ("It'll get there", "it will. just don't buy a jet ski", 1, 0, 0)]),
+        ("a cushion isn't for sitting on. it's for when life kicks you. you're {left} from a proper cushion", [('Show me the cushion', "this is the most sensible thing you've ever said", 2, 0, 0), ('I like sitting on cushions', "you're impossible", 0, 1, 0)]),
+    ],
+    ('mom', 'hit_emergency_fund'): [
+        ("you have three months of money put aside. THREE MONTHS. I'm telling everyone at church", [('Please tell only some people', "too late. the pastor knows", 5, 3, 0), ('Tell them all', "I've made a newsletter", 5, 3, 0)]),
+        ("I checked: you could lose your job tomorrow and still pay rent until spring. I've never been so relaxed. I'm lying down", [('Enjoy the lie down', "I'm lying down for both of us", 5, 3, 0), ("Don't jinx my job", "touching wood. I'm touching your old crib", 4, 3, 0)]),
+        ("rainy day money: DONE. you're more prepared than your father has ever been. don't tell him I said that", [('Our secret', "our secret. I've told your aunt", 5, 3, 0), ('Dad has a torch though', "the torch has no batteries", 4, 3, 0)]),
+    ],
+    ('mom', 'nudge_debt_free'): [
+        ("how much do you still owe. all of it. I want to light a candle for each loan", [('Show me my loans', "{left}. that's a lot of candles. and also not that many. you're nearly there", 2, 0, 0), ("Don't light candles", "too late. the house smells of vanilla and debt", 0, 1, 0)]),
+        ("you're {left} from owing nobody anything. do you know how rare that is. I'd frame it", [('Paying some off now', "frame ready. nail in the wall", 3, 0, 0), ('One day', "one day soon, baby", 1, 0, 0)]),
+        ("I paid off my last loan when I was 38 and I danced in the kitchen. you're {left} from your kitchen dance", [('Show me what I owe', "I'm warming up my dancing legs", 3, 1, 0), ('I dance anyway', "not the debt-free dance. it's different", 1, 1, 0)]),
+    ],
+    ('mom', 'hit_debt_free'): [
+        ("you owe NOBODY anything. no bank. no shop. nobody. I'm dancing in the kitchen for you", [('Dance for both of us', "I pulled something. worth it", 6, 4, 0), ('Send me a video', "absolutely not. it's sacred", 5, 3, 0)]),
+        ("debt free!!! I lit one candle per loan and then blew them all out. it felt incredible", [("That's beautiful, Mom", "it was. the smoke alarm went off", 6, 4, 0), ('Fire safety Mom', "the alarm was clapping", 5, 3, 0)]),
+        ("I want you to stand in front of a mirror and say 'I owe nothing'. then never let anyone talk you into a sofa on credit", [('I owe nothing 😌', "who taught you this. oh right. me", 6, 4, 0), ('Not even a sofa', "especially not a sofa", 5, 3, 0)]),
+    ],
+    ('bestie', 'nudge_first_investment'): [
+        ("ok you've got a safety net now. which means money just sitting there. money should have a job like you do", [('Show me investments', "look at you. a capitalist. a tiny one", 2, 0, 0), ('My money is resting', "your money is unemployed bro", 0, 1, 0)]),
+        ("hot take: your savings are bored. put a little in a fund and let it do push-ups for you", [("Ok, let's look", "funds before fun. who even are you", 2, 1, 0), ('Push-ups are for people', "money push-ups. compound interest. look it up", 0, 1, 0)]),
+        ("everyone at work is talking about index funds and I nodded like I knew. you should actually do it so one of us knows", [('Showing myself the funds', "report back. I'll keep nodding", 2, 1, 0), ('We can both nod', "a nodding duo. tragic", 0, 1, 0)]),
+        ("your future self texted me. said 'tell them to start investing'. weird number. but they seemed rich", [('Fine. Show me', "future you says thanks. they have a boat", 2, 1, 0), ('Future me can wait', "future you is crying on the boat", 0, 0, 0)]),
+    ],
+    ('bestie', 'hit_first_investment'): [
+        ("WAIT you own stocks now?? you're a shareholder. you own part of a company. do you get free stuff", [('No free stuff', "what is even the point. jk proud of you", 5, 3, 0), ('I get dividends', "say dividends again. slower", 5, 3, 0)]),
+        ("my best friend is an INVESTOR. I'm telling people I know an investor. you have to wear a suit now", [('No suit', "a hoodie investor. iconic", 5, 3, 0), ('Suit ordered', "send a picture or it didn't happen", 4, 3, 0)]),
+        ("congrats on your first investment!! check it once a month, not every hour. I know you. every hour", [("I've checked 9 times", "it's been 20 minutes", 4, 3, 0), ('Once a month. Promise', "I'll believe it when I see it", 5, 2, 0)]),
+    ],
+    ('bestie', 'nudge_mom_freedom'): [
+        ("you're {left} away from retiring your mom. that's the most wholesome sentence I've ever typed", [("Let's finish it", "go go go. she deserves a garden", 2, 1, 0), ('Working on it', "I'll get a cake ready", 1, 1, 0)]),
+        ("your mom told my mom she might stop working soon. she said it's because of you. I'm not crying you are", [('Show me where she is', "she's SO close. {left} to go", 3, 1, 0), ("You're crying", "I'm absolutely crying", 2, 1, 0)]),
+        ("imagine your mom's face when she retires. now imagine it {left} from now. ok that sounded better in my head", [('Show me her plan', "the plan is: mom on a beach", 2, 1, 0), ('Got it, Jordan', "rooting for you both", 1, 1, 0)]),
+    ],
+    ('roommate', 'nudge_first_home'): [
+        ("not to be dramatic but you've nearly saved a house deposit. {left} to go. are you leaving me for a mortgage", [('Show me homes', "I'll start packing your stuff. slowly. sadly", 2, 0, 0), ("I'd never leave you", "you would and you should", 1, 1, 0)]),
+        ("the landlord put the rent up again. you know who doesn't have a landlord? people who own houses. {left} more", [('Looking at homes now', "bring me with you. I'm small", 2, 0, 0), ('Landlords are fine', "ours has a jet ski", 0, 0, 0)]),
+        ("you looked at a house listing for 20 minutes last night. I saw. you're {left} off the deposit. just do it", [('Show me the listings', "I knew it. you're nesting", 2, 1, 0), ('I was looking at kitchens', "for YOUR house", 1, 1, 0)]),
+    ],
+    ('partner', 'nudge_first_home'): [
+        ("I keep thinking about having our own place. our own walls. we're {left} from a deposit", [("Let's look together", "I've already got a shortlist. don't be mad", 4, 1, 0), ('Soon, I promise', "I'll keep the shortlist warm", 2, 0, 0)]),
+        ("I want a kitchen where we can both stand at the same time. {left} more and that's real", [('Show me homes', "two people. one kitchen. no elbows", 4, 1, 0), ('Elbows are romantic', "elbows are not romantic", 2, 1, 0)]),
+        ("random: if we had a garden what would we grow. I'm asking because we're {left} from a deposit", [("Let's go look", "tomatoes and a hammock. obviously", 4, 1, 0), ('Mostly weeds', "honest. I love you", 2, 1, 0)]),
+    ],
+    ('mom', 'nudge_first_home'): [
+        ("you're {left} from a deposit on your own place. I'm not saying buy one. I'm saying I've picked curtains", [('Show me homes', "the curtains are yellow. you'll love them", 2, 0, 0), ('No yellow curtains', "we'll see", 0, 1, 0)]),
+        ("your cousin pays rent and complains. you could own your walls. {left} more. I'm just a mother saying things", [("I'll look at homes", "I'll bring a plant when you move in", 2, 0, 0), ('I like renting', "you like having a landlord? ok", 0, 0, 0)]),
+        ("own place? {left} to the deposit. I'd sleep better. you'd sleep better. the bank would sleep fine either way", [('Show me what I can get', "that's my sensible baby", 2, 0, 0), ('Banks never sleep', "exactly. so you should", 0, 1, 0)]),
+    ],
+    ('roommate', 'hit_first_home'): [
+        ("you BOUGHT A HOUSE. I'm so happy for you. I'm also going to cry into the sofa you're leaving me", [('Keep the sofa', "the sofa and I will grieve together", 5, 3, 0), ('Come for dinner', "every friday. I'm bringing my bass", 5, 3, 0)]),
+        ("homeowner!! so who do I complain to about the hot water now. oh right. you. you're the landlord of yourself", [("I'm my own landlord", "be nice to yourself. fix your own boiler", 5, 3, 0), ('Housewarming saturday', "I'll bring the speaker. sorry neighbours", 5, 3, 0)]),
+    ],
+    ('partner', 'hit_first_home'): [
+        ("we have keys. OUR keys. to OUR place. I keep putting them in the door just to feel it", [('Let me try', "it opens for you too. it's ours", 7, 4, 0), ("Don't break the lock", "I'm gentle with our lock", 6, 4, 0)]),
+        ("first night in our own place. no landlord. no roommate. just us and too many boxes", [('Best night', "best night. pizza on the floor", 7, 4, 0), ('Unpack tomorrow', "unpack never. we live in boxes now", 6, 4, 0)]),
+    ],
+    ('mom', 'hit_first_home'): [
+        ("my baby owns a HOME. I'm coming with a plant and yellow curtains. you can't stop me", [("I can't stop you", "nobody can. I'm on the bus", 6, 4, 0), ('Just the plant', "the curtains are already in my bag", 5, 3, 0)]),
+        ("I drove past your new place three times. a neighbour asked if I was lost. I said no, my child owns that house", [('Mom 😭', "I'm going to go past again", 6, 4, 0), ('Come in next time!', "I will. with soup", 6, 3, 0)]),
+    ],
+    ('ex', 'noticed'): [
+        ("saw you {what}. cool. cool cool cool. that's cool", [('Thanks, Riley-type person', "I'm happy for you. mostly", 2, 3, 0), ('Leave me on read', "leaving myself on read", 0, 4, 0)]),
+        ("heard you {what}. I also did something. I bought a plant. we're both growing", [('Proud of the plant', "it's dying. but thanks", 2, 3, 0), ("That's nice for you", "it really isn't", 0, 3, 0)]),
+        ("my friend says you {what}. I'm not jealous. I'm just texting you about it. at 2am", [('Go to sleep', "can't. thinking about your success", 1, 3, 0), ('Thanks I guess', "you guess. wow", 0, 3, 0)]),
+    ],
+}
+# nudge_<milestone>_warm: the couple of years before a milestone's age (milestones.BY_AGE). Kind, offering
+# help, never "you're behind". The first reply opens the screen to do it.
+MILESTONE_LINES.update({
+    ('mom', 'nudge_emergency_fund_warm'): [
+        ("I'm not nagging. I'm offering. want to sit down together and work out a rainy-day pot? {left} would do it. I'll bring biscuits", [("Let's look at it", "biscuits and a budget. my favourite date", 3, 1, 0), ('Maybe next month', "the biscuits will wait. so will I", 1, 1, 0)]),
+        ("I had nothing put away at your age and I was fine. but I'd have slept better. you're {left} from sleeping better", [('Show me my savings', "proud of you for even looking", 3, 1, 0), ('You did great, Mom', "I did ok. you'll do better", 2, 1, 0)]),
+        ("little and often, baby. even $20 a week. one day you look up and there's {left} less to go", [('Starting today', "that's how it works. little and often", 3, 1, 0), ('$20 I can do', "then do $20. that's enough", 2, 1, 0)]),
+    ],
+    ('mom', 'nudge_debt_free_warm'): [
+        ("want a trick? pay the smallest loan first. one gone feels so good you'll want the rest gone. {left} left", [('Show me the smallest', "that one. kill it. I'll cheer", 3, 1, 0), ('Thanks, Mom', "I learned the hard way so you don't have to", 2, 1, 0)]),
+        ("no lecture. I just want you to have a life where every payday is yours. {left} and it is", [("Let's look at my loans", "one at a time. that's all", 3, 1, 0), ('One day', "one day. I'll be there with candles", 1, 1, 0)]),
+        ("if the loans are keeping you up, call me. we'll make a plan. plans are less scary than numbers", [('Make a plan with me', "ok. we start with the one that bites hardest", 3, 2, 0), ("I'm ok, promise", "ok. door's always open", 2, 1, 0)]),
+    ],
+    ('bestie', 'nudge_first_investment_warm'): [
+        ("no pressure but I started with like $50 in a fund and it's done more than I have all year. want me to show you what I did", [('Show me', "ok it's not complicated. that's the secret", 3, 1, 0), ('Later, Jordan', "offer stands. forever. I'm loyal", 1, 1, 0)]),
+        ("the boring thing about investing is it works better the earlier you start. the fun thing is you don't have to do much", [('Start me off', "a little a month. let it cook", 3, 1, 0), ('Boring is fine', "boring is RICH, baby", 1, 1, 0)]),
+        ("you know what's better than an emergency fund? an emergency fund AND money that grows. you've done the hard bit", [("Let's do the next bit", "proud of you. this is the easy part", 3, 1, 0), ('Hard bit done 💅', "the hardest. now let it work", 2, 1, 0)]),
+    ],
+    ('bestie', 'nudge_mom_freedom_warm'): [
+        ("thinking about your mom on her feet all day. you're {left} from getting her off them. want to look at it together", [('Show me her plan', "a bit more a month and she's there", 3, 1, 0), ("I'm doing what I can", "I know. she knows too", 2, 1, 0)]),
+        ("even a little more in her fund each payday adds up. your mom's going to cry so hard. good crying", [("Let's look", "this is the best thing you're doing, honestly", 3, 1, 0), ('She cries at adverts', "this will beat the adverts", 2, 1, 0)]),
+        ("my aunt retired late and her knees never forgave her. your mom's {left} from never having that problem", [('Show me where she is', "she's so close", 3, 1, 0), ('Tell your aunt hi', "she says hi and buy a cushion", 1, 1, 0)]),
+    ],
+    ('roommate', 'nudge_first_home_warm'): [
+        ("real talk: I'll miss you, but you'd love having your own place. you're {left} from the deposit. want me to look at listings with you", [('Look with me', "I'll judge every kitchen. it's my gift", 3, 1, 0), ("I'm happy here", "and I'm happy you're here. just saying", 2, 1, 0)]),
+        ("I priced out what we pay in rent over a few years. we could've bought a boat. a small boat. you're {left} from your own walls", [('Show me homes', "no boats though. focus", 3, 1, 0), ('A boat sounds nice', "you'd get seasick. house", 1, 1, 0)]),
+        ("you're the most 'own your own place' person I know. you put coasters under things. {left} more", [("Ok let's look", "coaster people deserve walls", 3, 1, 0), ('Coasters are normal', "coasters are homeowner energy", 1, 1, 0)]),
+    ],
+    ('partner', 'nudge_first_home_warm'): [
+        ("can we make a plan for our own place? not today. just a plan. {left} and we'd have the deposit", [("Let's plan it", "I love a plan. I love you more", 4, 1, 0), ('Plan for next month', "next month then. I'll make a spreadsheet", 2, 1, 0)]),
+        ("I don't care how small it is. I just want a door that's ours. we're {left} away", [('Show me what we can get', "small and ours. perfect", 4, 1, 0), ('A door that sticks', "our door can stick. it's ours", 2, 1, 0)]),
+        ("if we each put a bit away every payday we'd get there faster than you think. {left}. together", [('Together', "team us. let's look", 4, 1, 0), ('Sounds like a plan', "it's THE plan", 3, 1, 0)]),
+    ],
+    ('mom', 'nudge_first_home_warm'): [
+        ("I'm not pushing. I just want you to have somewhere nobody can put the rent up on you. {left} to a deposit", [('Show me what I can get', "look at you. so grown", 3, 1, 0), ('Renting is ok for now', "for now is fine. I'm only saying", 1, 1, 0)]),
+        ("when you're ready, I'll help you look. I'm very good at finding damp. it's a gift. {left} more", [('Help me look', "I'm bringing my damp torch", 3, 1, 0), ('Not ready yet', "whenever you are, baby", 2, 1, 0)]),
+        ("own place, own rules. no landlord saying no to your plant collection. you're {left} from it", [('Show me homes', "the plants are cheering", 3, 1, 0), ('My plants are fine', "your plants want a garden", 1, 1, 0)]),
+    ],
+})
+
+for _batch in (MORE_LINES, LAST_LINES, MOM_FREEDOM_LINES, MILESTONE_LINES):
     for _key, _more in _batch.items():
-        LINES[_key] = LINES[_key] + _more
+        LINES[_key] = LINES.get(_key, []) + _more

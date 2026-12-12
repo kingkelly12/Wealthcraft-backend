@@ -1,0 +1,74 @@
+# Mom Fell Asleep in Her Uniform | neutral | Heart | age:20-45, !mom_goal |
+You drop by. Mom is asleep on the sofa in her nurse's aide uniform, one shoe still on. The TV is asking if she's still watching.
+- Promise to help her retire | 0 | 0 | 5 | 0 | You put a blanket over her and make a promise you mean to keep. Mom's Freedom starts now.
+> mom_dream; mom +10
+- Take the other shoe off, tiptoe out | 0 | 0 | -2 | 0 | She's working a double tomorrow. You think about it all the way home.
+> mom +2
+
+# Mom's Pension Letter | neutral | Mail | mom_goal, mom_stage:working |
+Mom's pension statement came. It will pay less than half of her bills. She has done the maths three times, in pen.
+- Sit down and plan it with her | 0 | 0 | 4 | 0 | Her bills minus her pension: that's the gap. Once you can see the real number, it feels possible.
+> mom +5
+- Tell her not to worry | 0 | 0 | 0 | 0 | She worries anyway. A number you won't look at doesn't get any smaller.
+
+# Gloria Is 67 and Still on Nights | neutral | Users | mom_goal, mom_stage:working |
+Mom's coworker Gloria is 67 and still on night shifts. "Nobody's coming to save me!" she laughs. Mom doesn't laugh.
+- Start her fund today, even $100 | 100 | 0 | 3 | 0 | Small, but started. Money for later grows the most when it starts early.
+> mom_fund +100; mom +5
+- Change the subject | 0 | 0 | -2 | 0 | You talk about the weather. Mom watches Gloria for a long time.
+
+# Mom Dropped the Night Shifts | opportunity | Moon | followup, mom_goal |
+Mom calls at 9pm, confused: "I'm awake. At night. And I'm not at work?" She has dropped the night shifts.
+- Send her a sleep mask as a joke | 15 | 0 | 6 | 0 | She wears it in every photo for a week. Her texts now arrive at normal hours.
+> mom +8
+- Tell her to save the extra sleep | 0 | 0 | 4 | 0 | "Baby, that's not how sleep works." She's right. She sleeps anyway.
+> mom +5
+
+# Mom Went Part-Time | opportunity | Sun | followup, mom_goal |
+Mom works three days a week now. She's joined a choir, a walking group and a group chat called "Hot Retirees in Training".
+- Go to her first choir concert | 0 | 0 | 7 | 0 | She sings a solo, a bit off-key, looking straight at you. You cry a little. So does she.
+> mom +10
+- Mute the group chat | 0 | 0 | 3 | 0 | 214 messages by lunch. You mute it. She notices. "Busy, are we?"
+> mom -3
+
+# Mom's Retirement Party | opportunity | PartyPopper | followup, mom_goal |
+Mom's last shift. Her coworkers made a cake shaped like a bedpan. Her speech about you lasts eleven minutes.
+- Pay for a small party | 300 | 0 | 10 | 0 | She dances. Everyone dances. The bedpan cake is surprisingly good. You did this.
+> mom +15; friends +5
+- Cook her dinner at home | 40 | 0 | 9 | 0 | Just you, Mom, far too much food, and her uniform folded on a chair for the last time.
+> mom +15
+
+# Mom Picked Up Shifts Again | challenge | Clock | followup, mom_goal |
+Mom says she's "helping out" at work again. Prices went up this year. What you send her didn't.
+- Open Mom's Freedom and fix it | 0 | 0 | 1 | 0 | What covered her last year covers less this year. You raise the allowance or top up her fund.
+> mom +3
+- Say you'll sort it next month | 0 | 0 | -3 | 0 | She says it's fine. Mom always says it's fine.
+> mom -5
+
+# Mom's Hospital Visit | emergency | Hospital | followup, mom_goal |
+Mom fainted at the supermarket. She's fine, mostly. The hospital bill is not.
+- Rush over and sort the bill | 0 | 0 | -3 | 0 | You hold her hand while she complains about the hospital food.
+> mom +8; if flag:mom_hospital_covered: cash -150, say "Her health cover pays almost all of it. You pay $150 and sneak in proper food." | else: mom_fund -3000, cash -600, say "No health cover. The bill takes $3,000 from her fund and $600 from you."
+- Video call, let her handle it | 0 | 0 | -5 | 0 | She says she's fine. She's wearing a hospital gown.
+> mom -8; if flag:mom_hospital_covered: say "Her health cover pays almost all of it." | else: mom_fund -3600, say "No health cover. The bill takes $3,600 from her fund."
+
+# Look After Yourself First, Baby | neutral | MessageCircle | followup, mom_goal |
+Mom calls: "I saw what you sent. Baby, do YOU have savings? You can't pour from an empty cup. Or an empty bank account."
+- Build your own safety net first | 0 | 0 | 5 | 0 | Your emergency fund first, then Mom. She approves: "Oxygen mask on YOU first. I watched the flight video."
+> mom +5
+- Tell her you're fine | 0 | 0 | -2 | 0 | You are not fine. Your bank app knows it. Mom knows it. Mom always knows.
+> mom +2
+
+# Mom Discovered Online Shopping | challenge | ShoppingBag | mom_stage:part_time+ |
+Free time has introduced Mom to online shopping. Three parcels a day. One was a life-size inflatable flamingo.
+- Show her how you budget | 0 | 0 | 4 | 0 | You show her your budget app. She colour-codes it. It's better than yours.
+> mom +5
+- Let her enjoy it | 0 | 0 | 2 | 0 | The flamingo is called Gerald. Gerald has a hat now. Gerald cost her fund $200.
+> mom_fund -200
+
+# Mom Wants to Pay You Back | neutral | HandHeart | mom_stage:no_nights+ |
+Mom tries to give you $50 "for petrol". You've been helping her for years. She is very serious about the $50.
+- Take it, then sneak it back | 0 | 0 | 4 | 0 | You take it, then quietly put it in her fund. Everyone wins, sort of.
+> mom_fund +50; mom +3
+- Refuse it | 0 | 0 | 1 | 0 | She hides it in your jacket pocket. You find it three weeks later.
+> cash +50

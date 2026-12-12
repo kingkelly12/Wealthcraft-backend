@@ -463,6 +463,11 @@ def end_life(user_id):
         **snap,
         **_week_stats(uid),
     }
+    try:
+        from app.game import mom
+        summary.update(mom.summary_fields(uid))   # did you retire Mom, and at what age
+    except Exception as e:
+        logger.warning(f'Mom summary for ended life failed for {uid}: {e}')
     # What this life adds to your legacy (achievements, unlocks, starting bonus).
     try:
         from app.game import legacy

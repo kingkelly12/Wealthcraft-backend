@@ -55,7 +55,7 @@ AREA_OF = {
     'breakup': 'love', 'separate': 'love', 'reconcile': 'love', 'divorce': 'love', 'marry': 'love',
     'alimony': 'love', 'engage': 'love',
     'mom': 'family', 'kids': 'family', 'pregnant': 'family', 'end_pregnancy': 'family', 'birth': 'family',
-    'adopt': 'family', 'custody': 'family', 'child_support': 'family',
+    'adopt': 'family', 'custody': 'family', 'child_support': 'family', 'mom_dream': 'family', 'mom_fund': 'family',
     'bestie': 'friends', 'friends': 'friends',
 }
 METER_LABEL = {'landlord': 'Landlord', 'boss': 'Boss', 'friends': 'Friends', 'car': 'Car condition',
@@ -241,6 +241,17 @@ def _test(t, ctx, d, week) -> bool:
         return any(e.get('divorced') for e in d.get('exes') or [])
     if t == 'pays_support':
         return any(float(v or 0) > 0 for v in (d.get('payments') or {}).values())
+    if t == 'mom_goal':      # Retire Mom has started (app/game/mom.py)
+        return bool(d.get('mom'))
+    if t.startswith('mom_stage:'):
+        from app.game import mom
+        want = t[10:]
+        plus = want.endswith('+')
+        want = want.rstrip('+')
+        have = (d.get('mom') or {}).get('stage')
+        if not have or want not in mom.STAGES:
+            return False
+        return mom.STAGES.index(have) >= mom.STAGES.index(want) if plus else have == want
     if t.startswith('age:'):
         lo, _, hi = t[4:].partition('-')
         age = ctx.get('age')
@@ -477,6 +488,21 @@ def _story_step(d, s, week, rng, chips):
         if kind == 'birth':
             d['pregnancy'] = None
         chips.append({'area': 'family', 'text': f"👶 {kid['name']} {'is born' if kind == 'birth' else 'is home'}", 'tone': 'good'})
+    elif kind == 'mom_dream':
+        from app.game import mom
+        if mom.start(d, week):
+            chips.append({'area': 'family', 'text': "👩‍🦱 New goal: Mom's Freedom", 'tone': 'good'})
+    elif kind == 'mom_fund':
+        m = d.get('mom')
+        if m:
+            n = Decimal(str(s.get('n') or 0))
+            before = Decimal(str(m.get('fund') or 0))
+            after = max(Decimal('0'), before + n)
+            m['fund'] = float(after.quantize(Decimal('0.01')))
+            moved = after - before
+            if moved:
+                chips.append({'area': 'family', 'text': f"Mom's fund {'+' if moved > 0 else '-'}${abs(float(moved)):,.0f}",
+                              'tone': 'good' if moved > 0 else 'bad'})
     elif kind == 'crb':
         d['flags']['crb_listed'] = week + int(s.get('w') or 26)
         chips.append({'area': 'credit', 'text': WARNINGS['crb_listed'], 'tone': 'bad'})

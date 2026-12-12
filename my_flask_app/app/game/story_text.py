@@ -41,8 +41,8 @@ import re
 METERS = {'partner', 'landlord', 'boss', 'friends', 'car', 'neighbours', 'kids', 'mom', 'bestie', 'roommate', 'ex', 'credit'}
 BARE = {'evict', 'move_home', 'fired', 'quit', 'hired', 'meet', 'engage', 'marry', 'breakup', 'divorce', 'separate', 'reconcile',
         'move_out', 'pregnant', 'end_pregnancy', 'birth', 'adopt', 'car_writeoff', 'car_sold',
-        'roommate_notice', 'roommate_out'}
-NUMBERED = {'raise', 'laid_off', 'move_in', 'alimony', 'child_support'}
+        'roommate_notice', 'roommate_out', 'mom_dream'}
+NUMBERED = {'raise', 'laid_off', 'move_in', 'alimony', 'child_support', 'mom_fund'}   # mom_fund: +/- dollars in Mom's fund
 STAGES = {'dating', 'committed', 'engaged', 'married'}
 WARN_WEEKS = 26
 # Changes that can upend a life: an event with any of these is "major" (one a week at most).
@@ -73,9 +73,10 @@ def is_major(all_steps) -> bool:
 
 _COND_WORDS = {'job', 'no_job', 'rental', 'no_rental', 'vehicle', 'student_loan', 'payday', 'owner', 'single',
                'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'kids', 'kids_home', 'pregnant', 'ex', 'divorced',
-               'pays_support', 'followup', 'urgent', 'has_roommate'}
+               'pays_support', 'followup', 'urgent', 'has_roommate', 'mom_goal'}
 _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|married)\+?)|(?:player:(?:guy|girl))|'
                       r'(?:flag:\w+)|(?:kid_age:\d+(?:-\d+)?)|(?:age:\d+(?:-\d+)?)|'
+                      r'(?:mom_stage:(?:working|no_nights|part_time|retired)\+?)|'
                       r'(?:(?:' + '|'.join(sorted(METERS)) + r')(?:<=|>=|<|>|=)-?\d+))$')
 
 

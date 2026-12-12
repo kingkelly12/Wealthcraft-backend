@@ -261,8 +261,11 @@ def recent_bodies(uid, now=None):
     return [r['body'] for r in rows]
 
 
-def _week_texts(receipt, rel, present, rng, recent=(), d=None):
-    """Candidate texts for a finished week, most relevant first: (character, body, replies)."""
+def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None):
+    """
+    Candidate texts for a finished week, most relevant first: (character, body, replies). nudge: a
+    milestone nudge (milestones.py), after the texts reacting to the week and before the casual ones.
+    """
     out = []
     names = _names(d)
     p = (d or {}).get('partner')
@@ -290,7 +293,14 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None):
     elif p and (totals.get('cash') or 0) <= -150 and p.get('stage') != 'dating':
         add('partner', 'broke')
 
-    if missed:
+    # Mom's own allowance missing is her business, not a bill: she asks if you're ok.
+    allowance_missed = [l for l in missed if l['label'] == MOM_ALLOWANCE_MISSED]
+    missed = [l for l in missed if l['label'] != MOM_ALLOWANCE_MISSED]
+    allowance_paid = any(l.get('label') == MOM_ALLOWANCE and not l.get('missed') for l in month.get('lines', []))
+
+    if allowance_missed and not missed:
+        add('mom', 'missed_allowance')
+    elif missed:
         what = missed[0]['label'].replace('Missed: ', '').replace('Missed rent: ', 'rent')
         add('mom', 'missed', what=what.lower())
         # Mom only lends when you're on good terms.
@@ -301,6 +311,8 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None):
     elif receipt.get('is_payday_week') and rng.random() < 0.6:
         if p and p.get('cohabiting') and rng.random() < 0.5:
             add('partner', 'payday')
+        elif allowance_paid and rng.random() < 0.6:
+            add('mom', 'allowance')
         else:
             add('mom', 'payday')
 
@@ -311,6 +323,9 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None):
     elif any(c.get('category') == 'social' and (c.get('cash') or 0) < 0 for c in cards):
         add('bestie', 'social')
 
+    if nudge:
+        out.append(nudge)
+
     # Out of the blue. Shuffled, so the same person doesn't always get the free slot.
     odds = {'roommate': 0.35, 'ex': 0.2 if (totals.get('sanity') or 0) < 0 else 0.1, 'mom': 0.2, 'bestie': 0.25, 'partner': 0.5}
     chatty = [c for c, chance in odds.items() if c in present and rng.random() < chance]
@@ -320,9 +335,107 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None):
             kids_home = any(k.get('lives_with', 'you') == 'you' for k in (d or {}).get('kids') or [])
             add('partner', 'parents' if kids_home and rng.random() < 0.5
                 else 'casual_dating' if p.get('stage') == 'dating' else 'casual_together')
+        elif character == 'mom' and (d or {}).get('mom') and rng.random() < 0.6:
+            add('mom', 'stage_' + (d['mom'].get('stage') or 'working'))
         else:
             add(character, 'casual')
     return out
+
+
+def _milestone_plan(uid, d, week, present):
+    from app.game import milestones
+    try:
+        return milestones.plan(uid, d, week, present)
+    except Exception as e:   # flavour: never lose the week's texts over it
+        logger.error(f'Milestones failed for {uid} week {week}: {e}')
+        return {'hits': [], 'nudge': None}
+
+
+def _milestone_hits(plan, present, rng, recent, d):
+    """
+    Texts for milestones just hit: whoever owns it, and sometimes your ex heard about it.
+    [(milestone or None for the ex, character, body, replies)]
+    """
+    from app.game import milestones
+    out, names = [], _names(d)
+    for key in plan['hits']:
+        who = milestones.owner(key, present)
+        line = _pick(who, f'hit_{key}', rng, recent, **names)
+        if line:
+            out.append((key, who, *line))
+    big = [k for k in plan['hits'] if k in milestones.EX_WHAT]
+    if big and 'ex' in present and rng.random() < milestones.EX_NOTICES:
+        line = _pick('ex', 'noticed', rng, recent, **names, what=milestones.EX_WHAT[big[0]])
+        if line:
+            out.append((None, 'ex', *line))
+    return out
+
+
+def _milestone_nudge(plan, rng, recent, d):
+    """(character, body, replies) for this week's nudge, its first reply opening the screen to act on it."""
+    n = plan.get('nudge')
+    if not n:
+        return None
+    situation = f"nudge_{n['key']}" + ('_warm' if n.get('warm') else '')
+    line = _pick(n['character'], situation, rng, recent, **_names(d), **n['fill'])
+    if not line:
+        return None
+    body, replies = line
+    replies[0]['action'] = f"open:{n['link']}"
+    return n['character'], body, replies
+
+
+def _hold_hits(uid, keys, week):
+    from app.game import milestones
+    try:
+        milestones.hold(uid, keys, week)
+    except Exception as e:
+        logger.error(f'Could not hold milestone texts {keys} for {uid}: {e}')
+
+
+def _remember_nudge(uid, key, week, message_id):
+    from app.game import milestones
+    try:
+        milestones.nudged(uid, key, week, message_id)
+    except Exception as e:
+        logger.error(f'Could not record the {key} nudge for {uid}: {e}')
+
+
+MOM_ALLOWANCE = 'Allowance for Mom'                   # the month's receipt lines (app/game/mom.py)
+MOM_ALLOWANCE_MISSED = 'Missed: allowance for Mom'
+
+
+def _mom_news(d):
+    """Mom's Freedom: has her stage changed since she last texted about it? 'reached_<stage>', 'slipped' or None."""
+    from app.game.mom import STAGES
+    m = (d or {}).get('mom')
+    if not m:
+        return None
+    now, told = m.get('stage') or 'working', m.get('texted') or 'working'
+    if now == told:
+        return None
+    return f'reached_{now}' if STAGES.index(now) > STAGES.index(told) else 'slipped'
+
+
+def _tell_mom_news(uid, d, week, recent, push_at):
+    """The week her stage changed, Mom texts about it first. Returns True if she sent something."""
+    from app.game import story
+    news = _mom_news(d)
+    if not news:
+        return False
+    stage = d['mom'].get('stage') or 'working'
+
+    def told(data):
+        if not data.get('mom'):
+            return False
+        data['mom']['texted'] = stage
+
+    story.mutate(uid, told)   # first, so a retry never sends it twice
+    line = _pick('mom', news, random.Random(f'{uid}:{week}:mom'), recent, **_names(d))
+    if not line:
+        return False
+    send(uid, 'mom', line[0], week=week, replies=line[1], push_due_at=push_at)
+    return True
 
 
 def react_to_week(uid, receipt):
@@ -336,14 +449,35 @@ def react_to_week(uid, receipt):
         rng = random.Random(f'{uid}:{week}:texts')
         sent, used = 0, set()
         push_at = datetime.now(timezone.utc) + PUSH_DELAY
-        for character, body, replies in _week_texts(receipt, rel, present, rng, recent_bodies(uid), d=d):
-            if sent >= MAX_TEXTS_PER_WEEK:
-                break
-            if character in used or character not in present:
+        recent = recent_bodies(uid)
+        if 'mom' in present and _tell_mom_news(uid, d, week, recent, push_at):
+            used.add('mom')
+            sent += 1
+
+        # Life milestones: celebrate the ones just hit, then maybe one nudge (milestones.py).
+        plan = _milestone_plan(uid, d, week, present)
+        crowded = []
+        for key, character, body, replies in _milestone_hits(plan, present, rng, recent, d):
+            if sent >= MAX_TEXTS_PER_WEEK or character in used:
+                if key:
+                    crowded.append(key)   # they'll say it next week
                 continue
             send(uid, character, body, week=week, replies=replies, push_due_at=push_at)
             used.add(character)
             sent += 1
+        _hold_hits(uid, crowded, week)
+        nudge = _milestone_nudge(plan, rng, recent, d)
+
+        for character, body, replies in _week_texts(receipt, rel, present, rng, recent, d=d, nudge=nudge):
+            if sent >= MAX_TEXTS_PER_WEEK:
+                break
+            if character in used or character not in present:
+                continue
+            row = send(uid, character, body, week=week, replies=replies, push_due_at=push_at)
+            used.add(character)
+            sent += 1
+            if nudge and row and (character, body) == nudge[:2]:
+                _remember_nudge(uid, plan['nudge']['key'], week, row.get('id'))
         # Jordan's matchmaking question, on top of the week's texts (it starts the romance events).
         _ask_identity(uid, d, week)
         return sent

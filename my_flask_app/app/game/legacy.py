@@ -43,6 +43,8 @@ ACHIEVEMENTS = [
      lambda s: s.get('debt') is not None and _f(s, 'debt') == 0 and _f(s, 'net_worth') >= 10_000),
     ('zen', '🧘', 'Zen Master', 'Reach 50 with your sanity at 80 or more.', lambda s: s.get('reason') == 'max_age' and _f(s, 'sanity') >= 80),
     ('credit_legend', '💳', 'Credit Legend', 'End a life with a credit score of 750 or more.', lambda s: _f(s, 'credit_score') >= 750),
+    ('retired_mom', '👩‍🦱', 'Retired Mom', 'Help Mom retire: cover her month with a fund and an allowance.',
+     lambda s: bool(s.get('mom_retired'))),
     ('high_flyer', '🛩️', 'High Flyer', 'End a life owning a helicopter or a plane.', lambda s: bool(s.get('owns_aircraft'))),
     ('against_the_odds', '🔥', 'Against All Odds', 'Start as "Moved Out at 17" and end worth $50,000 or more.',
      lambda s: (s.get('background') or {}).get('key') == 'moved_out_17' and _f(s, 'net_worth') >= 50_000),
