@@ -233,7 +233,7 @@ def test_business_figures_show_the_range_and_payback():
 
 def _rent(fake, uid, rent=950, ptype='studio'):
     fake.rows('player_rentals').append({'id': f'r-{uid[:5]}', 'player_id': uid, 'monthly_rent': rent, 'is_active': True,
-                                        'rental_properties': {'name': 'Studio', 'property_type': ptype}})
+                                        'rental_properties': {'name': 'Studio', 'property_type': ptype, 'bedrooms': 2}})
 
 
 def test_renters_pay_groceries_and_home_bills(fake_supabase, wallets):
@@ -269,7 +269,7 @@ def test_roommates_split_rent_and_bills_and_save_on_groceries(fake_supabase, wal
 
     theirs = _lines(process_month_for_user(holder))
     assert theirs['Groceries']['amount'] == -192.0
-    assert theirs['Electricity, water & Wi-Fi']['note'].endswith('(your roommate pays you half)')
+    assert theirs['Electricity, water & Wi-Fi']['note'].endswith('(your roommates pay you their share)')
 
 
 # --- friend loans ---------------------------------------------------------------------------
@@ -535,3 +535,32 @@ def test_my_loans_list_what_each_costs_to_clear(client, fake_supabase, wallets):
     assert bank['paid_share'] == pytest.approx(0.5) and bank['monthly_payment'] == 100 and bank['remaining_term'] == 6
     friend = loans['d2']
     assert friend['kind'] == 'friend' and friend['lender']['username'] == 'pat' and friend['payoff_amount'] == 200
+
+
+def test_loan_asks_and_offers_land_in_notifications(client, fake_supabase, wallets, monkeypatch):
+    import app.utils.background_task as bg
+    monkeypatch.setattr(bg, 'run_in_background', lambda fn, *a, **kw: fn(*a, **kw))
+    lender, lh = _player(fake_supabase, 'lender')
+    friend, fh = _player(fake_supabase, 'friend')
+    squadmate, _ = _player(fake_supabase, 'squadmate')
+    stranger, _ = _player(fake_supabase, 'stranger')
+    _friends(fake_supabase, friend, lender)
+    fake_supabase.rows('squad_members').extend([{'user_id': lender, 'squad_id': 's1'}, {'user_id': squadmate, 'squad_id': 's1'}])
+    wallets[lender] = Decimal('5000')
+    inbox = lambda uid: [n for n in fake_supabase.rows('notifications') if n['user_id'] == uid and n['type'] == 'social']
+
+    # An open offer: every friend (a follower and a squadmate) hears about it, strangers don't.
+    client.post('/api/loans/p2p/offer/', json={'amount': 1000, 'interest_rate': 10, 'term_months': 12}, headers=lh)
+    for uid in (friend, squadmate):
+        assert [n['title'] for n in inbox(uid)] == ['🤝 lender has an open loan offer']
+        assert inbox(uid)[0]['related_user_id'] == lender and not inbox(uid)[0]['read']
+    assert inbox(stranger) == [] and inbox(lender) == []
+
+    # A private offer reaches just that friend.
+    client.post('/api/loans/p2p/offer/', json={'amount': 500, 'interest_rate': 5, 'term_months': 6, 'offered_to': friend}, headers=lh)
+    assert inbox(friend)[-1]['title'] == '🤝 lender offered you a loan' and len(inbox(squadmate)) == 1
+
+    # A request reaches the lender; every title says "loan" so the app opens the Bank.
+    client.post('/api/loans/p2p/request/', json={'lender_id': lender, 'amount': 300, 'interest_rate': 8, 'term_months': 6}, headers=fh)
+    assert inbox(lender)[-1]['title'] == '🙏 friend asked you for a $300 loan'
+    assert all('loan' in n['title'] for n in fake_supabase.rows('notifications') if n['type'] == 'social')

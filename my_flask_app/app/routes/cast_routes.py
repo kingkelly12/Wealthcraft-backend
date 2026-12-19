@@ -83,4 +83,5 @@ def decline(current_user_id: str, arr_id: str):
 @roommates_bp.route('/leave/', methods=['POST'])
 @require_auth
 def leave(current_user_id: str):
-    return _run(roommates.leave, current_user_id)
+    # {"id"?}: a leaseholder with several roommates says which arrangement ends.
+    return _run(roommates.leave, current_user_id, (request.get_json(silent=True) or {}).get('id'))

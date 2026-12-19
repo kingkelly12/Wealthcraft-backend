@@ -1,15 +1,20 @@
 """
 Roommate co-op: a real friend moves into your rental.
 
-* The leaseholder (who rents the place) invites someone they follow.
+* The leaseholder (who rents the place) invites people they follow: one roommate per
+  spare bedroom (bedrooms minus the leaseholder's own, at most MAX_ROOMMATES).
 * The invitee accepts only if they don't rent a place of their own.
+* The rent splits evenly between everyone who lives there (the leaseholder, their
+  roommates, and a partner who moved in): each roommate's rent_share is 1/people,
+  recalculated whenever someone moves in or out (_rebalance).
 * On each of the roommate's game months, they pay rent_share of the rent to
   the leaseholder (monthly_loan_deductions._roommate_rent). The leaseholder
-  still pays the landlord the full rent, so the split nets out to 50/50.
+  still pays the landlord the full rent.
 * Either side can leave; moving out or starting a new life ends it too.
 * Moving in with a partner (app/game/story.py): a roommate in someone else's place moves out; a
-  leaseholder's roommate stays, and the rent splits three ways (THREE_WAY) until the leaseholder asks
-  them to leave (four weeks' notice, then the "Your Roommate Moves Out" event ends it).
+  leaseholder's roommates stay and the rent splits one more way, until the leaseholder asks them
+  to leave (four weeks' notice, then the "Your Roommate Moves Out" event ends it). The partner
+  shares the leaseholder's room, so it doesn't take a spare bedroom.
 """
 import logging
 from datetime import datetime, timezone
@@ -18,7 +23,7 @@ from app import supabase
 
 logger = logging.getLogger(__name__)
 
-THREE_WAY = 0.333   # a roommate's rent share once the leaseholder's partner moves in too
+MAX_ROOMMATES = 7   # a house of eight, however many bedrooms the castle has
 
 
 class RoommateError(Exception):
@@ -44,8 +49,53 @@ def _usernames(ids):
     return {r['user_id']: r for r in rows}
 
 
+def spare_rooms(rental):
+    """Roommates a rental has room for: one per bedroom beyond the leaseholder's own. Studios and
+    one-beds still take one (the sofa bed, the box room, a curtain across the lounge)."""
+    if not rental:
+        return 0
+    beds = (rental.get('rental_properties') or {}).get('bedrooms')
+    return max(1, min(MAX_ROOMMATES, int(beds if beds is not None else 1) - 1))
+
+
+def housemates(holder):
+    """The leaseholder's active arrangements (one per roommate)."""
+    return supabase.table('roommates').select('*').eq('leaseholder_id', str(holder)).eq('status', 'active') \
+        .order('accepted_at').execute().data or []
+
+
+def _cohabiting(holder):
+    from app.game import story
+    return bool((story.load(str(holder))[0].get('partner') or {}).get('cohabiting'))
+
+
+def _share(holder, roommates_count, partner=None):
+    """Everyone's even share of the rent: the leaseholder, a partner who lives there, and the roommates."""
+    partner = _cohabiting(holder) if partner is None else partner
+    return round(1 / (1 + (1 if partner else 0) + max(1, roommates_count)), 3)
+
+
+def _rebalance(holder, partner=None):
+    """Someone moved in or out: every roommate's share goes back to an even split. Returns the share."""
+    rows = housemates(holder)
+    if not rows:
+        return None
+    share = _share(holder, len(rows), partner)
+    for r in rows:
+        if abs(float(r.get('rent_share') or 0) - share) > 0.0005:
+            supabase.table('roommates').update({'rent_share': share}).eq('id', r['id']).execute()
+    return share
+
+
+def _split_text(share):
+    n = round(1 / share) if share else 2
+    words = {3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine'}
+    return '50/50' if n == 2 else f'{words.get(n, n)} ways'
+
+
 def active_for(uid):
-    """The active arrangement this player is part of (either side), or None."""
+    """The active arrangement this player is part of (either side), or None. A leaseholder with
+    several roommates gets the first; use housemates() for all of them."""
     uid = str(uid)
     for col in ('leaseholder_id', 'roommate_id'):
         res = supabase.table('roommates').select('*').eq(col, uid).eq('status', 'active').limit(1).execute()
@@ -78,6 +128,7 @@ def state(uid):
     people_ids = {r['leaseholder_id'] for r in pending} | {r['roommate_id'] for r in pending}
     if arr:
         people_ids |= {arr['leaseholder_id'], arr['roommate_id']}
+    people_ids |= {r['roommate_id'] for r in housemates(uid)}
     people_ids.discard(uid)
     names = _usernames(people_ids)
     avatars = avatars_for(list(people_ids))
@@ -98,11 +149,30 @@ def state(uid):
             'rental': view, 'rent_share': float(arr['rent_share']),
             'share_amount': round((view or {}).get('monthly_rent', 0) * float(arr['rent_share']), 2),
         }
+    # A leaseholder can live with several people: one per spare bedroom.
+    mine = housemates(uid)
+    my_rental = _active_rental(uid)
+    rooms = spare_rooms(my_rental) if my_rental and not (arr and str(arr['roommate_id']) == uid) else 0
+    my_view = _rental_view(my_rental)
+    living_with = [{
+        'id': r['id'], 'with': person(r['roommate_id']), 'rent_share': float(r['rent_share']),
+        'share_amount': round((my_view or {}).get('monthly_rent', 0) * float(r['rent_share']), 2),
+    } for r in mine]
+    sent = [r for r in pending if str(r['leaseholder_id']) == uid]
     return {
         'active': active,
-        'invites_received': [{'id': r['id'], 'from': person(r['leaseholder_id'])} for r in pending if str(r['roommate_id']) == uid],
-        'invites_sent': [{'id': r['id'], 'to': person(r['roommate_id'])} for r in pending if str(r['leaseholder_id']) == uid],
-        'can_invite': bool(_active_rental(uid)) and not arr,
+        'invites_received': [{'id': r['id'], 'from': person(r['leaseholder_id']),
+                              'split': _split_text(_share(r['leaseholder_id'], len(housemates(r['leaseholder_id'])) + 1))}
+                             for r in pending if str(r['roommate_id']) == uid],
+        'invites_sent': [{'id': r['id'], 'to': person(r['roommate_id'])} for r in sent],
+        # Everyone who lives at your place (you hold the lease).
+        'roommates': living_with,
+        'rental': my_view,
+        'spare_rooms': rooms,
+        'rooms_free': max(0, rooms - len(mine) - len(sent)),
+        'can_invite': rooms - len(mine) - len(sent) > 0,
+        # How the rent would split with one more roommate ("50/50", "three ways"), for the invite copy.
+        'next_split': _split_text(_share(uid, len(mine) + len(sent) + 1)) if rooms - len(mine) - len(sent) > 0 else None,
     }
 
 
@@ -110,10 +180,11 @@ def invite(uid, target):
     uid, target = str(uid), str(target or '')
     if not target or target == uid:
         raise RoommateError('INVALID_TARGET', 'Pick a friend to invite.', 400)
-    if not _active_rental(uid):
+    rental = _active_rental(uid)
+    if not rental:
         raise RoommateError('NO_RENTAL', 'Rent a place first. Then you can invite a roommate.', 409)
-    if active_for(uid):
-        raise RoommateError('ALREADY_ROOMMATES', 'You already have a roommate arrangement.', 409)
+    if supabase.table('roommates').select('id').eq('roommate_id', uid).eq('status', 'active').limit(1).execute().data:
+        raise RoommateError('ALREADY_ROOMMATES', "You live at someone else's place.", 409)
     follows = supabase.table('user_follows').select('id').eq('follower_id', uid).eq('following_id', target).limit(1).execute()
     if not follows.data:
         raise RoommateError('NOT_FOLLOWING', 'You can only invite people you follow.', 403)
@@ -122,10 +193,14 @@ def invite(uid, target):
     existing = supabase.table('roommates').select('id').eq('leaseholder_id', uid).eq('roommate_id', target).eq('status', 'pending').limit(1).execute()
     if existing.data:
         raise RoommateError('ALREADY_INVITED', 'You already invited them.', 409)
+    rooms = spare_rooms(rental)
+    if rooms == 0:
+        raise RoommateError('NO_SPARE_ROOM', 'Your place has no room for a roommate.', 409)
+    waiting = supabase.table('roommates').select('id').eq('leaseholder_id', uid).eq('status', 'pending').execute().data or []
+    if len(housemates(uid)) + len(waiting) >= rooms:
+        raise RoommateError('HOUSE_FULL', f"Every spare bedroom is taken or promised ({rooms}). Wait for an answer, or cancel an invite.", 409)
 
-    rental = _active_rental(uid)
-    from app.game import story
-    share = THREE_WAY if (story.load(uid)[0].get('partner') or {}).get('cohabiting') else 0.5
+    share = _share(uid, len(housemates(uid)) + 1)
     row = supabase.table('roommates').insert({
         'leaseholder_id': uid, 'roommate_id': target, 'rental_id': rental['id'], 'status': 'pending', 'rent_share': share,
     }).execute().data[0]
@@ -136,14 +211,14 @@ def invite(uid, target):
         from app.services.push_notification_service import ExpoPushService
         ExpoPushService.send_notification_to_user(
             supabase, target, f'🏠 {me} wants you as a roommate',
-            f"Move into {place['name']} and split the ${place['monthly_rent']:,.0f}/mo rent 50/50.",
+            f"Move into {place['name']} and split the ${place['monthly_rent']:,.0f}/mo rent {_split_text(share)}.",
             notification_type='social', data={'screen': '/(tabs)/squad'},
         )
     except Exception as e:
         logger.warning(f'Roommate invite push failed: {e}')
     supabase.table('notifications').insert({
         'user_id': target, 'type': 'social', 'title': f'🏠 {me} wants you as a roommate',
-        'message': f"Move into {place['name']} and split the rent 50/50. Answer in Squad.", 'read': False,
+        'message': f"Move into {place['name']} and split the rent {_split_text(share)}. Answer in Squad.", 'read': False,
     }).execute()
     return row
 
@@ -158,27 +233,35 @@ def _pending_for(arr_id, uid, side):
 def accept(uid, arr_id):
     uid = str(uid)
     arr = _pending_for(arr_id, uid, 'roommate_id')
+    holder = str(arr['leaseholder_id'])
     if _active_rental(uid):
         raise RoommateError('MOVE_OUT_FIRST', 'You rent your own place. Move out first, then accept.', 409)
-    if active_for(uid) or active_for(arr['leaseholder_id']):
-        raise RoommateError('TAKEN', 'One of you already has a roommate.', 409)
-    if not _active_rental(arr['leaseholder_id']):
+    if active_for(uid) or supabase.table('roommates').select('id').eq('roommate_id', holder).eq('status', 'active').limit(1).execute().data:
+        raise RoommateError('TAKEN', 'One of you already lives with someone else.', 409)
+    rental = _active_rental(holder)
+    if not rental:
         supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()}).eq('id', arr_id).execute()
         raise RoommateError('PLACE_GONE', 'They moved out of that place.', 409)
+    if len(housemates(holder)) >= spare_rooms(rental):
+        supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}).eq('id', arr_id).execute()
+        raise RoommateError('HOUSE_FULL', 'Every spare bedroom there is taken now.', 409)
     try:
         done = supabase.table('roommates').update({'status': 'active', 'accepted_at': _now()}) \
             .eq('id', arr_id).eq('status', 'pending').execute()
-    except Exception as e:  # unique index: someone else got there first
+    except Exception as e:  # unique index: you moved in somewhere else first
         if '23505' in str(e) or 'duplicate' in str(e).lower():
-            raise RoommateError('TAKEN', 'One of you already has a roommate.', 409)
+            raise RoommateError('TAKEN', 'You already live with someone else.', 409)
         raise
     if not done.data:
         raise RoommateError('NOT_FOUND', 'That invite is gone.', 404)
-    # Other pending invites to or from either of you no longer make sense.
-    for col in ('leaseholder_id', 'roommate_id'):
-        for person in (uid, arr['leaseholder_id']):
-            supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
-                .eq(col, person).eq('status', 'pending').execute()
+    # Your other invites no longer make sense: you live somewhere now.
+    supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
+        .eq('roommate_id', uid).eq('status', 'pending').execute()
+    # The house is full: the rest of the leaseholder's invites lapse.
+    if len(housemates(holder)) >= spare_rooms(rental):
+        supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
+            .eq('leaseholder_id', holder).eq('status', 'pending').execute()
+    _rebalance(holder)
     return state(uid)
 
 
@@ -191,12 +274,19 @@ def decline(uid, arr_id):
     return state(uid)
 
 
-def leave(uid):
+def leave(uid, arr_id=None):
+    """A roommate moves out, or the leaseholder ends one arrangement (arr_id) or, with one roommate, theirs."""
     uid = str(uid)
-    arr = active_for(uid)
+    if arr_id:
+        rows = supabase.table('roommates').select('*').eq('id', arr_id).eq('status', 'active') \
+            .or_(f'leaseholder_id.eq.{uid},roommate_id.eq.{uid}').limit(1).execute().data
+        arr = rows[0] if rows else None
+    else:
+        arr = active_for(uid)
     if not arr:
         raise RoommateError('NOT_FOUND', "You don't have a roommate.", 404)
     end(arr['id'])
+    _rebalance(arr['leaseholder_id'])
     return state(uid)
 
 
@@ -223,7 +313,7 @@ def partner_moves_in(uid, partner_name):
     """
     You and your partner move in together. Returns (chips, three_way):
     * you're someone's roommate: you move out of their place (and they're told);
-    * you hold the lease and have a roommate: they stay, and the rent splits three ways;
+    * you hold the lease and have roommates: they stay, and the rent splits one more way;
     * you rent alone: Sam, the made-up roommate, moves out to make room.
     """
     uid = str(uid)
@@ -231,44 +321,54 @@ def partner_moves_in(uid, partner_name):
     if arr and str(arr['roommate_id']) == uid:
         end(arr['id'])
         holder = arr['leaseholder_id']
-        _tell(holder, f'🏠 {_name(uid)} moved out', f'{_name(uid)} moved in with their partner. The rent is all yours again.')
+        left = _rebalance(holder)
+        _tell(holder, f'🏠 {_name(uid)} moved out', f'{_name(uid)} moved in with their partner. '
+              + (f'The rent now splits {_split_text(left)}.' if left else 'The rent is all yours again.'))
         return [{'area': 'home', 'text': f"📦 You moved out of {_name(holder)}'s place", 'tone': 'neutral'}], False
     if arr:
-        supabase.table('roommates').update({'rent_share': THREE_WAY}).eq('id', arr['id']).execute()
-        mate = arr['roommate_id']
-        _tell(mate, f"🏠 {_name(uid)}'s partner moved in", 'Three of you now share the place: your rent share drops to a third.')
-        return [{'area': 'home', 'text': f'🏠 The rent now splits three ways with {_name(mate)}', 'tone': 'good'}], True
+        share = _rebalance(uid, partner=True)
+        mates = [r['roommate_id'] for r in housemates(uid)]
+        ways = _split_text(share)
+        for mate in mates:
+            _tell(mate, f"🏠 {_name(uid)}'s partner moved in", f'One more person shares the place: the rent now splits {ways}.')
+        who = ', '.join(_name(m) for m in mates)
+        return [{'area': 'home', 'text': f'🏠 The rent now splits {ways} with {who}', 'tone': 'good'}], True
     if _active_rental(uid):
         return [{'area': 'home', 'text': '🎧 Sam moved out: "guess I\'m being replaced by love. keep the bass amp"', 'tone': 'neutral'}], False
     return [], False
 
 
 def partner_moves_out(uid):
-    """Your partner moved out (a breakup, a separation): a roommate's share goes back to half."""
-    arr = active_for(uid)
-    if not arr or str(arr['leaseholder_id']) != str(uid) or float(arr['rent_share']) >= 0.5:
+    """Your partner moved out (a breakup, a separation): the roommates' shares grow back."""
+    rows = housemates(uid)
+    if not rows:
         return
-    supabase.table('roommates').update({'rent_share': 0.5}).eq('id', arr['id']).execute()
-    _tell(arr['roommate_id'], f"🏠 {_name(uid)}'s partner moved out", "It's just the two of you again: your rent share goes back to half.")
+    before = float(rows[0].get('rent_share') or 0)
+    share = _rebalance(uid, partner=False)
+    if share and share > before:
+        for r in rows:
+            _tell(r['roommate_id'], f"🏠 {_name(uid)}'s partner moved out", f'One less person at home: the rent now splits {_split_text(share)}.')
 
 
 def give_notice(uid):
-    """The leaseholder asks their roommate to leave: four weeks' notice (the end comes with a follow-up event)."""
-    arr = active_for(uid)
-    if not arr or str(arr['leaseholder_id']) != str(uid):
+    """The leaseholder asks their roommates to leave: four weeks' notice (the end comes with a follow-up event)."""
+    rows = housemates(uid)
+    if not rows:
         return None
-    _tell(arr['roommate_id'], f'🏠 {_name(uid)} needs the room back', 'You have four weeks to find a new place.')
-    return _name(arr['roommate_id'])
+    for r in rows:
+        _tell(r['roommate_id'], f'🏠 {_name(uid)} needs the room back', 'You have four weeks to find a new place.')
+    return ', '.join(_name(r['roommate_id']) for r in rows)
 
 
 def roommate_leaves(uid):
-    """The notice is up: the roommate moves out of the leaseholder's place."""
-    arr = active_for(uid)
-    if not arr or str(arr['leaseholder_id']) != str(uid):
+    """The notice is up: the roommates move out of the leaseholder's place."""
+    rows = housemates(uid)
+    if not rows:
         return None
-    end(arr['id'])
-    _tell(arr['roommate_id'], '🏠 Moving day', f"Your time at {_name(uid)}'s place is up. Find a new home on the Rentals screen.")
-    return _name(arr['roommate_id'])
+    for r in rows:
+        end(r['id'])
+        _tell(r['roommate_id'], '🏠 Moving day', f"Your time at {_name(uid)}'s place is up. Find a new home on the Rentals screen.")
+    return ', '.join(_name(r['roommate_id']) for r in rows)
 
 
 def end_all_for(uid):

@@ -382,6 +382,22 @@ def amortised_loan(principal, annual_pct, payment, payments_per_year=PAYDAYS_PER
     return {'term': term, 'total': total, 'interest': total - principal}
 
 
+def friend_ids(uid):
+    """Everyone are_friends() would say yes to: follows either way, squadmates, roommates."""
+    me = str(uid)
+    ids = {str(r['following_id']) for r in supabase.table('user_follows').select('following_id').eq('follower_id', me).execute().data or []}
+    ids |= {str(r['follower_id']) for r in supabase.table('user_follows').select('follower_id').eq('following_id', me).execute().data or []}
+    sq = supabase.table('squad_members').select('squad_id').eq('user_id', me).limit(1).execute().data
+    if sq:
+        ids |= {str(r['user_id']) for r in supabase.table('squad_members').select('user_id').eq('squad_id', sq[0]['squad_id']).execute().data or []}
+    for r in supabase.table('roommates').select('leaseholder_id, roommate_id').eq('status', 'active') \
+            .or_(f'leaseholder_id.eq.{me},roommate_id.eq.{me}').execute().data or []:
+        ids |= {str(r.get('leaseholder_id')), str(r.get('roommate_id'))}
+    ids.discard(me)
+    ids.discard('None')
+    return ids
+
+
 def are_friends(a, b):
     """People who know each other in the game: a follow either way, same squad, or roommates."""
     a, b = str(a), str(b)

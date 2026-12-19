@@ -465,10 +465,27 @@ def _usernames(ids):
     return {str(r['user_id']): r for r in rows}
 
 
-def _push(uid, title, body):
+def _push(uids, title, body, related=None):
+    """
+    A friend-loan alert: saved in the player's notifications (so it's still there after the push
+    is gone; tapping it opens the Bank) and sent as a push. Titles say "loan" so the app's
+    notification list routes them to the Bank.
+    """
+    uids = [str(u) for u in ([uids] if isinstance(uids, str) else uids) if u]
+    if not uids:
+        return
     try:
-        ExpoPushService.send_notification_to_user(supabase_client=supabase, user_id=str(uid), title=title, body=body,
-                                                  notification_type='social', data={'screen': '/banking'})
+        supabase.table('notifications').insert([{
+            'user_id': u, 'type': 'social', 'title': title, 'message': body,
+            'related_user_id': str(related) if related else None, 'read': False,
+        } for u in uids]).execute()
+    except Exception as e:
+        print(f"Failed to save loan notification: {e}")
+    try:
+        ExpoPushService.send_notifications_to_users(
+            supabase_client=supabase, notification_type='social',
+            user_notifications=[{'user_id': u, 'title': title, 'body': body,
+                                 'data': {'type': 'social', 'screen': '/banking'}} for u in uids])
     except Exception:
         pass
 
@@ -651,10 +668,16 @@ def post_p2p_offer(current_user_id: str):
         me = _usernames([current_user_id]).get(str(current_user_id), {}).get('username', 'A friend')
         if offered_to:
             _push(offered_to, f'🤝 {me} offered you a loan',
-                  f'${amount:,.0f} at {rate}% a year over {term} months. Open the Bank to accept.')
+                  f'${amount:,.0f} at {rate}% a year over {term} months. Open the Bank to accept.', related=current_user_id)
         else:
-            ExpoPushService.notify_followers_of_financial_move(
-                supabase_client=supabase, user_id=current_user_id, move_type='post_p2p_offer', item_name=purpose, amount=float(amount))
+            # On their profile, as before. Their friends get an alert they can act on (it opens the
+            # Bank), instead of the generic "friend made a move" one.
+            ExpoPushService.record_activity(supabase, current_user_id, 'post_p2p_offer', purpose, float(amount))
+            from app.utils.background_task import run_in_background
+            run_in_background(lambda: _push(
+                economy.friend_ids(current_user_id), f'🤝 {me} has an open loan offer',
+                f'${amount:,.0f} at {rate}% a year over {term} months. First friend to take it gets it.',
+                related=current_user_id))
         return jsonify({'success': True, 'message': 'Loan offer posted.', 'loan_id': loan_id}), 201
     except Exception as e:
         return _err('OPERATION_FAILED', str(e), 500)
@@ -700,7 +723,8 @@ def accept_p2p_loan(current_user_id: str):
 
         me = _usernames([current_user_id]).get(str(current_user_id), {}).get('username', 'Someone')
         _push(loan['lender_id'], '🤝 Your loan offer was accepted',
-              f"{me} borrowed ${float(loan['amount']):,.0f}. You'll get ${terms['monthly']:,.2f} a month, straight from their account.")
+              f"{me} borrowed ${float(loan['amount']):,.0f}. You'll get ${terms['monthly']:,.2f} a month, straight from their account.",
+              related=current_user_id)
         return jsonify({'success': True, 'message': 'Loan accepted.', 'liability_id': liability_id}), 200
     except Exception as e:
         return _err('OPERATION_FAILED', str(e), 500)
@@ -737,8 +761,9 @@ def request_p2p_loan(current_user_id: str):
             'status': 'requested', 'requested': True, 'created_at': datetime.now(timezone.utc).isoformat(),
         }).execute()
         me = _usernames([current_user_id]).get(str(current_user_id), {}).get('username', 'A friend')
-        _push(lender, f'🙏 {me} asked to borrow ${amount:,.0f}',
-              f'{rate}% a year over {term} months, for "{purpose}". Repayments come out of their account automatically.')
+        _push(lender, f'🙏 {me} asked you for a ${amount:,.0f} loan',
+              f'{rate}% a year over {term} months, for "{purpose}". Repayments come out of their account automatically.',
+              related=current_user_id)
         return jsonify({'success': True, 'message': 'Request sent.', 'loan_id': loan_id}), 201
     except Exception as e:
         return _err('OPERATION_FAILED', str(e), 500)
@@ -772,8 +797,9 @@ def approve_p2p_request(current_user_id: str, loan_id: str):
             supabase.table('p2p_loans').update({'status': 'requested', 'funded_at': None}).eq('id', loan_id).eq('status', 'active').execute()
             raise
         me = _usernames([current_user_id]).get(str(current_user_id), {}).get('username', 'Your friend')
-        _push(loan['borrower_id'], f'💸 {me} lent you ${amount:,.0f}',
-              f"${terms['monthly']:,.2f} a month comes out of your account automatically. Don't make it weird.")
+        _push(loan['borrower_id'], f'💸 {me} approved your ${amount:,.0f} loan',
+              f"The money is in your account. ${terms['monthly']:,.2f} a month comes out automatically. Don't make it weird.",
+              related=current_user_id)
         return jsonify({'success': True, 'message': 'Loan sent.'}), 200
     except Exception as e:
         return _err('OPERATION_FAILED', str(e), 500)
@@ -792,7 +818,8 @@ def decline_p2p_request(current_user_id: str, loan_id: str):
         loan = res.data[0]
         if str(loan['lender_id']) == me:
             who = _usernames([me]).get(me, {}).get('username', 'Your friend')
-            _push(loan['borrower_id'], f'{who} passed on your loan request', 'No hard feelings. Try someone else, or the bank.')
+            _push(loan['borrower_id'], f'{who} passed on your loan request', 'No hard feelings. Try someone else, or the bank.',
+                  related=me)
         return jsonify({'success': True, 'message': 'Request closed.'}), 200
     except Exception as e:
         return _err('OPERATION_FAILED', str(e), 500)

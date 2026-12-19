@@ -296,7 +296,7 @@ def test_your_roommate_stays_on_a_third_until_asked_to_leave(player, fake_supaba
     fake_supabase.rows('roommates').append({'id': 'arr', 'leaseholder_id': player, 'roommate_id': mate, 'status': 'active', 'rent_share': 0.5})
     story.set_identity(player, 'girl', 'guys')
     chips = _apply(player, '> meet; move_in')['chips']
-    assert fake_supabase.rows('roommates')[0]['rent_share'] == roommates.THREE_WAY
+    assert fake_supabase.rows('roommates')[0]['rent_share'] == 0.333   # you, your partner and your roommate
     assert any('three ways' in c['text'] for c in chips)
     assert story.load(player)[0]['followups'][-1]['title'] == "Three's a Crowd"
     partner = story.load(player)[0]['partner']['name']

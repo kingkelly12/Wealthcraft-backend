@@ -27,9 +27,9 @@ def _friend(fake, name='alex'):
     return uid
 
 
-def _rent(fake, uid, rent=1000, name='Studio'):
+def _rent(fake, uid, rent=1000, name='Studio', bedrooms=2):
     rid = f'r-{uid[:6]}'
-    fake.rows('player_rentals').append({'id': rid, 'player_id': uid, 'monthly_rent': rent, 'is_active': True, 'rental_properties': {'name': name}})
+    fake.rows('player_rentals').append({'id': rid, 'player_id': uid, 'monthly_rent': rent, 'is_active': True, 'rental_properties': {'name': name, 'bedrooms': bedrooms}})
     return rid
 
 
@@ -540,3 +540,39 @@ def test_jordans_matchmaking_question_is_never_skipped(player, fake_supabase, us
         _q(user_id, 'bestie', f'q{i}?')
     cast.react_to_week(user_id, {'week': 1, 'totals': {}, 'cards': []})
     assert any(m['body'] == cast.WHO_ASK for m in fake_supabase.rows('cast_messages'))
+
+
+def test_one_roommate_per_spare_bedroom(player, fake_supabase, user_id, monkeypatch):
+    from app.services.push_notification_service import ExpoPushService
+    monkeypatch.setattr(ExpoPushService, 'send_notification_to_user', classmethod(lambda cls, *a, **k: True))
+    # Studios and one-beds still take one roommate; bigger places take one per spare bedroom (max 7).
+    assert roommates.spare_rooms({'rental_properties': {'bedrooms': None}}) == 1
+    assert roommates.spare_rooms({'rental_properties': {'bedrooms': 1}}) == 1
+    assert roommates.spare_rooms({'rental_properties': {'bedrooms': 3}}) == 2
+    assert roommates.spare_rooms({'rental_properties': {'bedrooms': 16}}) == roommates.MAX_ROOMMATES
+
+    _rent(fake_supabase, user_id, rent=1200, name='Three-Bed House', bedrooms=3)
+    a, b, c = (_friend(fake_supabase, n) for n in ('ana', 'ben', 'cal'))
+    for f in (a, b, c):
+        _follow(fake_supabase, user_id, f)
+    roommates.invite(user_id, a)
+    roommates.invite(user_id, b)
+    with pytest.raises(roommates.RoommateError) as e:
+        roommates.invite(user_id, c)                       # both spare rooms are promised
+    assert e.value.code == 'HOUSE_FULL'
+    assert roommates.state(user_id)['rooms_free'] == 0
+
+    inv = {r['roommate_id']: r['id'] for r in fake_supabase.rows('roommates')}
+    roommates.accept(a, inv[a])
+    assert [r['rent_share'] for r in roommates.housemates(user_id)] == [0.5]
+    roommates.accept(b, inv[b])
+    st = roommates.state(user_id)
+    assert [r['rent_share'] for r in st['roommates']] == [0.333, 0.333]     # three ways now
+    assert [r['share_amount'] for r in st['roommates']] == [399.6, 399.6]
+    assert st['spare_rooms'] == 2 and not st['can_invite']
+
+    # The leaseholder asks one roommate to move out (by id); the other goes back to half.
+    roommates.leave(user_id, inv[a])
+    st = roommates.state(user_id)
+    assert [r['with']['username'] for r in st['roommates']] == ['ben']
+    assert st['roommates'][0]['rent_share'] == 0.5 and st['can_invite']

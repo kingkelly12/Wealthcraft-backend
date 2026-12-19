@@ -888,8 +888,9 @@ create table public.roommates (
   ended_at        timestamptz,
   check (leaseholder_id <> roommate_id)
 );
--- One active arrangement per person, on either side.
-create unique index roommates_active_leaseholder on public.roommates (leaseholder_id) where status = 'active';
+-- A roommate lives in one place. A leaseholder can have one roommate per spare bedroom
+-- (app/game/roommates.py), so many active rows per leaseholder.
+create index roommates_leaseholder_status_idx on public.roommates (leaseholder_id, status);
 create unique index roommates_active_roommate on public.roommates (roommate_id) where status = 'active';
 create unique index roommates_one_pending_pair on public.roommates (leaseholder_id, roommate_id) where status = 'pending';
 

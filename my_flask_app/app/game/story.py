@@ -800,9 +800,11 @@ def month_lines(uid, week, game_years, rent=None, partner_share=0.5):
     if p and p.get('cohabiting'):
         if rent:
             share = Decimal(str(partner_share))
-            label = f"{p['name']}'s half of the rent" if share >= Decimal('0.5') else f"{p['name']}'s third of the rent"
-            lines.append((label, -(Decimal(str(rent)) * share).quantize(Decimal('0.01')),
-                          'Living together' if share >= Decimal('0.5') else 'Living together, with your roommate'))
+            ways = round(1 / float(share)) if share else 2
+            part = {2: 'half', 3: 'third', 4: 'quarter'}.get(ways, 'share')
+            label = f"{p['name']}'s {part} of the rent"
+            note = 'Living together' if ways <= 2 else ('Living together, with your roommate' if ways == 3 else 'Living together, with your roommates')
+            lines.append((label, -(Decimal(str(rent)) * share).quantize(Decimal('0.01')), note))
         else:
             share = (Decimal(str(p.get('rent_share') or 300)) * inflation).quantize(Decimal('0.01'))
             lines.append((f"Your half of the rent at {p['name']}'s", share, 'Living together'))
