@@ -28,7 +28,12 @@ CAST = {
     'ex': {'name': 'Riley', 'emoji': '💔', 'bio': 'Your ex. Texts at the worst possible times.'},
     # Whoever you're with (app/game/story.py). Name, face and score come from your life story.
     'partner': {'name': 'Your partner', 'emoji': '💖', 'bio': 'Your person.'},
+    # Staybnb (app/game/staybnb.py): your guests' questions and your landlord. No relationship bar.
+    'staybnb': {'name': 'Staybnb guests', 'emoji': '🛏️', 'bio': 'Your guests. They have questions.'},
+    'landlord': {'name': 'Landlord', 'emoji': '🏢', 'bio': 'Owns your flat. Reads the lease closely.'},
 }
+# Contacts with no relationship score: the app shows a label instead of the bar.
+NO_RELATIONSHIP = {'staybnb': 'Host inbox', 'landlord': 'Your landlord'}
 
 START_SCORE = 50
 MAX_TEXTS_PER_WEEK = 2
@@ -114,7 +119,17 @@ def present_cast(uid, d=None):
     cohabiting = ((d if d is not None else _story(uid)).get('partner') or {}).get('cohabiting')
     if rental and not roommates.active_for(uid) and not cohabiting:
         keys.insert(2, 'roommate')
+    # Staybnb guests and the landlord, once they've texted you.
+    rows = supabase.table('cast_messages').select('character').eq('user_id', str(uid)) \
+        .in_('character', list(NO_RELATIONSHIP)).limit(1000).execute().data or []
+    keys += [k for k in NO_RELATIONSHIP if any(r['character'] == k for r in rows)]
     return keys
+
+
+def _relationship(key, score):
+    if key in NO_RELATIONSHIP:
+        return {'score': 0, 'label': NO_RELATIONSHIP[key], 'none': True}
+    return {'score': score, 'label': relationship_label(score)}
 
 
 # --- messages -------------------------------------------------------------------------
@@ -558,9 +573,15 @@ def reply(uid, message_id, reply_id):
         mark_read(uid, msg['character'])
     if option.get('action'):
         _identity_reply(uid, option['action'], msg.get('week'))
+    if msg['character'] in NO_RELATIONSHIP:
+        try:
+            from app.game import staybnb
+            staybnb.apply_reply(uid, msg, option)
+        except Exception as e:   # the reply is sent either way; log what didn't apply
+            logger.error(f'Staybnb reply for {uid} failed: {e}', exc_info=True)
     release_next(uid, msg['character'])
     return {
-        'relationship': {'score': score, 'label': relationship_label(score)},
+        'relationship': _relationship(msg['character'], score),
         'effects': {'cash': float(cash), 'sanity': int(option.get('sanity') or 0), 'rel': int(option.get('rel') or 0)},
         'new_sanity': new_sanity,
     }
@@ -604,7 +625,7 @@ def threads(uid):
         last = mine[0] if mine else None
         out.append({
             'character': key, **who[key],
-            'relationship': {'score': rel[key], 'label': relationship_label(rel[key])},
+            'relationship': _relationship(key, rel[key]),
             'last': {'body': last['body'], 'from_player': last['from_player'], 'created_at': last['created_at']} if last else None,
             'unread': sum(1 for m in mine if not m['from_player'] and not m.get('read_at')),
             'awaiting_reply': any(m.get('replies') and not m.get('replied_with') for m in mine),
@@ -624,7 +645,7 @@ def thread(uid, character):
     rel = relationships(uid, d)[character]
     return {
         'character': character, **people(uid, d)[character],
-        'relationship': {'score': rel, 'label': relationship_label(rel)},
+        'relationship': _relationship(character, rel),
         'messages': list(reversed(msgs)),
     }
 

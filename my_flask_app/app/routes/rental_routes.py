@@ -171,7 +171,12 @@ def rent_property(current_user_id: str):
         if blocked:
             return blocked
 
-        
+        # Evicted recently (Staybnb without the landlord's permission): the dearer places want references.
+        from app.game import staybnb
+        refs = staybnb.rent_blocked(current_user_id, property_data['monthly_rent'])
+        if refs:
+            return jsonify({'success': False, 'error': 'NEEDS_REFERENCES', 'message': refs}), 409
+
         # 2. Check for existing active rental
         current_rental = supabase.table('player_rentals').select('id').eq('player_id', current_user_id).eq('is_active', True).execute()
         

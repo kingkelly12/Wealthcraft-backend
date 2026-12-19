@@ -968,6 +968,13 @@ def complete_week(user_id: str) -> dict:
 
     meta = week_meta(week)
     gigs = _pay_gigs(uid)
+    # Staybnb pays this week's nights before payday, so the month's statement includes them.
+    stay = None
+    try:
+        from app.game import staybnb
+        stay = staybnb.settle_week(uid, week)
+    except Exception as e:  # never blocks a week
+        logger.error(f"Staybnb settlement failed for {uid} at week {week}: {e}", exc_info=True)
     month = None
     month_failed = False
     if meta['is_payday_week']:
@@ -1005,6 +1012,8 @@ def complete_week(user_id: str) -> dict:
     card_sanity = sum(int(l['sanity']) for l in lines)
     gig_cash = sum((Decimal(str(g['pay'])) for g in gigs), Decimal('0'))
     gig_sanity = sum(int(g['sanity']) for g in gigs)
+    stay_cash = Decimal(str(stay['amount'])) if stay else Decimal('0')
+    stay_sanity = int(stay['sanity']) if stay else 0
     month_net = Decimal(str(month['net'])) if month else Decimal('0')
     month_sanity = int(month['sanity_change']) if month else 0
 
@@ -1016,13 +1025,15 @@ def complete_week(user_id: str) -> dict:
         'birthday': life_mod.birthday_between(week, week + 1, start_age),
         'cards': lines,
         'gigs': gigs,
+        # Your spare room on Staybnb this week (app/game/staybnb.py), or None.
+        'staybnb': stay,
         # Your investments this week, and any crash or boom.
         'market': market_week,
         'month_summary': month,
         'month_failed': month_failed,
         'totals': {
-            'cash': float(card_cash + gig_cash + month_net),
-            'sanity': card_sanity + gig_sanity + month_sanity,
+            'cash': float(card_cash + gig_cash + stay_cash + month_net),
+            'sanity': card_sanity + gig_sanity + stay_sanity + month_sanity,
         },
         'balance_after': float(balance_after),
         'sanity_after': sanity_after,
@@ -1046,17 +1057,20 @@ def complete_week(user_id: str) -> dict:
             _course_finished(uid, c)
         return done
 
-    from app.game import cast, dreams, showroom, squads
-    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, nxt = parallel(
+    from app.game import cast, dreams, showroom, squads, staybnb
+    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, stay_next, nxt = parallel(
         guarded('Cast reactions', lambda: cast.react_to_week(uid, receipt), []),
         guarded('Squad update', lambda: squads.record_week(uid, receipt), None),
         guarded('Course update', courses_done, []),
         guarded('Wishlist check', lambda: showroom.after_week(uid), []),
         guarded('Dreams', lambda: dreams.track(uid), []),
+        guarded('Staybnb', lambda: staybnb.after_week(uid, week), None),
         lambda: state(uid, last_receipt=receipt),   # deals next week so the cliffhanger is a real card
     )
     receipt.update({'texts': texts, 'squad': squad, 'courses_finished': courses_finished, 'wishlist_unlocked': wishlist_unlocked,
                     'dreams_reached': dreams_reached})
+    if stay and stay_next:
+        receipt['staybnb'] = {**stay, **stay_next}
 
     supabase.table('player_weeks').update({
         'status': 'completed', 'receipt': receipt, 'completed_at': receipt['completed_at'],

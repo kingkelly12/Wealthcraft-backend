@@ -525,7 +525,8 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
     supabase.table('player_rentals').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('player_liabilities').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('user_assets').delete().eq('user_id', uid).execute()
-    from app.game import homes, land, showroom
+    from app.game import homes, land, showroom, staybnb
+    staybnb.clear_for_new_life(uid)
     homes.clear_for_new_life(uid)
     land.clear_for_new_life(uid)
     showroom.clear_for_new_life(uid)

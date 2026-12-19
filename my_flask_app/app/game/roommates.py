@@ -58,6 +58,16 @@ def spare_rooms(rental):
     return max(1, min(MAX_ROOMMATES, int(beds if beds is not None else 1) - 1))
 
 
+def _on_staybnb(uid):
+    """A room on Staybnb (app/game/staybnb.py) isn't free for a roommate: 0 or 1."""
+    try:
+        from app.game import staybnb
+        return staybnb.rooms_taken(uid)
+    except Exception as e:
+        logger.warning(f'Staybnb room check for {uid} failed: {e}')
+        return 0
+
+
 def housemates(holder):
     """The leaseholder's active arrangements (one per roommate)."""
     return supabase.table('roommates').select('*').eq('leaseholder_id', str(holder)).eq('status', 'active') \
@@ -152,7 +162,7 @@ def state(uid):
     # A leaseholder can live with several people: one per spare bedroom.
     mine = housemates(uid)
     my_rental = _active_rental(uid)
-    rooms = spare_rooms(my_rental) if my_rental and not (arr and str(arr['roommate_id']) == uid) else 0
+    rooms = max(0, spare_rooms(my_rental) - _on_staybnb(uid)) if my_rental and not (arr and str(arr['roommate_id']) == uid) else 0
     my_view = _rental_view(my_rental)
     living_with = [{
         'id': r['id'], 'with': person(r['roommate_id']), 'rent_share': float(r['rent_share']),
@@ -193,9 +203,10 @@ def invite(uid, target):
     existing = supabase.table('roommates').select('id').eq('leaseholder_id', uid).eq('roommate_id', target).eq('status', 'pending').limit(1).execute()
     if existing.data:
         raise RoommateError('ALREADY_INVITED', 'You already invited them.', 409)
-    rooms = spare_rooms(rental)
-    if rooms == 0:
-        raise RoommateError('NO_SPARE_ROOM', 'Your place has no room for a roommate.', 409)
+    rooms = spare_rooms(rental) - _on_staybnb(uid)
+    if rooms <= 0:
+        raise RoommateError('NO_SPARE_ROOM', 'Your place has no room for a roommate.' if not _on_staybnb(uid)
+                            else 'Your spare room is on Staybnb. Close the listing to take a roommate.', 409)
     waiting = supabase.table('roommates').select('id').eq('leaseholder_id', uid).eq('status', 'pending').execute().data or []
     if len(housemates(uid)) + len(waiting) >= rooms:
         raise RoommateError('HOUSE_FULL', f"Every spare bedroom is taken or promised ({rooms}). Wait for an answer, or cancel an invite.", 409)
@@ -242,7 +253,7 @@ def accept(uid, arr_id):
     if not rental:
         supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()}).eq('id', arr_id).execute()
         raise RoommateError('PLACE_GONE', 'They moved out of that place.', 409)
-    if len(housemates(holder)) >= spare_rooms(rental):
+    if len(housemates(holder)) >= spare_rooms(rental) - _on_staybnb(holder):
         supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}).eq('id', arr_id).execute()
         raise RoommateError('HOUSE_FULL', 'Every spare bedroom there is taken now.', 409)
     try:
@@ -258,7 +269,7 @@ def accept(uid, arr_id):
     supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
         .eq('roommate_id', uid).eq('status', 'pending').execute()
     # The house is full: the rest of the leaseholder's invites lapse.
-    if len(housemates(holder)) >= spare_rooms(rental):
+    if len(housemates(holder)) >= spare_rooms(rental) - _on_staybnb(holder):
         supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
             .eq('leaseholder_id', holder).eq('status', 'pending').execute()
     _rebalance(holder)

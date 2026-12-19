@@ -141,6 +141,7 @@ def _run_month(scope, profiles_map, game_years):
         ('family', lambda: _family_month(scope, profiles_map, get_summary, game_years)),
         ('mom', lambda: _mom_month(scope, profiles_map, get_summary, game_years)),
         ('asset income', lambda: _pay_asset_income(scope, get_summary)),
+        ('Staybnb', lambda: _staybnb_month(scope, get_summary, game_years)),
     )
     for name, step in steps:
         logger.info(f"Processing {name}...")
@@ -149,6 +150,14 @@ def _run_month(scope, profiles_map, game_years):
         except Exception as e:
             logger.error(f"Error processing {name}: {e}")
     return summary_by_user
+
+
+def _staybnb_month(scope, get_summary, game_years):
+    """The landlord's hosting fee and the month's Staybnb statement (app/game/staybnb.py)."""
+    from app.game import staybnb
+    uid = scope.only_user
+    with _guard(get_summary, uid, 'Staybnb'):
+        staybnb.month(uid, get_summary(uid), int(round(float(game_years) * 52)))
 
 
 def _mission_multipliers(scope):
