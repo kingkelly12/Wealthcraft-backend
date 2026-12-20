@@ -339,14 +339,47 @@ def test_an_opened_text_left_unanswered_costs_reputation_but_an_unseen_one_lapse
     B.run_card(player, 10)
     reps = lambda: [{'id': i, 'label': 'x', 'response': 'y', 'cash': 0, 'sanity': 0, 'rel': 0, 'fx': {'holding': hid, 'who': 'a client'}}
                     for i in 'ab']
+    late = 10 + B.TEXT_OPEN_WEEKS + 1
     opened = cast.send(player, 'business', 'one', week=10, replies=reps())
     next(m for m in fake_supabase.rows('cast_messages') if m['id'] == opened['id'])['read_at'] = '2026-12-01T00:00:00Z'
-    B._expire_texts(player, 11)
+    B._expire_texts(player, late)
     assert fake_supabase.rows('business_runs')[0]['reputation'] == 50 + B.NO_REPLY_REP
-    unseen = cast.send(player, 'business', 'two', week=11, replies=reps())
-    B._expire_texts(player, 12)
+    unseen = cast.send(player, 'business', 'two', week=late, replies=reps())
+    B._expire_texts(player, late + B.TEXT_OPEN_WEEKS + 1)
     assert fake_supabase.rows('business_runs')[0]['reputation'] == 50 + B.NO_REPLY_REP
     assert next(m for m in fake_supabase.rows('cast_messages') if m['id'] == unseen['id'])['replied_with'] == '_none'
+
+
+def test_owner_texts_come_one_at_a_time_and_wait_for_your_answer(fake_supabase, player):
+    hid = _own(fake_supabase, player, 'Hair Salon', 2200)
+    B.run_card(player, 10)
+    reps = lambda: [{'id': i, 'label': 'x', 'response': None, 'cash': 0, 'sanity': 0, 'rel': 0, 'fx': {'holding': hid, 'who': 'a client'}}
+                    for i in 'ab']
+    first = cast.send(player, 'business', 'first', week=41, replies=reps())
+    second = cast.send(player, 'business', 'second', week=41, replies=reps())
+    row = lambda m: next(r for r in fake_supabase.rows('cast_messages') if r['id'] == m['id'])
+    assert not row(first).get('held') and row(second).get('held')          # the second waits behind the first
+    for wk in range(42, 42 + B.TEXT_OPEN_WEEKS):                     # playing on doesn't close the first
+        B._expire_texts(player, wk)
+    assert row(first)['replied_with'] is None and row(second).get('held')
+    cast.reply(player, first['id'], 'a')                             # answer it: the next one arrives
+    assert not row(second).get('held')
+
+
+def test_a_queued_owner_text_gets_its_full_time_once_it_arrives(fake_supabase, player):
+    hid = _own(fake_supabase, player, 'Hair Salon', 2200)
+    B.run_card(player, 10)
+    reps = lambda: [{'id': i, 'label': 'x', 'response': None, 'cash': 0, 'sanity': 0, 'rel': 0, 'fx': {'holding': hid, 'who': 'a client'}}
+                    for i in 'ab']
+    first = cast.send(player, 'business', 'first', week=10, replies=reps())
+    second = cast.send(player, 'business', 'second', week=10, replies=reps())
+    row = lambda m: next(r for r in fake_supabase.rows('cast_messages') if r['id'] == m['id'])
+    lapse = 10 + B.TEXT_OPEN_WEEKS + 1
+    B._expire_texts(player, lapse)                                   # the first lapses, the second arrives now
+    assert row(first)['replied_with'] == '_none'
+    assert not row(second).get('held') and row(second)['week'] == lapse - 1
+    B._expire_texts(player, lapse + 1)                               # and isn't closed straight away
+    assert row(second)['replied_with'] is None
 
 
 def test_a_reply_about_a_business_you_sold_does_nothing(fake_supabase, player, balance):

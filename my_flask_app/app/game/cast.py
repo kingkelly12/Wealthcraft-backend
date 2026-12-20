@@ -593,8 +593,11 @@ def reply(uid, message_id, reply_id):
     }
 
 
-def release_next(uid, character):
-    """You answered: their next held question arrives now (if nothing else from them is waiting on you)."""
+def release_next(uid, character, week=None):
+    """
+    You answered: their next held question arrives now (if nothing else from them is waiting on you).
+    Owner texts are re-dated to the week they arrive (`week`, else the clock's), so their time to answer starts then.
+    """
     waiting = _waiting(uid, character)
     if not waiting or any(not w.get('held') for w in waiting):
         return None
@@ -603,10 +606,17 @@ def release_next(uid, character):
     if not nxt:
         return None
     now = datetime.now(timezone.utc)
-    supabase.table('cast_messages').update({
+    upd = {
         'held': False, 'read_at': None, 'created_at': (now + timedelta(seconds=1)).isoformat(),
         'push_due_at': (now + PUSH_DELAY).isoformat(), 'pushed_at': None,
-    }).eq('id', nxt[0]['id']).execute()
+    }
+    if character == 'business':
+        if week is None:   # the week you're on now; owner texts carry the week just played
+            clock = supabase.table('player_game_clock').select('week').eq('user_id', str(uid)).limit(1).execute().data
+            week = int(clock[0]['week']) - 1 if clock else None
+        if week is not None:
+            upd['week'] = week
+    supabase.table('cast_messages').update(upd).eq('id', nxt[0]['id']).execute()
     return nxt[0]['id']
 
 

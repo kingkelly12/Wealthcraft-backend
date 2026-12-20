@@ -107,12 +107,26 @@ def _owned_grid(assets, liabilities, homes_list):
             listings = {str(r['id']): r for r in supabase.table('assets').select('id, name, category, image_url').in_('id', ids).execute().data or []}
         except Exception as e:
             logger.warning(f"Asset listings for the profile grid failed: {e}")
+    # The same business bought more than once (three dog walking crews) is one tile: "Dog Walking Crew ×3".
+    grouped = {}
     for a in assets:
         row = listings.get(str(a.get('asset_id'))) or {}
         if (row.get('category') or a.get('asset_type') or '').lower() != 'business':
             continue
-        tiles.append({'kind': 'business', 'id': a.get('id'), 'name': row.get('name') or a.get('name'), 'image_url': row.get('image_url'),
-                      'category': 'business', 'value': _num(a.get('value')), 'note': None})
+        name = row.get('name') or a.get('name')
+        key = str(a.get('asset_id') or name)
+        count = int(_num(a.get('quantity')) or 1)
+        if key in grouped:
+            grouped[key]['value'] += _num(a.get('value'))
+            grouped[key]['count'] += count
+            continue
+        grouped[key] = {'kind': 'business', 'id': a.get('id'), 'name': name, 'image_url': row.get('image_url'),
+                        'category': 'business', 'value': _num(a.get('value')), 'note': None, 'count': count}
+    for t in grouped.values():
+        if t['count'] > 1:
+            t['name'] = f"{t['name']} ×{t['count']}"
+        del t['count']
+        tiles.append(t)
     tiles.sort(key=lambda t: -t['value'])
     return tiles
 

@@ -88,6 +88,7 @@ WEEK_MARKET = (0.92, 1.08)
 
 REP_START, REP_MIN, REP_MAX = 50.0, 5.0, 98.0
 NO_REPLY_REP = -3
+TEXT_OPEN_WEEKS = 4           # an owner text waits this many weeks of play for your answer (the next one queues behind it)
 MAX_TEXTS_A_WEEK = 3          # one owner text a week per business, three at most
 NO_REPEAT_TEXTS = 26          # a business doesn't get the same text twice in this many of its texts (if it has enough)
 MAX_ON_CARD = 4
@@ -486,21 +487,23 @@ def explain(h, plan, dr, rep, fx, fixed):
 
 
 def _expire_texts(uid, before_week):
-    """Owner texts from earlier weeks with no answer. Opened and ignored: the business's reputation slips."""
+    """
+    Owner texts nobody answered in TEXT_OPEN_WEEKS weeks of play. Opened and ignored: the business's
+    reputation slips. Texts arrive one at a time, so the next queued one arrives as each lapses.
+    """
     from app.game import cast
-    rows = supabase.table('cast_messages').select('*').eq('user_id', str(uid)).eq('character', 'business') \
-        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').lt('week', before_week).execute().data or []
-    for m in rows:
-        if m.get('held'):
-            supabase.table('cast_messages').delete().eq('id', m['id']).execute()
-            continue
+    cutoff = int(before_week) - TEXT_OPEN_WEEKS
+    q = lambda: supabase.table('cast_messages').select('*').eq('user_id', str(uid)).eq('character', 'business') \
+        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null')
+    # Queued ones (held) aren't timed: at most cast.MAX_HELD wait, and each gets its full time once it arrives.
+    for m in q().neq('held', True).lt('week', cutoff).execute().data or []:
         supabase.table('cast_messages').update({'replied_with': '_none'}).eq('id', m['id']).execute()
         fx = ((m.get('replies') or [{}])[0].get('fx') or {})
         if fx.get('holding') and m.get('read_at'):
             _nudge_rep(fx['holding'], NO_REPLY_REP)
             cast.send(uid, 'business', f"⏰ {fx.get('who') or 'They'} waited for an answer that never came. Reputation {NO_REPLY_REP}.",
                       week=m.get('week'))
-        cast.release_next(uid, 'business')
+        cast.release_next(uid, 'business', week=int(before_week) - 1)
 
 
 def _nudge_rep(hid, delta):

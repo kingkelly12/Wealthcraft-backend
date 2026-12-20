@@ -20,6 +20,7 @@ import random
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from time import perf_counter
 
 from app import supabase
 from app.game.weekly_cards import CARDS
@@ -1020,9 +1021,28 @@ def _course_finished(uid, c):
         logger.warning(f'Course alerts failed for {uid}: {e}')
 
 
+def _timed(took, label, fn):
+    """Runs fn (errors still raise), noting how long it took."""
+    def run():
+        t = perf_counter()
+        try:
+            return fn()
+        finally:
+            took.append((f'  {label}', round((perf_counter() - t) * 1000)))
+    return run
+
+
 def complete_week(user_id: str) -> dict:
     """End the week: advance the clock, run the month on payday weeks, deal next week."""
     uid = str(user_id)
+    t0 = last = perf_counter()
+    took = []   # (step, ms): logged at the end so slow weeks show which step was slow
+
+    def lap(step):
+        nonlocal last
+        now = perf_counter()
+        took.append((step, round((now - last) * 1000)))
+        last = now
     clock = get_clock(uid)
     week = int(clock['week'])
     if not _can_play(clock):
@@ -1044,8 +1064,10 @@ def complete_week(user_id: str) -> dict:
     if not moved.data:
         raise WeekError('WEEK_COMPLETED', 'This week is already over.', 409)
 
+    lap('deck')
     meta = week_meta(week)
     gigs = _pay_gigs(uid)
+    lap('gigs')
     # Staybnb pays this week's nights before payday, so the month's statement includes them.
     stay = None
     try:
@@ -1053,6 +1075,7 @@ def complete_week(user_id: str) -> dict:
         stay = staybnb.settle_week(uid, week)
     except Exception as e:  # never blocks a week
         logger.error(f"Staybnb settlement failed for {uid} at week {week}: {e}", exc_info=True)
+    lap('staybnb')
     # Your businesses' week: customers, profit and why (app/game/business.py). Also before payday.
     biz = []
     try:
@@ -1060,6 +1083,7 @@ def complete_week(user_id: str) -> dict:
         biz = business.settle_week(uid, week)
     except Exception as e:  # never blocks a week
         logger.error(f"Business week failed for {uid} at week {week}: {e}", exc_info=True)
+    lap('business')
     month = None
     month_failed = False
     if meta['is_payday_week']:
@@ -1069,6 +1093,7 @@ def complete_week(user_id: str) -> dict:
         except Exception as e:  # the week still ends; the receipt says the month didn't run
             month_failed = True
             logger.error(f"Month processing failed for {uid} at week {week}: {e}", exc_info=True)
+        lap('payday')
 
     # The market moves one game week (app/game/market.py).
     market_week = None
@@ -1080,6 +1105,7 @@ def complete_week(user_id: str) -> dict:
         ProfileService.recalculate_net_worth(_uuid.UUID(uid))
     except Exception as e:  # the market never blocks a week
         logger.error(f"Market step failed for {uid} at week {week}: {e}")
+    lap('market')
 
     lines = []
     for c in cards:
@@ -1130,13 +1156,18 @@ def complete_week(user_id: str) -> dict:
     }
     # The cast, the squad, courses and the wishlist don't depend on each other, and neither does
     # dealing next week: do them all at once. None of them may block the week (the clock has moved on).
+    lap('totals')
+
     def guarded(label, fn, default):
         def run():
+            t = perf_counter()
             try:
                 return fn()
             except Exception as e:
                 logger.warning(f'{label} failed for {uid} at week {week}: {e}')
                 return default
+            finally:
+                took.append((f'  {label}', round((perf_counter() - t) * 1000)))
         return run
 
     def courses_done():
@@ -1155,8 +1186,9 @@ def complete_week(user_id: str) -> dict:
         guarded('Dreams', lambda: dreams.track(uid), []),
         guarded('Staybnb', lambda: staybnb.after_week(uid, week), None),
         guarded('Business texts', lambda: business.after_week(uid, week), 0),
-        lambda: state(uid, last_receipt=receipt),   # deals next week so the cliffhanger is a real card
+        _timed(took, 'Next week', lambda: state(uid, last_receipt=receipt)),   # deals next week so the cliffhanger is a real card
     )
+    lap('after-week (in parallel)')
     receipt.update({'texts': texts, 'squad': squad, 'courses_finished': courses_finished, 'wishlist_unlocked': wishlist_unlocked,
                     'dreams_reached': dreams_reached})
     if stay and stay_next:
@@ -1165,4 +1197,7 @@ def complete_week(user_id: str) -> dict:
     supabase.table('player_weeks').update({
         'status': 'completed', 'receipt': receipt, 'completed_at': receipt['completed_at'],
     }).eq('id', deck['id']).execute()
+    lap('save')
+    logger.info(f"Week {week} for {uid} took {round((perf_counter() - t0) * 1000)}ms: "
+                + ', '.join(f'{k.strip()} {v}' for k, v in took))
     return {'receipt': receipt, 'next': nxt}
