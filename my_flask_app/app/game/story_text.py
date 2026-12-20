@@ -27,12 +27,32 @@ Steps:
     (hired: the best-paid main job you have the experience for, if you have none)
     pregnant end_pregnancy birth adopt car_writeoff car_sold
     roommate_notice (four weeks' notice to your real roommate) roommate_out (they move out)
+    Your business (the biggest one you run, app/game/business.py):
+    biz rep ±N            its reputation (0-100)
+    biz demand ±P% Nw     more or fewer customers for the next N weeks
+    biz cap ±P% Nw        more or less you can serve (a broken oven, a new hire) for N weeks
+    biz cash ±W           money in weeks of its usual profit (scales with the business; may be 0.5)
+    biz cost ±P% Nw       a cost of P% of its usual weekly profit, every week for N weeks (a rent rise)
+    biz share +P% Nw      a partner takes P% of each week's profit for N weeks (an investor's cut)
+    staybnb boost Nw      your Staybnb listing gets more bookings for N weeks (app/game/staybnb.py)
+    promote               your main job moves up a rung: the next title in its field, 12%+ more (app/game/careers.py)
+    raise -N              a pay cut of N a month
+    gig_pay ±N            your side gig pays N more (or less) a week;  gig_end  the gig ends
+    pay_debt N            pay N (or what you have, or what's owed) off your costliest debt, from your cash
 
 Conditions (the event header's 4th field, comma separated; also after "if"):
-    job no_job rental no_rental vehicle student_loan payday owner
+    job no_job (a main job or not: a gig alone is no_job)  rental no_rental vehicle student_loan payday owner
     single stage:X stage:X+ partner cohabiting opposite_sex same_sex player:guy|girl
     flag:NAME kids kids_home kid_age:A-B pregnant ex divorced pays_support age:A-B
     has_roommate (a real roommate shares your rented place)
+    business (you run one)  business:food|shop|beauty|service|venue|farm|online (your biggest is that kind)
+    staybnb (your room is listed or paused on Staybnb)   mortgage (you're paying one off)
+    employed (a main job, not only a gig)  gig (a side gig)  field:X (your main job's field: finance retail tech
+    marketing energy logistics health hospitality creative education construction public manufacturing telecoms
+    aviation automotive)  level:entry|junior|mid|senior|executive (+ for that rung or higher)
+    tenure:A-B (months in your main job)
+    Text: {job} (your main job's title) and {company} (its employer).
+    debt (you owe money; a mortgage doesn't count)  invests (you hold stocks)  balance<N, balance>=N (cash in hand)
     dream:KEY (the player picked that dream: app/game/dreams.py)
     <meter><op>N (e.g. partner<45, boss>=60)   followup (only as a follow-up)   urgent (dealt first)
     !<condition> negates.
@@ -42,7 +62,7 @@ import re
 METERS = {'partner', 'landlord', 'boss', 'friends', 'car', 'neighbours', 'kids', 'mom', 'bestie', 'roommate', 'ex', 'credit'}
 BARE = {'evict', 'move_home', 'fired', 'quit', 'hired', 'meet', 'engage', 'marry', 'breakup', 'divorce', 'separate', 'reconcile',
         'move_out', 'pregnant', 'end_pregnancy', 'birth', 'adopt', 'car_writeoff', 'car_sold',
-        'roommate_notice', 'roommate_out', 'mom_dream'}
+        'roommate_notice', 'roommate_out', 'mom_dream', 'promote', 'gig_end'}
 NUMBERED = {'raise', 'laid_off', 'move_in', 'alimony', 'child_support', 'mom_fund'}   # mom_fund: +/- dollars in Mom's fund
 STAGES = {'dating', 'committed', 'engaged', 'married'}
 WARN_WEEKS = 26
@@ -52,7 +72,7 @@ MAJOR = {'evict', 'move_home', 'fired', 'laid_off', 'breakup', 'divorce', 'separ
 # The text tokens events may use (filled in by story.fill).
 TOKENS = {'partner', 'Partner', 'he', 'He', 'him', 'Him', 'his', 'His', 'himself', 'Himself', 'ex', 'Ex',
           'ex_he', 'Ex_he', 'ex_him', 'ex_his', 'Ex_his', 'ex_himself', 'kid', 'Kid', 'kid_he', 'Kid_he',
-          'kid_him', 'kid_his', 'Kid_his', 'kid_himself', 'roommate'}
+          'kid_him', 'kid_his', 'Kid_his', 'kid_himself', 'roommate', 'business', 'Business', 'job', 'Job', 'company', 'Company'}
 
 
 def walk(steps):
@@ -74,9 +94,16 @@ def is_major(all_steps) -> bool:
 
 _COND_WORDS = {'job', 'no_job', 'rental', 'no_rental', 'vehicle', 'student_loan', 'payday', 'owner', 'single',
                'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'kids', 'kids_home', 'pregnant', 'ex', 'divorced',
-               'pays_support', 'followup', 'urgent', 'has_roommate', 'mom_goal'}
+               'pays_support', 'followup', 'urgent', 'has_roommate', 'mom_goal', 'business', 'staybnb', 'mortgage',
+               'employed', 'gig', 'debt', 'invests'}
+FIELD_WORDS = ('finance', 'retail', 'tech', 'marketing', 'energy', 'logistics', 'health', 'hospitality', 'creative',
+               'education', 'construction', 'public', 'manufacturing', 'telecoms', 'aviation', 'automotive')
 _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|married)\+?)|(?:player:(?:guy|girl))|'
                       r'(?:flag:\w+)|(?:kid_age:\d+(?:-\d+)?)|(?:age:\d+(?:-\d+)?)|'
+                      r'(?:business:(?:food|shop|beauty|service|venue|farm|online))|'
+                      r'(?:field:(?:' + '|'.join(FIELD_WORDS) + r'))|'
+                      r'(?:level:(?:entry|junior|mid|senior|executive)\+?)|(?:tenure:\d+(?:-\d+)?)|'
+                      r'(?:balance(?:<=|>=|<|>)\d+)|'
                       r'(?:mom_stage:(?:working|no_nights|part_time|retired)\+?)|'
                       r'(?:dream:(?:retire_mom|find_love|first_car|own_home|family|owe_nobody|business|millionaire))|'
                       r'(?:(?:' + '|'.join(sorted(METERS)) + r')(?:<=|>=|<|>|=)-?\d+))$')
@@ -135,6 +162,24 @@ def atom(text):
     if m:
         return {'act': m.group(1), 'n': _num(m.group(2)), 'rate': _num(m.group(3)), 'months': int(m.group(4)),
                 **({'name': m.group(5)} if m.group(5) else {})}
+    m = re.fullmatch(r'gig_pay\s+([+-]\d+)', t)
+    if m:
+        return {'act': 'gig_pay', 'n': int(m.group(1))}
+    m = re.fullmatch(r'staybnb\s+boost\s+(\d+)w', t)
+    if m:
+        return {'act': 'staybnb_boost', 'w': int(m.group(1))}
+    m = re.fullmatch(r'biz\s+rep\s+([+-]\d+)', t)
+    if m:
+        return {'act': 'biz', 'rep': int(m.group(1))}
+    m = re.fullmatch(r'biz\s+(demand|cap|cost)\s+([+-]\d+)%\s+(\d+)w', t)
+    if m:
+        return {'act': 'biz', m.group(1): int(m.group(2)) / 100, 'w': int(m.group(3))}
+    m = re.fullmatch(r'biz\s+share\s+\+(\d+)%\s+(\d+)w', t)
+    if m and 0 < int(m.group(1)) < 100:
+        return {'act': 'biz', 'share': int(m.group(1)) / 100, 'w': int(m.group(2))}
+    m = re.fullmatch(r'biz\s+cash\s+([+-]\d+(?:\.\d+)?)', t)
+    if m:
+        return {'act': 'biz', 'cash': float(m.group(1))}
     words = t.split()
     head, rest = words[0], words[1:]
     if head == 'warn' and len(rest) == 1 and rest[0] in ('landlord', 'boss'):
@@ -145,6 +190,8 @@ def atom(text):
         return {'unflag': rest[0]}
     if head in ('cash', 'sanity', 'income') and len(rest) == 1:
         return {head: _num(rest[0])}
+    if head == 'pay_debt' and len(rest) == 1:
+        return {'act': 'pay_debt', 'n': _num(rest[0])}
     if head in NUMBERED and len(rest) == 1:
         return {'act': head, 'n': _num(rest[0])}
     if head in ('move_in', 'laid_off') and not rest:   # the number is optional for these

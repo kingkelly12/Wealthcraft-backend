@@ -1,0 +1,1437 @@
+# The Till Is $200 Short | emergency | Calculator | field:finance, level:entry |
+Cashing up at five, your till is $200 short. Your supervisor is already putting their coat on.
+- Report it straight away | 0 | 0 | -2 | 0 | You flag it. Two hours of recounting later, the $200 turns up stuck behind a drawer.
+> boss +8
+- Cover it from your own pocket | 200 | 0 | -4 | 0 | You quietly put in $200 of your own.
+> 30%: boss -10, say "The audit finds the stuck note anyway. Now there's an extra $200 nobody can explain." | else: say "Nobody ever knows. Your bank balance knows."
+
+# Month-End Close | challenge | Calculator | field:finance, level:junior+ |
+The last three days of the month. The numbers don't balance and everyone is eating lunch at their desks.
+- Stay late until it balances | 0 | 0 | -5 | 0 | You find it at 11pm: a decimal point in the wrong place. Your manager notices who found it.
+> boss +10; 20%: raise 200, say "At your review, 'found the decimal' comes up. So does a raise."
+- Leave at six, it can wait | 0 | 0 | 3 | 0 | You leave at six. The others are still there at nine.
+> boss -8
+
+# The Uncle Wants a Hot Tip | neutral | TrendingUp | field:finance |
+At a cousin's wedding, an uncle corners you. "You work in finance. What should I buy?"
+- Tell him: an index fund | 0 | 0 | 2 | 0 | "Boring," he says. In five years he'll thank you. Not today.
+> friends +2
+- Name a stock you like | 0 | 0 | 1 | 0 | You name a stock you've been reading about.
+> 50%: friends +5, say "It doubles. Now the whole family wants tips." | else: friends -5, say "It halves. He brings it up at every family gathering."
+
+# The Four-Hour Compliance Course | neutral | ClipboardCheck | field:finance |
+A four-hour compliance course is due Friday. You could click through it in 20 minutes if you skip the videos.
+- Actually do it | 0 | 0 | -2 | 0 | You learn one new thing, and it's about something you did last month.
+> boss +3
+- Click through it | 0 | 0 | 2 | 0 | Done in 18 minutes.
+> 25%: warn boss, boss -10, say "The system logs how long you spent on each video. Compliance would like a word." | else: say "Nobody checks. This time."
+
+# Bonus Season | opportunity | Banknote | field:finance, level:mid+ |
+The team that hit target gets two months' pay as a bonus. You helped, but your name isn't on the slides.
+- Email your manager what you did | 0 | 0 | 1 | 0 | A short, polite email with numbers.
+> 50%+boss: cash 3000, boss +3, say "Your name goes on. The bonus lands: $3,000." | else: cash 800, say "A smaller bonus: $800. Next year you'll get your name on the slides earlier."
+- Wait and hope | 0 | 0 | -1 | 0 | You wait.
+> 30%: cash 1500, say "They remember you: $1,500." | else: say "No bonus. The people on the slides get one."
+
+# The Doorbuster Sale | challenge | ShoppingBag | field:retail |
+The store opens at 6am for the biggest sale of the year. There's already a queue, and someone brought a folding chair.
+- Volunteer for the doors | 0 | 0 | -4 | 0 | You survive the rush and sell more than anyone that day.
+> boss +10; cash 80; say "Your manager hands you an $80 thank-you."
+- Hide in the stockroom | 0 | 0 | 1 | 0 | You fold the same jumper 40 times.
+> boss -5
+
+# The Worn Wedding Shoes | challenge | UserX | field:retail, level:entry |
+A woman wants to return shoes she has clearly worn to a wedding. There's confetti in them. She wants your manager.
+- Get the manager | 0 | 0 | 1 | 0 | Your manager gives her store credit. She leaves a five-star review naming you, somehow.
+> boss +2
+- Say no, firmly and kindly | 0 | 0 | -2 | 0 | You explain the returns policy and point at the confetti.
+> 50%: boss +6, say "Your manager heard it all. 'Perfect,' they say." | else: boss -4, say "She posts about you online. Head office calls your manager."
+
+# The Stock Count Is Down | emergency | Search | field:retail, level:junior+ |
+Stock counts are down $3,000 this quarter. You have a feeling it's one of the weekend staff.
+- Raise it, with evidence | 0 | 0 | -3 | 0 | You pull the till logs and the camera times.
+> 60%: boss +10, say "You were right. Your manager likes how you handled it." | else: boss -5, friends -3, say "It was a stock system error. The weekend staff now know you suspected them."
+- Tighten the checks quietly | 0 | 0 | 1 | 0 | Bag checks for everyone, you included. The losses stop.
+> boss +4
+
+# The Mystery Shopper | opportunity | Eye | field:retail |
+Word is a mystery shopper is coming this week. They score the store, and the score goes to head office.
+- Be your best self all week | 0 | 0 | -2 | 0 | You greet every customer like they're the mystery shopper.
+> 60%: boss +8, cash 50, say "The store scores 96%. Your name is in the report, with a $50 voucher." | else: boss +2, say "They came on your day off."
+- Act normal | 0 | 0 | 1 | 0 | You act normal.
+> 40%: boss -6, say "They came while you were on your phone." | else: say "They came on your day off."
+
+# Staff Discount Weekend | neutral | ShoppingBag | field:retail |
+The staff discount doubles to 40% for one weekend. Everything you've wanted for months is suddenly almost reasonable.
+- Buy what you've wanted | 180 | 0 | 4 | 0 | New shoes, a new jacket. You look like an advert for the store.
+- Buy nothing | 0 | 0 | -1 | 0 | You walk past it all, every shift, for a whole weekend.
+
+# Production Is Down | emergency | Cpu | field:tech |
+It's 2am. Your phone is ringing. The app is down, and the error mentions something you changed today.
+- Get up and fix it | 0 | 0 | -5 | 0 | You roll it back by 3am and write up what happened.
+> boss +10
+- Mute it, someone's on call | 0 | 0 | 2 | 0 | You sleep.
+> 50%: boss -15, warn boss, say "Nobody else knew your change. It was down for six hours." | else: boss -3, say "The on-call engineer fixes it. They know whose change it was."
+
+# Let's Rewrite Everything | neutral | Laptop | field:tech, level:mid+ |
+A new engineer wants to rewrite the whole system in a framework that came out last month.
+- Argue for fixing what you have | 0 | 0 | -1 | 0 | You bring numbers. The rewrite is shelved.
+> 60%: boss +5, say "Six months later the framework's makers abandon it. You look wise." | else: friends -2, say "The new engineer calls you 'legacy' in a meeting."
+- Let them try | 0 | 0 | 2 | 0 | You let them build a prototype.
+> 30%: boss +5, say "It's actually faster. Huh." | else: boss -5, say "Three months in, it's half done and the old system still runs everything."
+
+# 400 Tickets in the Queue | challenge | MessageCircle | field:tech, level:entry |
+400 support tickets. Customers are angry. Most of them are asking the same question.
+- Write one great help article | 0 | 0 | 1 | 0 | You write the answer once and link it 300 times.
+> boss +8; 25%: raise 150, say "Your manager shows the article to a director. A small raise follows."
+- Answer them one by one | 0 | 0 | -4 | 0 | One by one. By Friday, 400 has become 380.
+> boss +2
+
+# The AI Wrote Your Feature | neutral | Bug | field:tech, level:junior+ |
+You let an AI tool write a whole feature. It works. You're not entirely sure how.
+- Read every line before shipping | 0 | 0 | -2 | 0 | You find a bug that would have charged some customers twice.
+> boss +6
+- Ship it, it passed the tests | 0 | 0 | 2 | 0 | It passed the tests.
+> 35%: boss -12, say "It charged some customers twice. The incident report has your name on it." | else: boss +3, say "It works. Your manager says you're 'fast now'."
+
+# The Spin-Off Team | opportunity | Sparkles | field:tech, level:mid+ |
+Your company is spinning off a new product as a startup. They want you on it at 20% less pay, plus shares.
+- Take the shares | 0 | 0 | 3 | 0 | You join. The new office has a slide and no chairs.
+> raise -600; 15%: cash 25000, say "Two years later it sells. Your shares pay $25,000." | else: say "It's still 'about to raise money'. Your shares make a nice story."
+- Keep your salary | 0 | 0 | 1 | 0 | You stay put. You'll check how it's doing on LinkedIn.
+
+# The Brand Post Goes Viral | emergency | Smartphone | field:marketing |
+The brand account you run posted a joke. It's going viral for the wrong reasons. Your phone won't stop buzzing.
+- Apologise and delete, fast | 0 | 0 | -3 | 0 | A short, human apology. It calms down by evening.
+> boss -3
+- Reply with another joke | 0 | 0 | 2 | 0 | You reply in character.
+> 40%: boss +12, say "The internet loves it. Your followers double." | else: boss -15, warn boss, say "It makes it worse. A news site picks it up."
+
+# Blue Feels Too Blue | challenge | Paintbrush | field:marketing |
+The client has rejected the campaign a third time. This time because "the blue feels too blue".
+- Make it less blue | 0 | 0 | -2 | 0 | You make it teal. They love it. It's the first version.
+> boss +5
+- Push back and explain | 0 | 0 | 1 | 0 | You walk them through the research behind the colour.
+> 50%: boss +8, say "They agree. Grudgingly." | else: boss -5, say "They ask for a new account manager."
+
+# The Influencer Who Didn't Post | emergency | Video | field:marketing, level:junior+ |
+The influencer you paid $2,000 of the budget hasn't posted. Launch day was yesterday.
+- Chase them hard | 0 | 0 | -2 | 0 | You email, call and send three voice notes.
+> 60%: boss +5, say "They post, with 'sorry guys, life happened'. It does well." | else: boss -8, say "They've gone quiet. Your manager asks who picked them."
+- Post it yourself | 0 | 0 | 1 | 0 | You film the campaign on your own phone and post it on the brand page.
+> boss +3
+
+# Awards Night | opportunity | Trophy | field:marketing |
+Your campaign is shortlisted for an industry award. Tickets for the dinner are $150.
+- Buy a ticket and go | 150 | 0 | 5 | 0 | You get dressed up.
+> 30%: boss +12, raise 200, say "You win! Your manager puts the trophy on your desk for a week." | else: friends +3, say "You don't win, but you leave with five contacts and a goodie bag."
+- Watch the stream from home | 0 | 0 | 1 | 0 | You watch it in pyjamas.
+> 25%: boss +5, say "You win! You hear your name with a mouth full of noodles."
+
+# The Rebrand Nobody Asked For | neutral | Layers | field:marketing, level:mid+ |
+Head office wants a new logo. The old one is fine. The budget is $50,000.
+- Do it properly | 0 | 0 | -3 | 0 | Research, focus groups and a logo that's 3% different. Everyone loves it.
+> boss +6
+- Suggest spending it on ads | 0 | 0 | 1 | 0 | You suggest ads instead.
+> 50%+boss: boss +8, say "Sales go up 12%. You're 'the sensible one' now." | else: boss -5, say "The CEO really wanted a new logo."
+
+# The Skipped Safety Check | emergency | ShieldAlert | field:energy |
+The crew wants to skip a lockout check to finish early. "It's been fine every other time."
+- Insist on the full check | 0 | 0 | -2 | 0 | You do it by the book. The crew moans until the supervisor praises you.
+> boss +8; friends -2
+- Skip it with them | 0 | 0 | 2 | 0 | You skip it.
+> 15%: warn boss, boss -15, sanity -8, say "A valve was live. Nobody's hurt, but there's an investigation." | else: friends +3, say "Fine, this time."
+
+# The Remote Site Rotation | opportunity | MapPin | field:energy |
+There's a four-week rotation at a remote site. Double pay, a bunk in a container, no signal after 8pm.
+- Sign up | 0 | 0 | -4 | 0 | Four weeks of early starts and card games. You come back tired, tanned and richer.
+> cash 2500; friends -3
+- Stay home | 0 | 0 | 2 | 0 | Someone else comes back with a new phone and stories.
+
+# The Blackout | emergency | Zap | field:energy |
+Half the city has lost power. Your phone shows 47 missed calls from work.
+- Go in and help | 0 | 0 | -4 | 0 | You work through the night. The lights come back at 5am.
+> boss +10; cash 200
+- Call back tomorrow | 0 | 0 | 1 | 0 | You sleep through it. By candlelight.
+> boss -10
+
+# Can You Fix Our Power? | neutral | Zap | field:energy |
+Your aunt's power is out. She's sure you can "just call someone", because you work in energy.
+- Explain kindly that you can't | 0 | 0 | 1 | 0 | She doesn't believe you. "You're too humble."
+- Call a colleague anyway | 0 | 0 | -1 | 0 | You call someone in operations.
+> 50%: mom +5, say "Her lights come on an hour later. She tells the whole family you did it." | else: boss -3, say "Your colleague asks why you're calling about your aunt during an outage."
+
+# The Solar Team | opportunity | Sun | field:energy, level:junior+ |
+Your company is starting a solar team. Joining means retraining, and six months of being the new one again.
+- Join the solar team | 0 | 0 | -2 | 0 | You retrain on weekends.
+> flag solar_team 52w; 50%: promote, say "Within a year you're leading installs." | else: boss +5, say "It's slow, but it's the future and you're in it."
+- Stay with what you know | 0 | 0 | 1 | 0 | You stay where you're the expert.
+
+# The Blue Gate After the Big Tree | challenge | Map | field:logistics, level:entry |
+The delivery address is "the blue gate after the big tree". There are four blue gates. There are many trees.
+- Call the customer | 0 | 0 | -1 | 0 | They describe the tree in loving detail. You find it.
+> boss +2
+- Mark it as a failed delivery | 0 | 0 | 1 | 0 | You mark it failed.
+> 50%: boss -5, say "The customer complains. It was a wedding dress." | else: say "They collect it from the depot. No harm done."
+
+# Stuck at the Port | emergency | Box | field:logistics, level:mid+ |
+A container of a client's stock is stuck at the port. Someone offers to "speed it up" for $300 cash.
+- Do it the official way | 0 | 0 | -3 | 0 | Forms, calls and four extra days.
+> boss -3
+- Pay the $300 | 300 | 0 | 1 | 0 | It's out in an hour.
+> 20%: warn boss, boss -15, say "An audit finds the payment. 'We don't do that here.'" | else: boss +5, say "The client is thrilled. You feel a bit grubby."
+
+# Peak Season Overtime | opportunity | Clock | field:logistics |
+It's the busiest month of the year. Overtime is open: time and a half for every extra shift.
+- Take every shift | 0 | 0 | -6 | 0 | Six days a week. You dream about barcodes.
+> cash 900; friends -4
+- Take two extra shifts | 0 | 0 | -2 | 0 | Just two. Enough for something nice.
+> cash 300
+
+# The Route Software | neutral | Map | field:logistics, level:junior+ |
+Head office brings in software that plans every route. It sends trucks through a market on market day.
+- Report it, with examples | 0 | 0 | -1 | 0 | You send a list of 12 bad routes, with photos.
+> boss +8
+- Quietly use your own routes | 0 | 0 | 2 | 0 | You use the routes you know.
+> 50%: boss -6, say "The software flags you as 'non-compliant'." | else: boss +3, say "Your team is the only one on time."
+
+# The Forklift Licence | opportunity | GraduationCap | field:logistics, level:entry |
+The warehouse will pay for a forklift licence if you do the course on Saturdays.
+- Do the course | 0 | 0 | -2 | 0 | Four Saturdays. You pass, and you can now lift a car.
+> raise 120; boss +3
+- Keep your Saturdays | 0 | 0 | 2 | 0 | Your Saturdays stay yours.
+
+# Stay for Another Eight Hours? | challenge | Hospital | field:health |
+Two people called in sick. Your manager asks if you can stay for another eight hours.
+- Stay | 0 | 0 | -6 | 0 | Sixteen hours. A patient's daughter brings you a samosa at hour twelve.
+> boss +8; cash 150
+- Say you can't | 0 | 0 | 1 | 0 | You go home. You feel guilty for an hour, then sleep for ten.
+> boss -3
+
+# The Card From a Patient | neutral | HandHeart | field:health |
+A patient you looked after last year comes back with a card. "You were the only one who explained things."
+- Stick it in your locker | 0 | 0 | 5 | 0 | On bad days you read it again.
+- Hug them, back to work | 0 | 0 | 3 | 0 | You smile all shift.
+
+# The Wrong Dose | emergency | Syringe | field:health, level:junior+ |
+A colleague gave a patient the wrong dose. The patient is fine. Your colleague is begging you not to report it.
+- Report it | 0 | 0 | -3 | 0 | You report it.
+> boss +6; friends -4; say "The review is kind. The ward gets a new double-check."
+- Keep it between you | 0 | 0 | -2 | 0 | You keep it quiet.
+> 20%: warn boss, boss -15, say "It comes out in an audit, and so does the fact that you knew." | else: friends +3
+
+# Night Shift Snacks | neutral | Coffee | field:health |
+On night shift the ward runs on snacks, and it's your turn to bring them.
+- Bring a proper spread | 25 | 0 | 4 | 0 | Mandazi, fruit and good coffee. You're a legend until morning.
+> friends +4
+- Bring one packet of biscuits | 4 | 0 | 1 | 0 | Someone says "oh". Just "oh".
+> friends -2
+
+# The Specialist Course | opportunity | GraduationCap | field:health |
+The hospital will pay half of a specialist course. Your half is $1,200 and a year of evenings.
+- Enrol | 1200 | 0 | -3 | 0 | You study after shifts, in the car park, on your breaks.
+> 70%: promote, say "You finish. The new role comes with a new badge and better pay." | else: raise 200, say "You pass, but there's no role open yet. A small raise for now."
+- Not this year | 0 | 0 | 1 | 0 | Maybe next year.
+
+# The Food Critic | challenge | ChefHat | field:hospitality |
+Someone at seat 12 is photographing every plate and taking notes. Everyone thinks it's a critic.
+- Give them your best service | 0 | 0 | -2 | 0 | Attentive, not creepy. You hope.
+> 40%: boss +10, say "It was a critic. The review mentions 'warm, sharp service'." | else: say "It was a man who just really likes food photos."
+- Treat them like everyone | 0 | 0 | 1 | 0 | Same as anyone.
+> 30%: boss -5, say "It was a critic. 'Service was fine.' Ouch."
+
+# Who Gets the Tips | neutral | Coins | field:hospitality, !level:mid+ |
+The kitchen says the floor staff keep all the tips. The floor staff say the kitchen gets free meals.
+- Push for an even split | 0 | 0 | 1 | 0 | You suggest a fair split. It sticks.
+> friends +4; boss +2
+- Stay out of it | 0 | 0 | 0 | 0 | You stay out of it. Both sides decide you're on the other side.
+> friends -2
+
+# Three Weddings, One Weekend | opportunity | PartyPopper | field:hospitality |
+Three weddings in one weekend. The extra shifts pay well and the tips are huge.
+- Work all three | 0 | 0 | -5 | 0 | You carry 400 plates and dance with somebody's grandmother.
+> cash 450
+- Work one | 0 | 0 | -1 | 0 | One wedding, good tips, home by midnight.
+> cash 150
+
+# The Regular Who Never Tips | neutral | Coffee | field:hospitality |
+The same customer comes in every day, orders the most complicated drink on the menu, and never tips.
+- Make it perfect anyway | 0 | 0 | 1 | 0 | Perfect, every time.
+> 20%: cash 200, say "Before he moves abroad, he leaves $200 in an envelope." | else: say "Still no tip. But he tells your manager you're the best."
+- A little less foam each day | 0 | 0 | 2 | 0 | Petty, but satisfying.
+> 30%: boss -5, say "He complains to your manager about the foam."
+
+# The Very Important Guest | challenge | Key | field:hospitality, level:junior+ |
+A guest says they're "very important" and wants the best suite at the standard price. Loudly.
+- Politely say no | 0 | 0 | -1 | 0 | You hold firm.
+> 50%: boss +5, say "Your manager backs you." | else: boss -3, say "They were a travel blogger with two million followers."
+- Upgrade them | 0 | 0 | 1 | 0 | You upgrade them.
+> 50%: boss +5, say "They write a glowing review naming you." | else: boss -8, say "The suite was booked. You have to move them out at midnight."
+
+# Make the Logo Bigger | challenge | Paintbrush | field:creative |
+The client wants the logo bigger. Then bigger again. It's now half the poster.
+- Make it bigger | 0 | 0 | -2 | 0 | It's enormous. They love it. You don't put it in your portfolio.
+> boss +3
+- Show them why not | 0 | 0 | 1 | 0 | You mock up three sizes side by side.
+> 50%: boss +6, say "They pick the smallest. Miracles happen." | else: boss -3, say "They pick the biggest."
+
+# For the Exposure | neutral | Camera | field:creative |
+A big brand wants you to make something for free "for the exposure". They have three million followers.
+- Do it for free | 0 | 0 | -2 | 0 | You do it.
+> 25%: cash 1200, say "One of their followers hires you for a paid job: $1,200." | else: say "They tag you once. Exposure, as promised."
+- Send your rates | 0 | 0 | 2 | 0 | You send a polite rate card.
+> 30%: cash 600, say "They pay! $600." | else: say "They never reply."
+
+# The Two-Year-Old Portfolio | opportunity | Layers | field:creative, level:junior+ |
+Your portfolio is two years old. Your best work isn't in it.
+- Rebuild it over the weekends | 0 | 0 | -2 | 0 | Three weekends. It looks sharp.
+> flag fresh_portfolio 26w; 40%: raise 250, say "Your manager sees it and worries you'll leave. A raise follows."
+- Leave it for now | 0 | 0 | 1 | 0 | You'll get to it. Probably.
+
+# One More Take | challenge | Video | field:creative, level:entry |
+The shoot was meant to wrap at six. It's 11pm. The director wants "one more take" for the ninth time.
+- Stay to the end | 0 | 0 | -4 | 0 | It wraps at 1am. You get your name in the credits and cold pizza.
+> boss +6
+- Leave at midnight | 0 | 0 | 1 | 0 | You slip out.
+> boss -5
+
+# Your Design on Someone's T-Shirt | emergency | Eye | field:creative |
+A big shop is selling T-shirts with your design on them. You never sold it to anyone.
+- Send a formal letter | 0 | 0 | -2 | 0 | A clear letter, with your files and dates.
+> 50%: cash 1500, say "They settle: $1,500, and the shirts come down." | else: say "They ignore you. The shirts stay up."
+- Post it side by side online | 0 | 0 | 2 | 0 | You post your original next to their shirt.
+> 40%: cash 800, friends +4, say "It goes viral. They pay you $800 and apologise." | else: say "A few likes. The shirts sell out."
+
+# The 11pm Parent Email | challenge | Mail | field:education |
+A parent emails at 11pm asking why their child got a B. It's the fourth email this week.
+- Reply in the morning, kindly | 0 | 0 | 1 | 0 | You reply at 8am with the marking scheme attached.
+> boss +3
+- Reply now, honestly | 0 | 0 | -2 | 0 | You reply at 11:04pm.
+> 40%: boss -8, say "Your reply gets forwarded to the head." | else: say "They're so surprised you replied that they stop."
+
+# The Staffroom Collection | neutral | Cake | field:education |
+Another collection for a colleague's birthday. The third this month.
+- Put in $10 | 10 | 0 | 1 | 0 | You sign the card. You've never spoken to them.
+> friends +2
+- Skip this one | 0 | 0 | 0 | 0 | You skip it. Your name is missing from the list, and someone notices.
+> friends -2
+
+# One Child Missing | emergency | Bus | field:education |
+You're in charge of 40 children on a school trip to a national park. You count 39.
+- Stop everyone and do a headcount | 0 | 0 | -3 | 0 | Calm voice, buddy pairs, a second count.
+> boss +8; say "He was in the toilets. You'll never forget the feeling."
+- Ask the kids where he is | 0 | 0 | -2 | 0 | You ask the group.
+> 50%: boss +3, say "His friend knows. He's buying a souvenir." | else: boss -5, say "Nobody knows. Twenty terrible minutes."
+
+# You're Why I Didn't Give Up | neutral | Heart | field:education |
+A student you taught years ago messages you. They just got their first job. "You're why I didn't give up."
+- Reply, and say how proud you are | 0 | 0 | 6 | 0 | You read it four times.
+- Screenshot it for bad days | 0 | 0 | 5 | 0 | You save it in a folder called "why".
+
+# Exam Marking Weekend | opportunity | ClipboardCheck | field:education |
+The national exam board needs markers. $400 for a weekend of marking.
+- Mark the papers | 0 | 0 | -4 | 0 | 200 essays about the same poem.
+> cash 400
+- Rest | 0 | 0 | 3 | 0 | You don't look at a single essay.
+
+# The Rain Day | neutral | CloudRain | field:construction, !level:senior+ |
+It's pouring. The site is closed for the day.
+- Do a small paid job nearby | 0 | 0 | -1 | 0 | A neighbour needs a door rehung. You're dry, mostly.
+> cash 60; neighbours +3
+- Rest | 0 | 0 | 3 | 0 | You sleep in and watch the rain like a retired man.
+
+# The Cheaper Cable | emergency | Hammer | field:construction, !level:senior+ |
+The foreman tells you to use cheaper cable than the plans say. "Nobody will know."
+- Refuse, and tell the site manager | 0 | 0 | -2 | 0 | You refuse.
+> 50%: boss +8, say "The site manager backs you. The foreman is moved to another site." | else: boss -6, friends -3, say "You're 'difficult' now. But the building is safe."
+- Do what you're told | 0 | 0 | -3 | 0 | You put it in.
+> 15%: warn boss, sanity -6, say "An inspector finds it. Your name is on the job sheet." | else: say "Nobody knows. You know."
+
+# The Boots With a Hole | neutral | Footprints | field:construction, !level:senior+ |
+Your safety boots have a hole. Good ones cost $90.
+- Buy good boots | 90 | 0 | 2 | 0 | Your feet stay dry and you stop limping by three.
+- Tape them | 0 | 0 | -2 | 0 | Tape works. Until it rains.
+> 20%: sanity -4, say "A nail goes through on Thursday. A tetanus shot and a lesson."
+
+# The Saturday Job | opportunity | Wrench | field:construction |
+A client asks you to do some work at their house on Saturday, cash in hand.
+- Do it | 0 | 0 | -2 | 0 | A long Saturday and a fat envelope.
+> cash 350; 20%: boss -8, say "The client turns out to be your boss's sister-in-law. Awkward."
+- Pass | 0 | 0 | 1 | 0 | You keep your weekend.
+
+# The Ribbon Cutting | neutral | Building | field:construction |
+The building you worked on for a year opens. There's a ribbon and speeches. Nobody invited the crew.
+- Take your family to see it | 0 | 0 | 5 | 0 | You point at a wall. "I did that wall." Your mom photographs it.
+> mom +3
+- Get on with the next site | 0 | 0 | 1 | 0 | You drive past it every morning, and smile every time.
+
+# The Form for the Form | challenge | FileText | field:public |
+Someone needs a stamp. For the stamp they need a form. The form is out of stock.
+- Photocopy one from the back office | 0 | 0 | 2 | 0 | You find one. They nearly cry with relief.
+- Tell them to come back next week | 0 | 0 | -2 | 0 | It's their fourth visit. They look at you like you are the system.
+
+# The Minister's Visit | challenge | Landmark | field:public |
+The minister visits on Friday. Your boss wants everything to "look busy".
+- Polish the programme report | 0 | 0 | -3 | 0 | You make the numbers clear and the story honest.
+> boss +6; 15%: promote, say "The minister asks who wrote it. Your name goes up the line."
+- Look busy | 0 | 0 | 1 | 0 | You type very loudly.
+
+# The Hiring Freeze | emergency | Snowflake | field:public |
+The government freezes hiring and raises for a year. Your team is two people short.
+- Cover the extra work | 0 | 0 | -4 | 0 | You do two jobs for one salary.
+> boss +6
+- Do your job, and flag the gap | 0 | 0 | 0 | 0 | You write a memo about the gap. It's filed.
+> boss -2
+
+# The Envelope on Your Desk | emergency | Mail | field:public |
+A businessman leaves an envelope on your desk: $500 to "move his file to the top".
+- Hand it back | 0 | 0 | 2 | 0 | He looks surprised, then almost respectful.
+> boss +4
+- Keep it | 0 | 500 | -4 | 0 | You move the file.
+> 20%: fired, say "It was a sting. You're suspended, then let go." | else: say "Nobody finds out. You think about it a lot."
+
+# The Pension Talk | neutral | PiggyBank | field:public |
+HR runs a pension talk. Most people nap. The speaker says starting at 25 instead of 35 nearly doubles what you'll have.
+- Ask to raise your contribution | 0 | 0 | 2 | 0 | You fill in the form before you can change your mind.
+> flag pension_saver 520w
+- Sleep through it like everyone | 0 | 0 | 1 | 0 | A good nap. A future problem.
+
+# The Line Stops | emergency | AlertTriangle | field:manufacturing |
+The production line stops. Every minute costs money. Everyone looks at you.
+- Find the fault yourself | 0 | 0 | -3 | 0 | A jammed sensor. Twenty minutes, and the line hums again.
+> boss +8
+- Call maintenance and wait | 0 | 0 | 1 | 0 | Maintenance takes an hour.
+> boss -3
+
+# The Batch Is Slightly Off | challenge | ClipboardCheck | field:manufacturing |
+A batch is slightly off spec. Rejecting it means a missed order. Your supervisor says ship it.
+- Reject the batch | 0 | 0 | -2 | 0 | You reject it.
+> 50%: boss +6, say "A week later a rival's batch is recalled. Your manager buys you lunch." | else: boss -6, say "The order's missed and your supervisor sulks for a week."
+- Ship it | 0 | 0 | -1 | 0 | You sign it off.
+> 20%: warn boss, boss -12, say "The customer sends it back. Your signature is on the check." | else: say "Nobody notices."
+
+# Free Product Friday | neutral | Gift | field:manufacturing |
+Staff can take home some of what the factory makes this week.
+- Take your share home | 0 | 0 | 3 | 0 | Your cupboards are full for a month.
+> cash 40
+- Give yours to the neighbours | 0 | 0 | 3 | 0 | You're the most popular person on the street.
+> neighbours +6
+
+# The New Machine | neutral | Cpu | field:manufacturing, !level:senior+ |
+A new machine does half your job. There's training to run it.
+- Train on the machine | 0 | 0 | -2 | 0 | You learn to run it. It beeps at you less each week.
+> raise 200
+- Hope it breaks | 0 | 0 | 1 | 0 | It doesn't break.
+> 25%: boss -5, say "They keep the people who learned the machine first."
+
+# The Night Shift Allowance | opportunity | Moon | field:manufacturing |
+Nights pay 30% more. Your body clock votes no.
+- Switch to nights for three months | 0 | 0 | -6 | 0 | Breakfast at 7pm. Your bank balance loves it.
+> cash 1200; friends -3
+- Stay on days | 0 | 0 | 1 | 0 | You keep the sun.
+
+# The Network Is Down | challenge | Phone | field:telecoms |
+The network is down in half the country. Every customer is calling, and they're all calling you.
+- Stay calm and keep answering | 0 | 0 | -5 | 0 | 300 calls. You say "we're working on it" 300 different ways.
+> boss +6
+- Take an early break | 0 | 0 | 1 | 0 | You eat your lunch at 10am.
+> boss -4
+
+# The Staff Data Bundle | neutral | Smartphone | field:telecoms |
+Staff get unlimited data. Your family has found out.
+- Hotspot the whole family | 0 | 0 | 2 | 0 | You're the family Wi-Fi now. Your cousin downloads a whole series.
+> mom +3
+- Keep it to yourself | 0 | 0 | 1 | 0 | You say there's a limit. There isn't.
+
+# The Mast on the Roof | challenge | Building | field:telecoms, level:junior+ |
+Residents are protesting a new phone mast. They think it gives them headaches.
+- Hold a meeting and explain | 0 | 0 | -2 | 0 | You bring charts and tea.
+> 50%: boss +6, say "They agree. One lady still blames it for her migraines." | else: boss -3, say "They're louder now, but you tried."
+- Install it at night | 0 | 0 | 1 | 0 | Up by morning.
+> 40%: boss -6, say "They notice. It's on the evening news."
+
+# The SIM Swap | emergency | ShieldAlert | field:telecoms |
+A customer says they lost their phone and wants a new SIM on their number. Their ID looks a bit off.
+- Check it properly | 0 | 0 | -1 | 0 | You ask for more proof. They walk out mid-check.
+> boss +8; say "The real owner calls later. You saved their savings."
+- Swap it, the queue is long | 0 | 0 | 1 | 0 | You swap it.
+> 30%: warn boss, boss -12, say "The real owner's mobile money is emptied an hour later." | else: say "It was really them. You got lucky."
+
+# Thirty Phones Short | challenge | TrendingUp | field:telecoms, !level:senior+ |
+It's the last week of the month and your team is 30 phones short of target.
+- Push hard all week | 0 | 0 | -3 | 0 | You sell to strangers, cousins and a man waiting for a bus.
+> 50%: cash 300, boss +5, say "You hit it. Commission: $300." | else: boss +1, say "Four short. So close."
+- Accept the miss | 0 | 0 | 1 | 0 | There's always next month.
+> boss -3
+
+# The Sandwich in 14C | challenge | Plane | field:aviation, !level:mid+ |
+The passenger in 14C has pressed the call button six times. They want a different sandwich.
+- Smile and find one | 0 | 0 | -1 | 0 | You find one up front. They don't say thank you.
+> boss +3
+- There's only chicken | 0 | 0 | 0 | 0 | You explain there's only chicken.
+> 30%: boss -3, say "They write a complaint about the sandwich. It's three pages."
+
+# Standby to the Coast | opportunity | Luggage | field:aviation |
+Staff can fly standby for almost nothing. There's a free seat to the coast this weekend.
+- Go | 60 | 0 | 7 | 0 | A weekend at the beach for $60.
+- Save your leave | 0 | 0 | 0 | 0 | You stay home and look at the beach on your phone.
+
+# Four Hours Late | emergency | Clock | field:aviation, !level:mid+ |
+The flight is delayed four hours. 180 people are staring at the gate desk. You're at the gate desk.
+- Hand out snacks and real updates | 0 | 0 | -4 | 0 | Honest updates every 20 minutes. Someone claps when you announce boarding.
+> boss +6
+- Stick to the script | 0 | 0 | -2 | 0 | "We apologise for the inconvenience." Forty times.
+
+# Breakfast at 9pm | neutral | Moon | field:aviation, level:junior+ |
+You've slept in four time zones this week. You had breakfast at 9pm.
+- Block out a rest week | 0 | 0 | 5 | 0 | A week of normal hours. Your body nearly forgets what's happening.
+> boss -2
+- Pick up the extra trip | 0 | 0 | -5 | 0 | One more trip. One more hotel. One more breakfast at the wrong time.
+> cash 400
+
+# The Simulator Check | challenge | Cpu | field:aviation, level:mid+ |
+Your yearly simulator check is next week. They'll throw every emergency at you.
+- Study every evening | 0 | 0 | -3 | 0 | You study every evening.
+> 85%: boss +6, say "Engine failure, smoke, storm. You handle all of it." | else: boss -5, say "You redo one exercise and pass on the second try."
+- Trust your training | 0 | 0 | 1 | 0 | You've done this before.
+> 60%: boss +3 | else: boss -8, say "You fail one part. A retest, and a bit of pride lost."
+
+# The Noise It Won't Make | neutral | Car | field:automotive, !level:mid+ |
+A customer's car "makes a noise". It doesn't make the noise for you.
+- Drive it until you hear it | 0 | 0 | -1 | 0 | Thirty minutes later: a loose heat shield.
+> boss +4
+- Tell them it's fine | 0 | 0 | 1 | 0 | You hand back the keys.
+> 40%: boss -5, say "They come back. The noise is louder."
+
+# The Free Workshop | opportunity | Wrench | field:automotive, vehicle |
+Your car is due a service. Staff can use the workshop for free after hours.
+- Service it yourself after work | 0 | 0 | -1 | 0 | Two evenings with your sleeves rolled up.
+> car +15
+- Pay a garage | 120 | 0 | 1 | 0 | You pay someone else to get dirty.
+> car +15
+
+# The Failing Part | emergency | AlertTriangle | field:automotive, level:junior+ |
+A part your team signed off is failing in customer cars. A recall would cost millions.
+- Push for the recall | 0 | 0 | -3 | 0 | You put it in writing.
+> 50%: boss +8, say "They recall it. You're in the meeting that says 'good catch'." | else: boss -6, say "Management delays it. But your email is on record."
+- Stay quiet | 0 | 0 | -4 | 0 | You say nothing.
+> 30%: warn boss, say "It comes out. Your sign-off is on the part."
+
+# The Battery Course | opportunity | Battery | field:automotive |
+The company is moving to electric cars. There's an evening course on battery systems for $200.
+- Take the course | 200 | 0 | -2 | 0 | Ten evenings of chemistry you swore you'd never need.
+> 50%: promote, say "Six months later you're on the new electric team." | else: raise 150, say "No new role yet, but a raise for the new skills."
+- Stay with engines | 0 | 0 | 1 | 0 | Engines have been fine for a hundred years.
+
+# Your Uncle's 1998 Saloon | neutral | Wrench | field:automotive |
+Your uncle wants you to look at his car "quickly". It's from 1998 and it has opinions.
+- Spend Saturday on it | 0 | 0 | -2 | 0 | Six hours, three parts and one burnt hand. It runs.
+> mom +4
+- Say you're busy | 0 | 0 | 1 | 0 | He tells your mom. Your mom tells you.
+> mom -2
+
+# The Idea You Didn't Say | neutral | MessageCircle | employed, level:entry |
+In Monday's meeting you had a good idea and said nothing. On Wednesday, a senior colleague says the same idea. Applause.
+- Say your ideas out loud from now on | 0 | 0 | 2 | 0 | Next meeting, you speak first. Your voice shakes once, then doesn't.
+> boss +5; flag speaks_up 26w
+- Tell yourself it was luck | 0 | 0 | -2 | 0 | It wasn't luck. You know it wasn't.
+
+# Everyone Seems Smarter | neutral | Frown | employed, level:entry |
+Everyone at {company} seems to know what they're doing. You've been nodding at words you don't know for a month.
+- Ask someone what the words mean | 0 | 0 | 3 | 0 | You ask a kind colleague. Half of them don't know either.
+> friends +3; boss +2
+- Keep nodding | 0 | 0 | -3 | 0 | You nod. You google everything in the toilets.
+
+# The Coffee Order for Twelve | neutral | Coffee | employed, level:entry |
+Your manager asks you to fetch coffees for the whole meeting. Twelve orders, four of them oat milk, one "surprise me".
+- Do it and nail every order | 0 | 0 | -1 | 0 | You write it all down. Twelve perfect coffees.
+> boss +4
+- Ask if it can be shared next time | 0 | 0 | 1 | 0 | You ask, nicely, if it could rotate.
+> 60%: boss +2, say "Your manager says that's fair. There's a rota now." | else: boss -4, say "Your manager says 'it's part of the job'. Silence."
+
+# The Senior Who Ignores You | challenge | UserX | employed, level:entry |
+A senior colleague never answers your messages. You need their sign-off to finish anything.
+- Walk to their desk | 0 | 0 | -1 | 0 | You turn up with a printed page and a pen.
+> 60%: boss +4, say "They sign it on the spot. 'Oh, just come over next time.'" | else: say "They're on leave. For two weeks. Nobody told you."
+- Copy your manager in | 0 | 0 | 1 | 0 | You copy your manager in.
+> 50%: boss +2, say "Answered in four minutes." | else: friends -3, say "They answer, coldly. They don't forget."
+
+# The Party Committee | neutral | PartyPopper | employed, level:entry |
+Your manager has "volunteered" you for the office party committee. Everyone else on it is 50.
+- Throw yourself in | 0 | 0 | -2 | 0 | You book a DJ who plays music from this century. It's the best party in years.
+> boss +5; friends +5
+- Do the bare minimum | 0 | 0 | 1 | 0 | You bring the cups. The party has a slideshow.
+
+# The Fancy Team Lunch | challenge | Utensils | employed, !level:mid+ |
+The team goes out for lunch to a fancy place. They're splitting the bill evenly. You had a salad.
+- Split it like everyone | 45 | 0 | 1 | 0 | $45 for a salad. It was a nice salad.
+> friends +3
+- Pay for what you had | 12 | 0 | -1 | 0 | You pay $12 and explain. A colleague raises an eyebrow.
+> friends -2
+
+# Wrong Attachment | emergency | Mail | employed, !level:mid+ |
+You emailed a client the wrong attachment. It's an internal sheet with the prices you charge other clients.
+- Tell your manager now | 0 | 0 | -3 | 0 | You tell them within five minutes.
+> boss -3; say "Your manager calls the client. It's handled by lunch. 'Thanks for telling me straight away.'"
+- Send a "please ignore" email | 0 | 0 | -2 | 0 | "Please ignore the previous email."
+> 50%: say "They ignore it. Phew." | else: boss -12, say "The client did not ignore it. Your manager hears about it from them."
+
+# What Does It Take? | opportunity | TrendingUp | employed, !level:mid+ |
+You've been at {company} a while. You don't know what you'd need to do to move up.
+- Ask your manager directly | 0 | 0 | 1 | 0 | "What would you need to see from me to be promoted?" They write you a list.
+> boss +5; flag promotion_plan 26w; then "The Promotion Plan Pays Off" in 26w
+- Wait to be noticed | 0 | 0 | -1 | 0 | You keep your head down and work hard. Hard work is invisible if nobody's told.
+
+# The Promotion Plan Pays Off | opportunity | Award | followup, employed |
+Six months ago your manager gave you a list. You've done every item on it.
+- Bring the list to your review | 0 | 0 | 3 | 0 | You lay out each item, ticked, with proof.
+> 60%+boss: promote, say "Your manager smiles. 'I was going to bring it up.'" | else: raise 150, say "There's no role open yet, but there's a raise, and a promise in writing."
+- Wait for them to raise it | 0 | 0 | 0 | 0 | You wait.
+> 30%: promote | else: say "The review is all about next quarter."
+
+# The Weekend Email | neutral | Mail | employed, !level:senior+ |
+Your manager emails at 10am on Saturday. "No rush." There's always a rush.
+- Reply on Saturday | 0 | 0 | -3 | 0 | You reply in eight minutes. They email again at noon.
+> boss +3
+- Reply on Monday | 0 | 0 | 2 | 0 | You reply on Monday morning, rested.
+> 20%: boss -3, say "'Did you see my email?' they ask, at 8:01."
+
+# Your Friend Earns 30% More | neutral | Banknote | employed, !level:mid+ |
+Over drinks, a friend at another company says what they earn. Same job. 30% more than you.
+- Look at what else is out there | 0 | 0 | 1 | 0 | You update your CV that night.
+> flag job_curious 26w; 40%: raise 300, say "You mention an offer to your manager. Suddenly there's budget."
+- Tell yourself you're happy | 0 | 0 | -2 | 0 | You're happy. You're happy. You keep thinking about it.
+
+# Everyone Got Promoted on LinkedIn | neutral | Smartphone | employed, level:entry |
+Three people you studied with were promoted this week. They all posted about it. One is "humbled".
+- Mute LinkedIn for a month | 0 | 0 | 4 | 0 | Your brain feels quieter.
+- Ask one of them how they did it | 0 | 0 | 1 | 0 | You message one. They're honest: "I asked for it."
+> flag speaks_up 26w
+
+# The Stretch Project | opportunity | Sparkles | employed, !level:mid+ |
+There's a project nobody senior wants. It's a mess, and it would put you in front of the directors.
+- Take it | 0 | 0 | -4 | 0 | Late nights. The mess becomes a plan.
+> 45%+boss: promote, say "The directors notice. Your title changes." | else: boss +8, say "It goes well. Your name means something now."
+- Let someone else take it | 0 | 0 | 1 | 0 | Someone else takes it.
+> 30%: say "They're promoted three months later."
+
+# The Colleague Who Shows You the Shortcuts | neutral | Users | employed, level:entry |
+An older colleague shows you the ten shortcuts that save them an hour a day. They ask for nothing.
+- Buy them lunch to say thanks | 15 | 0 | 3 | 0 | A long lunch. They tell you everything about how the place really works.
+> friends +5; boss +2
+- Say thanks and get to work | 0 | 0 | 2 | 0 | You're an hour faster every day.
+> boss +2
+
+# Your First Hire | opportunity | UserCheck | employed, level:mid+ |
+You're hiring for your team. One candidate is brilliant and a bit rude. The other is good and very easy to work with.
+- Hire the brilliant one | 0 | 0 | -1 | 0 | You hire them.
+> 50%: boss +8, say "They're brilliant. The rudeness wears off." | else: friends -4, say "They're brilliant. The rest of the team are quietly miserable."
+- Hire the easy one | 0 | 0 | 2 | 0 | You hire them.
+> boss +3; friends +3
+
+# The One Who Isn't Pulling Their Weight | challenge | ClipboardList | employed, level:mid+ |
+Someone on your team keeps missing deadlines. The others are covering for them, and starting to resent it.
+- Have the honest conversation | 0 | 0 | -3 | 0 | You ask what's going on.
+> 60%: boss +5, friends +3, say "Their dad is sick. You give them a lighter month. They come back strong." | else: boss +2, say "Nothing changes. You start writing things down."
+- Quietly give their work to others | 0 | 0 | 1 | 0 | You move the work around.
+> friends -5; boss -3
+
+# Crying in a One-to-One | neutral | HeartCrack | employed, level:mid+ |
+A team member starts crying in your weekly catch-up. It isn't about work.
+- Close the laptop and listen | 0 | 0 | -1 | 0 | You listen for an hour. You give them two days off.
+> friends +5; boss +2
+- Suggest the staff helpline | 0 | 0 | 0 | 0 | You share the helpline number. It's useful, and a bit cold.
+
+# Cut One Person | emergency | UserX | employed, level:mid+ |
+Budgets are cut. You have to lose one person from your team by Friday.
+- Pick the weakest, and be kind | 0 | 0 | -6 | 0 | You do it face to face, with a good reference and a fair package.
+> boss +5; friends -3
+- Argue to keep everyone | 0 | 0 | -2 | 0 | You go to the director with numbers.
+> 35%+boss: boss +5, say "They find the money somewhere else. Your team never knows how close it was." | else: boss -8, say "They take one anyway, and you didn't get to choose."
+
+# The Star Wants to Leave | challenge | Star | employed, level:mid+ |
+Your best person has an offer elsewhere. They say they'd stay for 15% more.
+- Fight for the money | 0 | 0 | -2 | 0 | You go to HR.
+> 50%: boss +5, friends +3, say "You get it for them. They stay, and they know you fought." | else: say "HR says no. They leave, but they thank you for trying."
+- Wish them well | 0 | 0 | 0 | 0 | You write them a glowing reference.
+> friends +2
+
+# The Four-Day Week Petition | neutral | Calendar | employed, level:mid+ |
+Your team wants to try a four-day week. They've made a slide deck. It has a meme in it.
+- Back a three-month trial | 0 | 0 | 2 | 0 | You take it to your director.
+> 50%+boss: friends +8, sanity 4, say "The trial works. Output is up, sick days are down." | else: boss -4, say "The director says 'interesting' and nothing else."
+- Say it's not the right time | 0 | 0 | -1 | 0 | They nod. They update their CVs.
+> friends -4
+
+# Managing Your Work Friend | challenge | Users | employed, level:mid+ |
+You were promoted over your work friend. Now you manage them. They're late with everything.
+- Treat them like anyone else | 0 | 0 | -3 | 0 | You give them the same feedback you'd give anyone.
+> boss +5; 50%: friends +2, say "They get it. They respect it." | else: friends -6, say "Lunch is awkward now."
+- Let it slide | 0 | 0 | 1 | 0 | You cover for them.
+> boss -6
+
+# The Junior Who's Better Than You | neutral | Trophy | employed, level:mid+ |
+A junior on your team is better at the job than you were at their age. Maybe better than you now.
+- Champion them | 0 | 0 | 2 | 0 | You put their name on the big projects.
+> boss +6; friends +3
+- Keep them on small stuff | 0 | 0 | -2 | 0 | You keep them busy with small tasks.
+> 40%: boss -5, say "They leave for a rival. Your director asks why."
+
+# The Director Thinks It Was You | neutral | Award | employed, level:mid+ |
+The director praises "your" report in a meeting. Someone on your team wrote most of it.
+- Name them, right there | 0 | 0 | 3 | 0 | "That was mostly Wanjiru's work." She goes red with pride.
+> friends +6; boss +3
+- Say thank you | 0 | 0 | -2 | 0 | You say thank you.
+> 30%: friends -8, say "She was in the meeting."
+
+# Six Reviews by Friday | challenge | ClipboardCheck | employed, level:mid+ |
+You have six performance reviews to write by Friday. You haven't started.
+- Write them properly | 0 | 0 | -4 | 0 | Specific, honest, with examples. Two people tell you it was the best review they've had.
+> boss +4; friends +4
+- Copy and paste | 0 | 0 | 1 | 0 | Six reviews, mostly the same.
+> 40%: friends -5, say "Two of them compare reviews. Same sentences."
+
+# One Raise to Give | challenge | HandCoins | employed, level:mid+ |
+You have budget for one raise on your team. Two people deserve it.
+- Give it to the louder one | 0 | 0 | 0 | 0 | The one who asked gets it.
+> friends -3
+- Split it between them | 0 | 0 | 2 | 0 | Half each. Neither is thrilled. Both feel seen.
+> friends +3; boss -1
+
+# Fire Them by Friday | emergency | AlertTriangle | employed, level:mid+ |
+Your manager wants someone on your team fired by Friday. You think they just need training.
+- Ask for a 60-day plan | 0 | 0 | -2 | 0 | You push for a written improvement plan.
+> 50%+boss: friends +4, say "They get the 60 days and pass." | else: boss -6, say "Your manager does it themselves. You weren't consulted."
+- Do it | 0 | 0 | -6 | 0 | You do it. You don't sleep well.
+> boss +3
+
+# The Board Meeting | challenge | Presentation | employed, level:senior+ |
+You're presenting to the board. One member is famous for asking one question that ends careers.
+- Prepare for every question | 0 | 0 | -4 | 0 | You prepare 40 answers. He asks question 41.
+> 60%: boss +10, say "You say 'I don't know, and here's how I'll find out.' He nods." | else: boss -5, say "You fumble it. The chair moves on kindly."
+- Keep it short and confident | 0 | 0 | 1 | 0 | Ten slides. No fluff.
+> 50%: boss +8 | else: boss -6, say "He asks the question. You don't have an answer."
+
+# The Headhunter's Call | opportunity | PhoneCall | employed, level:senior+ |
+A headhunter calls. A rival wants you, for a lot more money.
+- Use it to negotiate | 0 | 0 | 1 | 0 | You tell your boss you've had an offer.
+> 50%+boss: raise 900, say "They match it. You stay, richer." | else: boss -8, say "They say 'good luck'. Now everyone knows you're looking."
+- Say you're happy where you are | 0 | 0 | 2 | 0 | You say no, politely. They say they'll call again in six months.
+> boss +2
+
+# The Company Card | neutral | CreditCard | employed, level:senior+ |
+You have a company card now. A dinner with friends could be "client development".
+- Pay for it yourself | 90 | 0 | 2 | 0 | You pay. Your conscience is clean.
+- Put it on the card | 0 | 0 | 1 | 0 | You put it on the card.
+> 25%: warn boss, boss -12, say "Finance asks which client the 'client' was." | else: say "Nobody checks. This time."
+
+# The All-Hands Speech | challenge | Mic | employed, level:senior+ |
+You're speaking to the whole company on Friday after a bad quarter. People are scared for their jobs.
+- Tell them the truth | 0 | 0 | -2 | 0 | You say what's bad and what the plan is.
+> boss +6; friends +4
+- Keep it upbeat | 0 | 0 | 1 | 0 | Big smiles and the word "exciting".
+> 40%: friends -6, say "Three people leave within a month. 'Exciting' became a joke."
+
+# The Layoff List | emergency | Layers | employed, level:senior+ |
+The company has to cut 10%. You're given the list for your department. You know every name on it.
+- Fight for better packages | 0 | 0 | -5 | 0 | You push for three months' pay and job-search help for everyone.
+> friends +4; 50%: boss -3
+- Do it quickly and cleanly | 0 | 0 | -6 | 0 | It's done in one day. It still hurts.
+> boss +4
+
+# The Golf Day | neutral | Sun | employed, level:senior+ |
+The executive team is having a golf day. You've never played. Decisions get made on golf days.
+- Go and be bad at golf | 60 | 0 | 2 | 0 | You lose six balls and win two arguments.
+> boss +6
+- Skip it | 0 | 0 | 1 | 0 | A decision is made on hole seven. You read about it on Monday.
+> boss -3
+
+# The Podcast Invite | opportunity | Mic | employed, level:senior+ |
+An industry podcast wants to interview you about your career.
+- Do it | 0 | 0 | 2 | 0 | You talk for an hour. Someone in the comments says you're inspiring.
+> boss +4; 30%: raise 400, say "A rival sends you a message after it airs. You mention it at your review."
+- Say you're too busy | 0 | 0 | 1 | 0 | You are too busy. That's the problem.
+
+# Lonely at the Top | neutral | Moon | employed, level:senior+ |
+You can't moan about work to your team, because you're the work. Your friends don't get your job.
+- Find a peer group of people like you | 50 | 0 | 5 | 0 | A monthly dinner with people at your level. Free therapy, with starters.
+> friends +4
+- Just push through | 0 | 0 | -4 | 0 | You push through. Your sleep doesn't.
+
+# The First Payslip | neutral | Receipt | employed, tenure:0-1 |
+Your first payslip at {company}. Tax, pension and something called "levy" have taken a big bite.
+- Read every line and understand it | 0 | 0 | 2 | 0 | Now you know where it went. It still went.
+- Close it and cry a little | 0 | 0 | -2 | 0 | You close it. Someone at work says "welcome to adulthood".
+
+# So Many Names | neutral | Users | employed, tenure:0-2 |
+You've met 40 people this week. You remember four names. One of them is the security guard.
+- Write names down after each meeting | 0 | 0 | 2 | 0 | A secret note on your phone. By week three, you're a pro.
+> friends +3
+- Call everyone "boss" | 0 | 0 | 1 | 0 | It works with everyone except your actual boss.
+> 30%: boss -2
+
+# Where to Sit at Lunch | neutral | Utensils | employed, tenure:0-2 |
+Week one at {company}. Lunchtime. You don't know where to sit.
+- Sit with the loud group | 0 | 0 | 2 | 0 | They adopt you by Thursday.
+> friends +5
+- Eat at your desk | 0 | 0 | -2 | 0 | You eat at your desk. You learn nothing about the office.
+
+# The Laptop That Takes Three Weeks | neutral | Laptop | employed, tenure:0-1 |
+It's your third week as {job}. IT still hasn't given you a laptop. You've been "reading the handbook".
+- Chase IT every day | 0 | 0 | -1 | 0 | You turn up at their desk with a smile. Every day.
+> 60%: boss +3, say "It arrives on Thursday. It's from 2017." | else: say "Still nothing. You've now read the handbook twice."
+- Enjoy the quiet | 0 | 0 | 3 | 0 | You read, you meet people, you learn where the good coffee is.
+
+# The Mess You Inherited | challenge | ClipboardList | employed, tenure:0-2 |
+The last person in your role left a mess: half-finished projects and angry clients who think you're them.
+- Make a list and own it | 0 | 0 | -3 | 0 | You write it all down and fix the worst three first.
+> boss +8
+- Blame the last person | 0 | 0 | 1 | 0 | "That was before my time."
+> 50%: boss -3, say "It works for a month. Then it's your mess."
+
+# Probation Goals | opportunity | ClipboardCheck | employed, tenure:0-2 |
+Your manager asks you to set your own goals for probation.
+- Set three clear goals | 0 | 0 | 1 | 0 | Three goals, measurable and real.
+> boss +5; flag clear_goals 13w
+- Set vague goals | 0 | 0 | 2 | 0 | "Settle in. Learn. Add value." Very safe.
+
+# The Kitchen Rules | neutral | Coffee | employed, tenure:0-2 |
+You used someone's mug. You didn't know mugs were personal. There's a laminated note about it now.
+- Apologise and buy a new mug | 8 | 0 | 1 | 0 | You buy them a new mug that says "World's Okayest Colleague". They laugh.
+> friends +4
+- Pretend it wasn't you | 0 | 0 | -1 | 0 | There's a camera above the kettle.
+> friends -3
+
+# The First Mistake | emergency | AlertTriangle | employed, tenure:0-2 |
+In your first month as {job}, you make a mistake that costs {company} a day's work.
+- Own it, with a fix | 0 | 0 | -3 | 0 | "Here's what happened and here's how I'll stop it happening again."
+> boss +4
+- Keep quiet and hope | 0 | 0 | -2 | 0 | You keep your head down.
+> 50%: boss -10, say "They trace it back to you. Your manager is more annoyed about the silence."
+
+# Two Years, Same Salary | challenge | Banknote | employed, tenure:24 |
+You've been at {company} for two years. Prices have gone up. Your salary hasn't.
+- Ask for a market rate review | 0 | 0 | 1 | 0 | You bring three job ads for your role, all paying more.
+> 50%+boss: raise 350, say "They review it. You were underpaid. Now you're less underpaid." | else: boss -2, say "'Budgets are tight.' They always are."
+- Start looking quietly | 0 | 0 | 0 | 0 | You start applying elsewhere.
+> flag job_curious 26w
+
+# The Long Service Lunch | neutral | Gift | employed, tenure:36 |
+Three years at {company}. HR sends a cake and a voucher. The voucher is $25.
+- Enjoy it | 0 | 25 | 3 | 0 | Cake is cake. You eat two slices.
+> friends +2
+- Joke about the $25 in a speech | 0 | 25 | 2 | 0 | You make a speech. Everyone laughs. HR doesn't.
+> 50%: boss -2 | else: friends +5
+
+# The One Who Knows Everything | neutral | BookOpen | employed, tenure:24 |
+You've been here so long everyone asks you everything. You get nothing done.
+- Write it all down in a guide | 0 | 0 | -2 | 0 | A guide that answers the 50 most common questions. Your phone goes quiet.
+> boss +6
+- Keep answering | 0 | 0 | -3 | 0 | You're helpful. You're exhausted.
+> friends +3
+
+# Watching New Hires Earn More | challenge | Scale | employed, tenure:24 |
+A new hire tells you what they're paid. Same role as you, $400 more a month, and they've been here a week.
+- Take it to your manager | 0 | 0 | 0 | 0 | You ask, calmly, how that happened.
+> 55%+boss: raise 400, say "They fix it by next payday." | else: boss -2, say "'They negotiated harder.' Noted."
+- Say nothing and seethe | 0 | 0 | -4 | 0 | You seethe.
+
+# The Restless Feeling | neutral | Wind | employed, tenure:36 |
+Same desk. Same lunch. Same commute. You're good at your job, and you're bored.
+- Ask for a new challenge | 0 | 0 | 2 | 0 | You ask for a project outside your comfort zone.
+> boss +4; 30%: promote, say "They hand you the new team."
+- Book a long holiday | 200 | 0 | 6 | 0 | Ten days away. You come back with ideas.
+
+# The Loyalty Shares | opportunity | Coins | employed, tenure:24 |
+{company} offers long-serving staff discounted shares. $500 now, sold back in a year.
+- Buy them | 500 | 0 | 1 | 0 | You buy them.
+> 60%: cash 750, say "A year later you sell them back for $750." | else: cash 400, say "A bad year. You get back $400."
+- Keep your cash | 0 | 0 | 0 | 0 | You keep the money where you can see it.
+
+# Payroll Paid You Twice | neutral | Receipt | employed, payday |
+Payroll paid you twice this month. There's an extra full salary in your account.
+- Tell HR straight away | 0 | 0 | 1 | 0 | HR is so grateful they send you a thank-you email with three exclamation marks.
+> boss +4
+- Say nothing and wait | 0 | 0 | -2 | 0 | You say nothing.
+> 90%: cash -60, credit -5, say "Next month they take it all back at once. A payment bounces, with a $60 fee." | else: say "They never notice. You're scared to spend it for a year."
+
+# Payroll Is Late | emergency | Clock | employed |
+Salaries at {company} are a week late "because of a system upgrade". Bills are due Monday.
+- Ask for a salary advance | 0 | 0 | -1 | 0 | You ask HR for an advance.
+> 60%: say "They advance half. The bills are paid." | else: credit -5, say "No advance. A bill goes in three days late."
+- Borrow from a friend | 0 | 0 | -2 | 0 | Jordan sends it in five minutes, with a "don't stress".
+> bestie +3
+
+# Emergency Tax Code | challenge | Calculator | employed, payday |
+Your new tax letter puts you on an "emergency tax code". Next payslip, you'd pay $350 more than you should.
+- Call the tax office | 0 | 0 | -3 | 0 | Two hours on hold. It's fixed before payday.
+- Ignore it | 0 | 0 | 1 | 0 | You ignore it.
+> 50%: say "It fixes itself in two months." | else: cash -350, say "It doesn't fix itself. That money is gone until tax season."
+
+# Back to the Office | challenge | Building | employed |
+{company} announces that everyone must be in the office four days a week. Your commute is 90 minutes.
+- Go in, and use the commute | 0 | 0 | -3 | 0 | Audiobooks. You finish nine books in a month.
+> boss +4
+- Push for two days | 0 | 0 | 1 | 0 | You ask your manager for an exception.
+> 40%+boss: sanity 4, say "They agree to two days." | else: boss -4, say "No exceptions. And now they know you asked."
+
+# The Fish Microwaver | neutral | Utensils | employed |
+Your desk neighbour microwaves fish every day at 12:30. The whole floor smells of it until three.
+- Have a gentle word | 0 | 0 | 1 | 0 | You mention it kindly.
+> 60%: friends +2, say "They had no idea. They switch to salads." | else: friends -3, say "They're offended. The fish continues."
+- Move desks | 0 | 0 | 2 | 0 | You move to the window. Fresh air, at last.
+
+# You Drew the Boss in Secret Santa | neutral | Gift | employed |
+Secret Santa at {company}. The limit is $20. You got the boss.
+- Buy something thoughtful | 20 | 0 | 2 | 0 | A book they mentioned once. They're touched.
+> boss +4
+- Buy a funny mug | 8 | 0 | 2 | 0 | "World's Best Boss (According to HR)."
+> 50%: boss +3 | else: boss -2, say "They don't laugh."
+
+# Salary Bands Published | neutral | Scale | employed |
+A new law means {company} must publish pay ranges. You're at the bottom of yours.
+- Ask what it takes to move up the band | 0 | 0 | 1 | 0 | You ask your manager directly.
+> 50%+boss: raise 250, say "They move you up the band. Funny how that works." | else: flag promotion_plan 26w, say "They give you a list. You'll be checking."
+- Do nothing | 0 | 0 | -2 | 0 | You know your number now, and you can't un-know it.
+
+# Your Job, Advertised | challenge | Search | employed |
+{company} is hiring for your exact role. The ad pays $500 a month more than you get.
+- Show your manager the ad | 0 | 0 | 0 | 0 | You print it out.
+> 55%+boss: raise 500, say "They match it. 'We should have done this already.'" | else: boss -3, say "'That's for someone with more experience.' It isn't."
+- Apply for it | 0 | 0 | 2 | 0 | You apply for your own job.
+> 40%: raise 500, say "HR sees your name, laughs, and fixes your pay." | else: boss -5, say "Your manager is not amused."
+
+# Working While Sick | challenge | Thermometer | employed |
+You have a fever. There's a deadline tomorrow.
+- Take a sick day | 0 | 0 | 4 | 0 | You sleep for 14 hours. The deadline moves.
+> boss -2
+- Work from bed | 0 | 0 | -5 | 0 | You hit the deadline. You're sick for another week.
+> boss +3
+
+# Unlimited Leave | neutral | Calendar | employed |
+{company} has a new "unlimited leave" policy. Nobody knows how much is too much.
+- Take two full weeks | 0 | 0 | 6 | 0 | You take two weeks. You come back human.
+> 30%: boss -3, say "Your manager says 'wow, two whole weeks' in a voice."
+- Take nothing, like everyone | 0 | 0 | -4 | 0 | Unlimited leave means no leave, it turns out.
+
+# The Escape Room | neutral | Lock | employed |
+Team building at an escape room. You have 60 minutes. Your manager is bossing everyone around.
+- Quietly solve it | 0 | 0 | 3 | 0 | You find the key in a book while everyone argues.
+> friends +3; boss +3
+- Let the manager lead | 0 | 0 | 0 | 0 | You run out of time. Your manager blames the room.
+
+# Employee of the Month | opportunity | Award | employed |
+You're up for employee of the month. The prize is a $100 voucher and a photo on the wall.
+- Campaign a little | 0 | 0 | 1 | 0 | You remind people what you did this month.
+> 50%: cash 100, boss +3, say "You win. The photo is terrible." | else: say "You lose to the person who brings cake."
+- Let it happen | 0 | 0 | 1 | 0 | You do your job.
+> 30%: cash 100, say "You win anyway."
+
+# Buying Company Shares | opportunity | TrendingUp | employed, level:junior+ |
+{company} lets staff buy its shares at 15% off. The minimum is $600, held for a year.
+- Buy $600 of shares | 600 | 0 | 1 | 0 | You buy them.
+> 60%: cash 900, say "A year on, you sell them for $900." | else: cash 550, say "A flat year. You sell them for $550."
+- Don't sign up | 0 | 0 | 0 | 0 | You keep it simple.
+
+# The Wellness App | neutral | Heart | employed |
+Instead of a raise, {company} gave everyone a meditation app.
+- Actually use it | 0 | 0 | 4 | 0 | Ten minutes a day. It's annoyingly good.
+- Leave a review about the raise | 0 | 0 | 2 | 0 | Your anonymous review says "a raise would be more relaxing".
+> 30%: boss -3, say "It was not as anonymous as promised."
+
+# The Transport Strike | emergency | Bus | employed |
+Buses and trains are on strike. Your manager says "do your best to get in".
+- Walk in | 0 | 0 | -4 | 0 | 90 minutes. You arrive sweaty and smug.
+> boss +5
+- Work from home | 0 | 0 | 2 | 0 | Pyjamas and productivity.
+
+# The Boss Followed You | neutral | Smartphone | employed |
+Your boss just followed you on social media. Your last post was you dancing on a bar at 2am.
+- Accept and clean up your feed | 0 | 0 | -1 | 0 | You archive two years of posts.
+> boss +2
+- Make your account private | 0 | 0 | 1 | 0 | You lock it.
+> 30%: boss -2, say "They notice the locked account. They don't say anything. They don't need to."
+
+# The Wrong Group Chat | emergency | MessageCircle | employed |
+You meant to send "this meeting could have been an email 💀" to your friend. You sent it to the team chat. Your manager is in it.
+- Own it with humour | 0 | 0 | -2 | 0 | "In my defence, it could have been."
+> 60%: boss +2, friends +4, say "Your manager replies 'fair'. The meetings get shorter." | else: boss -8, say "Silence. Then a calendar invite: 'Quick chat'."
+- Delete it fast | 0 | 0 | -3 | 0 | You delete it in eight seconds.
+> 50%: say "Nobody saw. Probably." | else: boss -6, friends +2, say "Three people screenshot it."
+
+# The 2% Raise | neutral | Banknote | employed |
+Your annual raise is 2%. Prices went up 7% this year.
+- Point that out politely | 0 | 0 | 0 | 0 | You show the numbers.
+> 40%+boss: raise 200, say "They round it up." | else: raise 50, say "2% it stays."
+- Take it | 0 | 0 | -1 | 0 | You say thank you.
+> raise 50
+
+# Train Your Replacement | emergency | UserX | employed, !level:senior+ |
+Your manager asks you to train a new hire on your job. They won't say why.
+- Train them and ask why | 0 | 0 | -3 | 0 | You train them, and ask straight out.
+> 50%: promote, say "You're moving up. They needed someone to fill your old seat." | else: laid_off 2000, say "Your role is cut. Two months' pay and a handshake."
+- Train them badly | 0 | 0 | -1 | 0 | You leave out the important bits.
+> 50%: boss -10, say "It was for your promotion. Now they're not sure." | else: laid_off 2000, say "Your role was cut anyway."
+
+# A New Title, Same Pay | neutral | Award | employed |
+You've been given a new job title: "Lead". The pay hasn't changed.
+- Ask for the pay to match | 0 | 0 | 0 | 0 | "What does Lead pay?"
+> 50%+boss: raise 300, say "They find the budget." | else: boss -2, say "'It's a development opportunity.'"
+- Enjoy the new title | 0 | 0 | 2 | 0 | Your email signature looks great.
+
+# The Health Cover Change | challenge | Stethoscope | employed |
+{company} switches to cheaper health cover. Your clinic isn't on the list.
+- Pay $30 to stay with your doctor | 30 | 0 | 1 | 0 | A $30 top-up keeps your doctor. Worth it.
+- Switch clinics | 0 | 0 | -2 | 0 | The new clinic is across town and asks you to fill in 12 pages.
+
+# Hot Desking | neutral | Laptop | employed |
+{company} has gone "hot desk". There are 80 people and 60 desks.
+- Get in at 7am for a good desk | 0 | 0 | -2 | 0 | You get the window desk every day.
+> boss +2
+- Work from the café downstairs | 6 | 0 | 2 | 0 | Your office is now a café. The barista knows your order.
+
+# The Colleague's Wedding | neutral | Gem | employed |
+A colleague you barely know invited you to their wedding. It's three hours away, and the gift registry starts at $80.
+- Go and give the gift | 80 | 0 | 3 | 0 | A long day and a great party. You become real friends.
+> friends +6
+- Send a card | 5 | 0 | 0 | 0 | A nice card and a nicer excuse.
+
+# The Volunteering Day | neutral | HandHeart | employed |
+{company} gives you a paid day to volunteer. The options: paint a school, plant trees or count fish.
+- Paint the school | 0 | 0 | 5 | 0 | Kids help. There's paint everywhere. Best workday all year.
+> friends +3
+- Count fish | 0 | 0 | 3 | 0 | You count 41 fish. Peaceful.
+
+# The Charity Run | challenge | Footprints | employed |
+The CEO is running a 10K for charity and wants the whole company there. You haven't run since school.
+- Train for it | 0 | 0 | 3 | 0 | You train for six weeks. You finish, slowly, beaming.
+> boss +4
+- Run it untrained | 0 | 0 | -3 | 0 | You start fast.
+> 50%: say "You finish, walking the last 3K." | else: sanity -3, say "You pull a muscle at 2K. The CEO passes you."
+
+# The Salary Advance | challenge | HandCoins | employed |
+Money is tight before payday. {company} offers salary advances: up to $400, taken back next payday.
+- Take the $400 | 0 | 0 | 1 | 0 | You take it. Next payday will be lighter.
+> borrow 400 0% 1m "Salary advance"
+- Make it to payday | 0 | 0 | -3 | 0 | Rice and beans for a week. You make it.
+
+# The Acquisition | emergency | Merge | employed |
+{company} is being bought by a bigger company. Everyone's whispering about who'll keep their job.
+- Make yourself indispensable | 0 | 0 | -4 | 0 | You volunteer for the merger team.
+> 55%+boss: promote, say "The new owners like you. You're on the new chart, higher." | else: boss +5, say "You keep your job. Some people don't."
+- Start applying elsewhere | 0 | 0 | -1 | 0 | You start looking.
+> flag job_curious 26w; 30%: laid_off 2500, say "Your role is merged. Three months' pay." | else: say "You keep your job. Your CV is ready, at least."
+
+# The Lunch-Hour Course | opportunity | GraduationCap | employed |
+{company} offers free lunchtime courses: Excel, public speaking, or "Leading Without Authority".
+- Take Excel | 0 | 0 | 1 | 0 | You learn pivot tables. You become the office wizard.
+> boss +5
+- Take public speaking | 0 | 0 | -1 | 0 | Terrifying, then thrilling.
+> boss +3; flag speaks_up 26w
+
+# The Thank-You Email | neutral | Mail | employed |
+A client emails your manager to say you were brilliant. Your manager forwards it with "👏".
+- Save it in a folder | 0 | 0 | 4 | 0 | You start a folder: "proof". It'll be handy at review time.
+> flag praise_folder 52w
+- Reply "just doing my job" | 0 | 0 | 2 | 0 | Humble. Your manager likes it.
+> boss +2
+
+# The Office Plant | neutral | Flower | employed |
+The office plant is dying. Nobody waters it. It has been dying for two years.
+- Adopt it | 0 | 0 | 3 | 0 | You water it. By spring it has new leaves. People start calling it yours.
+> friends +2
+- Let nature decide | 0 | 0 | 0 | 0 | Nature decides. The plant holds on, out of spite.
+
+# The One-Star Rating | challenge | Star | gig |
+A customer gave you one star for your side gig. Their reason: "vibe".
+- Ask the platform to remove it | 0 | 0 | -1 | 0 | You file a complaint with screenshots.
+> 50%: say "They remove it. Your stars bounce back." | else: gig_pay -10, say "It stays. Fewer jobs come your way."
+- Ignore it | 0 | 0 | 1 | 0 | One star, one person. You move on.
+> 30%: gig_pay -10, say "The rating slips. Jobs slow a little."
+
+# The Platform Cuts Rates | emergency | TrendingUp | gig |
+The app you get your side gig work from just cut its rates by 15%. It's in an email titled "Exciting updates".
+- Find your own clients off the app | 0 | 0 | -3 | 0 | You hand out cards and post on social media.
+> 50%: gig_pay +20, say "Two regulars come direct. Better pay, no fee." | else: gig_pay -15, say "Hard going. The cut stays."
+- Accept it | 0 | 0 | -2 | 0 | You keep going.
+> gig_pay -15
+
+# The Regular Client | opportunity | Handshake | gig |
+A client from your side gig wants to book you every week.
+- Agree to a weekly slot | 0 | 0 | 1 | 0 | A steady booking. Steady money.
+> gig_pay +20
+- Keep it flexible | 0 | 0 | 2 | 0 | You keep your weekends open.
+
+# Raise Your Rates? | opportunity | DollarSign | gig |
+You haven't changed your side gig rates in a year. You're busier than ever.
+- Raise them 20% | 0 | 0 | 1 | 0 | You send a polite note to your clients.
+> 60%: gig_pay +25, say "Nobody leaves. One says 'about time'." | else: gig_pay -10, say "Two clients leave. The rest pay more. It evens out, almost."
+- Keep them as they are | 0 | 0 | 0 | 0 | Loyal clients, low rates.
+
+# Tax on the Side | challenge | Calculator | gig |
+A friend asks if you've been declaring your side gig money. You haven't.
+- Declare it from now on | 0 | 0 | -2 | 0 | You set aside 10% of every gig. It feels like losing money. It's actually not getting fined.
+> flag gig_tax 52w
+- Keep it quiet | 0 | 0 | 1 | 0 | You keep it quiet.
+> 15%: cash -600, say "The tax office writes. You owe $600 with a penalty." | else: say "Nothing happens. Yet."
+
+# Too Tired for the Gig | challenge | Battery | gig, employed |
+Your job and your side gig together are 60 hours a week. You fell asleep on the bus and missed your stop twice.
+- Drop the gig | 0 | 0 | 6 | 0 | You drop it. You sleep eight hours for the first time in months.
+> gig_end
+- Keep going | 0 | 0 | -5 | 0 | You keep going.
+> 30%: boss -6, say "You fall asleep in a meeting."
+
+# The Late Payer | challenge | Wallet | gig |
+A side gig client owes you $200. It's been six weeks. They keep saying "next week".
+- Send a firm final reminder | 0 | 0 | -1 | 0 | "Payment by Friday, or I'll have to stop working with you."
+> 60%: cash 200, say "Paid Thursday night." | else: say "They go quiet. Lesson learned: deposits."
+- Let it go | 0 | 0 | -2 | 0 | You let it go. $200 of your life, gone.
+
+# Fifty Five-Star Ratings | opportunity | Star | gig |
+You've had 50 five-star ratings in a row on your side gig. The platform offers you "Pro" status.
+- Go Pro | 0 | 0 | 3 | 0 | A little badge, and better jobs.
+> gig_pay +15
+- Stay as you are | 0 | 0 | 1 | 0 | You don't need a badge.
+
+# The Big Cash Tip | neutral | Banknote | gig |
+A side gig customer tips you $50 and says "you remind me of my son".
+- Put it in savings | 0 | 50 | 3 | 0 | Straight to savings. A little win.
+- Treat yourself | 0 | 50 | 4 | 0 | Takeaway and a fizzy drink. A big win.
+
+# The Broken Tool | emergency | Wrench | gig |
+The thing your side gig depends on breaks: your phone, your bike, your camera, your clippers. A fix costs $150.
+- Fix it properly | 150 | 0 | -1 | 0 | Fixed. Good as new.
+- Patch it up yourself | 20 | 0 | -2 | 0 | Tape and hope.
+> 50%: gig_pay -15, say "It keeps failing. You lose jobs." | else: say "It holds."
+
+# Your Gig Could Be a Business | opportunity | Store | gig, !business |
+A regular says, "you're good at this. Why don't you make it a proper business?"
+- Start reading about it | 0 | 0 | 2 | 0 | You read about registering, pricing and premises. It's less scary than you thought.
+> flag biz_curious 52w
+- Keep it as a side thing | 0 | 0 | 1 | 0 | A side thing is fine. A side thing doesn't need a website.
+
+# The Referral | opportunity | Users | gig |
+A happy client recommended you to their whole office.
+- Take every booking | 0 | 0 | -3 | 0 | Busiest month ever.
+> gig_pay +20; cash 150
+- Take a few | 0 | 0 | 1 | 0 | You take the ones that fit.
+> gig_pay +10
+
+# The Bad Review Online | challenge | ShieldAlert | gig |
+Someone left a long, angry review about your side gig online. Half of it is untrue.
+- Reply calmly with the facts | 0 | 0 | -2 | 0 | A calm, polite reply.
+> 60%: gig_pay +5, say "Other customers defend you in the comments." | else: say "It stays up. People can tell it's unfair. Mostly."
+- Reply angrily | 0 | 0 | 2 | 0 | It feels good for 30 seconds.
+> gig_pay -15
+
+# Double-Booked | emergency | Calendar | gig |
+You've double-booked two side gig clients on Saturday at the same time.
+- Call one and reschedule | 0 | 0 | -1 | 0 | You apologise and offer 10% off.
+> cash -15
+- Try to do both | 0 | 0 | -5 | 0 | You sprint between them.
+> 50%: say "You pull it off, barely." | else: gig_pay -10, say "Both are annoyed. One leaves a review."
+
+# The Bonus Week | opportunity | Trophy | gig |
+The app offers a $100 bonus for 30 jobs this week. You usually do 15.
+- Go for it | 0 | 0 | -5 | 0 | You work every spare hour.
+> 60%: cash 100, say "You make it, with two hours to spare." | else: say "You do 28. No bonus. The app knew."
+- Do your usual | 0 | 0 | 1 | 0 | You do your usual 15.
+
+# The Discount Request | neutral | Scale | gig |
+A side gig client asks for "a friend's price". You've met them once.
+- Give 10% off | 0 | 0 | 1 | 0 | They become a regular.
+> 50%: gig_pay +5
+- Hold your price | 0 | 0 | 1 | 0 | "That's my price." They pay it.
+
+# The Holiday Rush | opportunity | PartyPopper | gig |
+The holidays are coming. Everyone needs your side gig at once.
+- Work every evening | 0 | 0 | -5 | 0 | A huge month.
+> cash 400
+- Book only the best jobs | 0 | 0 | 1 | 0 | Fewer jobs, better pay.
+> cash 150
+
+# Quit the Gig? | neutral | DoorOpen | gig |
+You've been doing your side gig for a while. You don't enjoy it any more.
+- Quit it | 0 | 0 | 4 | 0 | You quit. Your evenings are yours again.
+> gig_end
+- Keep going for the money | 0 | 0 | -2 | 0 | The money is still money.
+
+# Your Boss Finds Your Gig | challenge | Eye | gig, employed |
+Your manager spots your side gig online. "Is that you?"
+- Say yes, it's on your own time | 0 | 0 | 1 | 0 | You're honest.
+> 60%: boss +2, say "They think it's cool. They book you." | else: boss -5, say "They check your contract. It's allowed. They're cold for a week."
+- Say it's your cousin | 0 | 0 | -2 | 0 | "Oh, that's my cousin. We look alike."
+> 40%: boss -8, say "Your 'cousin' tagged you." | else: say "They believe you. You hope they never book your cousin."
+
+# The Ghosted Final Round | neutral | Ghost | !employed |
+You did five interviews and a test project. They said you'd hear back "by Friday". That was three weeks ago.
+- Send one polite follow-up | 0 | 0 | 1 | 0 | "Just checking in."
+> 30%: hired, say "They reply: the person they picked dropped out. Can you start Monday?" | else: say "Nothing. You let it go."
+- Move on | 0 | 0 | 2 | 0 | Their loss. You apply for four more jobs.
+
+# What Were You Paid? | challenge | DollarSign | !employed |
+A recruiter asks what you were last paid. You know they'll use it to offer you less.
+- Name the range you want instead | 0 | 0 | 2 | 0 | "I'm looking for between this and this." They write it down.
+> flag asks_for_more 26w
+- Tell them your old salary | 0 | 0 | -1 | 0 | You tell them. They offer the same.
+
+# The Unpaid Trial Shift | challenge | Clock | !employed |
+A café wants you to work a "trial shift". Eight hours, unpaid.
+- Ask for it to be paid | 0 | 0 | 2 | 0 | "Happy to do a trial. Is it paid?"
+> 50%: hired, say "They pay it, and offer you the job." | else: say "They hire someone who didn't ask."
+- Do it for free | 0 | 0 | -3 | 0 | Eight hours of free labour.
+> 40%: hired, say "They hire you." | else: say "They do this every week. You weren't the only free worker."
+
+# Overqualified | neutral | GraduationCap | !employed |
+You applied for a simpler job to get by. They say you're "overqualified".
+- Take your degree off the CV | 0 | 0 | -1 | 0 | Your CV shrinks.
+> 50%: hired | else: say "Still nothing. Overqualified, under-hired."
+- Hold out for the right job | 0 | 0 | 1 | 0 | You keep applying for roles at your level.
+
+# The Job Fair | opportunity | Users | !employed |
+There's a job fair in town. Forty companies, free pens, and a long queue for the good ones.
+- Go with printed CVs | 5 | 0 | 1 | 0 | You hand out 20 CVs and collect 40 pens.
+> 30%: hired, say "One company calls the next day." | else: friends +2, say "No offers, but three great contacts."
+- Apply online instead | 0 | 0 | 0 | 0 | You stay home and click apply.
+
+# Your Cousin's Company | opportunity | Handshake | !employed |
+Your cousin says their company is hiring. "I'll put in a word." You're not sure you want to work with family.
+- Say yes | 0 | 0 | 1 | 0 | You let them put in a word.
+> 50%: hired, mom +3, say "You get it. Christmas will be awkward if it goes wrong." | else: say "They hired someone else. Your cousin feels terrible."
+- Say thanks, but no | 0 | 0 | 0 | 0 | You'd rather keep family and work apart.
+
+# The 11pm Rejection | neutral | Mail | !employed |
+A rejection email arrives at 11pm. "After careful consideration..."
+- Ask for feedback | 0 | 0 | 1 | 0 | You reply asking what you could do better.
+> 40%: say "Someone kind replies with three useful points." , flag interview_ready 13w | else: say "No reply."
+- Go to sleep | 0 | 0 | -1 | 0 | You sleep badly.
+
+# The Personality Test | neutral | ClipboardCheck | !employed |
+The application has a 90-question personality test. One question: "Are you more like a river or a mountain?"
+- Answer honestly | 0 | 0 | 1 | 0 | You're a river, apparently.
+> 40%: hired, say "They liked rivers." | else: say "They wanted a mountain."
+- Answer like a robot | 0 | 0 | -1 | 0 | You answer how you think they want.
+> 30%: hired | else: say "'Inconsistent answers'. Rejected."
+
+# The Career Coach | opportunity | Sparkles | !employed |
+A career coach offers four sessions for $200. Their ads are everywhere.
+- Book the sessions | 200 | 0 | 2 | 0 | You rewrite your CV and practise interviews.
+> flag interview_ready 13w; 40%: hired, say "Your next interview goes brilliantly. You get the job."
+- Watch free videos instead | 0 | 0 | 1 | 0 | YouTube has a lot of coaches. Some of them are good.
+
+# The Wi-Fi Drops Mid-Interview | emergency | Video | !employed |
+You're in a video interview. Your Wi-Fi drops in the middle of your best answer.
+- Call them right back by phone | 0 | 0 | -2 | 0 | You call within a minute and finish your answer.
+> 50%: hired, say "They loved how you handled it." | else: say "They're nice about it. They pick someone else."
+- Rejoin and pretend it's fine | 0 | 0 | -1 | 0 | You rejoin, flustered.
+> 25%: hired
+
+# The Temp Agency | opportunity | Briefcase | !employed |
+A temp agency has short contracts: two weeks here, a month there.
+- Sign up | 0 | 0 | 1 | 0 | You sign up.
+> cash 500; 30%: hired, say "One contract turns permanent."
+- Hold out for a permanent job | 0 | 0 | 0 | 0 | You keep looking.
+
+# The Volunteer Role | neutral | HandHeart | !employed |
+A charity needs a volunteer two days a week. It's unpaid, but it would fill the gap on your CV.
+- Do it | 0 | 0 | 3 | 0 | You meet good people and learn new things.
+> friends +4; flag volunteered 26w; 20%: hired, say "One of the trustees offers you a job."
+- Keep all your time for applying | 0 | 0 | 0 | 0 | You apply for ten jobs a day.
+
+# The Lowball Offer | challenge | Scale | !employed |
+You finally have an offer. It's 20% below what the job ad said.
+- Negotiate | 0 | 0 | 1 | 0 | You ask for the advertised pay, politely.
+> 60%: hired, say "They meet you in the middle. You start Monday." | else: say "They withdraw the offer. Ouch."
+- Accept it | 0 | 0 | -1 | 0 | You accept.
+> hired
+
+# The Gap on Your CV | neutral | FileText | !employed |
+Your CV has a gap. An interviewer asks, "what have you been doing?"
+- Be honest and confident | 0 | 0 | 2 | 0 | "Looking for the right fit, learning and looking after my family."
+> 40%: hired
+- Make something up | 0 | 0 | -2 | 0 | You invent a "consulting project".
+> 20%: say "They ask for the client's name. Silence."
+
+# Learn a Skill While You Look | opportunity | Laptop | !employed |
+There's a free online course in a skill employers keep asking for.
+- Do it, a module a day | 0 | 0 | 2 | 0 | Six weeks. A certificate.
+> flag new_skill 26w; 30%: hired, say "An interviewer asks about it. You get the job."
+- Focus on applications | 0 | 0 | 0 | 0 | You keep applying.
+
+# The Two-Hour Commute Offer | neutral | MapPin | !employed |
+You have an offer, but it's two hours each way.
+- Take it | 0 | 0 | -3 | 0 | You take it. Podcasts will be your best friend.
+> hired
+- Keep looking | 0 | 0 | 1 | 0 | You keep looking. Somewhere closer exists.
+
+# Your Greatest Weakness | neutral | MessageCircle | !employed |
+The interviewer asks "what's your greatest weakness?"
+- Give a real one with a fix | 0 | 0 | 1 | 0 | "I used to avoid hard conversations. Now I book them in first thing."
+> 45%: hired
+- Say "I work too hard" | 0 | 0 | 0 | 0 | They've heard it 40 times today.
+> 15%: hired
+
+# Your Friend Got Hired | neutral | Frown | !employed |
+Your friend just got a great job. You're happy for them. You're also sad.
+- Ask them for a referral | 0 | 0 | 1 | 0 | You ask.
+> 30%: hired, friends +3, say "Their company needs someone like you." | else: friends +2, say "Nothing open yet, but they'll keep an eye out."
+- Congratulate them and mute your phone | 0 | 0 | -1 | 0 | You send a heart and turn your phone over.
+
+# The No-Contract Startup | challenge | AlertTriangle | !employed |
+A startup wants you to start Monday. No contract yet. "We're like family."
+- Ask for a contract first | 0 | 0 | 1 | 0 | "Happy to start once I've signed something."
+> 50%: hired, say "They send one. It's fine." | else: say "They go quiet. Probably for the best."
+- Start anyway | 0 | 0 | -1 | 0 | You start without one.
+> 40%: hired | else: say "Three weeks later, no pay. Family, apparently."
+
+# Mom Sends Job Ads | neutral | Phone | !employed |
+Your mom sends you job ads every morning. Today's is "Lion Keeper".
+- Thank her | 0 | 0 | 2 | 0 | "Thanks, Mom." She sends three more.
+> mom +3
+- Ask her to stop | 0 | 0 | 0 | 0 | You ask, kindly.
+> mom -3
+
+# The Group Interview | challenge | Users | !employed |
+A group interview. Eight candidates, one job. Someone is already taking over.
+- Make space for others | 0 | 0 | 1 | 0 | You invite quieter people to speak.
+> 45%: hired, say "The interviewer liked how you led without taking over." | else: say "The loudest person gets it."
+- Out-talk them | 0 | 0 | -1 | 0 | You talk louder.
+> 30%: hired
+
+# The Call Back | opportunity | PhoneCall | !employed |
+A company that rejected you last month calls. "Our new hire didn't work out. Are you still available?"
+- Say yes | 0 | 0 | 3 | 0 | You say yes.
+> 80%: hired
+- Ask for more money | 0 | 0 | 2 | 0 | "I'm available, and I'd want a bit more."
+> 60%: hired, say "They agree." | else: say "They go with someone else."
+
+# The Assessment Day | challenge | ClipboardList | !employed |
+A full assessment day: a test, a group task, a presentation and an interview.
+- Prepare all weekend | 0 | 0 | -3 | 0 | You prepare everything.
+> 55%: hired
+- Wing it | 0 | 0 | 1 | 0 | You turn up and hope.
+> 25%: hired
+
+# The Tax Refund | opportunity | Receipt | age:22-99 |
+An email says you overpaid tax and are owed $280. It's real. You checked twice.
+- Claim it and save it | 0 | 0 | 2 | 0 | You claim it. It lands in a week.
+> cash 280
+- Claim it and spend it | 0 | 0 | 4 | 0 | You claim it and spend it on things you love.
+> cash 280
+
+# The Forgotten Savings Account | neutral | PiggyBank | age:24-99 |
+A bank letter says you have an old savings account. It has $160 in it.
+- Close it and move the money | 0 | 0 | 2 | 0 | You move it to your main account.
+> cash 160
+- Leave it | 0 | 0 | 0 | 0 | You'll do it later. You won't.
+
+# Sell Old Things Online | opportunity | ShoppingBag | |
+Your cupboards are full of things you don't use.
+- Sell it all online | 0 | 0 | -1 | 0 | You sell an old phone, a jacket and a lamp you never liked.
+> cash 180
+- Give it away | 0 | 0 | 3 | 0 | Your neighbours love it.
+> neighbours +4
+
+# The Paid Survey | neutral | ClipboardCheck | |
+A research company pays $40 for an hour of your opinions about toothpaste.
+- Do it | 0 | 40 | 1 | 0 | You talk about toothpaste for an hour.
+- Pass | 0 | 0 | 0 | 0 | Your opinions on toothpaste are free.
+
+# Extra in an Advert | opportunity | Camera | |
+A friend's company is filming an advert and needs extras. $150 for a day.
+- Do it | 0 | 150 | 3 | 0 | You eat a lot of free snacks and walk past the camera 40 times.
+> friends +2
+- Pass | 0 | 0 | 0 | 0 | You'll never be famous.
+
+# The Competition Win | neutral | Gift | |
+You entered a competition months ago and forgot. You won a $100 shopping voucher.
+- Use it on groceries | 0 | 100 | 2 | 0 | A full fridge.
+- Use it on something fun | 0 | 100 | 4 | 0 | New trainers.
+
+# The Money a Friend Owed You | neutral | Wallet | |
+A friend pays back $120 they borrowed a year ago. You'd forgotten.
+- Thank them | 0 | 120 | 3 | 0 | You thank them. You think better of them.
+> friends +3
+- Joke about the interest | 0 | 120 | 2 | 0 | They laugh, and send $5 extra.
+> cash 5
+
+# Cashback Season | neutral | CreditCard | |
+Your bank card's cashback has added up: $60.
+- Put it in savings | 0 | 60 | 2 | 0 | Free money, saved.
+- Spend it on a treat | 0 | 60 | 3 | 0 | Free money, spent.
+
+# Feeding the Neighbour's Dog | opportunity | Dog | |
+Your neighbour is going away and will pay $90 for you to feed their dog for a week.
+- Say yes | 0 | 90 | 3 | 0 | The dog loves you. You love the dog.
+> neighbours +4
+- Say no | 0 | 0 | 0 | 0 | You're not a dog person.
+
+# The Focus Group | opportunity | Users | |
+A focus group pays $70 to watch adverts and say what you think.
+- Do it | 0 | 70 | 2 | 0 | You hate three adverts and love one.
+- Pass | 0 | 0 | 0 | 0 | You'd rather sleep.
+
+# Birthday Money From Grandma | neutral | Gift | |
+Your grandma sends $50 for your birthday, with a note: "Don't spend it on nonsense."
+- Spend it on something useful | 0 | 50 | 3 | 0 | A good pan. Grandma would be proud.
+> mom +2
+- Spend it on nonsense | 0 | 50 | 4 | 0 | You spend it on nonsense. It was worth it.
+
+# The Overcharge Refund | neutral | Receipt | |
+You notice your phone company has been overcharging you $10 a month for a year.
+- Call and complain | 0 | 0 | -2 | 0 | 45 minutes on hold.
+> 70%: cash 120, say "They refund all of it." | else: cash 40, say "They refund four months."
+- Let it go | 0 | 0 | 0 | 0 | $120, gone.
+
+# The Found Cash | neutral | Banknote | |
+You find $40 in a jacket you haven't worn since last year.
+- Celebrate | 0 | 40 | 4 | 0 | Past you is a hero.
+- Save it | 0 | 40 | 2 | 0 | Straight to savings.
+
+# The Weekend Market | opportunity | Store | |
+A friend has a stall at the weekend market and needs help. $60 for the day, plus lunch.
+- Help out | 0 | 60 | 2 | 0 | You sell 30 candles and learn to haggle.
+> friends +3
+- Sleep in | 0 | 0 | 2 | 0 | You sleep in.
+
+# The Quiet Search Pays Off | opportunity | Briefcase | employed, flag:job_curious |
+Your quiet job search worked. A company offers you a role that pays more than {company}.
+- Take the new job | 0 | 0 | 3 | 0 | You hand in your notice and start somewhere new.
+> quit; hired; unflag job_curious
+- Use it to ask for a raise | 0 | 0 | 0 | 0 | You show your manager the offer.
+> unflag job_curious; 55%+boss: raise 400, say "They match it. You stay." | else: boss -6, say "'Then you should take it.' Ouch. You stay, for now."
+
+# The Interview You Were Ready For | opportunity | UserCheck | !employed, flag:interview_ready |
+All that practice is about to pay off. You have an interview tomorrow and you know every answer.
+- Go in calm | 0 | 0 | 3 | 0 | You walk in like you work there already.
+> 70%: hired, unflag interview_ready | else: say "Good interview. Someone internal got it."
+- Over-prepare all night | 0 | 0 | -3 | 0 | You rehearse until 3am.
+> 50%: hired, unflag interview_ready | else: say "You're tired and it shows."
+
+# The Skill They Wanted | opportunity | Laptop | !employed, flag:new_skill |
+A job ad asks for exactly the skill you just learned online.
+- Apply with your certificate | 0 | 0 | 2 | 0 | You put it at the top of your CV.
+> 60%: hired, say "They ask you about the course for half the interview. You get it."
+- Wait for a better ad | 0 | 0 | 0 | 0 | You wait.
+
+# Asking for More Worked | opportunity | DollarSign | !employed, flag:asks_for_more |
+A recruiter calls back. The client liked that you named your range. They want to talk.
+- Hold firm on your range | 0 | 0 | 2 | 0 | You hold firm.
+> 55%: hired, say "They meet your range." | else: say "They can't stretch that far."
+- Meet them halfway | 0 | 0 | 1 | 0 | You come down a little.
+> 75%: hired
+
+# The Charity Reference | opportunity | HandHeart | !employed, flag:volunteered |
+The charity you volunteer with writes you a glowing reference. A company that partners with them is hiring.
+- Apply with the reference | 0 | 0 | 3 | 0 | Your reference says you "turn up, and make things better".
+> 55%: hired
+- Keep volunteering for now | 0 | 0 | 2 | 0 | You like it there.
+> friends +2
+
+# The Cost-of-Living Raise | neutral | TrendingUp | employed, payday |
+{company} gives everyone a $100-a-month cost-of-living raise. Unexpected, and very welcome.
+- Save the extra each month | 0 | 0 | 2 | 0 | You set up a savings transfer for the $100 before you get used to it.
+> raise 100; flag saver_habit 26w
+- Enjoy a bit more breathing room | 0 | 0 | 3 | 0 | It goes on life. Life is expensive.
+> raise 100

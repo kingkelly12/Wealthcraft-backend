@@ -1,0 +1,1076 @@
+# The Roof Leaks in Your Own House | emergency | Droplets | owner |
+It's raining in the hallway. Not near the hallway. In it. There's no landlord to call, because the landlord is you.
+- Get a proper roofer today | 600 | 0 | -2 | 0 | He replaces the cracked sheets and points out three more. Owning means every repair is yours to pay.
+- Bucket and a tarp for now | 40 | 0 | -4 | 0 | The bucket fills twice a night. You become an expert in drip sounds.
+> flag roof_patched 12w; then "The Patch Gives Way" in 8w
+
+# The Patch Gives Way | emergency | Droplets | owner, followup |
+The tarp on your roof blew off in the night. The ceiling in the spare room has a brown stain shaped like Africa.
+- Fix it properly this time | 1100 | 0 | -2 | 0 | Roof and ceiling, done right. A cheap fix now often means a bigger bill later.
+- Patch it again | 60 | 0 | -5 | 0 | The stain grows. You put a poster over it.
+
+# The Home Insurance Renewal | neutral | Shield | owner |
+Your home insurance is up for renewal. The price went up and you've never claimed. Why pay?
+- Renew it | 250 | 0 | 2 | 0 | You pay and forget about it. Insurance is for the day that ruins you, not the days that don't.
+> flag home_insured 52w
+- Cancel it, nothing ever happens | 0 | 0 | 1 | 0 | You save the money and feel clever.
+> flag home_uninsured 52w
+
+# The Electrical Fire Scare | emergency | Flame | owner |
+A socket in the kitchen sparks, smokes and dies. The whole house smells of burnt plastic.
+- Call a qualified electrician | 300 | 0 | -2 | 0 | The wiring is 30 years old. He replaces the worst of it. You sleep better.
+- Get the cheap fundi | 60 | 0 | -1 | 0 | He's done in twenty minutes and whistles a lot.
+> 60%: say "It holds. You stop sniffing the sockets." | else: cash -900, say "The kitchen wall is black. Real electrician, real bill."
+
+# The Water Tank Bursts | emergency | Droplets | owner |
+The tank on your roof splits. Two thousand litres come down the side of the house at 3am.
+- Replace the tank | 450 | 0 | -2 | 0 | New tank, new stand, a garden that's never been greener.
+- Live on jerrycans for a while | 30 | 0 | -5 | 0 | Bucket showers build character. And arm muscles.
+
+# The Neighbour's Tree | challenge | AlertTriangle | owner |
+Your neighbour's huge tree hangs over your roof. In a storm, it scrapes like it's trying to get in.
+- Talk to them and split the cost | 120 | 0 | 1 | 0 | They agree, and bring tea when the tree men come. Good neighbours are worth a lot to a home.
+> neighbours +6
+- Cut the branches yourself | 0 | 0 | -2 | 0 | You cut their branches without asking. They notice.
+> neighbours -8
+
+# The Residents' Association Fees | challenge | Receipt | owner |
+The residents' association wants $200 for a new gate and a guard. Half the street hasn't paid.
+- Pay your share | 200 | 0 | 2 | 0 | The new gate arrives and so does a guard called Peter, who knows everyone's car.
+> neighbours +5
+- Wait to see who else pays | 0 | 0 | -1 | 0 | The meeting where they read out the names is not a fun meeting.
+> neighbours -5
+
+# A Developer Wants to Build Next Door | challenge | Building | owner |
+A developer plans a six-storey block next to your house. Your garden will be in shade until 2pm.
+- Object with the neighbours | 0 | 0 | -2 | 0 | Petitions, meetings, a lawyer's letter.
+> neighbours +5; 40%: say "The council cuts it to three floors. Your tomatoes survive." | else: say "It goes ahead. You meet 40 new neighbours, all at once."
+- Accept it and move on | 0 | 0 | -1 | 0 | The drilling starts at 7am, six days a week, for a year.
+
+# The Valuation Letter | opportunity | TrendingUp | owner |
+A bank values your area again. Your house is worth a good chunk more than you paid. On paper, you're richer.
+- Feel rich and do nothing | 0 | 0 | 4 | 0 | A home's value is only real when you sell. Until then, it's a nice number.
+- Borrow against it for a car | 0 | 0 | 1 | 0 | The bank lends easily against a house. That's what makes it dangerous.
+> borrow 4000 15% 36m "Home equity loan"
+
+# Solar Panels on the Roof | opportunity | Sun | owner |
+A company offers solar panels. Big cost now, almost no power bill for years.
+- Install them | 1500 | 0 | 3 | 0 | The meter barely moves. They pay for themselves in about five years and keep going.
+> income +30
+- Stay on the grid | 0 | 0 | 0 | 0 | Your power bill keeps arriving, like a friend who only visits to borrow money.
+
+# The Borehole Question | opportunity | Droplets | owner |
+Water rationing again. Your neighbours are clubbing together to sink a shared borehole.
+- Join in | 700 | 0 | 3 | 0 | Clean water, every day, no tanker man. Shared costs make big things affordable.
+> neighbours +5
+- Keep buying from the tanker | 0 | 0 | -1 | 0 | The tanker man's prices go up. His car gets nicer.
+
+# Your Parents Want to Move In | challenge | Heart | owner |
+Your parents are getting older. Mom asks, carefully, whether there's space in your house for them.
+- Make room for them | 0 | 0 | -1 | 0 | The house is fuller and louder. Dinner is always ready when you get home.
+> mom +10; flag parents_live_with_you 52w
+- Help them find a place nearby | 300 | 0 | 1 | 0 | They're ten minutes away. You visit on Sundays. Everyone keeps their own kitchen.
+> mom +4
+
+# The House Help Asks for a Raise | neutral | Users | owner |
+The woman who helps with the house has worked for you for two years. Prices are up. She asks for more.
+- Give her the raise | 0 | 0 | 2 | 0 | She's been fair to you. You're fair back.
+> income -20
+- Say you can't afford it | 0 | 0 | -2 | 0 | She takes a job with the family next door. Their house is now spotless.
+
+# The Burglar Bars Debate | challenge | Lock | owner |
+Two houses on your street were burgled this month. Everyone's installing bars and cameras.
+- Bars and a camera | 400 | 0 | 2 | 0 | Your house looks like a very stylish prison. You sleep well.
+- A dog instead | 150 | 0 | 3 | 0 | His name is Simba and he barks at the wind. Burglars hate him.
+> flag dog 104w
+
+# The Garden Project | neutral | Sun | owner |
+You've got a patch of garden doing nothing. A neighbour suggests growing vegetables.
+- Plant sukuma and tomatoes | 30 | 0 | 4 | 0 | In two months you're giving sukuma to the whole street.
+> neighbours +3
+- Pave it for parking | 250 | 0 | 0 | 0 | Practical. Very grey.
+
+# The Kitchen Renovation | opportunity | Wrench | owner |
+Your kitchen is from 1998. A builder says he can make it "modern" for a price.
+- Renovate | 2000 | 0 | 4 | 0 | It's beautiful. A renovation adds some value, but rarely as much as it costs.
+- Paint the cupboards yourself | 60 | 0 | 2 | 0 | It takes a weekend and looks surprisingly good. You're unreasonably proud.
+
+# Rent Out a Room? | opportunity | Key | owner, !has_roommate |
+Your spare room sits empty. A friend of a friend is looking for a place and would pay $250 a month.
+- Have a look at Staybnb or a lodger | 0 | 0 | 2 | 0 | An empty room is money doing nothing. Staybnb is on your phone, or invite a roommate from the Rent tab.
+- Keep your space | 0 | 0 | 2 | 0 | Your house, your quiet. That's worth something too.
+
+# The Mortgage Rate Goes Up | challenge | TrendingUp | mortgage |
+The central bank raised rates. Your bank writes: your mortgage payment goes up next month.
+- Cut back elsewhere | 0 | 0 | -2 | 0 | Fewer takeaways, more lentils. A variable rate can rise when you least expect it.
+- Ask the bank about fixing your rate | 0 | 0 | 1 | 0 | They offer a fixed rate, slightly higher, but it won't move for five years.
+> flag mortgage_fixed 260w
+
+# An Overpayment Opportunity | opportunity | PiggyBank | mortgage |
+You've got a bonus. You could pay a chunk off your mortgage early and save years of interest.
+- Pay $1,000 off the mortgage | 1000 | 0 | 4 | 0 | Your statement shows the end date moving closer. Paying early on a big loan saves more than most investments earn.
+- Keep it as an emergency fund | 0 | 0 | 2 | 0 | Money you can reach is worth more than money locked in bricks, when the car breaks down.
+
+# The Missed Mortgage Payment | emergency | AlertTriangle | mortgage |
+Your mortgage payment bounced. The bank has sent a very polite letter in red ink.
+- Call the bank today | 0 | 0 | -2 | 0 | They agree a catch-up plan. Talking to your lender early keeps options open.
+> credit -10
+- Hope it sorts itself out | 0 | 0 | -5 | 0 | It doesn't. Letters get less polite.
+> credit -40; flag mortgage_arrears 26w
+
+# Paying Off a Year Early | opportunity | Trophy | mortgage, credit>=700 |
+Your bank says you could clear your mortgage a year early if you keep paying a little extra.
+- Commit to it | 0 | 0 | 4 | 0 | A little more each month and one fewer year of interest. Owning outright is the quietest kind of wealth.
+> flag mortgage_extra 52w
+- Invest the extra instead | 0 | 0 | 2 | 0 | If your investments beat your mortgage rate, it works. If they don't, it doesn't.
+
+# The Survey Finds Damp | challenge | Search | owner |
+A builder checking your walls finds rising damp. The paint bubbles where you'd hoped it wouldn't.
+- Fix it properly | 800 | 0 | -1 | 0 | Damp-proofing and replastering. Fix damp early or it eats the house.
+- Repaint and ignore it | 80 | 0 | 0 | 0 | It comes back in four months, darker.
+> then "The Damp Is Back" in 16w
+
+# The Damp Is Back | challenge | Search | owner, followup |
+The damp is back, bigger. The cupboard behind the bed smells like a forest floor.
+- Do it right now | 1000 | 0 | -2 | 0 | Done properly. It costs more than it would have last time. It always does.
+- Move the bed | 0 | 0 | -3 | 0 | You move the bed. The damp follows you, slowly, like a sad pet.
+
+# Your Child Wants Their Own Room | neutral | Baby | owner, kids_home |
+{Kid} wants their own room, with paint colours chosen by them. The colour is called "Volcano".
+- Let them choose | 80 | 0 | 4 | 0 | The room is very orange. {Kid} is very happy. You wear sunglasses to say goodnight.
+> kids +6
+- Neutral colours only | 40 | 0 | 0 | 0 | Beige it is. {Kid} draws volcanoes on the beige.
+> kids -2
+
+# The Security Guard's Wages | neutral | Shield | owner |
+The street guard hasn't been paid by the association in two months. He's asking each house directly.
+- Pay him something | 50 | 0 | 2 | 0 | He's grateful. He also starts opening your gate before you hoot.
+> neighbours +3
+- Tell him to ask the association | 0 | 0 | -1 | 0 | Fair, but he's the one standing outside at 3am.
+
+# The Water Bill Is Wrong | challenge | Receipt | owner |
+Your water bill says you used enough water to fill a swimming pool. You don't have a swimming pool.
+- Dispute it with photos of the meter | 0 | 0 | -1 | 0 | Two visits and a lot of waiting. They correct it. Always check your meter.
+- Pay it to avoid hassle | 180 | 0 | -2 | 0 | They charge you again the next month. Paying a wrong bill teaches them you'll pay.
+
+# Neighbours Ask to Share Wi-Fi | neutral | Smartphone | owner |
+The family next door asks if they can share your Wi-Fi and split the cost.
+- Share and split | 0 | 0 | 2 | 0 | Your bill halves. Your speed during the World Cup does not survive.
+> neighbours +4; income +15
+- Keep it to yourself | 0 | 0 | 0 | 0 | Your Netflix stays crisp. Your neighbours go quiet at the gate.
+> neighbours -2
+
+# A Buyer Knocks on Your Door | opportunity | HandCoins | owner |
+A man in a nice car asks if you'd sell your house. He names a figure that makes you sit down.
+- Ask your partner or a friend | 0 | 0 | 1 | 0 | A big offer is worth thinking about. To sell, use Homes in the Rent tab. Selling means finding somewhere else to live.
+- Say it's not for sale | 0 | 0 | 2 | 0 | Home is where your stuff is and where you sleep well. Not everything is for sale.
+
+# The Inheritance Plot | neutral | MapPin | owner |
+A relative says your late grandfather left a plot upcountry, and five cousins think it's theirs.
+- Sort out the title properly | 200 | 0 | -2 | 0 | Lawyers, family meetings and one very long lunch. You end up with a clean title. Paperwork is protection.
+> mom +3
+- Leave it to the elders | 0 | 0 | 1 | 0 | The elders argue for three years. Nobody farms it.
+
+# The Gate Motor Dies | emergency | Wrench | owner |
+Your gate motor dies with you outside, in the rain, at night.
+- Replace the motor | 300 | 0 | -1 | 0 | New motor, new remote and a spare key hidden somewhere clever.
+- Push it by hand forever | 0 | 0 | -3 | 0 | You get very strong. You also get very wet.
+
+# The Pest Control Visit | challenge | Search | owner |
+There are rats in the roof. You can hear them at night, having what sounds like a party.
+- Call pest control | 120 | 0 | 2 | 0 | Quiet nights. A clean roof. The rats move next door. Sorry, next door.
+- Get a cat | 30 | 0 | 3 | 0 | The cat eats well and ignores the rats completely.
+> flag cat 104w
+
+# Your First Year as an Owner | neutral | Home | owner |
+It's a year since you got your keys. You've paid for repairs, rates and a lot of paint.
+- Add up what owning really cost | 0 | 0 | 2 | 0 | Mortgage, repairs, rates, insurance. Owning is more than the price. It still feels like yours.
+- Throw a little party | 60 | 0 | 4 | 0 | Friends, food and someone spills juice on your new floor. You let it go.
+> friends +4
+
+# The Bathroom Tiles Crack | challenge | Wrench | owner |
+Three tiles in the shower crack in a week. A fundi says water is getting under the rest.
+- Re-tile now | 400 | 0 | -1 | 0 | New tiles, sealed properly. Small leaks become big repairs if you wait.
+- Silicone over the cracks | 15 | 0 | 0 | 0 | It looks like a crime scene, but dry.
+> 50%: say "It holds for a year." | else: cash -700, say "The water reached the floor below. That's the expensive kind of leak."
+
+# The County Land Rates | challenge | Landmark | owner |
+The county sends your land rates bill, plus a penalty for last year you never got a letter for.
+- Pay it and get a receipt | 150 | 0 | -1 | 0 | Unpaid rates can cause problems when you sell. Keep every receipt.
+- Wait for the waiver season | 0 | 0 | 0 | 0 | Sometimes they waive the penalties. Sometimes they add more.
+> 50%: say "There's a waiver. You pay the rates and no penalty." | else: cash -220, say "No waiver. More penalty."
+
+# The House Party Got Out of Hand | challenge | PartyPopper | owner |
+Your house party went on until 4am. Somebody's cousin brought a sound system.
+- Apologise to the neighbours with cake | 25 | 0 | 1 | 0 | They forgive you. One of them asks for the playlist.
+> neighbours +2
+- It's your house, you'll party | 0 | 0 | 2 | 0 | The next residents' meeting is about "noise". You are not named, but you are named.
+> neighbours -6
+
+# Childproofing the House | neutral | Baby | owner, kid_age:0-2 |
+The baby has started crawling and has discovered sockets, stairs and every sharp corner you own.
+- Childproof everything | 120 | 0 | 2 | 0 | Socket covers, gates, corner pads. You also can't open your own cupboards now.
+- Just keep a close eye | 0 | 0 | -3 | 0 | You develop eyes in the back of your head, and a twitch.
+
+# The Leaking Pipe Under the Sink | challenge | Wrench | owner |
+There's a puddle under the kitchen sink every morning. The cupboard floor is soft.
+- Call a plumber | 90 | 0 | 1 | 0 | A worn washer and a rotten board. Fixed by lunch.
+- YouTube it yourself | 10 | 0 | -2 | 0 | Two hours, one video, three trips to the hardware shop.
+> 60%: say "Fixed. You tell everyone you know." | else: cash -150, say "You made it worse. The plumber laughs, kindly."
+
+# Selling to Upsize | opportunity | Home | owner, kids_home |
+The house feels small now there are more of you. The estate agent says your area has gone up.
+- Look at bigger places | 0 | 0 | 1 | 0 | Moving up costs fees, stamp duty and a bigger mortgage. Do the maths before you fall in love with a kitchen.
+- Make it work where you are | 0 | 0 | 2 | 0 | Bunk beds and a clever shelf. Smaller house, smaller bills.
+
+# The Power Goes Off for Two Days | emergency | Zap | owner |
+A transformer blew on your road. The power company says "48 hours". Your freezer is full.
+- Buy a small generator | 250 | 0 | 1 | 0 | Your fridge survives and so does your sanity. The neighbours come over to charge their phones.
+> neighbours +3
+- Cook everything and invite people | 0 | 0 | 3 | 0 | A blackout barbecue. You make it a tradition.
+> friends +3
+
+# Your Mortgage Is Half Paid | opportunity | Trophy | mortgage |
+Your statement says you're halfway through your mortgage. You did not expect to feel emotional about a bank letter.
+- Celebrate with a small dinner | 40 | 0 | 5 | 0 | Halfway. Every payment from here on buys more of your house and less of the bank's interest.
+- Keep it quiet | 0 | 0 | 3 | 0 | You smile at the letter and file it with the others.
+
+# The Neighbour Builds a Wall Too High | challenge | Building | owner |
+Your neighbour builds a boundary wall a metre higher than agreed. It blocks your sunlight and your view of their mango tree.
+- Talk calmly over the wall | 0 | 0 | 1 | 0 | They lower it a little and give you mangoes. Disputes settled over tea cost less than lawyers.
+> neighbours +3
+- Report it to the county | 0 | 0 | -2 | 0 | The county sends a letter. The wall stays. The mangoes stop.
+> neighbours -7
+
+# The Plot Behind Your House Sold | neutral | MapPin | owner |
+The empty plot behind your house sold for three times what it fetched five years ago. A developer's sign is up.
+- Look at land in Investments | 0 | 0 | 2 | 0 | Land near new roads and new building tends to rise. It pays nothing while you wait, so it's a long game.
+> flag land_curious 26w
+- Mourn the view | 0 | 0 | -1 | 0 | Goodbye, goats. Hello, scaffolding.
+
+# The Guest Who Wants to Stay Longer | opportunity | Key | staybnb |
+Your Staybnb guest loves the room and asks to stay another two weeks, paid in cash, "off the app".
+- Keep it on the app | 0 | 0 | 2 | 0 | The app takes its fee, but you keep the reviews and the protection. Off-app deals are where hosts get burned.
+> staybnb boost 2w
+- Take the cash | 0 | 150 | 1 | 0 | Easy money.
+> 70%: say "They pay, they leave, all good." | else: cash -150, say "They leave early, take the towels and never pay the second week. No app, no help."
+
+# A Travel Blogger Stays Over | opportunity | Camera | staybnb |
+A travel blogger books your room and asks for a discount "for content".
+- Give a small discount | 0 | 0 | 1 | 0 | They photograph your plants beautifully.
+> 55%: staybnb boost 4w, say "The post brings a wave of bookings." | else: say "They post your bathroom. Your bathroom does not go viral."
+- Full price like everyone | 0 | 0 | 0 | 0 | They book anyway and leave a lukewarm review that says "authentic".
+
+# The Neighbours Notice the Suitcases | challenge | Users | staybnb |
+Your neighbours have noticed a new face with a suitcase every few days. The estate WhatsApp has questions.
+- Explain and share your number | 0 | 0 | 1 | 0 | You tell them it's a Staybnb and they can call you about anything. Good hosts are good neighbours first.
+> neighbours +4
+- Say nothing | 0 | 0 | -2 | 0 | The WhatsApp group decides you're running a hotel, or a cult.
+> neighbours -5
+
+# Your Listing Hits Page One | opportunity | TrendingUp | staybnb |
+Your listing has had a run of five-star reviews. The app starts showing it first in your area.
+- Keep standards high | 30 | 0 | 2 | 0 | Fresh flowers, good coffee, spotless sheets. Reviews are the shop window of a Staybnb.
+> staybnb boost 3w
+- Raise the price a little | 0 | 0 | 1 | 0 | When you're in demand, a higher price is fair. Too high and the page-one spot goes away.
+
+# The Smoke Smell | challenge | Flame | staybnb |
+Your last guest smoked inside, against the house rules. The room smells like a bus station.
+- Deep clean and report it | 60 | 0 | -2 | 0 | The app charges them a cleaning fee. You get most of it back.
+> cash 40
+- Air it out and say nothing | 0 | 0 | -1 | 0 | The next guest notices. Their review mentions "a faint smell".
+
+# The Guest Locked Out at Midnight | emergency | Lock | staybnb |
+A guest is stuck outside at midnight. The lockbox code isn't working.
+- Drive over and let them in | 0 | 0 | -3 | 0 | You turn up in pyjamas. They're so grateful the review is basically a love letter.
+> staybnb boost 2w
+- Talk them through it on the phone | 0 | 0 | -1 | 0 | Twenty minutes. Turns out they were at the neighbour's gate.
+
+# A Long-Term Guest Request | opportunity | Calendar | staybnb |
+A consultant wants your room for three months at a monthly rate. Less per night, but no empty nights.
+- Take the steady booking | 0 | 200 | 2 | 0 | Full calendar, less cleaning, steady money. Occupancy matters as much as price.
+- Keep it for short stays | 0 | 0 | 0 | 0 | You hold out for the weekend crowd. Some weeks are full, some aren't.
+
+# The Broken Shower Mid-Stay | emergency | Droplets | staybnb |
+Your guest's shower stops working on day two of a five-night stay.
+- Fix it today and offer a partial refund | 80 | 0 | -2 | 0 | The plumber comes at lunch. The guest is impressed by how fast you were.
+- Tell them to use the other bathroom | 0 | 0 | -1 | 0 | They use yours. Your shampoo, too.
+
+# A Group Wants to Book for a Party | challenge | PartyPopper | staybnb |
+Someone wants to book your place for "a few friends" on Saturday. Their profile picture is a speaker.
+- Decline politely | 0 | 0 | 2 | 0 | Your house rules say no parties, and they are rules for a reason.
+- Accept, it's good money | 0 | 120 | -1 | 0 | Saturday night.
+> 40%: say "It's actually quiet. They leave a thank-you note." | else: neighbours -8, cash -200, say "Forty people. Neighbours call the police. The carpet is a different colour now."
+
+# The Five-Star Streak | neutral | Star | staybnb |
+Twenty five-star reviews in a row. Your friends call you "the hotelier" now.
+- Treat yourself to new linen | 80 | 0 | 3 | 0 | The room feels like a boutique hotel. Reinvesting in the room keeps the reviews coming.
+> staybnb boost 2w
+- Keep the money | 0 | 0 | 2 | 0 | Profit is profit. The old linen has character.
+
+# The Guest Who Leaves Gifts | neutral | Gift | staybnb |
+A guest from Tanzania leaves you a beautiful handmade basket and a note: "Asante for the warm home."
+- Message them a thank you | 0 | 0 | 4 | 0 | You start a little shelf of things guests leave. It becomes the best part of hosting.
+- Post it on your listing | 0 | 0 | 2 | 0 | Your listing photos now include "the gift shelf". Guests love it.
+> staybnb boost 1w
+
+# The Tax Question | challenge | Calculator | staybnb |
+A friend asks if you declare your Staybnb income. You've been meaning to check. You haven't.
+- Ask an accountant | 50 | 0 | 2 | 0 | Rental income is taxable. Keeping records now saves a scary letter later.
+- Ignore it for now | 0 | 0 | -1 | 0 | The money feels like yours. The tax office may disagree, one day.
+
+# The Room Needs a Refresh | challenge | Wrench | staybnb |
+Reviews start mentioning "tired" furniture and a mattress "with history".
+- Buy a new mattress | 250 | 0 | 2 | 0 | The next review says "best sleep of my trip". Worn-out furniture costs you more in bookings than it saves.
+> staybnb boost 3w
+- Add a mattress topper | 40 | 0 | 0 | 0 | It helps, a bit. The history remains.
+
+# Holiday Season Bookings | opportunity | Calendar | staybnb | 12-01..12-31 Festive season 🎄
+December. Everyone's coming home and everyone needs somewhere to sleep.
+- Raise your price for December | 0 | 0 | 2 | 0 | Your calendar fills anyway. Pricing to demand is how hotels survive.
+> staybnb boost 2w
+- Keep the price the same | 0 | 0 | 1 | 0 | You're booked solid in a day. You could have charged more. Next year.
+> staybnb boost 3w
+
+# The Guest With a Dog | neutral | Dog | staybnb |
+A guest asks if they can bring their small dog. Your listing doesn't mention pets.
+- Say yes for a pet fee | 0 | 30 | 1 | 0 | The dog is better behaved than most human guests.
+- Say no pets | 0 | 0 | 0 | 0 | They book elsewhere. The dog would have been lovely.
+
+# The Cleaner Quits | emergency | Users | staybnb |
+Your Staybnb cleaner has moved to Nakuru. Three check-ins this week and nobody to turn the room.
+- Clean it yourself this week | 0 | 0 | -4 | 0 | You learn how hotel corners work. Your back learns too.
+- Hire a cleaning service | 70 | 0 | 1 | 0 | More expensive, very efficient. They fold the toilet roll in a triangle.
+
+# The Late Checkout Request | neutral | Clock | staybnb |
+A guest asks to leave at 4pm instead of 11am. Your next guest arrives at 2pm.
+- Say no, kindly | 0 | 0 | 0 | 0 | They understand. Some don't, and their reviews say so.
+- Say yes and rush the clean | 0 | 0 | -3 | 0 | You clean the room in forty minutes flat, like a pit crew.
+
+# A Damage Claim | challenge | AlertTriangle | staybnb |
+A guest cracked your TV screen. They say it was already like that. It was not.
+- File a claim with the app | 0 | 0 | -2 | 0 | Photos, timestamps and patience.
+> 60%: cash 150, say "The app pays out. Check-in photos win arguments." | else: cash -150, say "Without check-in photos, it's your word against theirs."
+- Let it go | 120 | 0 | -1 | 0 | New TV. You take photos of the room before every guest from now on.
+
+# Your Partner Hates Strangers in the House | challenge | Heart | staybnb, cohabiting |
+{partner} is tired of strangers using the bathroom. "It's our home, not a hotel."
+- Make house rules together | 0 | 0 | 1 | 0 | Guests get the spare bathroom and no kitchen after 9. {partner} relaxes a bit.
+> partner +3
+- Point out the money | 0 | 0 | -2 | 0 | "I know about the money." {He} goes to bed early.
+> partner -5
+
+# A Guest Wants to Rent It Forever | opportunity | Key | staybnb |
+A guest loves your spare room so much they ask to move in as a proper roommate.
+- Think about it | 0 | 0 | 1 | 0 | A roommate pays steady rent with no cleaning between guests. You'd close the listing first. Compare what each one earns.
+- Keep hosting | 0 | 0 | 1 | 0 | You like the variety. And the reviews.
+
+# The Guest Who Cooks a Feast | neutral | Utensils | staybnb |
+Your guest cooked a huge Ethiopian dinner and insisted you eat with them.
+- Sit and eat | 0 | 0 | 5 | 0 | Three hours, a lot of injera and a new friend in Addis.
+> friends +2
+- Thank them, you're busy | 0 | 0 | 0 | 0 | They leave you a plate in the fridge. It's incredible.
+
+# The Calendar Mix-Up | emergency | Calendar | staybnb |
+Two guests arrive at the same time. The app and your calendar disagreed.
+- Pay for the second guest's hotel | 90 | 0 | -2 | 0 | Expensive, but they leave a review praising how you handled it.
+- Offer the sofa and a discount | 0 | 0 | -3 | 0 | They take the sofa. The review mentions "creative solutions".
+
+# The Neighbour Wants to Start Hosting | neutral | Users | staybnb |
+Your neighbour has seen your guests and wants to host too. They want all your tips.
+- Share everything | 0 | 0 | 3 | 0 | Two good hosts on one street makes the area look better for everyone.
+> neighbours +5
+- Keep your secrets | 0 | 0 | 0 | 0 | Their listing goes up next week, cheaper than yours.
+
+# Water Rationing With Guests | challenge | Droplets | staybnb |
+Water is rationed this week. You have guests who shower twice a day.
+- Buy a tanker of water | 60 | 0 | 0 | 0 | Guests never know. Hidden costs are still costs.
+- Warn guests and apologise | 0 | 0 | -1 | 0 | Most understand. One review says "beautiful room, no water".
+
+# One Year of Hosting | neutral | Trophy | staybnb |
+It's a year since your first guest. You've had 60 strangers in your spare room and most were lovely.
+- Add up what it really earned | 0 | 0 | 2 | 0 | Income, minus fees, cleaning, supplies and furniture. Profit is what's left after every cost.
+- Celebrate with your best guest's gift | 0 | 0 | 3 | 0 | You open the Tanzanian tea a guest left. It tastes like a year of good decisions.
+
+# Your Roommate Eats Your Food | neutral | Utensils | has_roommate |
+Your yoghurt is gone. Again. Your roommate says "I thought it was the shared one."
+- Label everything | 0 | 0 | 1 | 0 | Your fridge looks like a laboratory. The yoghurt survives.
+> roommate -1
+- Have the shared food chat | 0 | 0 | 2 | 0 | You agree a shared shelf and a "mine" shelf. Peace returns.
+> roommate +3
+
+# The Roommate's Partner Basically Lives Here | challenge | Heart | has_roommate |
+Your roommate's partner has been here five nights a week for two months. They don't pay rent.
+- Ask for a bills contribution | 0 | 0 | 1 | 0 | Awkward, but fair. They agree to pay a share of bills.
+> income +20; roommate -2
+- Let it go | 0 | 0 | -2 | 0 | Your water bill is up 40%. So is your irritation.
+
+# The Roommate Is Moving Abroad | challenge | Plane | has_roommate |
+Your roommate got a job in Dubai. They leave in a month.
+- Help them pack and celebrate | 0 | 0 | 2 | 0 | Big send-off, small hangover. You'll need a new roommate, or to cover the full rent.
+> roommate +5; roommate_notice
+- Ask them to find a replacement | 0 | 0 | -1 | 0 | They post in three groups. Replacing a roommate is harder than finding one.
+> roommate_notice
+
+# The Cleaning Rota War | challenge | ClipboardList | has_roommate |
+The bathroom hasn't been cleaned in three weeks. You both think it's the other person's turn.
+- Make a proper rota | 0 | 0 | 2 | 0 | A chart on the fridge with stickers. It's childish and it works.
+> roommate +3
+- Clean it yourself, passive-aggressively | 0 | 0 | -2 | 0 | You clean it loudly. They don't notice.
+> roommate -3
+
+# Splitting the Internet Bill | neutral | Smartphone | has_roommate |
+Your roommate streams 4K films all night. You check emails. You split the internet 50/50.
+- Upgrade and split fairly | 0 | 0 | 1 | 0 | Faster internet, a bigger share from them. Fair splits keep friendships.
+> roommate +1
+- Keep 50/50 | 0 | 0 | -1 | 0 | You're subsidising their film habit. Your emails load slowly.
+
+# The Roommate's Loud Phone Calls | neutral | Phone | has_roommate |
+Your roommate takes work calls on speaker in the living room, at 7am.
+- Ask nicely about headphones | 0 | 0 | 2 | 0 | They had no idea. They buy headphones.
+> roommate +2
+- Play music back, louder | 0 | 0 | -2 | 0 | Their boss hears your playlist. It's a whole thing.
+> roommate -4
+
+# Your Roommate Lost Their Job | challenge | Briefcase | has_roommate |
+Your roommate was laid off. They don't know how they'll pay next month.
+- Cover them for one month | 0 | 0 | 1 | 0 | It's a lot, but they're a friend. Get the repayment plan in writing, even with friends.
+> roommate +8; cash -250
+- Give them a month to sort it | 0 | 0 | -2 | 0 | They find a gig with a week to spare.
+> roommate -1
+
+# The Roommate Brings Home a Cat | neutral | Dog | has_roommate |
+Your roommate came home with a kitten "for one night". It's been three weeks.
+- Fall in love with it | 20 | 0 | 4 | 0 | His name is Biscuit and he sleeps on your feet.
+> roommate +4
+- Remind them about the lease | 0 | 0 | -1 | 0 | The lease says no pets. Biscuit moves to their sister's. Everyone is sad.
+> roommate -3
+
+# The Roommate's Birthday | neutral | Cake | has_roommate |
+It's your roommate's birthday and they've told nobody.
+- Throw a small surprise | 30 | 0 | 4 | 0 | Cake, three friends and a banner. They cry a little.
+> roommate +6
+- Leave a card on the door | 3 | 0 | 2 | 0 | They keep it on the fridge for a year.
+> roommate +2
+
+# The Shared Electricity Tokens | challenge | Zap | has_roommate |
+The tokens ran out again. You bought the last three. Your roommate says they'll "get the next one".
+- Make a tokens pot | 0 | 0 | 2 | 0 | Both pay in on payday. No more dark showers.
+> roommate +2
+- Keep buying them | 30 | 0 | -2 | 0 | You're paying for their electric heater, basically.
+> roommate -1
+
+# The Roommate Wants a Bigger Place | opportunity | Home | has_roommate |
+Your roommate found a bigger flat with a balcony. Same area, a little more rent each.
+- Look at it together | 0 | 0 | 2 | 0 | A balcony, better light, a bit more each. Moving costs deposits and effort, so make sure the extra is worth it.
+> roommate +2
+- Stay where you are | 0 | 0 | 0 | 0 | You like your room. They sulk about the balcony for a month.
+> roommate -2
+
+# The Roommate Steals Your Charger | neutral | Smartphone | has_roommate |
+Your charger has vanished for the fourth time this month.
+- Buy them their own charger | 10 | 0 | 2 | 0 | Peace, for the price of a cable.
+> roommate +1
+- Hide yours | 0 | 0 | 0 | 0 | You hide it so well you can't find it either.
+
+# Roommate Movie Night | neutral | Video | has_roommate |
+Your roommate suggests a weekly movie night: one picks the film, the other buys snacks.
+- Start the tradition | 10 | 0 | 4 | 0 | Friday films become the best part of the week.
+> roommate +5
+- Too busy | 0 | 0 | 0 | 0 | You hear them laughing at a comedy alone. You feel a bit left out.
+
+# The Roommate's Messy Kitchen | challenge | Utensils | has_roommate |
+There are pans in the sink that have been soaking since Tuesday. It is Sunday.
+- Talk about it calmly | 0 | 0 | 2 | 0 | They apologise and wash them. Mostly.
+> roommate +1
+- Put the pans on their bed | 0 | 0 | 1 | 0 | Bold. Effective. They stop speaking to you for a day.
+> roommate -4
+
+# Your Roommate Is Always Late on Rent | challenge | Receipt | has_roommate |
+Your roommate pays their share late every month. You've covered the gap three times.
+- Ask for rent a week before it's due | 0 | 0 | 1 | 0 | They agree. Clear rules beat repeated favours.
+> roommate -1
+- Keep covering | 0 | 0 | -3 | 0 | You're now their bank, with no interest.
+> cash -100
+
+# The Roommate Moves Their Sibling In | challenge | Users | has_roommate |
+Your roommate's younger brother is "staying for a few weeks" on the sofa. Week six.
+- Ask for a timeline | 0 | 0 | 1 | 0 | They agree on two more weeks and a bills contribution.
+> roommate -1
+- Say nothing | 0 | 0 | -3 | 0 | He's eating your cereal and knows your Wi-Fi password.
+
+# Leaving on Good Terms | neutral | Heart | has_roommate, roommate>=70 |
+You and your roommate have lived together for years. It's been really good. You both know it.
+- Tell them you're grateful | 0 | 0 | 4 | 0 | Good roommates are rare. They say the same back, then pretend they didn't.
+> roommate +4
+- Make a joke instead | 0 | 0 | 2 | 0 | You both laugh. You both know what you meant.
+
+# The Landlord's Nephew Wants Your Flat | challenge | Users | rental |
+Your landlord hints that his nephew "needs a place" and your flat would be perfect. For the nephew.
+- Ask what your lease says | 0 | 0 | 1 | 0 | Your lease runs eight more months. A signed lease protects you more than a landlord's mood.
+> landlord -2
+- Start looking quietly | 0 | 0 | -2 | 0 | You browse listings at night. The nephew never moves in. You never find out why.
+
+# The Deposit Nobody Returns | challenge | Receipt | rental, landlord<50 |
+You moved out of your last place three months ago. Your old landlord still hasn't returned the deposit.
+- Send a formal letter with your photos | 0 | 0 | -1 | 0 | Move-out photos, a list and a deadline.
+> 60%: cash 300, say "The money arrives a week later, without a word." | else: say "Silence. You learn to take photos on the day you move in, and the day you move out."
+- Let it go | 0 | 0 | -3 | 0 | Two months' rent, gone. It bothers you every time you pass the building.
+
+# The Agent's Fee | challenge | FileText | rental |
+An agent wants a fee equal to one month's rent just for showing you a flat you found yourself online.
+- Refuse and contact the landlord directly | 0 | 0 | 1 | 0 | The landlord is delighted to skip the agent too. Always ask who you're really paying.
+- Pay to secure it | 200 | 0 | -1 | 0 | You get the flat. The agent gets a holiday.
+
+# Rent Paid Late on Purpose | neutral | Calendar | rental, payday |
+Payday is the 28th. Rent is due on the 1st. Your friends say landlords "don't mind a few days".
+- Pay on the 1st anyway | 0 | 0 | 2 | 0 | Your landlord notices that you're never late. That's worth something at renewal time.
+> landlord +4
+- Pay on the 5th | 0 | 0 | 1 | 0 | He minds. He doesn't say anything. He remembers.
+> landlord -4
+
+# The Cracked Window | challenge | Home | rental |
+A ball from the kids downstairs cracked your bedroom window. Wind whistles through it at night.
+- Tell the landlord | 0 | 0 | 1 | 0 | He fixes it in a week. Repairs that aren't your fault are the landlord's job.
+> landlord +1
+- Fix it yourself and keep the receipt | 50 | 0 | 2 | 0 | Fixed tonight. You ask for it off the rent. He agrees, reluctantly.
+> cash 30
+
+# The New Caretaker Is Strict | neutral | Users | rental |
+The new caretaker locks the gate at 10pm sharp. No exceptions. Not even for the man with the pizza.
+- Get to know him | 0 | 0 | 3 | 0 | His name is Otieno and he likes football. He now opens the gate for you at 10:15.
+- Complain to the landlord | 0 | 0 | -1 | 0 | The landlord loves him. He's the first caretaker who's ever locked the gate.
+> landlord -1
+
+# The Rent Went Up Again | challenge | TrendingUp | rental |
+A letter: your rent goes up by 10% in two months. That's the second rise in two years.
+- Negotiate with a longer lease | 0 | 0 | 1 | 0 | You offer to sign for two years at 5% more. He takes it. Landlords like certainty too.
+> landlord +2; income -20
+- Pay it | 0 | 0 | -2 | 0 | Your budget shrinks a little. Rent should be no more than a third of your take-home pay.
+> income -40
+
+# The Bedbugs | emergency | Search | rental |
+You wake up covered in bites. You find a small, terrible bug in the mattress seam.
+- Fumigate properly and tell the landlord | 60 | 0 | -3 | 0 | The whole building gets treated. Turns out it started next door.
+> landlord +1
+- Throw away the mattress quietly | 150 | 0 | -4 | 0 | They come back. Bedbugs don't care about your new mattress.
+
+# The Viewing Without Notice | challenge | Key | rental |
+You come home to find the landlord showing your flat to strangers. Your underwear is drying in the living room.
+- Ask for notice next time | 0 | 0 | 1 | 0 | He apologises. You're entitled to notice before anyone enters your home.
+> landlord -1
+- Be furious | 0 | 0 | -2 | 0 | He's defensive. The next renewal conversation is chilly.
+> landlord -5
+
+# Moving Day Helpers | neutral | Box | rental |
+You're moving next week. A moving company wants $150. Your friends want pizza.
+- Pay the movers | 150 | 0 | 3 | 0 | Two strong men, two hours, zero broken plates.
+- Ask your friends | 40 | 0 | -1 | 0 | You lose a mirror, a lamp and one friendship temporarily. The pizza is good.
+> friends +2
+
+# The Security Deposit Inspection | challenge | ClipboardCheck | rental |
+Your landlord inspects before renewal. He finds a hole in the wall where a picture used to be.
+- Fill it before he leaves | 10 | 0 | 1 | 0 | A tub of filler, a bit of paint. He nods.
+> landlord +2
+- Argue it's wear and tear | 0 | 0 | -1 | 0 | He disagrees and writes it down. Somewhere, your deposit gets a little smaller.
+> landlord -2
+
+# A Cheaper Flat Comes Up | opportunity | Home | rental |
+A friend's leaving a flat for $100 a month less than yours, closer to work.
+- Look at the numbers | 0 | 0 | 2 | 0 | Moving costs a deposit, movers and a week of chaos. Saving $100 a month pays for that in about five months.
+- Stay where you're settled | 0 | 0 | 1 | 0 | You like your neighbours and the shop downstairs. Settled is worth something.
+
+# The Mosquito Season | challenge | Moon | rental | 04-01..06-30 Long rains 🌧️
+The rains bring mosquitoes. Your flat has no nets and the windows don't close properly.
+- Buy nets and screens | 40 | 0 | 3 | 0 | Your sleep comes back. So does your blood.
+- Use a coil and hope | 5 | 0 | -2 | 0 | You smell like a campfire and still wake up itchy.
+
+# The Washing Line Wars | neutral | Shirt | rental |
+There's one washing line for the whole floor. Someone keeps moving your clothes to the ground.
+- Buy a drying rack | 25 | 0 | 3 | 0 | Problem solved, quietly, on your balcony.
+- Leave a strongly worded note | 0 | 0 | -1 | 0 | Someone writes a reply under your note. It becomes a whole wall of notes.
+> neighbours -2
+
+# The Lease Has a Weird Clause | challenge | FileText | rental |
+Your new lease says the landlord can raise rent "at any time, at his discretion". It's on page 7, small print.
+- Ask to remove it before signing | 0 | 0 | 1 | 0 | He crosses it out and initials it. Always read the whole lease. Page 7 is where they hide things.
+- Sign anyway | 0 | 0 | -1 | 0 | You sign, and hope he never rereads page 7 either.
+> flag weird_lease 26w
+
+# The Building's Water Pump Breaks | emergency | Droplets | rental |
+The building pump broke. No water above the second floor. You live on the fifth.
+- Carry jerrycans up the stairs | 0 | 0 | -4 | 0 | Five floors, twice a day. Your legs are incredible now.
+- Pay a boy to carry water | 20 | 0 | 1 | 0 | He's fifteen and saving for football boots. Everyone wins.
+
+# The Noise From the Bar Downstairs | challenge | Music | rental |
+A bar opened on the ground floor. The bass reaches your bed every night until 2am.
+- Get earplugs and a fan | 15 | 0 | 1 | 0 | It's bearable. Mostly.
+- Complain to the county with neighbours | 0 | 0 | -1 | 0 | Petitions and letters.
+> neighbours +4; 50%: say "The bar has to close at midnight now." | else: say "The bar owner is the councillor's cousin. Nothing happens."
+
+# The Flatmate Ad Scam | challenge | AlertTriangle | rental |
+You need someone to share your flat. A "perfect" person wants to send the deposit first, but only by an odd transfer.
+- Insist on meeting first | 0 | 0 | 2 | 0 | They vanish. It was a scam. Never send or receive money before meeting.
+- Go along with it | 0 | 0 | -3 | 0 | They "overpay" and ask for the difference back. The original payment bounces.
+> cash -150
+
+# The Landlord's Birthday | neutral | Cake | rental |
+Your landlord mentions it's his 70th birthday on Sunday. He seems a bit lonely.
+- Drop off a card and some cake | 10 | 0 | 3 | 0 | He's touched. He tells you about his late wife and his three buildings.
+> landlord +6
+- Say happy birthday in passing | 0 | 0 | 1 | 0 | He waves. You wave. Landlord-tenant relations remain stable.
+
+# The Short Lease Offer | neutral | Calendar | rental |
+Your landlord offers a six-month lease instead of a year. Flexible, but rent is 8% higher.
+- Take the flexibility | 0 | 0 | 1 | 0 | You can leave sooner. Flexibility usually costs more.
+- Sign for the year | 0 | 0 | 1 | 0 | Cheaper, steadier, and you're staying put.
+
+# Furnishing on a Budget | neutral | Box | rental |
+Your new flat is empty. You have a mattress, a kettle and dreams.
+- Buy second-hand | 120 | 0 | 3 | 0 | A sofa from a moving family and chairs from a church sale. Your flat has character.
+- Buy new on credit | 0 | 0 | 2 | 0 | Everything matches. Everything costs more by the end.
+> debt 800 24% 12m "Furniture credit"
+
+# The Upstairs Leak | emergency | Droplets | rental |
+Water drips through your ceiling. The flat upstairs left a tap running and went to work.
+- Bang on doors until someone finds a key | 0 | 0 | -2 | 0 | The caretaker turns it off. Your ceiling looks like a map of Lake Victoria.
+> landlord +1
+- Catch it in buckets and wait | 0 | 0 | -3 | 0 | By the time they get home, your sofa is ruined.
+> cash -100
+
+# The Rent Increase Petition | challenge | Users | rental |
+All the tenants in your building got a 15% rent rise. They're organising to push back together.
+- Join the tenants | 0 | 0 | 1 | 0 | Twenty tenants together have more weight than one.
+> 60%: say "The landlord settles at 7%. Organised tenants are hard to ignore." | else: landlord -5, say "He refuses. He also remembers who signed."
+- Stay out of it | 0 | 0 | 0 | 0 | You keep your head down and pay the rise.
+
+# The Fridge Dies | emergency | Box | rental |
+The fridge that came with the flat makes a loud noise, then nothing. Your milk is warm.
+- Ask the landlord to replace it | 0 | 0 | 1 | 0 | It came with the flat, so it's his to fix.
+> 70%: landlord +1, say "A replacement arrives in a week. You eat a lot of takeaway." | else: landlord -2, say "He says it's 'your use'. You buy one yourself."
+- Buy your own | 200 | 0 | 2 | 0 | Fast and simple. You'll take it with you when you leave.
+
+# The Guard Asks for a Loan | neutral | Shield | rental |
+The night guard asks to borrow $30 for his child's school fees.
+- Lend it | 30 | 0 | 2 | 0 | You hand it over. He thanks you twice.
+> 85%: cash 30, say "He pays you back on his payday, every cent." | else: say "He doesn't pay it back. You don't ask again. You think of it as a gift."
+- Gently say no | 0 | 0 | -1 | 0 | He understands. He still opens the gate quickly.
+
+# Your First Flat Alone | opportunity | Key | rental, age:18-24 |
+You've got the keys to your first flat all by yourself. It's tiny and it echoes.
+- Make a simple budget for it | 0 | 0 | 3 | 0 | Rent, power, water, food, transport. Seeing it written down is calming. Rent first, always.
+- Celebrate first, budget later | 30 | 0 | 4 | 0 | Pizza on the floor, because you don't own furniture yet.
+
+# The Mould Behind the Wardrobe | challenge | Search | rental |
+You moved your wardrobe and found black mould up the wall.
+- Report it and ask for treatment | 0 | 0 | 1 | 0 | Damp is the landlord's to fix. He sends someone, eventually.
+> landlord +1
+- Bleach it and move the wardrobe back | 5 | 0 | -1 | 0 | Out of sight. Back in a month.
+
+# The Tenants' WhatsApp Group | neutral | MessageCircle | rental |
+You're added to the building's WhatsApp group. 140 messages a day, mostly about the gate.
+- Mute it, check weekly | 0 | 0 | 2 | 0 | You catch the important bits: water cuts, a lost cat and the landlord's new rules.
+- Become an active member | 0 | 0 | -1 | 0 | You now know everyone's business, and they know yours.
+> neighbours +3
+
+# Rent Arrears Letter | emergency | AlertTriangle | rental |
+You're a month behind on rent. A letter arrives with "NOTICE" in capitals.
+- Call the landlord and offer a plan | 0 | 0 | -1 | 0 | You agree to clear it over three months. Calling first shows good faith.
+> landlord -2
+- Avoid him until payday | 0 | 0 | -4 | 0 | He avoids nothing.
+> landlord -8; warn landlord
+
+# A Bigger Bedroom for the Same Price | opportunity | Home | rental, landlord>=60 |
+Your landlord says the bigger flat on the top floor is free. Same rent, if you move this month.
+- Move up | 0 | 0 | 3 | 0 | More space, better light. Good tenants get good offers.
+> landlord +2
+- Stay put | 0 | 0 | 0 | 0 | Moving is a hassle, even upstairs.
+
+# The Pre-Paid Electricity Trap | challenge | Zap | rental |
+Your tokens go faster than they should. The meter seems to be counting the whole floor.
+- Ask the power company to check | 0 | 0 | -1 | 0 | The meter's wired wrong. Fixed in a week.
+> income +15
+- Just buy more tokens | 0 | 0 | -2 | 0 | You're paying for someone else's hot water.
+
+# Neighbours Who Cook Fish Daily | neutral | Utensils | rental |
+Every evening at six, the whole corridor smells of fried fish.
+- Ask for the recipe | 0 | 0 | 3 | 0 | She teaches you. You now fry fish at six too. The circle of life.
+> neighbours +4
+- Buy an air freshener | 5 | 0 | 0 | 0 | Your flat now smells of fish and lavender.
+
+# The Renter's Pet Rule | neutral | Dog | rental |
+You want a dog. Your lease says "no pets", in bold.
+- Ask the landlord about a pet deposit | 0 | 0 | 1 | 0 | He agrees to a small dog for an extra deposit. Asking first beats hiding one.
+> landlord +1
+- Get a fish instead | 15 | 0 | 2 | 0 | His name is Gerald. He is not a dog, but he's trying.
+
+# Your Lease Is Ending | neutral | Calendar | rental |
+Your lease ends next month. The landlord hasn't mentioned renewal. Neither have you.
+- Ask him about renewal now | 0 | 0 | 1 | 0 | You agree terms early with no surprises.
+> landlord +2
+- Wait and see | 0 | 0 | -1 | 0 | He mentions a "new price" a week before the end.
+
+# Moving to Be Near Work | opportunity | MapPin | rental, job |
+You spend two hours a day in traffic. A flat ten minutes from the office costs $80 more.
+- Do the maths | 0 | 0 | 2 | 0 | Fares, fuel and ten hours a week. Sometimes paying more rent buys back your life.
+- Stay and keep commuting | 0 | 0 | -1 | 0 | You listen to a lot of podcasts. Some of them are about time management.
+
+# The Builder Downstairs Starts at 6am | challenge | Wrench | rental |
+The flat below is being renovated. The drilling starts at 6am on Saturdays.
+- Ask for later hours | 0 | 0 | 1 | 0 | They agree to start at 8 on weekends.
+> neighbours +1
+- Go to a friend's on Saturdays | 0 | 0 | 2 | 0 | You get a lot of brunch and nobody drills.
+
+# Painting the Walls | neutral | Sparkles | rental |
+Your walls are a sad hospital cream. You want colour.
+- Ask the landlord first | 0 | 0 | 1 | 0 | He says yes if you paint it back when you leave.
+> landlord +2
+- Just paint it | 40 | 0 | 3 | 0 | Your flat is gorgeous. Your deposit may be less gorgeous.
+> landlord -2
+
+# The Building Gets a Gym | neutral | Dumbbell | rental |
+The landlord turned the old storeroom in the basement to a gym. Rent goes up $20 for everyone.
+- Use it every day | 0 | 0 | 3 | 0 | It's two treadmills and a mirror, but it's two minutes away.
+> income -20
+- Complain about the rise | 0 | 0 | -1 | 0 | He says it adds value. You've never been.
+> income -20
+
+# The Neighbour's Dog Barks All Night | challenge | Dog | rental |
+The dog next door barks from 11pm to 3am. Every night.
+- Talk to the owner | 0 | 0 | 1 | 0 | They had no idea. The dog was lonely. They start walking it more.
+> neighbours +3
+- Complain to the caretaker | 0 | 0 | -1 | 0 | The caretaker shrugs. The dog keeps barking.
+> neighbours -2
+
+# Subletting While You Travel | opportunity | Plane | rental |
+You'll be away for a month. A friend of a friend wants your flat while you're gone.
+- Ask the landlord first | 0 | 0 | 1 | 0 | He says yes, if they're vetted. Everything's above board.
+> landlord +2; cash 150
+- Do it without asking | 0 | 250 | 0 | 0 | Easy money.
+> 70%: say "Nobody notices." | else: landlord -10, warn landlord, say "The caretaker tells the landlord."
+
+# The Ceiling Fan Falls | emergency | AlertTriangle | rental |
+The ceiling fan in your bedroom falls on the bed, five minutes after you got up.
+- Insist the landlord checks all fittings | 0 | 0 | -1 | 0 | He sends an electrician who finds two more loose ones. You were lucky.
+> landlord +1
+- Just don't replace it | 0 | 0 | -2 | 0 | You sleep with a stand fan and a lot of nervous glances at the ceiling.
+
+# The Studio vs the Shared House | neutral | Home | rental |
+Your lease is up. A studio alone, or a room in a big shared house for half the price?
+- The shared house | 0 | 0 | 1 | 0 | Half the rent and a lot of company. Living costs matter more than almost anything in your budget.
+- The studio | 0 | 0 | 2 | 0 | Your own space, your own mess, your own rules.
+
+# The Lost Keys | emergency | Key | rental |
+Your keys are gone. You checked every pocket twice and the fridge, just in case.
+- Call a locksmith | 60 | 0 | -2 | 0 | He opens your door in ninety seconds, which is honestly worrying.
+- Wait for the caretaker's spare | 0 | 0 | -3 | 0 | He's at a funeral upcountry. You sleep at a friend's.
+> friends +1
+
+# Your Landlord Is Kind | neutral | Heart | rental, landlord>=75 |
+Your landlord drops off a bag of oranges from his farm. "Good tenants are hard to find."
+- Thank him warmly | 0 | 0 | 3 | 0 | He waives the late fee you didn't know about. Being a good tenant pays.
+> landlord +3
+- Eat the oranges | 0 | 0 | 2 | 0 | They're excellent oranges.
+
+# Mom Wants Rent Money | challenge | Wallet | !rental, !owner, job |
+You're working now and still living at home. Mom suggests you "contribute something" to the house.
+- Agree to a fixed amount | 0 | 0 | 2 | 0 | It's far less than rent anywhere else. Paying your way at home is also practice for paying rent.
+> mom +6; income -100
+- Offer to buy groceries instead | 0 | 0 | 1 | 0 | You fill the fridge every Saturday. She says it's fine. Her face says "it's okay".
+> mom +2
+
+# The 11pm Curfew | challenge | Clock | !rental, !owner |
+You're a grown adult. Dad still locks the gate at 11pm. You came home at 11:20.
+- Talk to him like an adult | 0 | 0 | 2 | 0 | You agree you'll text if you're late. He agrees to stop waiting up. Mostly.
+> mom +2
+- Climb over the wall | 0 | 0 | -2 | 0 | Your mother is waiting on the other side. She is not impressed.
+> mom -4
+
+# Saving While at Home | opportunity | PiggyBank | !rental, !owner, job |
+Living at home means no rent. A friend says it's the best chance you'll ever get to save.
+- Save half your salary | 0 | 0 | 3 | 0 | In a year you could have a deposit, an emergency fund, or both. Low costs are a superpower, while they last.
+> flag saving_at_home 52w
+- Enjoy the extra cash | 0 | 0 | 3 | 0 | New trainers, nights out and a lot of takeaway. Fun, and gone.
+
+# Your Sibling Took Your Room | neutral | Home | !rental, !owner |
+You came home from a trip and your younger sister has moved her things to your room. "You're never here."
+- Negotiate a swap | 0 | 0 | 1 | 0 | You get the room with the window. She gets the room with the bigger wardrobe. Diplomacy.
+- Accept the smaller room | 0 | 0 | -2 | 0 | You sleep next to the water heater. It hums at night.
+
+# The Family Meeting About Your Future | challenge | Users | !rental, !owner |
+Your aunts and uncles have gathered to discuss "your plans". There's tea and pressure.
+- Share a real plan | 0 | 0 | 2 | 0 | You talk about savings, jobs and when you'll move out. They're impressed. A plan calms everyone, including you.
+> mom +4
+- Smile and nod | 0 | 0 | -2 | 0 | They decide you should marry a pastor's son. You were not consulted.
+
+# Bringing a Date Home | neutral | Heart | !rental, !owner, partner |
+You want to bring {partner} home for dinner. Your whole family will be there. Your grandmother too.
+- Do it | 15 | 0 | 2 | 0 | Grandma asks {partner} about their intentions within four minutes. It goes well, somehow.
+> partner +4; mom +2
+- Meet at a restaurant instead | 30 | 0 | 1 | 0 | Safer. Your mother asks why she's being hidden from.
+> mom -2
+
+# Doing the Chores Again | neutral | Shirt | !rental, !owner |
+Mom has assigned chores. You're a grown adult, and on Saturdays you mop.
+- Do them without complaint | 0 | 0 | 2 | 0 | Mom stops nagging. The house is clean. You're secretly good at mopping.
+> mom +3
+- Pay your little brother to do them | 5 | 0 | 2 | 0 | He's ten and runs a business now.
+
+# The Move-Out Fund | opportunity | PiggyBank | !rental, !owner |
+You've started dreaming of your own place. A flat costs a deposit, first month and furniture.
+- Open a move-out fund | 0 | 0 | 3 | 0 | You'll need about three months' rent up front. Saving for it means you won't need to borrow.
+> flag move_out_fund 52w
+- Start looking at flats anyway | 0 | 0 | 2 | 0 | You browse photos of balconies late at night. Dreaming is free.
+
+# Your Parents Argue About Money | challenge | AlertTriangle | !rental, !owner |
+You hear your parents arguing about the bills through the wall. It's about money again.
+- Offer to help | 0 | 0 | 1 | 0 | They say they're fine. They're not, quite. You quietly pay the power bill.
+> mom +5; cash -60
+- Stay out of it | 0 | 0 | -3 | 0 | You put headphones on. You feel useless.
+
+# The Neighbourhood Knows Your Business | neutral | Users | !rental, !owner |
+Everyone on your parents' street knows you. "Oh, are you still not married? What are you doing these days?"
+- Laugh it off | 0 | 0 | 2 | 0 | You charm the aunties. They give you mangoes and advice.
+> neighbours +3
+- Avoid the street at weekends | 0 | 0 | -1 | 0 | You run to the matatu like a fugitive.
+
+# Your Old Bedroom Posters | neutral | Sparkles | !rental, !owner |
+Your old bedroom still has posters from secondary school. A boy band stares at you every morning.
+- Redecorate | 30 | 0 | 3 | 0 | New paint, a desk and a plant. Your room feels like yours again, as an adult.
+- Keep them for nostalgia | 0 | 0 | 1 | 0 | The boy band has seen things. They keep watching.
+
+# Dad Wants Help With the Phone | neutral | Smartphone | !rental, !owner |
+Dad has a new smartphone. He's sent 47 voice notes to the wrong person and can't find the camera.
+- Teach him patiently | 0 | 0 | 2 | 0 | Two hours, a lot of "where did it go", and now he sends you morning memes. Every morning.
+> mom +3
+- Do it for him | 0 | 0 | 0 | 0 | He'll ask again tomorrow.
+
+# Your Friends Have Their Own Places | challenge | Home | !rental, !owner |
+All your friends have flats. They host, you come. You feel a little behind.
+- Remember why you're at home | 0 | 0 | 3 | 0 | You're saving while they're paying rent. Behind isn't the right word; different timing is.
+- Rush to move out | 0 | 0 | -1 | 0 | You look at flats you can't afford. Then flats you can, which are worse.
+
+# The Family Car Rota | neutral | Car | !rental, !owner, !vehicle |
+There's one car for four adults at home. You get it Tuesdays and every second Saturday.
+- Accept the rota | 0 | 0 | 1 | 0 | It's fair. You plan your social life around Tuesdays.
+- Pay for fuel and get more days | 20 | 0 | 2 | 0 | Money talks. You now have Fridays too.
+
+# The House Needs Repairs | challenge | Wrench | !rental, !owner, job |
+Your parents' roof needs fixing and they're short. They haven't asked, but you know.
+- Chip in for it | 200 | 0 | 2 | 0 | The roof gets fixed. Your mom tells everyone her child fixed the roof.
+> mom +8
+- Offer labour, not money | 0 | 0 | -1 | 0 | You hold the ladder for the fundi. It's something.
+> mom +2
+
+# Back Home After a Breakup | neutral | HeartCrack | !rental, !owner, ex |
+Your breakup meant moving back home. Mom has made your favourite food every day for a week.
+- Let her look after you | 0 | 0 | 5 | 0 | You eat, you sleep, you heal. Coming home isn't failing.
+> mom +5
+- Hide in your room | 0 | 0 | -1 | 0 | She leaves plates outside your door like you're a very sad cat.
+
+# Hosting Family From Upcountry | neutral | Users | !rental, !owner |
+Relatives from upcountry are staying for a funeral. You're sharing a room with three cousins.
+- Make it fun | 0 | 0 | 2 | 0 | Late-night stories and a lot of laughing. You learn family history you never knew.
+> mom +3
+- Sleep at a friend's | 0 | 0 | 1 | 0 | You escape. Mom notices.
+> mom -2
+
+# Mom's Retirement Plans | neutral | Heart | !rental, !owner, mom_goal |
+Mom mentions she'd like to retire to the village. "But this house..."
+- Talk about it properly | 0 | 0 | 2 | 0 | You plan together: what she needs, what you can give and when. Plans make big things possible.
+> mom +5
+- Change the subject | 0 | 0 | -1 | 0 | She sighs and pours more tea.
+
+# The Wi-Fi Password Changed | neutral | Smartphone | !rental, !owner |
+Your little brother changed the Wi-Fi password and won't tell anyone unless he gets 200 bob.
+- Pay the ransom | 2 | 0 | 0 | 0 | He's a businessman. He'll go far.
+- Tell Mom | 0 | 0 | 1 | 0 | The password is back by dinner. He's grounded. He's also planning revenge.
+
+# Your Parents Want You Out | challenge | DoorOpen | !rental, !owner, age:25-30 |
+Dad says, gently, that it's time. "You're welcome here. But you're ready for your own place."
+- Start looking properly | 0 | 0 | 2 | 0 | You find a bedsitter you can afford. Rent is on the Rent tab, and a deposit is usually one or two months.
+> flag move_out_fund 26w
+- Ask for six more months | 0 | 0 | -1 | 0 | He agrees, and sets a date. Dads love a date.
+> mom -1
+
+# The Help at Home Leaves | neutral | Users | !rental, !owner |
+The house help who's been with your family for ten years is going home to retire.
+- Chip in for a send-off gift | 30 | 0 | 3 | 0 | She raised you, half the time. She cries. You cry.
+> mom +3
+- Say goodbye | 0 | 0 | 1 | 0 | She hugs you and tells you to eat properly.
+
+# Living at Home With a Partner | challenge | Heart | !rental, !owner, partner, stage:committed+ |
+{partner} sleeps over sometimes. Your mother has started setting a place at breakfast without asking.
+- Talk about your own place together | 0 | 0 | 2 | 0 | You start looking at flats. Moving in together means splitting rent, and knowing each other's spending.
+> partner +4
+- Enjoy Mom's breakfasts | 0 | 0 | 2 | 0 | Free breakfast is free breakfast.
+> partner +1
+
+# Double the Power Bill | challenge | Zap | |
+This month's power bill is double the usual. Nothing changed. Except maybe the new heater.
+- Check what uses the most | 0 | 0 | 2 | 0 | The heater and the old fridge. Small habits make big bills.
+- Pay it and move on | 0 | 0 | -2 | 0 | It's double again next month.
+
+# Spring Cleaning | neutral | Sparkles | |
+Your room has slowly filled with stuff: bags of bags, old chargers and three broken umbrellas.
+- Declutter and sell what you can | 0 | 40 | 4 | 0 | Three bags out, $40 in. You can see your floor.
+- Close the wardrobe door quickly | 0 | 0 | -1 | 0 | It opens itself at night. Something falls out.
+
+# The House Plant Collection | neutral | Sun | |
+You bought one plant. Then four. Now there's a jungle by the window.
+- Lean in | 25 | 0 | 4 | 0 | You name them. They don't die. You're a plant parent now.
+- Stop at nine | 0 | 0 | 2 | 0 | Nine plants. A reasonable number. You water them on Sundays.
+
+# The Dream Home Board | neutral | Home | |
+You've been saving photos of dream homes. Kitchens, balconies, a reading nook.
+- Price it out | 0 | 0 | 2 | 0 | A home like that costs about seven years of saving for a deposit. Dreams with numbers become plans.
+> flag house_fund 52w
+- Keep dreaming | 0 | 0 | 2 | 0 | The reading nook is perfect. One day.
+
+# The Housewarming Gifts | neutral | Gift | |
+A friend just moved and invited everyone over. What do you bring?
+- Something useful | 25 | 0 | 2 | 0 | A good pan. They use it every day and think of you.
+> friends +3
+- A bottle of something | 15 | 0 | 2 | 0 | It's gone by midnight. Very popular, briefly.
+> friends +1
+
+# The Neighbour's Wi-Fi Name | neutral | Smartphone | |
+Your neighbour's Wi-Fi is called "Stop Parking In My Spot". You park in their spot sometimes.
+- Find a new spot | 0 | 0 | 2 | 0 | Peace on the street. Their Wi-Fi is renamed "Thank You".
+> neighbours +3
+- Rename yours "Make Me" | 0 | 0 | 1 | 0 | A Wi-Fi war begins. Your new name is very creative.
+> neighbours -3
+
+# The Big Rain Storm | emergency | Droplets | | 04-01..05-31 Long rains 🌧️
+The storm floods your road and water seeps under the door.
+- Sandbag the doorway | 15 | 0 | -1 | 0 | Your floor stays dry. You feel like an engineer.
+- Move valuables up high | 0 | 0 | -2 | 0 | Your laptop is on the fridge. Your shoes are not.
+> cash -40
+
+# Making Your Space Yours | neutral | Sparkles | |
+Wherever you live, your room feels temporary. Bare walls, boxes.
+- Spend a little on making it home | 40 | 0 | 4 | 0 | A rug, two frames and a lamp. Where you live affects how you feel, every day.
+- It's fine as it is | 0 | 0 | 0 | 0 | The boxes stay. One becomes a bedside cabinet.
+
+# The Second-Hand Sofa Find | opportunity | Box | |
+Someone's selling a nearly new sofa for a quarter of the price because they're moving abroad.
+- Buy it | 80 | 0 | 3 | 0 | It's beautiful. You carry it up four flights with two friends and a prayer.
+> friends +1
+- Pass | 0 | 0 | 0 | 0 | Someone else gets a bargain. You keep sitting on the floor cushion.
+
+# The Smoke Alarm Battery | neutral | AlertTriangle | |
+The smoke alarm chirps every 40 seconds at 3am. The battery's dying.
+- Replace the battery | 3 | 0 | 2 | 0 | Silence, and a working alarm. A dollar's worth of safety.
+- Take the battery out | 0 | 0 | 1 | 0 | Quiet now. Also no smoke alarm. You'll remember to replace it. You won't.
+
+# Home Cooking vs Takeaway | neutral | Utensils | |
+You spent $180 on takeaway last month. That's more than your electricity bill.
+- Cook on Sundays for the week | 0 | 0 | 2 | 0 | Five lunches, one afternoon. Batch cooking saves money and decisions.
+> flag cooks_at_home 26w
+- Keep ordering | 0 | 0 | 1 | 0 | The delivery guy knows your name, and your gate code.
+
+# The Street Party | neutral | PartyPopper | |
+Your street is having a party: music, nyama choma and every kid on the road in a sack race.
+- Bring food and join in | 20 | 0 | 5 | 0 | You meet half your neighbours for the first time. Knowing your street makes it safer.
+> neighbours +6
+- Watch from the window | 0 | 0 | 0 | 0 | You smell the nyama choma from upstairs. It smells like regret.
+
+# The Water Rationing Schedule | challenge | Droplets | |
+Your area gets water on Tuesdays and Fridays only. Every container you own is full.
+- Buy a storage tank | 80 | 0 | 2 | 0 | Enough water for the whole week. Planning for shortages is cheaper than living through them.
+- Fill buckets every water day | 0 | 0 | -2 | 0 | Your bathroom is a bucket museum.
+
+# The Housemate Survey | neutral | Users | |
+You're thinking about who you'd want to live with one day. A friend? A stranger? Alone?
+- Make a list of dealbreakers | 0 | 0 | 2 | 0 | Clean, pays on time, no drums. Knowing what you need saves a bad year.
+- Go with the flow | 0 | 0 | 1 | 0 | You'll find out when you find out.
+
+# Furniture on Hire Purchase | challenge | CreditCard | |
+A store offers a whole bedroom set "for just $15 a week". The small print says 18 months.
+- Do the maths | 0 | 0 | 2 | 0 | $15 a week for 78 weeks is $1,170, for a set worth $600. Small weekly payments hide big totals.
+- Sign up | 0 | 0 | 2 | 0 | The bed is lovely. You'll be paying for it longer than you'll love it.
+> debt 600 30% 18m "Furniture hire purchase"
+
+# The Neighbour Needs Help Moving | neutral | Box | |
+Your elderly neighbour is moving and has nobody to help carry boxes.
+- Help her | 0 | 0 | 4 | 0 | Four hours, a lot of boxes and a cake she baked specially. She says you're a good child.
+> neighbours +6
+- Recommend a mover | 0 | 0 | 0 | 0 | She thanks you. She can't afford one.
+
+# Home Security Habits | neutral | Lock | |
+A burglary in your area. Everyone's sharing tips about locks, lights and dogs.
+- Get a better lock | 30 | 0 | 2 | 0 | Small, cheap, effective. Thieves pick the easiest door.
+- Leave a light on | 0 | 0 | 1 | 0 | The power bill goes up by a little. You sleep better.
+
+# The Fumigation Day | neutral | Search | rental |
+Your building is being fumigated. You have to be out all day.
+- Make a day of it | 15 | 0 | 3 | 0 | You spend the day at a park with a book and your plants. Strangely lovely.
+- Complain about it | 0 | 0 | -1 | 0 | You sit in a café for eight hours and drink six coffees.
+
+# The Paperwork Folder | neutral | FileText | |
+Your lease, receipts, warranties and ID are spread across three bags and a shoebox.
+- Make one folder for everything | 5 | 0 | 3 | 0 | Leases, receipts, warranties, all in one place. When you need proof, you'll have it.
+- Leave it | 0 | 0 | 0 | 0 | You'll find what you need when you need it. Probably.
+
+# Home Is Where the Noise Is | neutral | Music | |
+Your place is never quiet: neighbours, traffic and a rooster that wakes at 4am.
+- Buy earplugs and blackout curtains | 30 | 0 | 4 | 0 | Your sleep improves overnight. Sleep is the cheapest health upgrade there is.
+- Get used to it | 0 | 0 | -1 | 0 | The rooster becomes your alarm clock. You resent it.
+
+# The Spare Key Under the Mat | challenge | Key | |
+You keep a spare key under the doormat. A friend says it's the first place anyone checks.
+- Give the spare to someone you trust | 0 | 0 | 2 | 0 | A trusted friend or neighbour beats a doormat.
+> friends +1
+- Keep it there | 0 | 0 | 0 | 0 | It's fine. It's been fine. Until it isn't.
+
+# Moving Costs Add Up | neutral | Calculator | |
+You add up what your last move really cost: deposit, agent, movers, new curtains, two takeaways.
+- Write it down for next time | 0 | 0 | 2 | 0 | Almost three months' rent, all in. Moving often is expensive.
+- Try not to think about it | 0 | 0 | 0 | 0 | You don't move for a long time. Maybe that's the lesson.
+
+# The Housing Co-op Pitch | opportunity | Users | job |
+A colleague invites you to a housing co-op: members save monthly and buy plots together at bulk prices.
+- Go to a meeting first | 0 | 0 | 2 | 0 | Minutes, receipts and a registered office. Check any group scheme is registered before you pay in.
+> flag house_fund 52w
+- Join on the spot | 50 | 0 | 1 | 0 | You pay the joining fee. You hope the treasurer is honest.
+> 75%: say "It's legit. Your first plot draw is next year." | else: cash -150, say "The treasurer stops coming to meetings. So does the money."
+
+# The Rent-a-Room Weekend | opportunity | Key | rental, !has_roommate |
+A friend is visiting for a conference and offers to pay for your sofa for three nights.
+- Take the money | 0 | 60 | 1 | 0 | Easy money and good company. Staybnb is the same idea, with strangers and reviews.
+> friends +2
+- Host for free | 0 | 0 | 3 | 0 | Friendship has no invoice. They bring you dinner every night.
+> friends +4
+
+# The Leaky Tap Drip | neutral | Droplets | |
+The kitchen tap drips. Drip. Drip. All night. You can hear it from bed.
+- Replace the washer yourself | 2 | 0 | 3 | 0 | Ten minutes and a video. A dripping tap wastes thousands of litres a year.
+- Put a towel under it | 0 | 0 | -1 | 0 | The towel muffles it. The water bill doesn't.
+
+# Your Building Gets Solar Water Heating | neutral | Sun | rental |
+The landlord installs solar water heaters on the roof. Hot showers, finally, and a smaller power bill.
+- Thank him | 0 | 0 | 3 | 0 | Your power bill drops. Good landlords invest in their buildings.
+> landlord +3; income +10
+- Ask why rent didn't go down | 0 | 0 | 0 | 0 | He laughs for quite a long time.
+
+# The Moving-In Checklist | neutral | ClipboardCheck | rental |
+You've just moved in. A friend says to take photos of every scratch before you unpack.
+- Photograph everything | 0 | 0 | 2 | 0 | Two hundred photos, all dated. On move-out day they'll be worth your whole deposit.
+> flag move_in_photos 104w
+- Unpack first | 0 | 0 | 1 | 0 | You never take the photos. The scratch on the door was already there. Probably.
+
+# House-Sitting for the Boss | opportunity | Key | job |
+Your boss is travelling for two weeks and asks if you'll look after the house and the dog.
+- Say yes | 0 | 100 | 2 | 0 | A big house, a fancy coffee machine and a dog called Duke who sleeps on your feet.
+> boss +5
+- Say you're busy | 0 | 0 | 0 | 0 | Someone in marketing does it. They come back very relaxed.
+
+# The Rent vs Buy Argument | neutral | Scale | |
+At a party, two friends argue: "Renting is throwing money away!" "Buying is a trap!"
+- Work out the real answer | 0 | 0 | 2 | 0 | Renting gives flexibility; buying builds equity, slowly, with costs on top. The right one depends on how long you'll stay.
+- Pick a side for fun | 0 | 0 | 2 | 0 | You join the renters. You win. Nobody wins.
+
+# The Wardrobe Arrives Flat-Packed | neutral | Wrench | |
+Your new wardrobe arrived in 64 pieces. The instructions have no words, just a confused cartoon man.
+- Build it yourself | 0 | 0 | -1 | 0 | Five hours later it stands. There are three screws left over. It's fine. It's fine.
+- Pay someone to build it | 20 | 0 | 2 | 0 | He does it in 40 minutes and makes it look easy, which is insulting.

@@ -574,3 +574,31 @@ def test_closing_ends_open_guest_questions(player, fake_supabase, user_id, chatt
     staybnb.close_listing(user_id)
     left = [m for m in fake_supabase.rows('cast_messages') if m.get('replies')]
     assert left and all(m['replied_with'] == '_none' and not m.get('held') for m in left)
+
+
+def test_followers_hear_about_a_new_listing_and_the_tap_opens_their_own_staybnb(fake_supabase, player, user_id, monkeypatch):
+    from app.services.push_notification_service import ExpoPushService
+    told = []
+    monkeypatch.setattr(ExpoPushService, 'notify_followers_of_financial_move', classmethod(lambda cls, **kw: told.append(kw)))
+    _listed(fake_supabase, user_id)
+    assert [(t['move_type'], t['item_name']) for t in told] == [('list_staybnb', 'spare room')]
+    staybnb.change(user_id, status='paused')
+    staybnb.change(user_id, status='listed')
+    assert len(told) == 1   # unpausing isn't news
+    assert ExpoPushService.follower_destination('list_staybnb', 'u1') == ('discover_staybnb', '/staybnb?from=u1')
+    assert ExpoPushService.follower_destination('start_business', 'u1', 'biz-1') == \
+        ('discover_business', '/(tabs)/investments?category=business&from=u1&focus=biz-1')
+    assert ExpoPushService.follower_destination('buy_asset', 'u1') == ('student_move', '/profile?id=u1')
+
+
+def test_life_events_can_find_hosts_and_boost_their_bookings(fake_supabase, player, user_id):
+    from app.game import story, story_text
+    assert story_text.atom('staybnb boost 3w') == {'act': 'staybnb_boost', 'w': 3}
+    assert story_text.condition_ok('staybnb') and story_text.condition_ok('!mortgage')
+    assert not staybnb.hosting(user_id)
+    _listed(fake_supabase, user_id)
+    assert staybnb.hosting(user_id)
+    assert story.fits(['staybnb'], {'staybnb': True}, story.blank(), 10) and not story.fits(['staybnb'], {}, story.blank(), 10)
+    out = story.apply_choice(user_id, [{'act': 'staybnb_boost', 'w': 3}], 10, {'staybnb': True})
+    assert staybnb._listing(user_id)['boost_until_week'] == 13
+    assert out['chips'][0]['text'] == '🛏️ More Staybnb bookings'

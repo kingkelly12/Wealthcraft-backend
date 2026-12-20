@@ -1,0 +1,231 @@
+"""The new life event batches (scripts/events/story/17_business.txt, 18_home.txt): each choice runs."""
+import importlib.util
+import os
+import random
+from decimal import Decimal
+
+import pytest
+
+from app.game import story, week_service
+
+BATCHES = ('17_business.txt', '18_home.txt', '19_work.txt', '20_money.txt', '21_people.txt', '22_fun.txt', '23_extra.txt')
+
+
+def _events(name):
+    path = os.path.join(os.path.dirname(__file__), '..', '..', 'scripts', 'events', 'build_story_events.py')
+    spec = importlib.util.spec_from_file_location('build_story_events', path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    events, errors = mod.parse_new()
+    assert not errors
+    return [e for e in events if e['file'] == name]
+
+
+@pytest.fixture
+def player(fake_supabase, user_id, balance, monkeypatch):
+    monkeypatch.delenv('GAME_CLOCK_UNLIMITED', raising=False)
+    fake_supabase.rows('profiles').append({'user_id': user_id, 'username': 'me', 'sanity': 50, 'monthly_income': 0,
+                                           'base_monthly_income': 0, 'credit_score': 700})
+    fake_supabase.rows('player_game_clock').append({'user_id': user_id, 'week': 10, 'banked_weeks': 5,
+                                                    'bank_updated_on': week_service._today().isoformat()})
+    return user_id
+
+
+def test_the_home_batch_is_180_events_for_every_kind_of_home():
+    events = _events('18_home.txt')
+    assert len(events) == 180
+    has = lambda word: sum(1 for e in events if word in e['conditions'])
+    assert has('owner') >= 35 and has('staybnb') == 25 and has('has_roommate') >= 17 and has('rental') >= 45
+    assert has('!owner') >= 20 and has('mortgage') >= 5
+
+
+@pytest.mark.parametrize('name', BATCHES)
+def test_every_choice_in_the_batch_plays_through_the_engine(fake_supabase, player, balance, name):
+    ctx = {'week': 10, 'age': 25, 'job': True, 'vehicle': True, 'rental': True, 'owner': True, 'staybnb': True,
+           'mortgage': True, 'credit_score': 700, 'business': None, 'rel': {}, 'gig': True,
+           'work': {'title': 'Bank Teller', 'company': 'FHB', 'field': 'finance', 'level': 'entry', 'months': 3},
+           'debt': True, 'invests': True, 'balance': 50000}
+    for e in _events(name):
+        for i, c in enumerate(e['choices']):
+            balance['amount'] = Decimal('50000')
+            out = story.apply_choice(player, c['effects'], 10, ctx, rng=random.Random(i), conditions=e['conditions'])
+            assert '{' not in (out['say'] or ''), e['title']
+
+
+# --- work (19_work.txt): the job conditions, {job} and {company}, promotions, pay cuts and gigs -----------------
+
+WORK = {'title': 'Bank Teller', 'company': 'FHB', 'field': 'finance', 'level': 'junior', 'months': 14}
+
+
+def test_job_conditions_read_the_main_job():
+    ctx = {'work': WORK, 'gig': False, 'job': True}
+    fits = lambda conds: story.fits(conds, ctx, {}, 10)
+    assert fits(['employed', 'field:finance', 'level:junior', 'level:entry+', 'tenure:12-24', '!gig'])
+    assert not fits(['field:tech']) and not fits(['level:mid+']) and not fits(['tenure:0-2']) and not fits(['tenure:24'])
+    gig_only = {'work': None, 'gig': True, 'job': True}   # a gig is a job, but not a main job
+    assert story.fits(['!employed', 'gig'], gig_only, {}, 10)
+    assert not story.fits(['level:entry+'], gig_only, {}, 10) and not story.fits(['tenure:0'], gig_only, {}, 10)
+
+
+def test_job_tokens_fill_from_the_main_job():
+    d = {'job_title': 'Registered Nurse', 'company': 'City Hospital'}
+    assert story.fill('Your shift as {job} at {company}.', d) == 'Your shift as Registered Nurse at City Hospital.'
+    assert story.fill('{Company} pays late.', {}) == 'Work pays late.'
+
+
+def test_the_builder_wants_a_main_job_for_job_tokens():
+    events = _events('19_work.txt')
+    uses = [e for e in events if '{job}' in e['description'] or '{company}' in e['description']]
+    assert uses and all(any(c == 'employed' or c.split(':')[0] in ('field', 'level', 'tenure') for c in e['conditions']) for e in uses)
+
+
+@pytest.fixture
+def ladder(fake_supabase, user_id, monkeypatch):
+    from app.services.profile_service import ProfileService
+    monkeypatch.setattr(ProfileService, 'recalculate_monthly_income', staticmethod(lambda uid: 0))
+    fake_supabase.rows('job_market').extend([
+        {'id': 'm1', 'title': 'Junior Accountant', 'company': 'Ledger', 'industry': 'Finance', 'salary': 52000, 'level': 'junior', 'kind': 'job'},
+        {'id': 'm2', 'title': 'Senior Accountant', 'company': 'FHB', 'industry': 'Finance', 'salary': 30000, 'level': 'junior', 'kind': 'job'},
+    ])
+    fake_supabase.rows('jobs').extend([
+        {'id': 'j1', 'user_id': user_id, 'title': 'Bank Teller', 'company': 'FHB', 'industry': 'Finance', 'salary': 32000,
+         'level': 'entry', 'kind': 'job', 'is_current': True, 'months_worked': 8},
+        {'id': 'g1', 'user_id': user_id, 'title': 'Dog Walker', 'kind': 'gig', 'weekly_pay': 80, 'is_current': True},
+    ])
+    return fake_supabase
+
+
+def _job(sb, jid):
+    return next(j for j in sb.rows('jobs') if j['id'] == jid)
+
+
+def test_a_promotion_climbs_one_rung_in_the_same_field(ladder, user_id, balance):
+    out = story.apply_choice(user_id, [{'act': 'promote'}], 10, {})
+    job = _job(ladder, 'j1')
+    # The same company's next rung, at least 12% more (its listing pays less, so 12% wins).
+    assert job['level'] == 'junior' and job['title'] == 'Senior Accountant' and job['salary'] == 35840
+    assert any(c['text'].startswith('🎉 Promoted: Senior Accountant') for c in out['chips'])
+    assert float(out['income']) == pytest.approx(320)
+
+
+def test_at_the_top_a_promotion_is_a_raise(ladder, user_id, balance):
+    _job(ladder, 'j1').update(level='executive', salary=200000)
+    story.apply_choice(user_id, [{'act': 'promote'}], 10, {})
+    assert _job(ladder, 'j1')['level'] == 'executive' and _job(ladder, 'j1')['salary'] == 224000
+
+
+def test_a_pay_cut_never_goes_below_nothing(ladder, user_id, balance):
+    out = story.apply_choice(user_id, [{'act': 'raise', 'n': -100}], 10, {})
+    assert _job(ladder, 'j1')['salary'] == 30800 and any('Pay cut' in c['text'] for c in out['chips'])
+    story.apply_choice(user_id, [{'act': 'raise', 'n': -99999}], 10, {})
+    assert _job(ladder, 'j1')['salary'] == 0
+
+
+def test_gig_pay_and_gig_end_change_the_side_gig(ladder, user_id, balance):
+    from app.game.story_text import compile_effects
+    story.apply_choice(user_id, compile_effects('> gig_pay +20'), 10, {})
+    assert _job(ladder, 'g1')['weekly_pay'] == 100
+    story.apply_choice(user_id, compile_effects('> gig_pay -500'), 10, {})
+    assert _job(ladder, 'g1')['weekly_pay'] == 0
+    out = story.apply_choice(user_id, compile_effects('> gig_end'), 10, {})
+    assert _job(ladder, 'g1')['is_current'] is False and _job(ladder, 'j1')['is_current'] is True
+    assert any(c['text'].startswith('🧾 Gig ended') for c in out['chips'])
+
+
+def test_the_work_batch_is_220_events_across_every_field():
+    events = _events('19_work.txt')
+    assert len(events) == 220
+    from app.game.story_text import FIELD_WORDS
+    for field in FIELD_WORDS:
+        assert sum(1 for e in events if f'field:{field}' in e['conditions']) == 5, field
+    assert sum(1 for e in events if '!employed' in e['conditions']) >= 25
+    assert sum(1 for e in events if 'gig' in e['conditions']) >= 18
+
+
+def test_the_week_knows_your_main_job_and_gig(ladder, user_id, balance):
+    ctx = week_service._player_context(user_id, 10)
+    assert ctx['work'] == {'title': 'Bank Teller', 'company': 'FHB', 'field': 'finance', 'level': 'entry', 'months': 8}
+    assert ctx['gig'] is True and ctx['job'] is True
+    assert ctx['story']['job_title'] == 'Bank Teller' and ctx['story']['company'] == 'FHB'
+    ladder.rows('jobs')[0]['is_current'] = False   # only the gig left: no main job, so no boss and no office events
+    ctx = week_service._player_context(user_id, 10)
+    assert ctx['job'] is False and ctx['work'] is None and ctx['gig'] is True
+    assert story.fits(['no_job'], ctx, {}, 10) and not story.fits(['job'], ctx, {}, 10)
+
+
+# --- money (20_money.txt): debt, invests, balance, pay_debt ---------------------------------------------------------
+
+def test_money_conditions_read_cash_debt_and_investments():
+    from app.game.story_text import condition_ok
+    assert all(condition_ok(c) for c in ('debt', '!debt', 'invests', 'balance<500', 'balance>=10000'))
+    ctx = {'balance': 300, 'debt': True, 'invests': False}
+    assert story.fits(['debt', '!invests', 'balance<500', 'balance>=300'], ctx, {}, 10)
+    assert not story.fits(['balance>=1000'], ctx, {}, 10) and not story.fits(['invests'], ctx, {}, 10)
+
+
+def test_pay_debt_pays_the_costliest_debt_from_cash(fake_supabase, user_id, balance):
+    from decimal import Decimal
+    fake_supabase.rows('liabilities').extend([
+        {'id': 'cheap', 'user_id': user_id, 'name': 'Student loan', 'remaining_balance': 5000, 'interest_rate': 4},
+        {'id': 'card', 'user_id': user_id, 'name': 'Credit card', 'remaining_balance': 300, 'interest_rate': 24},
+        {'id': 'home', 'user_id': user_id, 'name': 'Mortgage: Flat', 'remaining_balance': 90000, 'interest_rate': 30,
+         'player_home_id': 'h1'},
+    ])
+    balance['amount'] = Decimal('1000')
+    out = story.apply_choice(user_id, [{'act': 'pay_debt', 'n': 500}], 10, {})
+    assert balance['amount'] == Decimal('700')                       # only what was owed: $300
+    assert not any(l['id'] == 'card' for l in fake_supabase.rows('liabilities'))   # paid off and gone
+    assert any('Credit card paid off' in c['text'] for c in out['chips']) and out['cash'] == Decimal('-300')
+    balance['amount'] = Decimal('200')
+    story.apply_choice(user_id, [{'act': 'pay_debt', 'n': 500}], 10, {})
+    assert balance['amount'] == 0                                    # only what you have
+    assert next(l for l in fake_supabase.rows('liabilities') if l['id'] == 'cheap')['remaining_balance'] == 4800
+    assert next(l for l in fake_supabase.rows('liabilities') if l['id'] == 'home')['remaining_balance'] == 90000
+
+
+def test_the_money_batch_is_180_events_for_every_money_situation():
+    events = _events('20_money.txt')
+    assert len(events) == 180
+    has = lambda pred: sum(1 for e in events if any(pred(c) for c in e['conditions']))
+    assert has(lambda c: c == 'debt') >= 35 and has(lambda c: c == 'balance<300') >= 24
+    assert has(lambda c: c.startswith('balance>=')) >= 20 and has(lambda c: c in ('invests', '!invests')) >= 25
+    assert has(lambda c: c.startswith('credit')) >= 20
+
+
+def test_the_people_batch_is_200_events_of_love_family_and_friends():
+    events = _events('21_people.txt')
+    assert len(events) == 200
+    touches = lambda area: sum(1 for e in events if area in {a for c in e['choices'] for a in story.preview(c['effects'])['areas']})
+    assert touches('love') >= 75 and touches('family') >= 55 and touches('friends') >= 55
+    assert sum(1 for e in events if 'single' in e['conditions']) >= 18
+    assert sum(1 for e in events if any(c.startswith('kid_age:') for c in e['conditions'])) >= 24
+
+
+def test_the_fun_batch_is_150_events_with_seasons_that_come_round():
+    from datetime import date
+    events = _events('22_fun.txt')
+    assert len(events) == 150
+    seasonal = [e for e in events if e['season']]
+    assert len(seasonal) >= 18
+    for e in seasonal:   # every window is a real calendar range: in season on its first day
+        start, end, label, emoji = e['season']
+        m, d = map(int, start.split('-'))
+        assert week_service.in_season({'season_start': start, 'season_end': end}, date(2027, m, d)), e['title']
+    # Light, everyday life: no event here can cost a job, a home or a relationship.
+    from app.game.story_text import MAJOR, kind, walk
+    assert not any(kind(s) in MAJOR for e in events for c in e['choices'] for s in walk(c['effects']))
+
+
+def test_the_extra_50_put_the_job_and_money_options_to_work():
+    from app.game.story_text import walk, kind
+    events = _events('23_extra.txt')
+    assert len(events) == 50
+    steps = lambda e: {kind(x) for c in e['choices'] for x in walk(c['effects'])}
+    new_conds = ('employed', 'gig', 'debt', 'invests', 'mortgage', 'followup', 'credit')   # followup: a habit's payoff
+    uses = lambda e: steps(e) & {'promote', 'gig_pay', 'gig_end', 'pay_debt', 'raise', 'flag', 'then', 'hired'} \
+        or any(c.lstrip('!').split(':')[0].split('<')[0].split('>')[0] in new_conds + ('field', 'level', 'tenure', 'balance')
+               for c in e['conditions'])
+    assert all(uses(e) for e in events)
+    count = lambda k: sum(1 for e in events if k in steps(e))
+    assert count('promote') >= 10 and count('pay_debt') >= 9 and count('gig_pay') + count('gig_end') >= 6
+    assert any(x.get('act') == 'raise' and x['n'] < 0 for e in events for c in e['choices'] for x in walk(c['effects']))

@@ -1,0 +1,787 @@
+# A Bulk Order Out of Nowhere | opportunity | Store | business |
+A company wants a huge order from {business} by Friday. It's three weeks of work in five days, at full price.
+- Say yes and pull late nights | 0 | 0 | -5 | 0 | You barely sleep. They pay on time, which is somehow the most shocking part.
+> biz cash +2; biz rep +2
+- Say no, you'd do it badly | 0 | 0 | 2 | 0 | They go elsewhere. Saying no to work you can't do well is a skill most owners learn the expensive way.
+
+# The Shop Next Door Is Closing | opportunity | Store | business |
+The unit next to {business} is up for grabs. Knock through the wall and you'd have double the space. Double the rent, too.
+- Take it and expand | 0 | 0 | -3 | 0 | Builders, dust and a permit you didn't know existed. Then room for twice the customers.
+> biz cash -3; biz cap +25% 12w; then "Was the Expansion Worth It?" in 12w
+- Stay the size you are | 0 | 0 | 2 | 0 | A phone repair shop moves in instead. They are loud and they are great at it.
+
+# Was the Expansion Worth It? | neutral | TrendingUp | business, followup |
+Three months since you knocked through the wall. Your accountant has opinions, and a spreadsheet.
+- Push hard to fill the space | 0 | 0 | -2 | 0 | Flyers, offers and a banner. It fills up. Bigger rooms need bigger crowds.
+> biz demand +15% 6w; biz cash -0.5
+- Accept it'll take time | 0 | 0 | 1 | 0 | Growth is slow, then sudden. You learn to love the quiet tables.
+> biz demand +5% 8w
+
+# Your Best Worker Wants a Raise | challenge | Users | business |
+Your best person at {business} says another place offered them 20% more. "I don't want to leave. But..."
+- Match it | 0 | 0 | 1 | 0 | They stay, and they work like they mean it. Keeping a good person is cheaper than training a new one.
+> biz cash -1; biz rep +3
+- Wish them well | 0 | 0 | -3 | 0 | They leave on Friday. The new hire puts the till drawer in the fridge.
+> biz cap -15% 4w; biz rep -2
+
+# A Food Blogger Wants a Free Meal | neutral | Camera | business:food |
+A blogger with 80,000 followers DMs {business}: a free meal for the whole crew, in exchange for "exposure".
+- Feed them | 0 | 0 | 0 | 0 | They film everything, including your cook's thumb.
+> 55%: biz cash -0.3, biz demand +25% 3w, say "The video does numbers. The queue goes round the corner." | else: biz cash -0.3, say "They post one blurry photo. Caption: 'mid'. You fed six people for 'mid'."
+- Offer them a discount like anyone | 0 | 0 | 1 | 0 | They leave you on read. Exposure doesn't pay the gas bill.
+
+# The County Inspector Drops In | emergency | ClipboardCheck | business:food |
+A health inspector walks in at lunch rush with a clipboard and a face that has never smiled.
+- Show them everything | 0 | 0 | -2 | 0 | They open every fridge, frown, and start writing. You hold your breath.
+> 70%: biz rep +2, say "You pass. The certificate goes up by the till." | else: biz cash -1, biz cap -40% 1w, say "A broken fridge seal. Fixed by Friday, after a day closed."
+- Offer them lunch on the house | 0 | 0 | -4 | 0 | They write that down too. Bribing an inspector is a fine waiting to happen.
+> biz cash -1.5; biz rep -3
+
+# The Gas Cylinder Runs Out at Noon | emergency | Flame | business:food |
+The gas dies in the middle of the lunch rush at {business}. There are eleven orders on the rail.
+- Pay for an emergency refill | 0 | 0 | -2 | 0 | Double price, delivered in 40 minutes. Most customers wait. One leaves a review titled "Patience".
+> biz cash -0.3; biz rep -1
+- Close until tomorrow | 0 | 0 | -3 | 0 | You lose a day of sales and learn to keep a spare cylinder.
+> biz cap -30% 1w
+
+# A Wedding Wants You to Cater | opportunity | Utensils | business:food |
+A couple wants {business} to cater their wedding for 200 guests. They've seen your food and they want it.
+- Take the job | 0 | 0 | -5 | 0 | 200 plates, one tent, zero sleep.
+> 65%: biz cash +2.5, biz rep +4, say "The best man gives a speech about your chicken. People cry." | else: biz cash +0.5, biz rep -2, say "The food runs out before the uncles eat. The uncles remember."
+- Stick to the restaurant | 0 | 0 | 2 | 0 | Catering is a different business. You've got one to run already.
+
+# A Delivery App Comes Calling | opportunity | Smartphone | business:food |
+A delivery app wants {business} on its platform. More orders, but it takes 30% of each one.
+- Sign up | 0 | 0 | 0 | 0 | The tablet beeps all day. Orders up, margins down. You raise app prices a little to cover the cut.
+> biz demand +12% 12w; biz cash -0.5
+- Stay walk-in only | 0 | 0 | 1 | 0 | Your regulars stay regular. You watch the bikes go to the place across the road.
+
+# The Supplier Raises Prices | challenge | Box | business |
+Your main supplier for {business} puts prices up 15%. "Fuel costs," they say. They say that every year.
+- Shop around for a new supplier | 0 | 0 | -2 | 0 | Three calls, two samples, one better deal. Never rely on a single supplier.
+> biz cash +0.5
+- Pass it on to customers | 0 | 0 | 0 | 0 | You raise prices a little. Most people don't notice. A few do, loudly.
+> biz demand -5% 4w
+
+# A Customer Slips on a Wet Floor | emergency | AlertTriangle | business:shop |
+A customer slips at {business}. They're fine, mostly. Their cousin is a lawyer, apparently.
+- Pay their clinic bill and apologise | 0 | 0 | -2 | 0 | They leave happy. You buy a yellow sign that says WET FLOOR in three languages.
+> biz cash -0.5; biz rep +1
+- Tell them it's their own fault | 0 | 0 | -3 | 0 | It goes on social media with your shop's name in the caption.
+> 50%: biz rep -5, biz cash -1, say "The cousin really is a lawyer. You settle." | else: biz rep -2, say "It blows over. Your sign budget does not."
+
+# Shoplifters Have Found You | challenge | ShieldAlert | business:shop |
+Stock keeps going missing at {business}. The count is off by a lot, every week.
+- Install cameras | 0 | 0 | 1 | 0 | The losses drop the week the cameras go up. Shrinkage is a cost every shop counts.
+> biz cash -1
+- Keep an eye out yourself | 0 | 0 | -4 | 0 | You start watching everyone. Customers feel it. So do you.
+> biz rep -2
+
+# The Festive Rush Is Coming | opportunity | Gift | business:shop | 11-15..12-20 Festive season 🎄
+December is a shop's best month. Stock up now for {business} and you sell more. Guess wrong and you're stuck with it.
+- Stock up big | 0 | 0 | -2 | 0 | You fill the storeroom to the ceiling.
+> 60%: biz cash -1, biz demand +20% 4w, say "It all goes. You sell the last box to a man in a panic on Christmas Eve." | else: biz cash -2, say "Half of it is still there in January, judging you."
+- Stock up a little | 0 | 0 | 1 | 0 | You sell out of the good stuff by the 20th. Safe, a little sad.
+> biz demand +8% 4w
+
+# A Big Brand Opens Up the Road | challenge | Building | business:shop |
+A huge supermarket opens 300 metres from {business}. Cheaper prices, a car park and a mascot.
+- Compete on service, not price | 0 | 0 | -2 | 0 | You learn names, open earlier and deliver to the old lady at number 9. They can't copy that.
+> biz rep +4; biz demand -6% 4w
+- Slash your prices to match | 0 | 0 | -3 | 0 | You can't win a price war with a company that has a mascot.
+> biz demand +5% 4w; biz cash -1.5
+
+# A Celebrity Booked Your Salon | opportunity | Sparkles | business:beauty |
+A famous musician gets their hair done at {business} and posts it. Your phone won't stop buzzing.
+- Ride the wave with extra hours | 0 | 0 | -4 | 0 | Late nights, early mornings and a queue out the door.
+> biz demand +30% 3w; biz cap +15% 3w
+- Keep your normal hours | 0 | 0 | 1 | 0 | You turn away more than you serve. Some come back. Some book elsewhere.
+> biz demand +10% 3w
+
+# The Stylist Who Brings the Clients | challenge | Users | business:beauty |
+Your star stylist at {business} wants to rent a chair instead of earning a wage. Her clients follow her everywhere.
+- Let her rent the chair | 0 | 0 | 1 | 0 | Less risk for you, a fixed rent coming in, and she's happier.
+> biz cash +0.5; biz cap -10% 8w
+- Keep her on wages | 0 | 0 | -1 | 0 | She stays, for now. You notice her updating her portfolio.
+> 50%: say "She stays. You give her the good chair by the window." | else: biz cap -20% 4w, biz demand -10% 4w, say "She leaves in a month. Half her clients go with her."
+
+# Bridal Season Bookings | opportunity | Heart | business:beauty | 06-01..08-31 Wedding season 💍
+Wedding season. Brides want {business} for whole bridal parties: six people at 5am on a Saturday.
+- Take every booking | 0 | 0 | -5 | 0 | You do 40 faces in a month and see every sunrise.
+> biz cash +1.5; biz rep +2
+- Take a few | 0 | 0 | 1 | 0 | Weekends off, a little extra money. You sleep in on Saturdays like a person.
+> biz cash +0.5
+
+# The Machine Breaks Mid-Job | emergency | Wrench | business:service |
+Your main machine breaks halfway through a big job at {business}. The client is watching.
+- Hire a replacement today | 0 | 0 | -2 | 0 | Expensive, but the job gets done on time. The client never knew.
+> biz cash -0.5; biz rep +1
+- Ask the client to wait a week | 0 | 0 | -3 | 0 | They wait, unhappily. Their review mentions "a week".
+> biz cap -30% 1w; biz rep -3
+
+# The Government Tender | opportunity | Landmark | business:service |
+A county tender fits {business} perfectly: a year of steady work. The forms are 60 pages. Someone hints at a "facilitation fee".
+- Apply properly, no fee | 0 | 0 | -3 | 0 | You fill every page.
+> 35%: biz demand +20% 12w, biz rep +3, say "You win it fair and square. Steady work for a year." | else: say "You don't win. The winner's cousin works at the county. You're not surprised."
+- Skip it | 0 | 0 | 2 | 0 | Sixty pages is a lot of Saturdays. You stay with the clients you have.
+
+# The Invoice Nobody Pays | challenge | Receipt | business:service |
+A client owes {business} for a finished job. Ninety days later they're "processing it".
+- Send a formal demand letter | 0 | 0 | -1 | 0 | You use the word "regrettably" twice.
+> 60%: biz cash +1, say "Paid within a week. Funny how that works." | else: biz cash -0.2, say "They never pay. You put 50% upfront in every quote now."
+- Write it off and move on | 0 | 0 | 1 | 0 | Lesson learned: always get a deposit before you start.
+> biz cash -0.5
+
+# A Rival Copies Your Name | challenge | Scale | business |
+Someone opens a business two streets away with a name almost exactly like {business}. Your customers are confused.
+- Register your name properly | 0 | 0 | -1 | 0 | A lawyer, a fee and a certificate with a stamp. They have to change their sign.
+> biz cash -0.5; biz rep +1
+- Ignore it | 0 | 0 | 0 | 0 | People keep turning up at theirs asking for your specials.
+> biz demand -8% 4w
+
+# The Rains Flood the Street | emergency | Droplets | business | 04-01..05-31 Long rains 🌧️
+The long rains flood the road outside {business}. Nobody can get in without wading.
+- Pay for sandbags and a pump | 0 | 0 | -2 | 0 | You stay open. You're the only place on the street that is.
+> biz cash -0.5; biz rep +2
+- Close until it drains | 0 | 0 | 1 | 0 | Three quiet days. You catch up on your accounts, and the accounts catch up on you.
+> biz cap -40% 1w
+
+# A Power Cut All Week | emergency | Zap | business |
+The power keeps going off around {business}. The company says "maintenance". It's been five days.
+- Buy a generator | 0 | 0 | -1 | 0 | Noisy, smelly and the best thing you own. Every business needs a backup plan.
+> biz cash -1
+- Work around the outages | 0 | 0 | -3 | 0 | You open when the lights do. Customers stop guessing and go elsewhere.
+> biz demand -10% 2w
+
+# Your Landlord Raises the Rent | challenge | Building | business |
+The landlord of {business} puts the rent up 20% at renewal. "The area's going up," he says, gesturing at your hard work.
+- Negotiate with a longer lease | 0 | 0 | -1 | 0 | You offer three years for a smaller rise. He takes it. Certainty is worth something to landlords too.
+> biz cost +8% 52w
+- Pay it and grumble | 0 | 0 | -2 | 0 | Your profit takes the hit, every week, for a year.
+> biz cost +20% 52w
+
+# An Investor Wants In | opportunity | HandCoins | business |
+A businesswoman likes {business}. She offers a big cheque now for 40% of its profits for the next two years.
+- Take the money and the partner | 0 | 0 | 0 | 0 | Cash to grow, and a partner with opinions. Selling a share of your profits is the most expensive money there is, and sometimes the best.
+> biz cash +20; biz share +40% 104w; biz rep +2; flag biz_partner 104w
+- Keep it all yours | 0 | 0 | 2 | 0 | Slower, but every cent of profit is yours.
+
+# Your Investor Wants Big Changes | challenge | Users | business, flag:biz_partner |
+Your investor wants big changes at {business}. "Trust me. I've done this before."
+- Try her way | 0 | 0 | -1 | 0 | It's different. It's also, annoyingly, better.
+> 55%: biz demand +15% 6w, say "She was right. You hate that she was right." | else: biz demand -10% 4w, say "It flops. She says 'interesting' and changes it back."
+- Stand your ground | 0 | 0 | -2 | 0 | You win the argument. The next meeting is frostier.
+> biz rep +1
+
+# A Bank Offers a Business Loan | opportunity | Landmark | business |
+The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.
+- Borrow it to grow | 0 | 0 | 0 | 0 | New equipment and more stock. Borrowing to grow works when the growth pays more than the interest.
+> borrow 5000 16% 24m "Business loan"; biz cap +15% 12w
+- No thanks | 0 | 0 | 1 | 0 | You grow at the speed of your own savings. Slow, but nobody can take it away.
+
+# Tax Season Catches Up | challenge | Calculator | business |
+The tax office writes to {business}: your returns are late, and there's a penalty.
+- Hire an accountant | 0 | 0 | 2 | 0 | She sorts out three years of receipts in a shoebox and charges you for every one. Worth it.
+> biz cash -1
+- Do it yourself this weekend | 0 | 0 | -5 | 0 | You lose a weekend and two years of your life to the online portal.
+> biz cash -0.5
+
+# Your Cousin Needs a Job | neutral | Users | business |
+Your aunt calls. Her son needs a job and {business} "surely has space for family".
+- Hire him | 0 | 0 | -1 | 0 | He's charming, late and eats the stock.
+> 40%: biz cap +10% 8w, mom +3, say "Turns out he's brilliant with customers. Who knew." | else: biz cash -0.5, biz rep -2, mom +3, say "He's late four times in two weeks. Firing family is a whole new skill."
+- Hire on merit only | 0 | 0 | -2 | 0 | Your aunt mentions it at every family gathering until the end of time.
+> mom -3
+
+# Friends Keep Asking for Discounts | neutral | Users | business |
+Your friends think {business} is their personal discount shop. "Come on, it's me!"
+- Give everyone the friend price | 0 | 0 | 2 | 0 | Everyone loves you. Your accounts do not. Discounts come straight out of profit.
+> friends +4; biz cash -0.5
+- Charge friends full price | 0 | 0 | -1 | 0 | Real friends pay. A few grumble. The ones who stay are the good ones.
+> friends -2; biz cash +0.2
+
+# A One-Star Review Goes Viral | emergency | MessageCircle | business |
+A one-star review of {business} gets shared 4,000 times. It's half true, which is the worst amount of true.
+- Reply calmly and fix the problem | 0 | 0 | -2 | 0 | You admit the part that was true and fix it. People respect it.
+> biz rep +2; biz demand -5% 2w
+- Reply angrily at 1am | 0 | 0 | -4 | 0 | Your reply gets shared 12,000 times. Never type angry.
+> biz rep -6; biz demand -15% 3w
+
+# The Market Day Stall | opportunity | Store | business:food |
+The town's big market day is Saturday. A stall costs a day's sales, but thousands of people walk past.
+- Take a stall | 0 | 0 | -3 | 0 | You sell out by 2pm and hand out 300 cards. Getting seen is half of selling.
+> biz demand +15% 4w; biz cash -0.3
+- Stay at the shop | 0 | 0 | 1 | 0 | A quiet Saturday. Everyone's at the market.
+
+# Your Phone Number Goes on a Bus | opportunity | Bus | business |
+A matatu crew offers to paint {business}'s name and number on their bus for a month. Neon, obviously.
+- Do it | 0 | 0 | 1 | 0 | Your number is now famous on one route. Strangers call to say they like the colours.
+> biz cash -0.5; biz demand +10% 4w
+- Pass | 0 | 0 | 0 | 0 | The bus gets a betting advert instead. It is very neon.
+
+# Someone Wants to Buy Your Business | opportunity | HandCoins | business |
+A buyer offers to take over {business} for a good price. You've worked hard on it. It's also a lot of work.
+- Hear them out, then say no | 0 | 0 | 2 | 0 | Knowing what it's worth changes how you see it. You run it like an asset now, not a job.
+> biz rep +1
+- Say no straight away | 0 | 0 | 1 | 0 | It's yours. You built it. That's not for sale. Yet.
+
+# The Wedding Venue Double-Booking | emergency | Calendar | business:venue |
+Two parties have booked {business} for the same Saturday. Both have paid deposits. Both are on the phone.
+- Refund one with an apology gift | 0 | 0 | -3 | 0 | You refund the smaller party with a free date of their choice. They leave a kind review anyway.
+> biz cash -1; biz rep +1
+- Try to squeeze both in | 0 | 0 | -6 | 0 | Two parties, one dance floor, one DJ.
+> 30%: biz rep +3, say "Somehow it works. The two families become friends. One cousin dates another cousin." | else: biz rep -6, biz cash -1.5, say "It's a disaster. Both parties leave reviews. Both reviews have photos."
+
+# The Neighbours Complain About Noise | challenge | Music | business:venue |
+The neighbours of {business} have signed a petition about the noise. They've brought a councillor.
+- Soundproof and finish earlier | 0 | 0 | -1 | 0 | Quieter nights, happier street. A good neighbour is good for business.
+> biz cash -1; neighbours +5; biz cap -10% 4w
+- Ignore them | 0 | 0 | -2 | 0 | The councillor comes back with a notice.
+> 50%: biz cap -30% 2w, neighbours -6, say "Closed for two weekends while you sort your licence." | else: neighbours -4, say "Nothing happens. This time."
+
+# The Booking Platform Fee | challenge | Smartphone | business:venue |
+The booking site that brings {business} most of its customers raises its fee from 15% to 22%.
+- Build your own booking list | 0 | 0 | -2 | 0 | A website, a WhatsApp list and a discount for booking direct. Slowly, you need them less.
+> biz cash -0.5; biz demand +5% 8w
+- Swallow the fee | 0 | 0 | 0 | 0 | Your margin shrinks a little. Platforms that own your customers own your prices.
+> biz cash -1
+
+# The Drought Hits the Farm | emergency | Sun | business:farm |
+No rain for six weeks. Water at {business} is running low and everything is wilting.
+- Pay for irrigation | 0 | 0 | -2 | 0 | Expensive pipes and a pump. You save most of the harvest.
+> biz cash -1.5; biz cap +5% 8w
+- Wait for the rain | 0 | 0 | -4 | 0 | It rains three weeks too late.
+> biz cap -35% 4w
+
+# A Supermarket Wants Your Produce | opportunity | Store | business:farm |
+A supermarket chain wants to buy from {business}. Steady orders, but they pay at 60 days and want a low price.
+- Sign the contract | 0 | 0 | 0 | 0 | Steady orders, slow payment. A big buyer is great until they're late.
+> biz demand +15% 12w; biz cash -1
+- Keep selling at the market | 0 | 0 | 1 | 0 | Cash in hand, every Saturday, from people who know your name.
+
+# Something's Sick on the Farm | emergency | Stethoscope | business:farm |
+Part of the stock at {business} isn't right: slow, wilting, off its food. An expert charges for the visit and the drive.
+- Call an expert now | 0 | 0 | -1 | 0 | It's fine in a week. The expert says you caught it early.
+> biz cash -0.5
+- Wait and see | 0 | 0 | -3 | 0 | It's worse by the weekend.
+> 50%: biz cash -1.5, biz cap -15% 4w, say "The vet bill is bigger, and so is the loss." | else: say "It recovers on its own. You got lucky."
+
+# The Algorithm Change | emergency | Smartphone | business:online |
+Overnight, the platform changes its algorithm. Traffic to {business} drops by half.
+- Pay for ads while you adjust | 0 | 0 | -1 | 0 | Expensive, but sales hold up while you learn the new rules.
+> biz cash -1; biz demand +5% 3w
+- Wait it out | 0 | 0 | -3 | 0 | It's a slow month. Build an email list so no algorithm owns your customers.
+> biz demand -25% 3w
+
+# A Viral Unboxing | opportunity | Video | business:online |
+A creator unboxes something from {business} on video. It's at a million views and climbing.
+- Order more stock fast | 0 | 0 | -2 | 0 | You order big and pray.
+> 60%: biz demand +35% 3w, biz cash -0.5, say "It sells out twice. Your courier asks if you're okay." | else: biz cash -1.5, say "The hype dies in four days. The boxes do not."
+- Sell what you have | 0 | 0 | 1 | 0 | Sold out in a day. A waitlist forms. Scarcity, it turns out, is a marketing strategy.
+> biz rep +3
+
+# The Big Client Wants Exclusivity | challenge | Briefcase | business:online |
+Your biggest client wants {business} to work only for them, at a "loyalty" discount.
+- Agree | 0 | 0 | 1 | 0 | Easy months, for now. Never let one client be most of your income.
+> biz demand +10% 8w; flag biz_one_client 26w; then "The Client Goes In-House" in 16w
+- Keep your other clients | 0 | 0 | -1 | 0 | They grumble but stay. Spreading your risk is boring and brilliant.
+> biz rep +1
+
+# Data Breach Scare | emergency | Lock | business:online |
+Someone tried to break into {business}'s customer accounts. A security expert says you need upgrades.
+- Pay for proper security | 0 | 0 | 1 | 0 | Two-factor, backups and a sleepless night. Customers never find out, which is the point.
+> biz cash -1
+- Change the password and hope | 0 | 0 | -2 | 0 | Your password is now Password2.
+> 70%: say "Nothing happens. Your password is still Password2." | else: biz rep -6, biz cash -1.5, say "They get in. You email every customer to apologise."
+
+# You Haven't Had a Day Off in Months | challenge | Moon | business |
+You've opened {business} every day for 11 weeks. You dreamt about the till last night. It was shouting.
+- Take a full weekend off | 0 | 0 | 7 | 0 | Your staff run it. It's fine. It was always going to be fine. Being needed everywhere isn't the same as being in charge.
+> biz demand -5% 1w
+- Push through | 0 | 0 | -6 | 0 | You keep going. You snap at a customer who asked for a receipt.
+> biz rep -2
+
+# Mixing Business and Personal Money | challenge | Wallet | business |
+You've been paying your own bills from {business}'s till and its suppliers from your own wallet. You have no idea what it earns.
+- Open a separate business account | 0 | 0 | 3 | 0 | For the first time you see the real profit. It's smaller than you thought, and real.
+> biz cash -0.1; flag biz_books 52w
+- Keep it simple, one pot | 0 | 0 | -1 | 0 | Simple until the tax man asks questions you can't answer.
+
+# Pay Yourself a Salary | neutral | Wallet | business |
+Your accountant asks how much you pay yourself from {business}. You laugh. She doesn't.
+- Set a fixed monthly salary | 0 | 0 | 3 | 0 | Now you know what you live on and what the business keeps to grow. Owners who pay themselves last often pay themselves never.
+> flag biz_salary 52w
+- Take what's left each month | 0 | 0 | -1 | 0 | Some months it's a lot. Some months it's a chapati.
+
+# The Owner's Birthday Shift | neutral | Cake | business |
+It's your birthday, and {business} is short-staffed. Your friends have booked dinner.
+- Go to dinner | 0 | 0 | 5 | 0 | They do fine without you. You eat cake and only check your phone four times.
+> friends +4; biz cap -10% 1w
+- Cover the shift | 0 | 0 | -4 | 0 | Your friends send photos of the cake. It looks lovely.
+> friends -3
+
+# The Christmas Bonus Question | neutral | Gift | business | 12-01..12-24 Festive season 🎄
+It's been a good year at {business}. Your team is hinting about a Christmas bonus.
+- Give everyone a bonus | 0 | 0 | 3 | 0 | They're thrilled. January is easier when your team feels valued.
+> biz cash -1; biz rep +3
+- A party instead | 0 | 0 | 1 | 0 | Nyama choma and a speaker. They appreciate it. They'd appreciate money more.
+> biz cash -0.3; biz rep +1
+
+# Cash Is Tight This Month | emergency | PiggyBank | business |
+{business} made a profit on paper, but the money's tied up in stock and unpaid invoices. Rent is due Friday.
+- Chase every invoice today | 0 | 0 | -3 | 0 | Twelve calls. Seven pay. Profit isn't cash, and cash is what pays rent.
+> biz cash +0.5
+- Run a clearance sale | 0 | 0 | -1 | 0 | Prices down, stock out, cash in. You make rent and less profit.
+> biz demand +15% 1w; biz cash -0.3
+
+# A Regular Asks for Credit | neutral | Receipt | business |
+Mama Wanjiru has bought from {business} for years. Today she asks to pay "end month".
+- Give her credit | 0 | 0 | 2 | 0 | She pays, every time, and tells everyone you're kind.
+> 85%: biz rep +2, say "She pays on the 30th, with a mandazi as interest." | else: biz cash -0.3, say "End month becomes end year. You stop giving credit."
+- Politely say cash only | 0 | 0 | -1 | 0 | She understands. She comes back less often.
+> biz rep -1
+
+# The Health Insurance for Staff | neutral | Shield | business |
+Your staff at {business} ask about medical cover. A broker offers a group plan.
+- Buy the group cover | 0 | 0 | 2 | 0 | Your team stops getting loans every time someone is sick. People stay at places that look after them.
+> biz cash -1; biz rep +3
+- Not this year | 0 | 0 | -1 | 0 | They nod. One of them updates their CV.
+> biz rep -1
+
+# A Staff Member Steals From the Till | emergency | ShieldAlert | business |
+The till at {business} is short again. The cameras show who. It's someone you liked.
+- Fire them and report it | 0 | 0 | -4 | 0 | It's awful and it's necessary. The others notice that you notice.
+> biz cap -10% 2w; biz rep +1
+- Give them one more chance | 0 | 0 | -2 | 0 | They swear it won't happen again.
+> 50%: say "It doesn't. They become your most loyal worker." | else: biz cash -0.5, say "It happens again. Now it's a pattern."
+
+# The Apprentice | opportunity | GraduationCap | business |
+A teenager from the estate asks if they can learn the trade at {business}. They'd work for experience.
+- Take them on and pay something | 0 | 0 | 4 | 0 | They're slow, then quick, then brilliant. You remember who gave you your first chance.
+> biz cash -0.3; biz cap +10% 12w; biz rep +2
+- Say you're too busy | 0 | 0 | -1 | 0 | They try the place up the road. You see them there every morning.
+
+# The Uniforms Question | neutral | Shirt | business |
+Your team at {business} wears whatever. A supplier offers branded uniforms.
+- Order the uniforms | 0 | 0 | 1 | 0 | Everyone looks like a real team. Customers trust what looks organised.
+> biz cash -0.4; biz rep +2
+- Keep it casual | 0 | 0 | 1 | 0 | Your cashier keeps wearing his football shirt. People like it, actually.
+
+# A Second Location Calls to You | opportunity | MapPin | business |
+A spot opens up across town, perfect for a second {business}. Same name, new neighbourhood, double the headaches.
+- Visit it with a calculator | 0 | 0 | -1 | 0 | You count foot traffic for three days. The numbers are good. To grow, buy another business in Investments.
+> flag biz_second_site 26w
+- Master the first one first | 0 | 0 | 2 | 0 | Running one business well beats running two badly.
+> biz rep +1
+
+# Your Prices Haven't Changed in Two Years | challenge | Calculator | business |
+Your costs have gone up 18% since you last changed prices at {business}. Your prices haven't moved.
+- Raise prices a little | 0 | 0 | -1 | 0 | A few people grumble, most don't notice. Not raising prices is a slow pay cut.
+> biz cash +1; biz demand -4% 2w
+- Keep them the same | 0 | 0 | 1 | 0 | Customers love you. Your margins quietly shrink.
+> biz cash -0.5; biz rep +1
+
+# The Bad Batch of Stock | emergency | Box | business |
+A whole delivery to {business} is bad: wrong items, damaged boxes, and a supplier who's stopped answering.
+- Return it and demand a refund | 0 | 0 | -2 | 0 | It takes three weeks and a strongly worded email. Always check deliveries before you sign.
+> 60%: biz cash +0.2, say "They refund you. And send a free box as an apology." | else: biz cash -0.8, say "They disappear. You find a new supplier."
+- Sell what you can at a discount | 0 | 0 | -1 | 0 | You recover half. You learn to check every box at the door.
+> biz cash -0.4
+
+# A School Wants a Partnership | opportunity | GraduationCap | business |
+A local school wants {business} to sponsor their sports day. Your name on the banner, in front of 600 parents.
+- Sponsor it | 0 | 0 | 3 | 0 | Your banner is behind the winning relay team in every parent's photo.
+> biz cash -0.5; biz rep +3; biz demand +6% 4w
+- Not this year | 0 | 0 | 0 | 0 | A betting company sponsors it instead. Parents are thrilled. Not.
+
+# A Radio Station Wants to Interview You | opportunity | Mic | business |
+A local radio station wants to talk to the founder of {business} about "young people building things".
+- Do the interview | 0 | 0 | 2 | 0 | You say "um" 41 times. People still call the shop afterwards.
+> biz demand +10% 3w; biz rep +2
+- You're too nervous | 0 | 0 | 0 | 0 | You listen to someone else's interview on the way home and think "I'd have been better."
+
+# Your Mom Wants to Help Out | neutral | Heart | business |
+Your mom offers to help at {business} on Saturdays. For free. With opinions.
+- Let her | 0 | 0 | 1 | 0 | She rearranges everything and knows every customer's life story by noon.
+> mom +5; biz rep +2
+- Thank her, but no | 0 | 0 | 0 | 0 | "Fine, fine." She brings you lunch anyway.
+> mom -1
+
+# The Delivery Bike Gets Stolen | emergency | Bus | business, !business:beauty, !business:venue |
+The delivery bike for {business} was stolen outside a client's gate. Orders are waiting.
+- Buy a new one today | 0 | 0 | -2 | 0 | Deliveries back by evening. You get insurance this time.
+> biz cash -1
+- Use boda riders for now | 0 | 0 | -1 | 0 | It works, mostly. One rider delivers to the wrong estate twice.
+> biz cash -0.3; biz rep -1
+
+# The Licence Renewal Queue | challenge | FileText | business |
+{business}'s trade licence is due. The county office queue is four hours long and the system is "down".
+- Queue properly | 0 | 0 | -3 | 0 | Four hours, one stamp, done. You meet three other owners in the queue and swap numbers.
+> biz cash -0.2
+- Pay an agent to "speed it up" | 0 | 0 | 1 | 0 | It's faster. It's also how you end up on a list.
+> 70%: biz cash -0.5, say "Licence done. Don't ask how." | else: biz cash -1.5, biz cap -30% 1w, say "The agent was a con. You're closed a week to sort it out."
+
+# A Competitor Wants to Merge | opportunity | Users | business |
+The rival who opened near {business} last year suggests joining forces. "Why fight? Let's split the town."
+- Meet and talk | 0 | 0 | 1 | 0 | You agree not to undercut each other and share a supplier. Both your margins go up.
+> biz cash +1
+- Keep competing | 0 | 0 | 0 | 0 | Competition keeps you sharp. It also keeps you tired.
+> biz rep +1
+
+# The Loyalty Card Idea | neutral | CreditCard | business |
+Your staff suggest a loyalty card for {business}: buy nine, get the tenth free.
+- Try it | 0 | 0 | 1 | 0 | Regulars come back more often. Keeping a customer is cheaper than finding a new one.
+> biz demand +6% 8w; biz cash -0.2
+- Skip it | 0 | 0 | 0 | 0 | You keep it simple. The shop down the road has cards. Their regulars are smug about it.
+
+# Your Accountant Has Bad News | challenge | Calculator | business, flag:biz_books |
+Your accountant goes through {business}'s books. "This product loses money every time you sell it."
+- Drop it | 0 | 0 | 1 | 0 | You stop selling it. Revenue dips, profit rises. Busy isn't the same as profitable.
+> biz cash +0.8; biz demand -3% 4w
+- Keep it, customers love it | 0 | 0 | 0 | 0 | It brings people in. Some loss leaders are worth it. Some just lose.
+
+# A Nightmare Customer | challenge | Frown | business |
+A customer at {business} has complained about the same thing seven times this month. Today they want a full refund, again.
+- Refund them and let them go | 0 | 0 | 2 | 0 | "Maybe we're not the right fit." Some customers cost more than they bring.
+> biz cash -0.2
+- Fight it | 0 | 0 | -4 | 0 | You win, technically. They tell everyone they know.
+> biz rep -3
+
+# Your Staff Want a WhatsApp Group | neutral | MessageCircle | business |
+Your team at {business} suggest a group chat to swap shifts. You'll be in it.
+- Join the group | 0 | 0 | -1 | 0 | Shifts get covered faster. You also receive 400 memes a day.
+> biz cap +5% 8w
+- Keep it on paper | 0 | 0 | 1 | 0 | The rota on the wall stays the boss. Peaceful, if a little slow.
+
+# Customer Appreciation Week | opportunity | PartyPopper | business |
+Your staff want to throw a customer appreciation week at {business}, to thank the regulars.
+- Throw a thank-you sale | 0 | 0 | 3 | 0 | Balloons, cake and 20% off. Busiest day you've had.
+> biz demand +15% 1w; biz rep +2; biz cash -0.2
+- A quiet thank you note | 0 | 0 | 1 | 0 | A sign by the till: "Thank you for coming back." Two regulars tear up.
+> biz rep +1
+
+# An Influencer Wants Money | challenge | Camera | business |
+An influencer offers to post about {business} for a fee. Their followers look a lot like bots.
+- Pay, it's just one post | 0 | 0 | 0 | 0 | You check their followers first. You don't, actually.
+> 30%: biz cash -0.5, biz demand +20% 2w, say "It works. Real people turn up quoting the post." | else: biz cash -0.5, say "Their 90,000 followers are bots. One bot leaves a comment: 'nice'."
+- Spend it on your regulars instead | 0 | 0 | 1 | 0 | A free coffee for every regular. They post about you for free, and they're real.
+> biz rep +2; biz cash -0.2
+
+# The Equipment Is Getting Old | challenge | Wrench | business |
+Your main equipment at {business} is ten years old. It works, slowly, with a hit in the right place.
+- Replace it | 0 | 0 | 1 | 0 | New gear: faster, quieter. Investing in capacity pays when you're turning people away.
+> biz cash -2; biz cap +15% 26w
+- Keep hitting it | 0 | 0 | -1 | 0 | It works. Until it doesn't.
+> 50%: say "It soldiers on. You name it Uncle." | else: biz cap -30% 2w, biz cash -0.5, say "It dies mid-shift. The repair costs half a new one."
+
+# Fuel Prices Jump Overnight | challenge | Car | business |
+Fuel prices go up 12% overnight. Every delivery for {business} costs more, and so does everything you buy.
+- Add a small delivery fee | 0 | 0 | 0 | 0 | Most customers accept it. Costs you can't control still need a plan.
+> biz demand -3% 3w
+- Absorb it | 0 | 0 | -1 | 0 | Your customers notice nothing. Your accounts notice everything.
+> biz cash -0.6
+
+# The Street Is Being Dug Up | emergency | AlertTriangle | business |
+Roadworks block the front of {business} for a month. Customers can't find the door behind the digger.
+- Put up big signs and offer delivery | 0 | 0 | -2 | 0 | "WE'RE OPEN" in letters a metre high. A third of the usual crowd still finds you.
+> biz cash -0.3; biz demand -12% 4w
+- Wait it out | 0 | 0 | -3 | 0 | A very quiet month.
+> biz demand -25% 4w
+
+# A Hotel Wants a Standing Order | opportunity | Building | business:food |
+A hotel wants {business} to supply part of its breakfast buffet, every morning.
+- Take the contract | 0 | 0 | -2 | 0 | 5am starts and a steady cheque. Regular orders smooth out the slow weeks.
+> biz demand +12% 12w
+- Your oven's full already | 0 | 0 | 1 | 0 | You can't bake more without a second oven. Capacity is a limit you can buy, but not today.
+
+# The Chef Wants Creative Control | challenge | ChefHat | business:food |
+Your cook at {business} wants to rewrite the menu. "Fusion," he says. Nobody knows what he means.
+- Let him run a specials board | 0 | 0 | 1 | 0 | A test, not a revolution.
+> 50%: biz demand +10% 4w, say "His mango pilau sells out daily. You give him a raise." | else: biz cash -0.2, say "The specials board sells two plates a week. One is to him."
+- Keep the menu | 0 | 0 | -1 | 0 | He sulks for a week, then makes the best chapati of his life out of spite.
+
+# A Viral Dance in Your Shop | opportunity | Video | business |
+Your staff film a dance at {business}. It gets two million views. People want to visit "the dance shop".
+- Make it a thing | 0 | 0 | 2 | 0 | Dance Fridays. Customers join in. One aunt is a legend now.
+> biz demand +15% 3w; biz rep +2
+- Ask them to stop filming at work | 0 | 0 | -1 | 0 | They stop. The views stop. The fun stops a little.
+
+# The Supplier Offers Credit | opportunity | HandCoins | business |
+Your supplier offers {business} 30 days to pay instead of cash on delivery.
+- Accept and keep the cash buffer | 0 | 0 | 2 | 0 | Your cash lasts longer. Paying later is free money, as long as you pay.
+> biz cash +0.5
+- Keep paying cash | 0 | 0 | 0 | 0 | No debts, no surprises. Just a tighter month.
+
+# A Rival Spreads Rumours | challenge | MessageCircle | business |
+Someone is telling people {business} uses fake products. You know exactly who it is.
+- Show your receipts publicly | 0 | 0 | -1 | 0 | You post your supplier invoices. People believe paper.
+> biz rep +2
+- Spread rumours back | 0 | 0 | -3 | 0 | Two businesses, both looking worse. Customers go to a third.
+> biz rep -3; biz demand -6% 3w
+
+# Your First Employee of the Month | neutral | Trophy | business |
+You decide to start Employee of the Month at {business}. The prize is a certificate and a box of cakes.
+- Do it properly with a small bonus | 0 | 0 | 2 | 0 | They pretend not to care. They care a lot. Recognition costs little and lasts.
+> biz cash -0.1; biz rep +1; biz cap +5% 4w
+- Just the certificate | 0 | 0 | 1 | 0 | Lovely. They eat the cakes in front of you.
+
+# The Long Weekend Rush | opportunity | Calendar | business |
+A long weekend's coming. Everyone's out and spending. {business} could open longer hours.
+- Open extra hours | 0 | 0 | -3 | 0 | Your feet hurt and your till is full.
+> biz demand +15% 1w; biz cap +15% 1w
+- Close and rest too | 0 | 0 | 5 | 0 | You take the long weekend like everyone else. Owners are people too.
+
+# A Charity Asks for a Donation | neutral | Heart | business |
+A children's home asks {business} to donate for their school fees drive.
+- Give, and say nothing | 0 | 0 | 4 | 0 | You quietly pay for two kids' fees. It's the best money you spend all year.
+> biz cash -0.5
+- Give, and post about it | 0 | 0 | 2 | 0 | It's generous and it's marketing. Both can be true.
+> biz cash -0.5; biz rep +2
+
+# The Thief Who Comes Back | neutral | ShieldAlert | business |
+The kid who stole from {business} last year is outside. He wants to apologise, and he wants a job.
+- Give him a chance | 0 | 0 | 3 | 0 | He works hard, like he has something to prove.
+> 60%: biz cap +10% 8w, say "He's still there a year later. He trains the new staff." | else: biz cash -0.3, say "It doesn't work out. You still don't regret trying."
+- Accept the apology only | 0 | 0 | 0 | 0 | He nods and leaves. You hope he finds something.
+
+# Business Burnout | emergency | Moon | business |
+You fell asleep standing up at {business}. Your staff noticed. So did a customer, who was kind about it.
+- Hire a manager for a month | 0 | 0 | 8 | 0 | Someone else holds the keys while you sleep for a week. The business needs you healthy more than it needs you there.
+> biz cash -1
+- Push through | 0 | 0 | -8 | 0 | You keep going. You will regret this sentence.
+> biz rep -2
+
+# The Bulk Buy Discount | opportunity | Box | business:shop |
+A wholesaler offers {business} 20% off if you buy three months of stock at once.
+- Buy in bulk | 0 | 0 | 0 | 0 | Cheaper stock, but your cash is now sitting on shelves. A discount is only worth it if you can afford the wait.
+> 70%: biz cash +0.8, say "It sells steadily. The discount was worth it." | else: biz cash -0.8, say "Half of it is out of fashion by month two."
+- Buy what you need | 0 | 0 | 1 | 0 | Full price, empty storeroom, cash in the bank.
+
+# The Barber Battle | opportunity | Trophy | business:beauty |
+A barbers' and stylists' competition is happening downtown. {business} could enter.
+- Enter it | 0 | 0 | -2 | 0 | Lights, crowds, a judge with a remarkable moustache.
+> 45%: biz rep +6, biz demand +15% 4w, say "You win. The trophy goes in the window." | else: biz rep +1, say "You don't win, but you meet half the industry."
+- Watch from the crowd | 0 | 0 | 2 | 0 | You pick up three new techniques and a business card from a supplier.
+
+# The Product Recall | emergency | AlertTriangle | business:beauty |
+A hair product {business} uses has been recalled for causing rashes.
+- Contact every affected client | 0 | 0 | -3 | 0 | Embarrassing, honest and right. They trust you more for it.
+> biz cash -0.5; biz rep +2
+- Quietly stop using it | 0 | 0 | -1 | 0 | Nobody finds out.
+> 60%: say "Nobody ever connects it to you." | else: biz rep -6, say "A client's rash makes the news. Your salon is in the story."
+
+# A Corporate Client | opportunity | Briefcase | business:service |
+A big company wants {business} on a monthly contract, but they want invoices, tax compliance and a certificate.
+- Get properly registered | 0 | 0 | -2 | 0 | Paperwork, then steady corporate money. Being formal opens doors that informal can't.
+> biz cash -0.5; biz demand +15% 12w
+- Stay informal | 0 | 0 | 1 | 0 | You keep your cash clients. The corporate world goes to someone with letterhead.
+
+# The Harvest Glut | challenge | Sun | business:farm |
+Everyone had a great harvest. The market is flooded and prices have halved.
+- Store it and sell later | 0 | 0 | -1 | 0 | You hire a store and wait. Prices recover in a month.
+> biz cash -0.3; biz demand +10% 4w
+- Sell now, at any price | 0 | 0 | 0 | 0 | Cash now, profit gone.
+> biz cash -1
+
+# The Co-op Invitation | opportunity | Users | business:farm |
+The farmers' co-op invites {business} to join. Shared transport, better prices, and a meeting every month.
+- Join | 0 | 0 | 1 | 0 | Together you get the prices nobody gets alone.
+> biz cash -0.2; biz demand +8% 12w
+- Go it alone | 0 | 0 | 0 | 0 | No meetings. Also no bulk discounts.
+
+# Your Website Goes Down | emergency | Laptop | business:online |
+{business}'s website crashed during your biggest sale of the year.
+- Pay a developer for an emergency fix | 0 | 0 | -2 | 0 | Back up in two hours. You extend the sale a day to make up for it.
+> biz cash -0.5
+- Fix it yourself | 0 | 0 | -5 | 0 | Six hours of forums and one YouTube tutorial from 2014.
+> biz demand -15% 1w
+
+# Chargebacks Pile Up | challenge | CreditCard | business:online |
+Customers keep disputing payments with {business} after receiving their orders. The bank's taking the money back.
+- Add proof of delivery to every order | 0 | 0 | -1 | 0 | Photos, signatures and tracking. The disputes stop. Fraud is a cost of selling online.
+> biz cash -0.3
+- Accept it as the cost of business | 0 | 0 | -1 | 0 | It keeps happening, a little more every month.
+> biz cash -1
+
+# Your Friend Opened a Kiosk | neutral | Store | !business |
+Your friend Achieng opened a small kiosk near the bus stop. She's tired, broke and weirdly happy.
+- Ask her how the numbers work | 0 | 0 | 3 | 0 | "Stock is 60% of what I sell for. Rent, a helper, and what's left is mine." Small businesses are in Investments, under Business.
+> friends +3; flag biz_curious 26w
+- Buy a soda and leave | 2 | 0 | 1 | 0 | She thanks you like you just bought the whole kiosk.
+> friends +1
+
+# What Would You Sell? | neutral | Sparkles | !business |
+At dinner, someone asks: "If you started a business tomorrow, what would it be?" Everyone has an answer but you.
+- Think about it seriously | 0 | 0 | 3 | 0 | You realise you'd run a food place. You know what people in your area actually buy. Good businesses solve a problem people already pay for.
+> flag biz_curious 26w
+- Say "a beach bar in Diani" | 0 | 0 | 2 | 0 | Everyone agrees. Nobody has a plan. The dream is free.
+
+# The Side Hustle Seminar | opportunity | Mic | !business |
+A free seminar promises "Seven Figures From Your Phone". The speaker has a very shiny car on the slides.
+- Go, with a sceptic's notebook | 0 | 0 | 1 | 0 | Half of it is a course he's selling. The other half is good: start small, know your costs, and keep your day job until it pays.
+> flag biz_curious 26w
+- Skip it | 0 | 0 | 1 | 0 | You watch a real owner's YouTube video instead. It's less shiny and more useful.
+
+# The Kiosk for Sale | opportunity | Store | !business, flag:biz_curious |
+An older man is selling his kiosk. "Twenty years. My knees are done. It makes about $200 a month."
+- Ask to see his books | 0 | 0 | 2 | 0 | He shows you a notebook of every sale since 2019. Always ask for the numbers before you buy. Kiosks like his are in Investments, under Business.
+> flag biz_ready 26w
+- Wish him a good retirement | 0 | 0 | 1 | 0 | He waves you off. Someone else will have it by Friday.
+
+# Your Uncle the Businessman | neutral | Briefcase | !business |
+Your uncle has run three businesses. One failed, one's fine, one is "doing very well, thank you". He offers advice over tea.
+- Listen properly | 0 | 0 | 2 | 0 | "Watch your cash, not your sales. Pay yourself last but pay yourself. Never sign anything on a Friday."
+> mom +2; flag biz_curious 26w
+- Nod and eat the biscuits | 0 | 0 | 1 | 0 | They're excellent biscuits. You learn nothing, deliciously.
+
+# The Market Trader's Tip | neutral | Store | !business |
+The woman who sells you tomatoes every week has a hundred regulars and a son at university.
+- Ask how she started | 0 | 0 | 3 | 0 | "One crate. I sold it, bought two. Then four." Most businesses start smaller than you'd think.
+> flag biz_curious 26w
+- Just buy your tomatoes | 0 | 0 | 0 | 0 | She gives you an extra one anyway. That's how she has a hundred regulars.
+
+# The Business Plan Competition | opportunity | Trophy | !business, age:18-30 |
+A bank is running a young entrepreneurs' competition. Top prize: a grant and a mentor.
+- Write a plan and enter | 0 | 0 | -2 | 0 | You spend three nights on spreadsheets.
+> 25%: cash 1500, flag biz_ready 26w, say "You win a $1,500 grant. Your mentor says 'start smaller than you think'." | else: flag biz_curious 26w, say "You don't win, but you now know your costs better than half the finalists."
+- Not this year | 0 | 0 | 1 | 0 | You read the winner's plan in the paper. It's a car wash. It's genius.
+
+# Saving for a Business | neutral | PiggyBank | !business, job |
+You start wondering what it would take to buy a small business: a kiosk, a stall, a car wash.
+- Start a business fund | 0 | 0 | 3 | 0 | A separate savings pot, labelled. A business you own pays you even when you're at your day job.
+> flag biz_saver 52w
+- Maybe one day | 0 | 0 | 0 | 0 | One day is a day of the week that never comes.
+
+# The Fake Business Opportunity | challenge | AlertTriangle | !business |
+Someone on WhatsApp offers you a "guaranteed business": pay $300 to join, recruit three friends, earn forever.
+- Say no | 0 | 0 | 2 | 0 | That's a pyramid scheme. A real business sells something to someone who wants it.
+- Join, just to see | 300 | 0 | -4 | 0 | You never see the $300 again. Your three friends are cross with you.
+> friends -4
+
+# Your Colleague Quit to Start a Business | neutral | Briefcase | !business, job |
+The guy from accounts quit to start a car wash. Everyone at work said he was mad.
+- Visit him on a Saturday | 0 | 0 | 3 | 0 | Six cars an hour, four workers, and a smile you've never seen on him at work.
+> flag biz_curious 26w
+- Agree he was mad | 0 | 0 | 0 | 0 | Six months later he sends a photo of his second branch.
+
+# A Food Truck for Sale | opportunity | Car | !business, flag:biz_saver |
+A food truck is for sale, fully equipped. The owner's moving to Mombasa.
+- Look at the numbers | 0 | 0 | 2 | 0 | Profit, fuel, licences, staff. It adds up, just. Businesses you can buy are in Investments, under Business.
+> flag biz_ready 26w
+- Not ready yet | 0 | 0 | 1 | 0 | It sells to someone else by Sunday. Opportunities don't wait for perfect timing.
+
+# The Borrowed Stall | opportunity | Store | !business |
+A friend lets you run her stall for one Saturday while she's at a wedding. You keep the profit.
+- Run it | 0 | 0 | -2 | 0 | You sell, you haggle, you miscount change twice.
+> 70%: cash 40, flag biz_curious 26w, say "You make $40 and you've never felt richer." | else: cash 5, say "Slow day. You make $5 and a lot of respect for market traders."
+- Help her find someone else | 0 | 0 | 1 | 0 | You find her nephew. He makes $50 and asks for next week too.
+> friends +2
+
+# Your Mom's Old Dream | neutral | Heart | !business |
+Mom tells you she always wanted to open a little restaurant. "Life happened," she says. "Rent, you, school fees."
+- Ask her what she'd have cooked | 0 | 0 | 4 | 0 | She talks for an hour. You've never seen her face like that.
+> mom +5; flag biz_curious 26w
+- Change the subject | 0 | 0 | -1 | 0 | She goes back to the dishes. You think about it on the way home.
+
+# The Franchise Pitch | challenge | Building | !business |
+A man pitches you a fast food franchise. "Just $25,000 and it runs itself."
+- Ask what "runs itself" means | 0 | 0 | 2 | 0 | It means 4am deliveries, staff, rent and a 6% fee to head office. Nothing runs itself.
+> flag biz_curious 26w
+- Ask where to sign | 0 | 0 | -1 | 0 | You read the contract. Page 14 says you pay for the uniforms. And the sign. And his car.
+
+# Your Partner's Business Idea | neutral | Heart | !business, partner |
+{partner} has a business idea and wants your honest opinion. It's a mobile car wash.
+- Do the maths together | 0 | 0 | 3 | 0 | You work out costs, prices and how many cars a day. Business partners and life partners can both work. Just do the numbers first.
+> partner +4; flag biz_curious 26w
+- Say it'll never work | 0 | 0 | -3 | 0 | {He} goes quiet. Three weeks later {he} mentions someone else is doing it, and doing well.
+> partner -5
+
+# The Free Business Course | opportunity | GraduationCap | !business |
+A local college offers a free six-week course on running a small business. Saturday mornings.
+- Sign up | 0 | 0 | -1 | 0 | You learn costing, cash flow and why most businesses fail: they run out of cash, not customers.
+> flag biz_ready 26w
+- Saturday mornings are sacred | 0 | 0 | 2 | 0 | You sleep in. Your Saturday self thanks you. Your future self has questions.
+
+# The Shop That Closed | neutral | DoorOpen | !business |
+The café on your street closed after a year. A sign says "Thank you for the memories".
+- Ask the owner what happened | 0 | 0 | 1 | 0 | "Rent went up. I couldn't raise prices. I never knew my numbers." Know your break-even before you open.
+> flag biz_curious 26w
+- Feel sad and walk on | 0 | 0 | -1 | 0 | You miss their samosas for months.
+
+# A Business for Sale Online | opportunity | Laptop | !business, flag:biz_ready |
+A small online shop is for sale: a website, 300 customers, and a supplier in Nairobi.
+- Look it up in Investments | 0 | 0 | 2 | 0 | Businesses in Investments show what they make in a usual month. You'd run it every week: price, stock, marketing.
+- Too much risk right now | 0 | 0 | 1 | 0 | Fair. Not every opportunity is your opportunity.
+
+# The Car Wash Down the Road | neutral | Car | !business, vehicle |
+The car wash where you go is always busy. You count: twelve cars an hour, $5 each.
+- Ask the owner about it | 0 | 0 | 2 | 0 | "Water, soap, four guys and rent. Busy on weekends, dead on Tuesdays." Every business has a rush and a quiet time.
+> flag biz_curious 26w
+- Just get the car washed | 5 | 0 | 1 | 0 | It's shiny. You're broke-ish. Life goes on.
+
+# Your Old Classmate Is a Boss Now | neutral | Users | !business |
+A classmate from school runs a bakery with eight staff. She posts photos of 5am bread on her stories.
+- Message her for coffee | 0 | 0 | 3 | 0 | "I started by baking at home for a church sale." She tells you everything: the bad first year, the loan, the rush.
+> friends +3; flag biz_curious 26w
+- Like the story and move on | 0 | 0 | 0 | 0 | The bread looks incredible. You buy a loaf from the supermarket.
+
+# Should You Quit to Start Something? | challenge | Briefcase | !business, job, flag:biz_curious |
+You're daydreaming about quitting to start a business. Your boss walks past and you pretend to type.
+- Keep the job, buy a small business on the side | 0 | 0 | 3 | 0 | The salary pays the bills while the business learns to walk. Plenty of owners start this way.
+> flag biz_ready 26w
+- Draft a dramatic resignation | 0 | 0 | -2 | 0 | You write the email and delete it. Sensible. Quitting without a plan or savings is how dreams become debt.
+
+# A Pop-Up Shop Weekend | opportunity | ShoppingBag | !business |
+A mall offers cheap pop-up stalls for one weekend. You could sell your old clothes and a few things you make.
+- Try it | 20 | 0 | -2 | 0 | You price things, haggle and learn what sells.
+> 60%: cash 80, flag biz_curious 26w, say "You make $80 profit. People pay for things you'd have thrown away." | else: cash 15, say "You make $15 back. You learn people don't buy what you love; they buy what they need."
+- Just visit | 0 | 0 | 1 | 0 | You buy earrings from a girl who made $300 that weekend. You ask her how.
+
+# The Rich Friend's Secret | neutral | Gem | !business |
+Your richest friend admits his money doesn't come from his job. "Three small businesses. A kiosk, a wash and a salon."
+- Ask how he runs three | 0 | 0 | 3 | 0 | "Good managers, simple books, and I check the numbers every Sunday." Assets that pay you is how wealth gets built.
+> friends +2; flag biz_curious 26w
+- Ask him to pay for dinner | 0 | 0 | 2 | 0 | He does. He's very rich. You learn nothing, but the steak is good.
+> friends +1
+
+# Your Business Fund Is Growing | opportunity | PiggyBank | !business, flag:biz_saver |
+Your business fund is growing. A kiosk costs less than you think. Have a look in Investments, under Business.
+- Start looking seriously | 0 | 0 | 3 | 0 | You compare three: price, profit, risk. The cheapest one pays itself back in about three years.
+> flag biz_ready 26w
+- Keep saving a bit longer | 0 | 0 | 1 | 0 | More cushion, less risk. Some people wait forever. Set a date.
+
+# The Neighbourhood Needs a Shop | neutral | MapPin | !business |
+There's no shop within 20 minutes of your estate. Everyone complains about it, every evening.
+- Notice the gap | 0 | 0 | 2 | 0 | A complaint everyone shares is a business nobody's started yet.
+> flag biz_curious 26w
+- Complain with everyone else | 0 | 0 | 0 | 0 | It's very bonding. Still no shop.
+
+# A Mentor Offers Help | opportunity | Users | !business, flag:biz_curious |
+A retired businesswoman from church hears you're curious about business and offers an hour a month.
+- Take her up on it | 0 | 0 | 3 | 0 | She asks hard questions: "Who pays you? Why you? What if it rains?" A mentor's questions save expensive mistakes.
+> flag biz_ready 26w
+- Say you're busy | 0 | 0 | 0 | 0 | She smiles. "When you're ready." She means it.
+
+# Your Day Job Feels Small | challenge | Clock | !business, job |
+Another Monday. You're making someone else's business rich and you can see exactly how they do it.
+- Write down what you'd do differently | 0 | 0 | 2 | 0 | It's a long list. Some of it is genuinely good. Working for someone is a free education, if you pay attention.
+> flag biz_curious 26w
+- Count down to Friday | 0 | 0 | -2 | 0 | It's Monday. Friday is a long way away.
+
+# The Hustle Culture Post | neutral | Smartphone | !business |
+A post says: "If you're not running a business by 25, you're behind." It has 200,000 likes.
+- Ignore the pressure | 0 | 0 | 3 | 0 | Some people own businesses at 25. Some at 45. Neither is late.
+- Feel bad about it | 0 | 0 | -3 | 0 | You doom-scroll until 2am. Comparison is the thief of sleep.
+
+# A Business Just Like You'd Imagined | opportunity | Store | !business, flag:biz_ready |
+You walk past the exact kind of place you've imagined running. There's a "for sale" sign in the window.
+- Go and ask the price | 0 | 0 | 3 | 0 | It's more than you have, but less than you feared. Some owners borrow to buy, and let the profit repay the loan.
+> flag biz_ready 26w
+- Walk past and keep walking | 0 | 0 | -1 | 0 | You think about it all week.
+
+# The Client Goes In-House | emergency | Briefcase | business:online, followup, flag:biz_one_client |
+The client you went exclusive with is taking the work in-house. Most of {business}'s orders stop on Friday.
+- Chase new clients, hard | 0 | 0 | -3 | 0 | Calls, pitches and a lot of "just following up". The gap starts to close.
+> biz demand -15% 6w; unflag biz_one_client
+- Cut costs and wait it out | 0 | 0 | -1 | 0 | You trim everything you can and hope. One client was most of your income, and now it's none of it.
+> biz demand -30% 8w; unflag biz_one_client

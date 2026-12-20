@@ -180,9 +180,9 @@ def test_week_cannot_end_with_cards_left(client, auth_headers, player):
 
 def test_completing_a_week_advances_the_clock_and_locks_until_tomorrow(client, auth_headers, player, fake_supabase):
     _get(client, auth_headers)
-    fake_supabase.rows('player_game_clock')[0]['banked_weeks'] = week_service.WEEKS_PER_DAY      # an ordinary day
-    assert _play_week(client, auth_headers).status_code == 200      # today's first week...
-    res = _play_week(client, auth_headers)                            # ...and its second
+    fake_supabase.rows('player_game_clock')[0]['banked_weeks'] = 2      # two weeks left today
+    assert _play_week(client, auth_headers).status_code == 200      # the second-last week today...
+    res = _play_week(client, auth_headers)                            # ...and the last
     assert res.status_code == 200
     body = res.get_json()['data']
     assert body['receipt']['week'] == 2 and len(body['receipt']['cards']) == week_service.CARDS_PER_WEEK
@@ -197,8 +197,8 @@ def test_completing_a_week_advances_the_clock_and_locks_until_tomorrow(client, a
     assert client.post('/api/week/complete/', headers=auth_headers).status_code in (400, 403)
 
 
-def test_two_weeks_a_day_and_missed_days_bank_up_to_seven(client, auth_headers, player, monkeypatch):
-    assert week_service.WEEKS_PER_DAY == 2 and week_service.MAX_BANKED == 7
+def test_four_weeks_a_day_and_missed_days_bank_up_to_fourteen(client, auth_headers, player, monkeypatch):
+    assert week_service.WEEKS_PER_DAY == 4 and week_service.MAX_BANKED == 14
     assert _get(client, auth_headers)['banked_weeks'] == 4           # day one: four, to reach payday
     for week in range(1, 5):
         res = _play_week(client, auth_headers)
@@ -206,19 +206,19 @@ def test_two_weeks_a_day_and_missed_days_bank_up_to_seven(client, auth_headers, 
         assert bool(res.get_json()['data']['receipt']['month_summary']) == (week == 4)
     assert not _get(client, auth_headers)['can_play']                # that's the first day done
     _shift_days(monkeypatch, 1)
-    assert _get(client, auth_headers)['banked_weeks'] == 2
+    assert _get(client, auth_headers)['banked_weeks'] == 4
     _shift_days(monkeypatch, 5)                                       # away for a long weekend
     data = _get(client, auth_headers)
-    assert data['can_play'] and data['banked_weeks'] == 7 and data['weeks_per_day'] == 2
-    for _ in range(7):
+    assert data['can_play'] and data['banked_weeks'] == 14 and data['weeks_per_day'] == 4
+    for _ in range(14):
         assert _play_week(client, auth_headers).status_code == 200
     assert not _get(client, auth_headers)['can_play']
 
 
 def test_topped_up_is_capped():
-    assert week_service.topped_up(0, 1) == 2
-    assert week_service.topped_up(3, 1) == 5
-    assert week_service.topped_up(6, 3) == 7
+    assert week_service.topped_up(0, 1) == 4
+    assert week_service.topped_up(3, 1) == 7
+    assert week_service.topped_up(6, 3) == 14
     assert week_service.topped_up(1, 0) == 1
 
 

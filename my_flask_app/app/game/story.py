@@ -57,6 +57,8 @@ AREA_OF = {
     'mom': 'family', 'kids': 'family', 'pregnant': 'family', 'end_pregnancy': 'family', 'birth': 'family',
     'adopt': 'family', 'custody': 'family', 'child_support': 'family', 'mom_dream': 'family', 'mom_fund': 'family',
     'bestie': 'friends', 'friends': 'friends',
+    'biz': 'business', 'staybnb_boost': 'home', 'promote': 'work', 'gig_pay': 'work', 'gig_end': 'work',
+    'pay_debt': 'credit',
 }
 METER_LABEL = {'landlord': 'Landlord', 'boss': 'Boss', 'friends': 'Friends', 'car': 'Car condition',
                'neighbours': 'Neighbours', 'kids': 'Your kids', 'mom': 'Mom', 'bestie': 'Jordan', 'credit': 'Credit score'}
@@ -190,6 +192,9 @@ LEGACY = ('job', 'rental', 'vehicle', 'student_loan', 'payday', 'owner')
 SPECIAL = {'followup', 'urgent'}
 
 
+_BALANCE = re.compile(r'^balance(<=|>=|<|>)(\d+)$')
+
+
 def _test(t, ctx, d, week) -> bool:
     if t in SPECIAL:
         return True
@@ -254,6 +259,35 @@ def _test(t, ctx, d, week) -> bool:
         if not have or want not in mom.STAGES:
             return False
         return mom.STAGES.index(have) >= mom.STAGES.index(want) if plus else have == want
+    if t in ('staybnb', 'mortgage', 'gig', 'debt', 'invests'):
+        return bool(ctx.get(t))
+    m = _BALANCE.match(t)
+    if m:   # cash in hand
+        have, n = float(ctx.get('balance') or 0), float(m.group(2))
+        return {'<': have < n, '>': have > n, '<=': have <= n, '>=': have >= n}[m.group(1)]
+    if t == 'employed':      # a main job, not only a gig
+        return bool(ctx.get('work'))
+    if t.startswith('field:'):
+        return (ctx.get('work') or {}).get('field') == t[6:]
+    if t.startswith('level:'):
+        from app.game.careers import LEVELS
+        want = t[6:]
+        plus = want.endswith('+')
+        want = want.rstrip('+')
+        have = (ctx.get('work') or {}).get('level')
+        if have not in LEVELS or want not in LEVELS:
+            return False
+        return LEVELS.index(have) >= LEVELS.index(want) if plus else have == want
+    if t.startswith('tenure:'):
+        work = ctx.get('work')
+        if not work:
+            return False
+        lo, _, hi = t[7:].partition('-')
+        return int(lo) <= int(work.get('months') or 0) <= int(hi or 10 ** 6)
+    if t == 'business':      # runs a business (app/game/business.py)
+        return bool(ctx.get('business'))
+    if t.startswith('business:'):
+        return (ctx.get('business') or {}).get('kind') == t[9:]
     if t.startswith('age:'):
         lo, _, hi = t[4:].partition('-')
         age = ctx.get('age')
@@ -326,6 +360,12 @@ def fill(text, d, conditions=None, week=None):
             out = (ex or person)['name']
         elif low == 'kid':
             out = (kid or {}).get('name', 'the baby')
+        elif low == 'business':
+            out = d.get('business_name') or 'your business'
+        elif low == 'job':
+            out = d.get('job_title') or 'your job'
+        elif low == 'company':
+            out = d.get('company') or 'work'
         elif low.startswith('kid_') and low[4:] in PRONOUNS['guy']:
             out = PRONOUNS[(kid or {}).get('gender', 'guy')][low[4:]]
         elif low.startswith('ex_') and low[3:] in PRONOUNS['guy']:
@@ -578,6 +618,33 @@ def _hire(uid):
     return job
 
 
+def _pay_debt(uid, amount):
+    """Pay up to `amount` off your costliest debt (not a mortgage or a friend's loan), from your cash.
+    Returns (paid, name, cleared) or None if there's nothing to pay or nothing to pay with."""
+    from app.services.balance_service import BalanceService
+    loans = [l for l in supabase.table('liabilities').select('*').eq('user_id', uid).gt('remaining_balance', 0).execute().data or []
+             if not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage')
+             and l.get('liability_type') != 'p2p_loan']
+    if not loans:
+        return None
+    loan = max(loans, key=lambda l: float(l.get('interest_rate') or 0))
+    owed = Decimal(str(loan['remaining_balance']))
+    have = max(Decimal('0'), Decimal(str(BalanceService.get_current_balance(uid) or 0)))
+    paid = min(Decimal(str(amount)), owed, have).quantize(Decimal('0.01'))
+    if paid <= 0:
+        return None
+    name = loan.get('name') or 'Loan'
+    BalanceService.subtract_balance(uid, paid, f'Extra payment: {name}', category='loan_payment')
+    left = owed - paid
+    if left <= 0:
+        supabase.table('liabilities').delete().eq('id', loan['id']).execute()
+        if loan.get('bank_loan_id'):
+            supabase.table('bank_loans').update({'status': 'completed'}).eq('id', loan['bank_loan_id']).execute()
+    else:
+        supabase.table('liabilities').update({'remaining_balance': float(left)}).eq('id', loan['id']).execute()
+    return paid, name, left <= 0
+
+
 def _add_debt(uid, s):
     principal = Decimal(str(s['n']))
     months = max(1, int(s.get('months') or 12))
@@ -656,9 +723,41 @@ def _external(uid, s, chips, totals):
     elif kind == 'raise':
         from app.game import week_service
         got = week_service._raise_main_job(uid, Decimal(str(s['n'])))
-        if got:
+        if got > 0:
             totals['income'] += got
             chips.append({'area': 'work', 'text': f"💼 Raise: +${float(got):,.0f} a month", 'tone': 'good'})
+        elif got < 0:
+            totals['income'] += got
+            chips.append({'area': 'work', 'text': f"💼 Pay cut: −${float(-got):,.0f} a month", 'tone': 'bad'})
+    elif kind == 'pay_debt':
+        got = _pay_debt(uid, Decimal(str(s['n'])))
+        if got:
+            paid, name, cleared = got
+            totals['cash'] -= paid
+            chips.append({'area': 'credit', 'text': f"💳 {name} paid off (${float(paid):,.0f})" if cleared
+                          else f"💳 ${float(paid):,.0f} off {name}", 'tone': 'good'})
+    elif kind == 'promote':
+        from app.game import careers
+        got = careers.promote(uid)
+        if got:
+            totals['income'] += got['monthly']
+            chips.append({'area': 'work', 'text': f"🎉 Promoted: {got['title']} (+${float(got['monthly']):,.0f} a month)", 'tone': 'good'})
+    elif kind in ('gig_pay', 'gig_end'):
+        from app.game import economy
+        gigs = sorted(economy.current_gigs(uid), key=lambda g: -float(g.get('weekly_pay') or 0))
+        if gigs:
+            g = gigs[0]
+            if kind == 'gig_end':
+                supabase.table('jobs').update({'is_current': False, 'end_date': datetime.now(timezone.utc).isoformat()}).eq('id', g['id']).execute()
+                chips.append({'area': 'work', 'text': f"🧾 Gig ended: {g['title']}", 'tone': 'neutral'})
+            else:
+                old = float(g.get('weekly_pay') or 0)
+                new = max(0.0, old + float(s['n']))
+                supabase.table('jobs').update({'weekly_pay': new}).eq('id', g['id']).execute()
+                chips.append({'area': 'work', 'text': f"🧾 {g['title']}: ${new:,.0f} a week (was ${old:,.0f})",
+                              'tone': 'good' if new > old else 'bad'})
+            from app.services.profile_service import ProfileService
+            ProfileService.recalculate_monthly_income(_uuid.UUID(uid))
     elif kind in ('debt', 'borrow'):
         payment = _add_debt(uid, s)
         if kind == 'borrow':
@@ -666,6 +765,15 @@ def _external(uid, s, chips, totals):
         chips.append({'area': 'credit', 'text': f"💳 New debt: ${float(s['n']):,.0f} (${float(payment):,.0f} a month)", 'tone': 'bad'})
     elif kind == 'crb':
         _credit(uid, -int(s.get('n') or 60))
+    elif kind == 'staybnb_boost':
+        from app.game import staybnb
+        if staybnb.boost(uid, int(s.get('w') or 2)):
+            chips.append({'area': 'home', 'text': '🛏️ More Staybnb bookings', 'tone': 'good'})
+    elif kind == 'biz':
+        from app.game import business
+        cash = business.apply_event(uid, s, chips)
+        if cash:
+            totals['cash'] += _money(uid, cash, 'Your business')
     elif kind in ('car_writeoff', 'car_sold'):
         rows = supabase.table('player_liabilities').select('id, liability_items(category)').eq('player_id', uid).eq('is_active', True).execute().data or []
         from app.game import economy
@@ -688,6 +796,10 @@ def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
         return totals
     rng = rng or random.Random()
     data, _ = load(uid)
+    if (ctx or {}).get('business'):
+        data = {**data, 'business_name': ctx['business']['name']}   # for {business} in the outcome (not saved)
+    if (ctx or {}).get('work'):
+        data = {**data, 'job_title': ctx['work'].get('title'), 'company': ctx['work'].get('company')}
     flat = resolve(effects, ctx, data, week, rng)
     totals['say'] = ' '.join(fill(s['say'], data, conditions, week) for s in flat if 'say' in s)
 

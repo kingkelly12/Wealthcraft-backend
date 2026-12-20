@@ -334,7 +334,35 @@ def setup(uid, tier='cosy', price=None, cleaning='cleaner', parties=False, min_n
     except Exception:
         BalanceService.add_balance(uid, cost, 'Staybnb: furnishing refunded', category='staybnb')
         raise
+    _tell_followers(uid, place['room_kind'])
     return state(uid)
+
+
+def _tell_followers(uid, room_kind):
+    """A new listing goes on the host's timeline, and their followers hear they could host too."""
+    try:
+        from app.services.push_notification_service import ExpoPushService
+        ExpoPushService.notify_followers_of_financial_move(
+            supabase_client=supabase, user_id=uid, move_type='list_staybnb',
+            item_name='sofa bed' if room_kind == 'sofa' else 'spare room')
+    except Exception as e:   # never undoes the listing
+        logger.warning(f'Staybnb follower update for {uid} failed: {e}')
+
+
+def boost(uid, weeks):
+    """A life event put your listing in front of more guests: more bookings for `weeks`. True if it applied."""
+    listing, _ = current(uid)
+    if not listing or listing['status'] not in ('listed', 'paused'):
+        return False
+    until = max(int(listing.get('boost_until_week') or 0), _clock_week(uid) + int(weeks))
+    _update(listing, boost_until_week=until)
+    return True
+
+
+def hosting(uid):
+    """Is the player's room on Staybnb (listed or paused)? For life events (the "staybnb" condition)."""
+    listing = _listing(uid)
+    return bool(listing and listing['status'] in ('listed', 'paused'))
 
 
 def _check_price(price, market):

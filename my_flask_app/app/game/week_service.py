@@ -29,13 +29,14 @@ from app.utils.perf import cached, parallel
 logger = logging.getLogger(__name__)
 
 WEEKS_PER_MONTH = 4
-WEEKS_PER_DAY = 2            # two weeks (8 cards, ~3-4 minutes) a day
+WEEKS_PER_DAY = 4            # four weeks (16 cards, ~7 minutes) a day: a payday every day
 FIRST_DAY_WEEKS = 4          # a new player's first day: enough to reach payday (week 4) once
-MAX_BANKED = 7               # catch-up for a missed weekend; no binging a month at once
+MAX_BANKED = 14              # about three and a half days of catch-up; no binging a season at once
 CARDS_PER_WEEK = 4
 MAX_LIFE_EVENTS = 2
+TWO_EVENTS_CHANCE = 0.3     # most weeks deal one life event; some two (a life of ~1,660 weeks deals ~2,150)
 RECENT_DECKS_NO_REPEAT = 4   # a card's default cooldown (cards can set a longer cooldown_weeks)
-EVERYDAY_LOOKBACK = 160      # weeks of decks read to cycle everyday cards (over one full cycle of 300 cards at ~2 a week)
+EVERYDAY_LOOKBACK = 200      # weeks of decks read to cycle everyday cards (one full cycle of ~420 cards at ~2.7 a week)
 
 
 class WeekError(Exception):
@@ -156,20 +157,45 @@ def _check_life(uid, week):
 def _player_context(uid: str, week=None) -> dict:
     from app.game import cast, roommates, story
     from app.game import life as life_mod
-    jobs, rentals, roommate, owns, balance, rel, items, loans, (story_data, _), prof, life = parallel(
-        lambda: supabase.table('jobs').select('id').eq('user_id', uid).eq('is_current', True).limit(1).execute(),
+    from app.game import business as business_mod
+
+    def biggest_business():
+        try:
+            return business_mod.summary(uid)
+        except Exception as e:   # never blocks dealing a week
+            logger.warning(f'Business summary for {uid} failed: {e}')
+            return None
+    def hosting():
+        try:
+            from app.game import staybnb
+            return staybnb.hosting(uid)
+        except Exception as e:
+            logger.warning(f'Staybnb check for {uid} failed: {e}')
+            return False
+    jobs, rentals, roommate, owns, balance, rel, items, loans, (story_data, _), prof, life, biz, stay, assets = parallel(
+        lambda: supabase.table('jobs').select('id, title, company, industry, level, kind, months_worked').eq('user_id', uid).eq('is_current', True).execute(),
         lambda: supabase.table('player_rentals').select('id').eq('player_id', uid).eq('is_active', True).limit(1).execute(),
         lambda: roommates.roommate_name(uid),
         lambda: supabase.table('player_homes').select('id').eq('player_id', uid).eq('is_active', True).eq('lives_in', True).limit(1).execute(),
         lambda: BalanceService.get_current_balance(uid),
         lambda: cast.relationships(uid),
         lambda: supabase.table('player_liabilities').select('liability_items(category)').eq('player_id', uid).eq('is_active', True).execute(),
-        lambda: supabase.table('liabilities').select('name').eq('user_id', uid).gt('remaining_balance', 0).execute(),
+        lambda: supabase.table('liabilities').select('name, player_home_id').eq('user_id', uid).gt('remaining_balance', 0).execute(),
         lambda: story.load(uid),
         lambda: supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data,
         lambda: life_mod.current_life(uid),
+        biggest_business,
+        hosting,
+        lambda: supabase.table('user_assets').select('asset_type').eq('user_id', uid).execute(),
     )
-    from app.game import economy
+    if biz:   # {business} in event text (read-only here: the story is saved from a fresh load)
+        story_data = {**(story_data or {}), 'business_name': biz['name']}
+    from app.game import careers, economy
+    main = next((j for j in jobs.data or [] if (j.get('kind') or 'job') != 'gig'), None)
+    work = {'title': main.get('title'), 'company': main.get('company'), 'field': careers.field_of(main.get('industry')),
+            'level': (main.get('level') or 'entry').lower(), 'months': int(main.get('months_worked') or 0)} if main else None
+    if work:   # {job} and {company} in event text
+        story_data = {**(story_data or {}), 'job_title': work['title'], 'company': work['company']}
     start_age = int(life['start_age']) if life else life_mod.DEFAULT_START_AGE
     return {
         # Your life story (app/game/story.py): partner, kids, standing, warnings, follow-ups.
@@ -180,8 +206,21 @@ def _player_context(uid: str, week=None) -> dict:
         # For life events (life_events.requires): a car or motorbike, a student loan, a payday week.
         'vehicle': any(economy.is_vehicle(economy.item_of(i)) for i in items.data or []),
         'student_loan': any((l.get('name') or '').lower() == 'student loan' for l in loans.data or []),
+        'mortgage': any((l.get('name') or '').startswith('Mortgage') for l in loans.data or []),
+        # Money you owe (a mortgage doesn't count) and money in the stock market: life events "debt" and "invests".
+        'debt': any(not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage') for l in loans.data or []),
+        'invests': any((a.get('asset_type') or '') == 'stocks' for a in assets.data or []),
+        # Your room is on Staybnb (listed or paused): life events for hosts.
+        'staybnb': bool(stay),
         'payday': bool(week and week_meta(week)['is_payday_week']),
-        'job': bool(jobs.data),
+        # A main job (a gig alone doesn't count: no boss, no office events, still looking for work).
+        'job': bool(work),
+        # Your main job (not a gig): {title, company, field, level, months}, or None. Life events: employed, field:X,
+        # level:X, tenure:A-B. A side gig: the gig condition.
+        'work': work,
+        'gig': any(j.get('kind') == 'gig' for j in jobs.data or []),
+        # Your biggest business {id, name, kind}, or None: life events with the "business" condition.
+        'business': biz,
         # Living in a home you own: no landlord cards, no "move back home" cards.
         'owner': bool(owns.data),
         # Living in a friend's place counts as renting, for the cards.
@@ -561,17 +600,27 @@ def _everyday_picks(uid, week, ctx, rng, slots) -> list:
 
 
 def build_deck(user_id: str, week: int) -> list:
-    """Deal a week: 1-2 life events and everyday cards, shuffled. Deterministic per (player, week)."""
+    """Deal a week: a life event (sometimes two) and everyday cards, shuffled. Deterministic per (player, week)."""
     uid = str(user_id)
     rng = random.Random(f'{uid}:{week}')
     ctx = _player_context(uid, week)
 
-    want_events = 1 if rng.random() < 0.5 else MAX_LIFE_EVENTS
+    want_events = MAX_LIFE_EVENTS if rng.random() < TWO_EVENTS_CHANCE else 1
     cards = _life_event_cards(uid, rng, ctx, want_events)
 
-    cards += [_everyday_card(c, ctx) for c in _everyday_picks(uid, week, ctx, rng, CARDS_PER_WEEK - len(cards))]
+    # Own a business? Planning its week takes one of the everyday slots, and comes first (app/game/business.py).
+    run = None
+    try:
+        from app.game import business
+        run = business.run_card(uid, week)
+    except Exception as e:   # never blocks dealing a week
+        logger.error(f'Business card failed for {uid} at week {week}: {e}', exc_info=True)
+
+    cards += [_everyday_card(c, ctx) for c in _everyday_picks(uid, week, ctx, rng, CARDS_PER_WEEK - len(cards) - (1 if run else 0))]
 
     rng.shuffle(cards)
+    if run:
+        cards.insert(0, run)
     for i, card in enumerate(cards):
         card['id'] = f'w{week}c{i + 1}'
         card['chosen'] = None
@@ -698,8 +747,11 @@ def _is_insufficient(e):
     return 'Insufficient funds' in str(e)
 
 
-def choose(user_id: str, card_id: str, choice_id: str) -> dict:
-    """Resolve one card. Returns {'card': public card, 'result': {...}}."""
+def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
+    """
+    Resolve one card. Returns {'card': public card, 'result': {...}}. `plan`: the Run your businesses card's
+    week plan, {business id: {lever: value}} (used with 'right'; 'left' keeps last week's).
+    """
     uid = str(user_id)
     clock = get_clock(uid)
     if not _can_play(clock):
@@ -860,6 +912,13 @@ def choose(user_id: str, card_id: str, choice_id: str) -> dict:
         before = new_sanity = _sanity_of(uid)
 
     outcome = choice['outcome']
+    if card['kind'] == 'business' and choice_id == 'right':
+        try:
+            from app.game import business
+            outcome = business.apply_plan(uid, plan)
+        except Exception as e:
+            logger.error(f"Business plan failed for {uid} card {card_id}: {e}", exc_info=True)
+            outcome = "Couldn't save the new plan, so last week's runs again. Doors open. 🔑"
     if consequences and consequences['say']:
         outcome = f"{outcome} {consequences['say']}".strip()
     result = {
@@ -886,11 +945,12 @@ def _raise_main_job(uid, monthly):
     main = next((j for j in jobs if (j.get('kind') or 'job') != 'gig'), None)
     if not main:
         return Decimal('0')  # quit between the deal and the swipe: nothing to raise
-    new_salary = Decimal(str(main.get('salary') or 0)) + monthly * 12
+    old_salary = Decimal(str(main.get('salary') or 0))
+    new_salary = max(Decimal('0'), old_salary + monthly * 12)   # a pay cut (a negative raise) stops at nothing
     supabase.table('jobs').update({'salary': float(new_salary)}).eq('id', main['id']).execute()
     from app.services.profile_service import ProfileService
     ProfileService.recalculate_monthly_income(uuid.UUID(uid))
-    return monthly
+    return monthly if new_salary > 0 else -(old_salary / 12).quantize(Decimal('0.01'))
 
 
 def _pay_gigs(uid):
@@ -942,6 +1002,11 @@ def _course_finished(uid, c):
         logger.warning(f'Course alerts failed for {uid}: {e}')
 
 
+def business_sanity_floor():
+    from app.game import business
+    return business.SANITY_FLOOR
+
+
 def complete_week(user_id: str) -> dict:
     """End the week: advance the clock, run the month on payday weeks, deal next week."""
     uid = str(user_id)
@@ -975,6 +1040,13 @@ def complete_week(user_id: str) -> dict:
         stay = staybnb.settle_week(uid, week)
     except Exception as e:  # never blocks a week
         logger.error(f"Staybnb settlement failed for {uid} at week {week}: {e}", exc_info=True)
+    # Your businesses' week: customers, profit and why (app/game/business.py). Also before payday.
+    biz = []
+    try:
+        from app.game import business
+        biz = business.settle_week(uid, week)
+    except Exception as e:  # never blocks a week
+        logger.error(f"Business week failed for {uid} at week {week}: {e}", exc_info=True)
     month = None
     month_failed = False
     if meta['is_payday_week']:
@@ -1014,6 +1086,8 @@ def complete_week(user_id: str) -> dict:
     gig_sanity = sum(int(g['sanity']) for g in gigs)
     stay_cash = Decimal(str(stay['amount'])) if stay else Decimal('0')
     stay_sanity = int(stay['sanity']) if stay else 0
+    biz_cash = sum((Decimal(str(b['amount'])) for b in biz), Decimal('0'))
+    biz_sanity = max(business_sanity_floor(), sum(int(b['sanity']) for b in biz)) if biz else 0
     month_net = Decimal(str(month['net'])) if month else Decimal('0')
     month_sanity = int(month['sanity_change']) if month else 0
 
@@ -1027,13 +1101,15 @@ def complete_week(user_id: str) -> dict:
         'gigs': gigs,
         # Your spare room on Staybnb this week (app/game/staybnb.py), or None.
         'staybnb': stay,
+        # Each business you run, this week: [{label, detail, amount, causes, ...}].
+        'businesses': biz,
         # Your investments this week, and any crash or boom.
         'market': market_week,
         'month_summary': month,
         'month_failed': month_failed,
         'totals': {
-            'cash': float(card_cash + gig_cash + stay_cash + month_net),
-            'sanity': card_sanity + gig_sanity + stay_sanity + month_sanity,
+            'cash': float(card_cash + gig_cash + stay_cash + biz_cash + month_net),
+            'sanity': card_sanity + gig_sanity + stay_sanity + biz_sanity + month_sanity,
         },
         'balance_after': float(balance_after),
         'sanity_after': sanity_after,
@@ -1057,14 +1133,15 @@ def complete_week(user_id: str) -> dict:
             _course_finished(uid, c)
         return done
 
-    from app.game import cast, dreams, showroom, squads, staybnb
-    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, stay_next, nxt = parallel(
+    from app.game import business, cast, dreams, showroom, squads, staybnb
+    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, stay_next, _biz_texts, nxt = parallel(
         guarded('Cast reactions', lambda: cast.react_to_week(uid, receipt), []),
         guarded('Squad update', lambda: squads.record_week(uid, receipt), None),
         guarded('Course update', courses_done, []),
         guarded('Wishlist check', lambda: showroom.after_week(uid), []),
         guarded('Dreams', lambda: dreams.track(uid), []),
         guarded('Staybnb', lambda: staybnb.after_week(uid, week), None),
+        guarded('Business texts', lambda: business.after_week(uid, week), 0),
         lambda: state(uid, last_receipt=receipt),   # deals next week so the cliffhanger is a real card
     )
     receipt.update({'texts': texts, 'squad': squad, 'courses_finished': courses_finished, 'wishlist_unlocked': wishlist_unlocked,

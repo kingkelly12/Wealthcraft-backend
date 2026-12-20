@@ -31,9 +31,11 @@ CAST = {
     # Staybnb (app/game/staybnb.py): your guests' questions and your landlord. No relationship bar.
     'staybnb': {'name': 'Staybnb guests', 'emoji': '🛏️', 'bio': 'Your guests. They have questions.'},
     'landlord': {'name': 'Landlord', 'emoji': '🏢', 'bio': 'Owns your flat. Reads the lease closely.'},
+    # Your businesses (app/game/business.py): staff, customers and suppliers. No relationship bar.
+    'business': {'name': 'Your businesses', 'emoji': '🏪', 'bio': 'Staff, customers, suppliers. Somebody always needs you.'},
 }
 # Contacts with no relationship score: the app shows a label instead of the bar.
-NO_RELATIONSHIP = {'staybnb': 'Host inbox', 'landlord': 'Your landlord'}
+NO_RELATIONSHIP = {'staybnb': 'Host inbox', 'landlord': 'Your landlord', 'business': 'Owner inbox'}
 
 START_SCORE = 50
 MAX_TEXTS_PER_WEEK = 2
@@ -575,10 +577,14 @@ def reply(uid, message_id, reply_id):
         _identity_reply(uid, option['action'], msg.get('week'))
     if msg['character'] in NO_RELATIONSHIP:
         try:
-            from app.game import staybnb
-            staybnb.apply_reply(uid, msg, option)
+            if msg['character'] == 'business':
+                from app.game import business
+                business.apply_reply(uid, msg, option)
+            else:
+                from app.game import staybnb
+                staybnb.apply_reply(uid, msg, option)
         except Exception as e:   # the reply is sent either way; log what didn't apply
-            logger.error(f'Staybnb reply for {uid} failed: {e}', exc_info=True)
+            logger.error(f'{msg["character"]} reply for {uid} failed: {e}', exc_info=True)
     release_next(uid, msg['character'])
     return {
         'relationship': _relationship(msg['character'], score),

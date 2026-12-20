@@ -1,0 +1,307 @@
+# Ask for a Mentor | opportunity | Users | employed, !level:senior+ |
+There's someone senior at {company} you admire. You could ask them to mentor you.
+- Ask them for a monthly coffee | 5 | 0 | 2 | 0 | They say yes, and seem flattered. First coffee is next week.
+> flag mentor 26w; then "What Your Mentor Saw" in 12w
+- Just watch how they work | 0 | 0 | 0 | 0 | You watch from a distance. You learn a little.
+
+# What Your Mentor Saw | opportunity | Award | followup, employed |
+Three months of coffees. Your mentor says they've put your name forward for something.
+- Thank them and prepare | 0 | 0 | 3 | 0 | You prepare like it's an exam.
+> 55%+boss: promote, say "Your mentor's word carries weight. Your new title is official." | else: raise 150, say "No new role yet, but a raise and a promise."
+- Say you're not ready | 0 | 0 | 0 | 0 | Your mentor says "you're more ready than you think".
+> unflag mentor
+
+# The Night Course | opportunity | GraduationCap | employed, level:junior+ |
+An evening certificate in your field costs $400 and takes four months.
+- Enrol | 400 | 0 | -3 | 0 | Two evenings a week, cold coffee and a lot of highlighters.
+> flag night_course 26w; then "Certificate in Hand" in 16w
+- Not this year | 0 | 0 | 1 | 0 | Your evenings stay free.
+
+# Certificate in Hand | opportunity | ClipboardCheck | followup, employed |
+You passed the certificate. It's framed. Your mom has a photo of the frame.
+- Show it to your manager | 0 | 0 | 3 | 0 | You bring it to your review.
+> 60%+boss: promote, say "'We've been waiting for someone with this.' New title, new pay." | else: raise 200, say "A raise for the new skills."
+- Put it on your CV and look around | 0 | 0 | 2 | 0 | You update your CV. Recruiters start calling.
+> flag job_curious 26w
+
+# The Four-Day Offer | neutral | Calendar | employed |
+{company} offers a four-day week to anyone who wants it, for 10% less pay.
+- Take the four days | 0 | 0 | 7 | 0 | Every Friday is yours. Less money, much more life.
+> raise -250
+- Keep five days and the pay | 0 | 0 | 0 | 0 | You keep your full pay. Your Friday-off colleagues look very rested.
+
+# Short-Time Working | emergency | AlertTriangle | employed, !level:senior+ |
+Business is slow. {company} asks staff to take a pay cut for a few months to avoid layoffs.
+- Accept the cut | 0 | 0 | -3 | 0 | You accept. Money is tight, but everyone keeps their job.
+> raise -150; flag took_cut 26w; then "The Pay Cut Comes Back" in 12w
+- Refuse | 0 | 0 | 0 | 0 | You refuse.
+> 30%: laid_off 1500, say "When the cuts come, the people who refused go first." | else: boss -6, say "You keep your pay. Your manager remembers."
+
+# The Pay Cut Comes Back | neutral | TrendingUp | followup, employed, flag:took_cut |
+Business has picked up. {company} is giving back the pay it cut, and thanking everyone who helped.
+- Say thanks | 0 | 0 | 4 | 0 | Your pay is back, with a bit extra for loyalty.
+> raise 175; unflag took_cut; boss +5
+- Ask for the months you lost | 0 | 0 | 1 | 0 | You ask about back pay.
+> raise 150; unflag took_cut; 40%: cash 450, say "They agree, and pay it back too."
+
+# Acting Manager | opportunity | Briefcase | employed, level:junior+, !level:senior+ |
+Your manager is on leave for two months. You're asked to cover for them.
+- Step up properly | 0 | 0 | -3 | 0 | You run the meetings, solve the problems and keep the team happy.
+> boss +8; 50%+boss: promote, say "When your manager comes back, they recommend you for the next role." | else: say "It goes well. It's noticed."
+- Do the minimum | 0 | 0 | 1 | 0 | You keep things ticking over.
+
+# Relocate for the Role | challenge | MapPin | employed, level:mid+ |
+{company} offers you a promotion, but it's in another city.
+- Take it and move | 0 | 0 | -2 | 0 | New city, new title, new everything.
+> promote; friends -4
+- Stay where your life is | 0 | 0 | 2 | 0 | You turn it down. Your friends throw you a "you stayed" party.
+> friends +3; boss -2
+
+# Charge of the Ward | opportunity | Hospital | field:health, tenure:12 |
+The ward needs someone to take charge of shifts. Your name keeps coming up.
+- Put yourself forward | 0 | 0 | -2 | 0 | You put your name in.
+> 60%+boss: promote, say "You're in charge now. The first night, a patient calls you 'boss'." | else: boss +5, say "They pick someone with more years. You're next."
+- Stay hands-on | 0 | 0 | 2 | 0 | You like the patients more than the paperwork.
+
+# Head of Year | opportunity | School | field:education, level:junior+ |
+The school needs a Head of Year. More pay, more meetings, more parents.
+- Apply | 0 | 0 | -2 | 0 | You apply.
+> 55%+boss: promote, say "You get it. Your first parent email arrives at 6:02am." | else: boss +3, say "Not this time. They loved your ideas."
+- Stay in the classroom | 0 | 0 | 2 | 0 | You love teaching. That's enough.
+
+# The Code Review Champion | opportunity | Cpu | field:tech, tenure:12 |
+You've reviewed more code than anyone on the team. Your manager asks if you'd like to lead it.
+- Say yes | 0 | 0 | -1 | 0 | You say yes.
+> 60%+boss: promote, say "Your new title comes with a new laptop and more meetings." | else: raise 200, say "No title yet, but a raise."
+- Keep coding | 0 | 0 | 2 | 0 | You'd rather write code than manage people.
+
+# Shift Lead at Last | opportunity | Coffee | field:hospitality, !level:mid+ |
+The shift lead is leaving. You know every regular's order and every machine's mood.
+- Ask for the job | 0 | 0 | 2 | 0 | You ask.
+> 60%+boss: promote, say "You get the keys and the stress. Mostly the keys." | else: say "They hire from outside. You train them."
+- Wait to be asked | 0 | 0 | 0 | 0 | Nobody asks.
+
+# The Foreman's Job | opportunity | Hammer | field:construction, !level:senior+ |
+The foreman is retiring. He tells the site manager you're the one to replace him.
+- Take it | 0 | 0 | -1 | 0 | You take it.
+> promote; friends +2
+- Stay on the tools | 0 | 0 | 2 | 0 | You like building things more than shouting about them.
+
+# The Captain's Seat | opportunity | Plane | field:aviation, level:mid |
+You've logged enough hours for the captain's course.
+- Go for it | 0 | 0 | -4 | 0 | Weeks of training and one very hard check flight.
+> 70%: promote, say "Four stripes. Your mom tells the whole street." | else: boss +4, say "You fail one part. You retake it in six months."
+- Wait another year | 0 | 0 | 1 | 0 | You'll be even readier next year.
+
+# The Quiet Year | neutral | Hourglass | employed, tenure:12-30 |
+A whole year at {company} and nothing has changed. Same job, same pay.
+- Ask what the next step is | 0 | 0 | 1 | 0 | Your manager writes you a plan for the next six months.
+> flag promotion_plan 26w; then "The Promotion Plan Pays Off" in 26w
+- Enjoy the steady pay | 0 | 0 | 2 | 0 | Steady is nice. Steady is also slow.
+
+# The Price List | opportunity | DollarSign | gig |
+Your side gig has no set prices. You haggle every time and usually lose.
+- Post a clear price list | 0 | 0 | 2 | 0 | Prices on a card. No haggling. People respect it.
+> gig_pay +15
+- Keep haggling | 0 | 0 | -1 | 0 | You lose another haggle to a grandma.
+
+# Account Suspended | emergency | ShieldAlert | gig |
+The app your side gig runs on has suspended your account. No reason given.
+- Appeal with proof | 0 | 0 | -2 | 0 | You send screenshots, ratings and a polite email.
+> 70%: say "Reinstated in three days. 'A system error.'" | else: gig_pay -20, say "A week off and a lower rating. You get fewer jobs."
+- Find clients off the app | 0 | 0 | -1 | 0 | You ask your regulars to book you directly.
+> 50%: gig_pay +10, say "They do. No fee." | else: gig_pay -15
+
+# Busy Season | opportunity | Clock | gig |
+It's the busiest time of year for your side gig. Everyone wants you at once.
+- Take on more | 0 | 0 | -4 | 0 | You're booked every evening.
+> gig_pay +20
+- Keep your usual hours | 0 | 0 | 1 | 0 | You keep your evenings sane.
+
+# The Gig That Outgrew the Job | challenge | Sparkles | gig, employed |
+Your side gig now makes nearly as much as your job at {company}.
+- Quit and go all in | 0 | 0 | 4 | 0 | You hand in your notice. It's terrifying and wonderful.
+> quit; gig_pay +60
+- Keep both | 0 | 0 | -3 | 0 | Two incomes, one very tired person.
+
+# One Gig Too Many | neutral | Battery | gig, balance>=1000 |
+You don't need the side gig money any more. You're just tired.
+- Stop the gig | 0 | 0 | 6 | 0 | You stop. Your evenings come back.
+> gig_end
+- Keep it for the savings | 0 | 0 | -2 | 0 | More money, less sleep.
+
+# Your Client Wants to Hire You | opportunity | Handshake | gig, !employed |
+A regular from your side gig runs a company. "Want to work for me full-time?"
+- Say yes | 0 | 0 | 4 | 0 | A real job with a salary. You hand over your gig to a friend.
+> hired; gig_end
+- Stay your own boss | 0 | 0 | 1 | 0 | You like being your own boss.
+
+# The Apprenticeship | opportunity | Wrench | !employed, age:18-26 |
+A company is offering paid apprenticeships. Low pay to start, but you learn on the job.
+- Apply | 0 | 0 | 2 | 0 | You apply.
+> 55%: hired, say "You're in. Day one, you get a hard hat and a mentor."
+- Hold out for something better | 0 | 0 | 0 | 0 | You keep looking.
+
+# The Old Boss's Reference | opportunity | Mail | !employed |
+Your old manager liked you. A good reference could help.
+- Ask for one | 0 | 0 | 1 | 0 | They write you a glowing one.
+> flag good_reference 13w
+- Don't bother them | 0 | 0 | 0 | 0 | You'll manage without.
+
+# The Returner Programme | opportunity | DoorOpen | !employed |
+A company runs a programme for people getting back to work after a break.
+- Join | 0 | 0 | 3 | 0 | Six weeks of training, then interviews.
+> 60%: hired, say "They hire you at the end. You're back."
+- Not for you | 0 | 0 | 0 | 0 | You keep applying the old way.
+
+# The Debt Diary | neutral | BookOpen | debt |
+A friend writes down every payment toward her debt in a little notebook.
+- Start one | 2 | 0 | 2 | 0 | Page one: what you owe. It's scary on paper.
+> flag debt_plan 26w; then "Debt Diary, Month Three" in 12w
+- Keep it in your head | 0 | 0 | 0 | 0 | Your head forgets.
+
+# Debt Diary, Month Three | neutral | ClipboardCheck | followup, debt |
+Three months of the debt diary. Every page is a bit smaller than the last.
+- Add $150 extra this month | 0 | 0 | 3 | 0 | A big number in the diary, and a smaller debt.
+> pay_debt 150
+- Keep the normal payments | 0 | 0 | 1 | 0 | Slow and steady.
+
+# The Bonus Goes to the Card | opportunity | Banknote | debt, employed, payday |
+{company} paid a $400 bonus this month. You still owe money.
+- Put it all on the card | 0 | 0 | 2 | 0 | $400 off what you owe.
+> cash 400; pay_debt 400
+- Treat yourself, a little | 0 | 0 | 4 | 0 | $100 for you, $300 for the debt.
+> cash 400; pay_debt 300
+
+# Clear the Smallest One | opportunity | Trophy | debt, balance>=500 |
+You have $500 spare. It could finish one of your debts.
+- Pay $500 off | 0 | 0 | 4 | 0 | You pay it.
+> pay_debt 500
+- Keep it for a rainy day | 0 | 0 | 1 | 0 | Rainy days do happen.
+
+# Payment Due Date | challenge | CreditCard | debt, balance<300 |
+A debt payment is due. You can pay the usual amount, or $50 more.
+- Pay $50 more | 0 | 0 | 1 | 0 | Tight week, smaller debt.
+> pay_debt 50
+- Pay the usual | 0 | 0 | 0 | 0 | The usual. The interest keeps growing.
+
+# Gig Money to Debt | opportunity | Coins | debt, gig |
+This month's side gig money is extra. You could put it all on your debt.
+- Put $200 on the debt | 0 | 0 | 2 | 0 | Every gig this month went to your debt.
+> pay_debt 200
+- Keep it as fun money | 0 | 0 | 3 | 0 | Your fun money is very fun this month.
+
+# The Settlement Offer | challenge | FileText | debt, credit<600 |
+A lender offers to close your account if you pay $300 now. It'll show as "settled", not "paid in full".
+- Pay and close it | 0 | 0 | 3 | 0 | $300 off, and your report shows "settled".
+> pay_debt 300; credit -5
+- Keep paying in full | 0 | 0 | 0 | 0 | You'll pay it all, slowly. Your report will thank you.
+
+# The Savings Jar | neutral | PiggyBank | balance<300 |
+Your grandma always kept a jar for loose change. You find an empty one.
+- Start a coin jar | 0 | 0 | 2 | 0 | Every coin goes in. It feels silly, then not.
+> flag saver_habit 26w; then "The Jar Is Full" in 12w
+- Use it for spoons | 0 | 0 | 0 | 0 | It's a lovely spoon jar.
+
+# The Jar Is Full | neutral | Coins | followup |
+The coin jar is full. You count it on the floor.
+- Bank it | 0 | 0 | 4 | 0 | $120 in coins. The bank teller sighs and counts it.
+> cash 120
+- Spend it on a treat | 0 | 0 | 5 | 0 | $120 of coins, a very good dinner.
+> cash 120
+
+# From Broke to a Buffer | neutral | Sparkles | flag:saver_habit, balance>=1000 |
+A year ago you had nothing at the end of the month. Now you have a buffer.
+- Tell Mom | 0 | 0 | 5 | 0 | She's so proud she tells her whole women's group.
+> mom +4
+- Keep building it | 0 | 0 | 3 | 0 | You raise your savings transfer by $20.
+> flag saver_habit 52w
+
+# The Fund Earns Its Keep | emergency | Wrench | balance>=3000 |
+Your phone and your laptop both break in the same week. $400 to fix them.
+- Pay from your savings | 400 | 0 | 2 | 0 | You pay, calmly. That's what the money was for.
+- Put it on credit | 0 | 0 | 0 | 0 | You keep your savings and take on a debt.
+> debt 400 24% 12m "Card"
+
+# Save the Raise | opportunity | TrendingUp | employed, tenure:12, flag:saver_habit |
+You've been saving well. Now it's time to ask {company} for a raise to save even more.
+- Ask, with your results | 0 | 0 | 1 | 0 | You bring a list of what you've done this year.
+> 45%+boss: raise 200, say "Yes. You set the whole raise to go to savings." | else: say "Not now. They'll look again in six months."
+- Wait | 0 | 0 | 0 | 0 | You'll ask next year.
+
+# Dividend Day | neutral | Coins | invests, payday |
+A dividend arrived: $40 from companies you own a tiny piece of.
+- Reinvest it | 0 | 0 | 3 | 0 | It goes straight back in.
+> flag auto_invest 26w
+- Spend it | 0 | 40 | 3 | 0 | A $40 dinner, paid for by your shares.
+
+# Buy the Dip? | challenge | TrendingUp | invests, balance>=2000 |
+Markets fell 10% this week. Someone says "buy the dip".
+- Buy $500 more | 500 | 0 | 1 | 0 | You buy.
+> 60%: cash 650, say "A few months later, it's worth $650." | else: cash 420, say "It falls further. Your $500 is worth $420 for now."
+- Stay calm and do nothing | 0 | 0 | 2 | 0 | You keep to your plan.
+
+# The Fund Statement | neutral | Receipt | invests |
+Your yearly investment statement arrived. You've earned more than your savings account would have.
+- Set up a monthly top-up | 0 | 0 | 3 | 0 | $30 a month, automatically.
+> flag auto_invest 52w
+- File it away | 0 | 0 | 1 | 0 | Good to know.
+
+# Still Haven't Started | neutral | Hourglass | !invests, flag:first_invest_try |
+You meant to start investing months ago. You still haven't bought anything.
+- Do it tonight, $20 | 0 | 0 | 2 | 0 | You open the investments screen and buy something small.
+- Wait one more month | 0 | 0 | -1 | 0 | One more month. Again.
+
+# Investing or Paying Debt? | challenge | Scale | invests, debt |
+You're investing, and you're also paying high interest on a debt. The debt costs more than your investments earn.
+- Put $300 on the debt | 0 | 0 | 2 | 0 | The debt shrinks. Every dollar saves its interest, guaranteed.
+> pay_debt 300
+- Keep both going | 0 | 0 | 0 | 0 | Balance is good. Interest is expensive.
+
+# The Credit Builder Pays Off | neutral | ArrowUp | flag:credit_rebuild, credit<620 |
+Six months of small, on-time payments. Your credit report has a new line: "excellent payment history".
+- Keep going | 0 | 0 | 4 | 0 | Your score jumps.
+> credit +20
+- Celebrate with a new card | 0 | 0 | 1 | 0 | A new card and a hard search.
+> credit +10; flag credit_card 52w
+
+# The Mortgage Letter | neutral | Home | mortgage |
+Your bank sends a letter: your mortgage rate is fixed for one more year.
+- Start comparing deals now | 0 | 0 | 1 | 0 | You make a spreadsheet of five banks. You're ready.
+> credit +3
+- Deal with it next year | 0 | 0 | 0 | 0 | Next year can deal with it.
+
+# Your Score Opens Doors | neutral | Key | credit>=700, rental |
+A landlord at a nicer building checks your credit and says yes on the spot.
+- Look at the flat | 0 | 0 | 3 | 0 | You don't move, but now you know you can.
+- Stay where you are | 0 | 0 | 1 | 0 | Your place is fine. Your score is great.
+
+# The Debt-Free Year | opportunity | Calendar | debt, credit>=600 |
+You decide this is the year you get debt-free.
+- Write the plan and stick it on the fridge | 0 | 0 | 3 | 0 | It's on the fridge. You see it every morning.
+> flag debt_plan 52w
+- Just try your best | 0 | 0 | 0 | 0 | You'll try.
+
+# No More Minimums | neutral | CreditCard | debt, flag:debt_plan |
+You've stopped paying the minimum. Every month, a bit more.
+- Add $100 this month | 0 | 0 | 3 | 0 | A big chunk off the dearest debt.
+> pay_debt 100
+- Hold steady | 0 | 0 | 1 | 0 | Steady is still progress.
+
+# The Last Loan App | opportunity | Smartphone | debt, flag:loan_app |
+You still owe a loan app. It's the dearest debt you have.
+- Clear $200 of it now | 0 | 0 | 3 | 0 | You pay. You delete the app.
+> pay_debt 200; unflag loan_app
+- Pay it off slowly | 0 | 0 | 0 | 0 | The interest keeps ticking.
+
+# The $5 Rule | neutral | Banknote | balance<1000 |
+A friend saves every $5 note they get. They never spend them.
+- Try it | 0 | 0 | 2 | 0 | A month later, you have $60 in fives.
+> flag saver_habit 26w; cash 60
+- $5 is for snacks | 0 | 0 | 1 | 0 | $5 notes are for snacks. Always have been.
+
+# Money Check-In With Jordan | neutral | Coffee | |
+Jordan suggests a monthly money check-in over coffee. You keep each other honest.
+- Start one | 4 | 0 | 3 | 0 | Coffee, goals and no judgement.
+> bestie +3; flag saver_habit 26w
+- Keep money private | 0 | 0 | 0 | 0 | Money stays your business.

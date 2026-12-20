@@ -128,6 +128,9 @@ def parse_new():
             texts = [title, lines[1]] + [x for c in choices for x in (c['label'], c['outcome'])] \
                 + [s for c in choices for s in _says(c['effects'])]
             errors += _text_errors(where, texts)
+            if {'job', 'Job', 'company', 'Company'} & {t for x in texts for t in TOKEN.findall(x)} \
+                    and not any(c in ('employed',) or c.split(':')[0] in ('field', 'level', 'tenure') for c in conds):
+                errors.append(f'{where}: {{job}}/{{company}} need a main job: add "employed" (or field:, level:, tenure:)')
             events.append({'title': title, 'description': lines[1].strip(), 'type': typ, 'icon': icon or 'Zap',
                            'conditions': conds, 'season': m.groups() if m else None, 'choices': choices, 'file': name})
     return events, errors

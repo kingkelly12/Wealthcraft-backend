@@ -142,6 +142,7 @@ def _run_month(scope, profiles_map, game_years):
         ('mom', lambda: _mom_month(scope, profiles_map, get_summary, game_years)),
         ('asset income', lambda: _pay_asset_income(scope, get_summary)),
         ('Staybnb', lambda: _staybnb_month(scope, get_summary, game_years)),
+        ('businesses', lambda: _business_month(scope, get_summary, game_years)),
     )
     for name, step in steps:
         logger.info(f"Processing {name}...")
@@ -158,6 +159,14 @@ def _staybnb_month(scope, get_summary, game_years):
     uid = scope.only_user
     with _guard(get_summary, uid, 'Staybnb'):
         staybnb.month(uid, get_summary(uid), int(round(float(game_years) * 52)))
+
+
+def _business_month(scope, get_summary, game_years):
+    """The month's line for each business you run (paid week by week: app/game/business.py)."""
+    from app.game import business
+    uid = scope.only_user
+    with _guard(get_summary, uid, 'businesses'):
+        business.month(uid, get_summary(uid), int(round(float(game_years) * 52)))
 
 
 def _mission_multipliers(scope):
@@ -577,17 +586,13 @@ def _pay_asset_income(scope, get_summary):
             name = ua['name']
             total_income = income_map.get(name, Decimal('0')) * Decimal(str(ua.get('quantity', 1)))
             listing = catalog.get(name) or {}
-            note = None
             if total_income > 0 and economy.is_business(listing.get('category') or ua.get('asset_type')):
-                # Businesses have good and bad months.
-                swing = economy.profit_swing(listing.get('risk_level'))
-                total_income = economy.money(total_income * swing)
-                note = f"{economy.month_mood(swing)} · {int(swing * 100)}% of usual"
+                # Businesses are run and paid week by week (app/game/business.py); the month only sums them up.
+                total_income = Decimal('0')
             total_income = economy.money(total_income)   # dividends can be fractions of a cent per share
             if total_income > 0:
                 BalanceService.add_balance(user_id=user_id, amount=total_income, reason=f"Monthly Asset Income: {name}", category='asset_income')
-                label = f"{name} profit" if note else f"{name} yield"
-                get_summary(user_id).credit(total_income, label, note=note)
+                get_summary(user_id).credit(total_income, f"{name} yield")
             if economy.appreciates(ua.get('asset_type')):
                 value, held = economy.appreciate(ua)
                 supabase.table('user_assets').update({'value': float(value), 'months_held': held}).eq('id', ua['id']).execute()

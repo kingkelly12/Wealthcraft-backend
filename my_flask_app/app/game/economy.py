@@ -215,43 +215,14 @@ def appreciate(ua):
 
 
 # --- Business profit ------------------------------------------------------------------
-# A business doesn't pay the same every month: some months are great, some are
-# dead. Profit is the listed monthly income times a swing drawn from this band
-# (by risk level). Each band averages about 1.0, so the listed figure is the
-# expected month.
-PROFIT_SWING = {
-    'low':       (0.85, 1.15),
-    'medium':    (0.70, 1.30),
-    'high':      (0.50, 1.50),
-    'very_high': (0.20, 1.80),
-}
+# Businesses are run week by week (app/game/business.py); their listed monthly income is the average month.
 
 
 def is_business(category) -> bool:
     return (category or '').lower() == 'business'
 
 
-def swing_band(risk_level):
-    return PROFIT_SWING.get((risk_level or 'medium').lower(), PROFIT_SWING['medium'])
-
-
-def profit_swing(risk_level, rng=None) -> Decimal:
-    """This month's multiplier on a business's listed profit."""
-    lo, hi = swing_band(risk_level)
-    return Decimal(str(round((rng or random).uniform(lo, hi), 2)))
-
-
-def month_mood(swing: Decimal) -> str:
-    if swing >= Decimal('1.2'):
-        return 'great month'
-    if swing >= Decimal('0.95'):
-        return 'good month'
-    if swing >= Decimal('0.7'):
-        return 'slow month'
-    return 'rough month'
-
-
-def income_figures(monthly_per_unit, quantity=1, cost_basis_per_unit=None, category=None, risk_level=None):
+def income_figures(monthly_per_unit, quantity=1, cost_basis_per_unit=None, category=None, risk_level=None, name=None):
     """Income per week / month / year, the yield on what you paid, and expected growth."""
     exact = Decimal(str(monthly_per_unit or 0)) * Decimal(str(quantity or 1))
     monthly = money(exact)
@@ -259,6 +230,11 @@ def income_figures(monthly_per_unit, quantity=1, cost_basis_per_unit=None, categ
     basis = money(Decimal(str(cost_basis_per_unit or 0)) * Decimal(str(quantity or 1)))
     growth = 6.0 if appreciates(category) else None
     yield_pct = float(round(annual / basis * 100, 1)) if basis > 0 else None
+    profit_range = None
+    if is_business(category) and monthly > 0:   # what a bad and a great month pay, from the weekly model
+        from app.game import business
+        low, high = business.profit_range(name, risk_level, monthly)
+        profit_range = {'low': float(money(Decimal(str(low)))), 'high': float(money(Decimal(str(high))))}
     return {
         'income_weekly': float(money(annual / WEEKS_PER_YEAR)),
         'income_monthly': float(monthly),
@@ -267,9 +243,7 @@ def income_figures(monthly_per_unit, quantity=1, cost_basis_per_unit=None, categ
         'growth_pct': growth,              # property & businesses; markets move on their own
         'total_return_pct': (yield_pct or 0) + growth if growth is not None and yield_pct is not None else yield_pct,
         # Businesses: what a bad and a great month pay (the figures above are the average).
-        'profit_range': ({'low': float(money(monthly * Decimal(str(swing_band(risk_level)[0])))),
-                          'high': float(money(monthly * Decimal(str(swing_band(risk_level)[1]))))}
-                         if is_business(category) and monthly > 0 else None),
+        'profit_range': profit_range,
         # Months of income to earn back what you paid (ignoring growth).
         'payback_months': math.ceil(basis / monthly) if monthly > 0 and basis > 0 else None,
     }

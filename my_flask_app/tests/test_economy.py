@@ -191,15 +191,15 @@ def test_income_figures_per_week_month_year():
 
 
 
-def test_business_profit_swings_with_risk(fake_supabase, wallets, monkeypatch):
+def test_payday_no_longer_rolls_business_profit(fake_supabase, wallets):
+    # Businesses are paid week by week now (app/game/business.py): payday only sums them up.
     uid, _ = _player(fake_supabase, income=0)
     fake_supabase.rows('assets').append({'name': 'Car Wash', 'monthly_income': 230, 'category': 'business', 'risk_level': 'medium'})
     fake_supabase.rows('user_assets').append({'id': 'b1', 'user_id': uid, 'name': 'Car Wash', 'asset_type': 'business',
                                              'value': 7500, 'purchase_price': 7500, 'quantity': 2})
-    monkeypatch.setattr(economy, 'profit_swing', lambda risk, rng=None: Decimal('1.25'))
-    line = _lines(process_month_for_user(uid))['Car Wash profit']
-    assert line['amount'] == 575.0 and line['note'] == 'great month · 125% of usual'
-    assert wallets[uid] >= Decimal('575')
+    before = wallets.get(uid, Decimal('0'))
+    assert 'Car Wash profit' not in _lines(process_month_for_user(uid))
+    assert wallets.get(uid, Decimal('0')) <= before
 
 
 def test_short_on_cash_for_a_business_says_by_how_much(client, fake_supabase, wallets, monkeypatch):
@@ -214,18 +214,10 @@ def test_short_on_cash_for_a_business_says_by_how_much(client, fake_supabase, wa
     assert body['data'] == {'needed': 7500.0, 'balance': 5000.0, 'short': 2500.0}
     assert "$2,500 short" in body['message']
 
-def test_profit_swing_stays_in_its_band_and_averages_out():
-    import random
-    rng = random.Random(7)
-    for risk, (lo, hi) in economy.PROFIT_SWING.items():
-        draws = [economy.profit_swing(risk, rng) for _ in range(2000)]
-        assert min(draws) >= Decimal(str(lo)) and max(draws) <= Decimal(str(hi))
-        assert abs(sum(draws) / len(draws) - 1) < Decimal('0.05')
-
-
 def test_business_figures_show_the_range_and_payback():
-    f = economy.income_figures(230, 1, 7500, 'business', 'medium')
-    assert f['profit_range'] == {'low': 161.0, 'high': 299.0}
+    f = economy.income_figures(230, 1, 7500, 'business', 'medium', 'Corner Kiosk')
+    # From the weekly model (app/game/business.py): a quiet slow month and a busy good one, either side of the average
+    assert f['profit_range']['low'] < 230 < f['profit_range']['high']
     assert f['payback_months'] == 33 and f['income_weekly'] == 53.08
     assert economy.income_figures(1900, 1, 240000, 'real_estate')['profit_range'] is None
 

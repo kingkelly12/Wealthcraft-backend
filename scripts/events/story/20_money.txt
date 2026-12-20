@@ -1,0 +1,1100 @@
+# The Extra $100 | opportunity | PiggyBank | debt, payday |
+Bills are paid and there's $100 left over this month. It's just sitting there.
+- Throw it at your debt | 0 | 0 | 2 | 0 | $100 off what you owe. Small, but it's the kind of small that adds up.
+> pay_debt 100
+- Keep it as a cushion | 0 | 0 | 1 | 0 | You keep it. A cushion is nice too.
+
+# Avalanche or Snowball? | neutral | Layers | debt |
+Jordan says pay your smallest debt first. Your uncle says pay the dearest first. They're shouting about it in the family group chat.
+- Pay the dearest first | 0 | 0 | 1 | 0 | The maths wins. You put an extra $50 on the debt with the highest rate.
+> pay_debt 50; flag debt_plan 26w
+- Pay the smallest first | 0 | 0 | 3 | 0 | The joy wins. One debt gone feels like a party.
+> flag debt_plan 26w
+
+# The 0% Transfer Card | opportunity | CreditCard | debt, credit>=620 |
+A bank offers 0% interest for a year if you move your card debt over. There's a 3% fee.
+- Move it over | 30 | 0 | 2 | 0 | For a year, every payment goes to the debt itself, not the interest.
+> credit -3; flag zero_interest 52w
+- Leave it where it is | 0 | 0 | 0 | 0 | You leave it. The interest keeps ticking.
+
+# Your Debt-Free Date | neutral | Calendar | debt |
+You work out when you'll be debt-free at this rate. Four years from now.
+- Find $50 more a month | 0 | 0 | 1 | 0 | You cancel two subscriptions and cook more. The date jumps nine months closer.
+> pay_debt 50; flag debt_plan 26w
+- Close the calculator | 0 | 0 | -2 | 0 | Four years. You close the calculator and open a snack.
+
+# Shame Spending | neutral | ShoppingBag | debt |
+You checked your debt and felt awful. Last time that happened, you bought something to feel better. Your thumb is on "buy".
+- Close the app and go for a walk | 0 | 0 | 2 | 0 | Twenty minutes outside. The urge passes.
+- Buy the thing | 60 | 0 | 3 | 0 | It feels good for exactly one evening.
+
+# What {Partner} Doesn't Know | challenge | HeartCrack | debt, partner |
+{partner} doesn't know how much you owe. {He} thinks it's "a bit on a card".
+- Tell {him} everything | 0 | 0 | 3 | 0 | You show {him} the numbers.
+> 70%: partner +6, say "{He} hugs you. 'Okay. We'll make a plan.'" | else: partner -6, say "{He} goes quiet. It takes a few days."
+- Keep it to yourself | 0 | 0 | -3 | 0 | You keep it to yourself.
+> flag hidden_debt 26w; then "The Statement on the Counter" in 8w
+
+# The Statement on the Counter | emergency | FileText | followup, partner |
+{partner} found your loan statement on the kitchen counter. {He} is holding it.
+- Come clean now | 0 | 0 | -2 | 0 | You tell {him} everything.
+> partner -5; unflag hidden_debt; say "'Why didn't you just tell me?' You don't have a good answer, but you're honest now."
+- Say it's an old one | 0 | 0 | -4 | 0 | "That's from ages ago."
+> 50%: partner -15, say "{He} checks the date. It's from last month." | else: partner -3, say "{He} lets it go. You don't feel better."
+
+# The Loan to Pay Off Loans | challenge | HandCoins | debt |
+A loan app offers to "clear all your debts" with one new loan. The small print says 9% a month.
+- Say no | 0 | 0 | 1 | 0 | 9% a month is over 100% a year. You close the app.
+- Take it | 0 | 0 | 2 | 0 | You take it. One card is cleared. You now owe the app much more than the card.
+> debt 250 108% 6m "Loan app"; credit -5
+
+# Spare Cash, Expensive Debt | opportunity | Trophy | debt, balance>=1000 |
+You have some spare cash, and a debt that charges you every single month.
+- Pay $300 off now | 0 | 0 | 3 | 0 | You pay it. Next month's interest is smaller.
+> pay_debt 300
+- Keep the cash in hand | 0 | 0 | 1 | 0 | Cash in hand feels safe. It also costs you.
+
+# Money Talk on a Second Date | neutral | Heart | debt, single |
+Your date asks, out of nowhere, how you are "with money".
+- Be honest about the debt | 0 | 0 | 2 | 0 | You tell the truth.
+> 60%: say "They have a student loan too. You swap tips for an hour." | else: say "They go a bit quiet. No third date. That's fine."
+- Change the subject | 0 | 0 | 0 | 0 | You talk about films instead.
+
+# The Holiday Pay Cheque | opportunity | Gift | debt |
+An old employer finally sends $500 of holiday pay they owed you.
+- Put all of it on the debt | 0 | 0 | 2 | 0 | All $500, straight off what you owe.
+> cash 500; pay_debt 500
+- Half on the debt, half for you | 0 | 0 | 4 | 0 | $250 off the debt, $250 for a nice weekend.
+> cash 500; pay_debt 250
+
+# The Debt-Free Group | neutral | Users | debt |
+There's a free online group for people paying off debt. They post their wins every Friday.
+- Join and post your numbers | 0 | 0 | 4 | 0 | Strangers cheer when you pay off $40. It's oddly moving.
+> flag debt_plan 26w
+- Scroll past | 0 | 0 | 0 | 0 | You scroll past.
+
+# Thirty Days, No Spending | challenge | Lock | debt |
+A no-spend month: only bills and food. Everything you save goes to your debt.
+- Do it | 0 | 0 | -2 | 0 | Thirty days of no takeaways, no shopping and lots of walks.
+> 60%: pay_debt 200, say "You make it. $200 goes to your debt." | else: pay_debt 80, say "You crack on day 19, but still put $80 toward it."
+- Not this month | 0 | 0 | 1 | 0 | Maybe next month.
+
+# A Year of Interest | neutral | Receipt | debt |
+Your yearly statement says you paid $640 in interest. Not off the debt. Just interest.
+- Make a plan to stop paying it | 0 | 0 | 1 | 0 | You list your debts and put $50 extra on the worst one.
+> flag debt_plan 26w; pay_debt 50
+- Look away | 0 | 0 | -2 | 0 | You look away. $640 doesn't.
+
+# Cut Your Debt in Half! | challenge | AlertTriangle | debt |
+An ad promises to "cut your debt in half, guaranteed". The fee is $150 upfront.
+- Pay the fee | 150 | 0 | 1 | 0 | You pay.
+> 80%: credit -5, say "They vanish. So does your $150." | else: say "They save you a little. Not half. Not close."
+- Call a free debt adviser instead | 0 | 0 | 2 | 0 | A free adviser helps you make a plan in an hour.
+> flag debt_plan 26w
+
+# Mom Offers a Loan | opportunity | HandHeart | debt |
+Your mom offers to lend you $400 at no interest to pay off your most expensive debt.
+- Accept, and pay her back monthly | 0 | 0 | 2 | 0 | You clear the expensive debt and owe Mom instead. She charges hugs, not interest.
+> borrow 400 0% 10m "Loan from Mom"; pay_debt 400; mom +3
+- Keep family out of it | 0 | 0 | 0 | 0 | You thank her and say no.
+
+# Adding It All Up | emergency | Calculator | debt |
+You add up every debt for the first time. Cards, loans, the phone, the app. It's more than you thought.
+- Write it all down with a plan | 0 | 0 | -1 | 0 | It's scary on paper. It's also finally clear.
+> flag debt_plan 26w
+- Stop adding | 0 | 0 | -3 | 0 | You stop at the third one.
+
+# Halfway There | neutral | PartyPopper | debt, flag:debt_plan |
+You're halfway through your debt plan. Jordan wants to celebrate.
+- Cheap celebration at home | 15 | 0 | 4 | 0 | Snacks, a film and a tiny cake that says "HALF".
+> bestie +3
+- Big night out | 120 | 0 | 5 | 0 | A great night. Your plan is a bit less halfway now.
+> bestie +4
+
+# Cut Up the Card? | neutral | CreditCard | debt |
+Jordan holds out scissors. "Cut up the card. Now."
+- Cut it up | 0 | 0 | 3 | 0 | Snip. It feels like a movie.
+> flag card_cut 52w
+- Keep it for emergencies | 0 | 0 | 1 | 0 | You keep it "for emergencies".
+> 40%: debt 200 24% 12m "Credit card", say "The emergency turns out to be shoes."
+
+# Your Debt Was Sold | neutral | FileText | debt |
+A letter says your debt was sold to another company. They want payments to a new account from now on.
+- Check with your old lender first | 0 | 0 | 1 | 0 | You call your lender.
+> 50%: say "It's real. You update your payments." | else: say "It's a scam letter. Your lender thanks you for checking."
+- Pay the new account now | 0 | 0 | 0 | 0 | You pay the new account.
+> 40%: cash -200, say "It was a scam. $200 gone, and the real debt is still there."
+
+# Ask for a Lower Rate | opportunity | PhoneCall | debt |
+You've paid on time for a year. A friend says lenders will sometimes lower your rate if you just ask.
+- Call and ask | 0 | 0 | 1 | 0 | Twenty minutes on hold, five minutes of asking.
+> 45%: cash 60, say "They lower it. That's about $60 a year, back to you." | else: say "Not this time. They note that you asked."
+- Don't bother | 0 | 0 | 0 | 0 | They'd never say yes. You'll never know.
+
+# Lending While You Owe | challenge | Users | debt |
+A friend asks to borrow $200. You're still paying off your own debt.
+- Say no, honestly | 0 | 0 | 1 | 0 | "I'm paying off debt. I can't." They understand, mostly.
+> friends -2
+- Lend it anyway | 200 | 0 | 0 | 0 | You lend it.
+> 50%: cash 200, friends +3, say "They pay you back in a month, with a thank-you card." | else: friends -4, say "Three months. Nothing. You stop asking."
+
+# The Round-Up App | opportunity | Smartphone | debt |
+An app rounds up every purchase and sends the spare change to your debt.
+- Turn it on | 0 | 0 | 2 | 0 | 40 coffees later, $40 has gone off your debt without you noticing.
+> pay_debt 40; flag roundups 26w
+- Skip it | 0 | 0 | 0 | 0 | Another app. No thanks.
+
+# Overtime for the Debt | opportunity | Clock | debt, employed |
+There's overtime at {company} this month. You could put all of it on your debt.
+- Work it, and pay the debt | 0 | 0 | -4 | 0 | Long weeks. $300 off what you owe.
+> cash 300; pay_debt 300
+- Rest | 0 | 0 | 2 | 0 | Rest is also important. So is the debt.
+
+# Half Price Everything | neutral | ShoppingBag | debt |
+Your favourite shop has 50% off everything. You owe money. But it's half price.
+- Buy one thing | 40 | 0 | 2 | 0 | One thing. You're proud of the restraint.
+- Buy nothing | 0 | 0 | -1 | 0 | Half price of something you don't need is still money.
+
+# The Payment Holiday | challenge | Snowflake | debt |
+Your lender offers a "payment holiday": skip three months. The interest keeps growing.
+- Take the holiday | 0 | 0 | 3 | 0 | Three months off. The debt grows a little while you rest.
+> debt 150 0% 12m "Payment holiday interest"
+- Keep paying | 0 | 0 | -1 | 0 | You keep paying. No surprises later.
+
+# Sell It to Pay It | opportunity | Box | debt |
+You have a few things you never use: a speaker, a jacket, a bike gathering dust.
+- Sell them and pay down debt | 0 | 0 | 2 | 0 | $250 from the sales goes straight to your debt.
+> cash 250; pay_debt 250
+- Keep them | 0 | 0 | 0 | 0 | You might use the bike. Someday.
+
+# One Debt Nearly Gone | neutral | Trophy | debt, flag:debt_plan |
+One of your debts is almost cleared. One more push would finish it.
+- Make the last push | 0 | 0 | 4 | 0 | You put $150 extra on it.
+> pay_debt 150
+- Slow and steady | 0 | 0 | 1 | 0 | It'll be gone in a few months anyway.
+
+# Laughing About Debt at Dinner | neutral | Users | debt |
+At dinner, friends start comparing debts and laughing about it. Someone owes $40,000 and thinks it's funny.
+- Share your numbers too | 0 | 0 | 3 | 0 | You share. It's a relief to say it out loud.
+> friends +4
+- Stay quiet | 0 | 0 | -1 | 0 | You laugh along and say nothing.
+
+# Christmas in Debt | challenge | Gift | debt |
+Your family expects gifts. You're in debt and trying to get out.
+- Set a small budget and tell them | 40 | 0 | 2 | 0 | "I'm paying off debt, so small gifts this year." Your mom says she's proud.
+> mom +2
+- Put it all on credit | 0 | 0 | 3 | 0 | Big gifts, big smiles, big bill in January.
+> debt 300 24% 12m "Christmas on credit"; mom +4
+
+# Your Limit Went Up | challenge | Smartphone | debt |
+Your loan app just raised your limit. "Congratulations! You can now borrow $300 more!"
+- Ignore it | 0 | 0 | 1 | 0 | You ignore it. Congratulations to you.
+- Use it | 0 | 0 | 2 | 0 | You borrow it.
+> borrow 300 90% 3m "Loan app"; credit -3
+
+# The Unopened Letter | neutral | Mail | debt |
+There's a letter from your lender. It's been unopened on the shelf for two weeks.
+- Open it | 0 | 0 | 1 | 0 | You open it.
+> 70%: say "It's just a statement. Your stomach unclenches." | else: say "It's a missed payment warning. You call them and fix it the same day."
+- Leave it another week | 0 | 0 | -2 | 0 | You leave it.
+> 40%: credit -10, say "It was a missed payment warning. Now it's a late mark on your credit report."
+
+# Three Days Till Payday | challenge | Wallet | balance<300 |
+Three days to payday. Your account has almost nothing. Your fridge has an egg and some optimism.
+- Cook from the cupboard | 0 | 0 | -2 | 0 | Rice, an egg and a tin of beans. You call it a "bowl".
+- Borrow $50 from Jordan | 0 | 0 | 1 | 0 | Jordan sends it in a minute. "Pay me back whenever."
+> borrow 50 0% 1m "Owed to Jordan"; bestie +1
+
+# The $35 Fee for Going $2 Over | emergency | AlertTriangle | balance<300 |
+You went $2 over your balance. The bank charged you $35 for it.
+- Call and ask them to waive it | 0 | 0 | 1 | 0 | You ask, politely.
+> 60%: say "They waive it. 'Just this once.'" | else: cash -35, say "They won't. The $35 stays."
+- Accept it | 0 | 0 | -2 | 0 | $35 for $2. You accept it, furious.
+> cash -35
+
+# Free Food at the Launch | neutral | Utensils | balance<300 |
+A shop opening nearby has free food and drinks for anyone who turns up.
+- Go and eat well | 0 | 0 | 4 | 0 | Mini samosas, fancy juice and a tote bag. Dinner sorted.
+- Stay home, it's embarrassing | 0 | 0 | -1 | 0 | You stay home with your egg.
+
+# The Fancy Birthday Dinner | challenge | Cake | balance<300 |
+A friend's birthday dinner is at a fancy place. The mains start at $30.
+- Go, and just order a starter | 12 | 0 | 2 | 0 | You order a starter and drink water. Nobody notices. You have a great time.
+> friends +3
+- Say you can't afford it | 0 | 0 | 0 | 0 | You tell them honestly. They say "come for cake after".
+> friends +1
+
+# The Pawn Shop | challenge | Gem | balance<300 |
+The pawn shop would give you $120 for your watch. You'd have a month to buy it back for $150.
+- Pawn it | 0 | 120 | -2 | 0 | You pawn it.
+> 60%: cash -150, say "You buy it back next month. $30 for a month's breathing room." | else: say "You don't make it back in time. The watch is gone."
+- Keep the watch | 0 | 0 | 0 | 0 | You keep it. Money is tight, but time is still on your wrist.
+
+# Walk or Bus? | neutral | Bus | balance<300 |
+The bus costs $2 each way. Work is a 50-minute walk.
+- Walk all week | 0 | 0 | 2 | 0 | Ten walks. Great legs, $20 saved, lots of podcasts.
+- Take the bus | 20 | 0 | 0 | 0 | You take the bus. Time is money too.
+
+# Are You Eating? | neutral | Heart | balance<300 |
+Your mom calls. "Are you eating properly?" She can always tell.
+- Admit it's tight this month | 0 | 0 | 3 | 0 | She sends $50 and a voice note about saving.
+> cash 50; mom +3
+- Say you're fine | 0 | 0 | -2 | 0 | "I'm fine, Mom." You are not fine. You are eating crackers.
+
+# The Forgotten Subscription | neutral | Receipt | balance<300 |
+$15 just left your account for a streaming service you haven't opened since March.
+- Cancel it and ask for a refund | 0 | 0 | 2 | 0 | You cancel and ask nicely.
+> 50%: cash 15, say "They refund it." | else: say "No refund, but it's gone for good."
+- Keep it, you might watch something | 0 | 0 | 0 | 0 | You might. You won't.
+> cash -15
+
+# Pay at the End of the Month | opportunity | Store | balance<300 |
+The corner shop owner says you can take what you need and pay at the end of the month.
+- Take only what you need | 0 | 0 | 3 | 0 | Bread, milk and eggs. You pay on payday, with a thank-you.
+> neighbours +4
+- Thank them but say no | 0 | 0 | 0 | 0 | You'd rather not owe anyone. They respect it.
+
+# The Rent Is $80 Short | emergency | Home | balance<300, rental |
+Rent is due Friday and you're $80 short.
+- Call the landlord before Friday | 0 | 0 | -1 | 0 | You call first and offer to pay the rest on payday.
+> landlord +2; say "'Thanks for telling me. Payday is fine.'"
+- Pay late and say nothing | 0 | 0 | -2 | 0 | You pay late without a word.
+> landlord -8
+
+# The Free Dental Clinic | neutral | Stethoscope | balance<300 |
+Your tooth hurts. A private dentist costs $90. There's a free clinic, but the queue starts at 6am.
+- Queue at 6am | 0 | 0 | -2 | 0 | Four hours in a plastic chair. A kind dentist and a free filling.
+- Pay the private dentist | 90 | 0 | 2 | 0 | In and out in an hour. Your account says ouch too.
+
+# Clothes You Never Wear | opportunity | Shirt | balance<300 |
+Half your wardrobe still has tags on. Someone online buys used clothes in bulk.
+- Sell a bag of clothes | 0 | 0 | 1 | 0 | You sell a bag of clothes and feel lighter in two ways.
+> cash 70
+- Keep them for "one day" | 0 | 0 | 0 | 0 | One day you'll wear the sequin jacket.
+
+# The Food Bank | neutral | HandHeart | balance<300 |
+A community food bank gives out groceries on Saturday mornings. Nobody asks questions.
+- Go | 0 | 0 | 2 | 0 | A volunteer smiles and hands you a full bag. You're not the only one your age there.
+- You'd rather not | 0 | 0 | -2 | 0 | Pride makes a thin soup.
+
+# Jordan's Treat | neutral | Coffee | balance<300 |
+Jordan can tell you're skint. "Dinner's on me tonight. No arguments."
+- Say yes, and say thank you | 0 | 0 | 4 | 0 | A big meal and a long talk. You'll return it someday.
+> bestie +4
+- Insist on paying your half | 15 | 0 | 0 | 0 | You pay your half of the cheapest thing on the menu.
+
+# The Wedding Gift Problem | challenge | Gem | balance<300 |
+A friend's wedding is this weekend. Everyone else is giving $50.
+- Give a handmade gift | 8 | 0 | 2 | 0 | A framed photo of them from years ago. The bride cries.
+> friends +3
+- Give $50 you don't have | 50 | 0 | -2 | 0 | You give the $50. You eat beans until payday.
+
+# Cracked Screen, Empty Account | challenge | Smartphone | balance<300 |
+Your phone screen just cracked. A repair is $60.
+- Live with the crack | 0 | 0 | -1 | 0 | You learn to read around it.
+- Fix it now | 60 | 0 | 2 | 0 | Fixed. You can see your empty account clearly now.
+
+# The Weekend Shift | opportunity | Clock | balance<300, employed |
+Your manager asks if anyone can cover the weekend. It pays extra.
+- Take it | 0 | 0 | -3 | 0 | Two long days. $150 extra.
+> cash 150; boss +3
+- Keep your weekend | 0 | 0 | 2 | 0 | You keep it. You'll find money somewhere else.
+
+# I'm Broke This Month | neutral | MessageCircle | balance<300 |
+Friends are planning a night out. You have $40 to last until payday.
+- Tell them you're broke | 0 | 0 | 2 | 0 | "I'm broke this month." Two friends say "same", and you all stay in.
+> friends +3
+- Go and use your card | 0 | 0 | 2 | 0 | You go. It's fun. It's on the card.
+> debt 60 24% 6m "Card"
+
+# The Loan App Pop-Up | challenge | Smartphone | balance<300 |
+A pop-up: "Need cash fast? $100 in 5 minutes!"
+- Close it | 0 | 0 | 1 | 0 | You close it. You've seen how that ends.
+- Borrow $100 | 0 | 0 | 2 | 0 | $100 in five minutes. $130 back in a month.
+> borrow 100 300% 1m "Loan app"; credit -3
+
+# A Week of Meals for $20 | challenge | Utensils | balance<300 |
+You have $20 for a week of food.
+- Plan it, cook it all on Sunday | 20 | 0 | 2 | 0 | Lentil stew, five ways. You're weirdly proud.
+- Wing it | 20 | 0 | -2 | 0 | Day 4, you're eating cereal for dinner.
+
+# The Library Card | neutral | BookOpen | balance<300 |
+The library has free books, free films, free Wi-Fi and free air-conditioning.
+- Get a card | 0 | 0 | 4 | 0 | You spend a happy weekend there. Free is underrated.
+- Not your thing | 0 | 0 | 0 | 0 | You stay home and scroll.
+
+# The Gas Runs Out | emergency | Flame | balance<300 |
+Your cooking gas runs out halfway through boiling rice. A refill is $25.
+- Refill it | 25 | 0 | 1 | 0 | Dinner continues.
+- Finish it on a neighbour's stove | 0 | 0 | 1 | 0 | Your neighbour lets you finish the rice. You owe them a plate.
+> neighbours +3
+
+# Daily Bundles Add Up | neutral | Smartphone | balance<300 |
+You've been buying $1 data bundles every day. That's $30 a month. The monthly plan is $15.
+- Switch to the monthly plan | 15 | 0 | 2 | 0 | Half the price. You feel clever.
+- Keep buying daily | 0 | 0 | 0 | 0 | Every day, a little $1 leak.
+
+# The Bill You Can't Pay | emergency | Zap | balance<300 |
+The electricity bill is due tomorrow and you can't pay all of it.
+- Call and set up a payment plan | 0 | 0 | 1 | 0 | They split it over two months.
+- Pay what you can and hope | 0 | 0 | -2 | 0 | You pay half.
+> 40%: cash -20, say "They charge a $20 late fee." | else: say "No fee this time."
+
+# Earning 1% | opportunity | PiggyBank | balance>=3000 |
+Your savings account pays 1% interest. A money market fund pays about 9% and you can still get your money out in days.
+- Move most of it over | 0 | 0 | 2 | 0 | You move it. Your money starts working.
+> flag mmf_saver 52w; cash 90; say "A few months in, the extra interest is about $90."
+- Leave it where it is | 0 | 0 | 0 | 0 | You leave it. It's safe. It's also shrinking a bit each year.
+
+# Lifestyle Creep | neutral | TrendingUp | balance>=3000 |
+You earn more than last year, but you're not saving more. The new stuff just appeared: nicer coffee, nicer takeaways, nicer everything.
+- Save half of every raise from now on | 0 | 0 | 2 | 0 | You set an automatic transfer. Future you says thanks.
+> flag saver_habit 52w
+- Enjoy it, you earned it | 0 | 0 | 3 | 0 | You did earn it. You'll also need it later.
+
+# Everyone Knows You Save | challenge | HandCoins | balance>=3000 |
+A cousin heard you "have savings" and asks to borrow $500.
+- Lend it, in writing | 500 | 0 | 0 | 0 | You lend it, with dates written down.
+> 60%: cash 500, mom +2, say "Paid back on time. Your trust in your cousin grows." | else: mom -2, say "The dates come and go. Family dinners get awkward."
+- Say no kindly | 0 | 0 | 1 | 0 | "I'm saving for something. I can't."
+> mom -1
+
+# It's Basically an Emergency | neutral | Music | balance>=3000 |
+Jordan wants you to use your emergency fund for a concert trip. "Missing it would be an emergency!"
+- Pay for it from your fun money | 150 | 0 | 6 | 0 | You go, with fun money only. Best concert of your life.
+> bestie +3
+- Use the emergency fund | 400 | 0 | 6 | 0 | You go all out. The fund is smaller now.
+> bestie +4
+
+# The Down Payment Dream | opportunity | Key | balance>=10000, !owner |
+You have enough saved for a small deposit on a home. It's real, for the first time.
+- Start looking at homes | 0 | 0 | 4 | 0 | You open the homes screen and start dreaming with numbers.
+> flag home_hunting 26w
+- Keep saving a bit longer | 0 | 0 | 1 | 0 | A bigger deposit means a smaller mortgage.
+
+# Treat Yourself, Finally | neutral | Gift | balance>=5000 |
+You've saved for a year and haven't bought yourself anything nice once.
+- Buy one lovely thing | 150 | 0 | 6 | 0 | Good headphones. You use them every day.
+- Keep saving | 0 | 0 | -2 | 0 | You keep saving. You feel a bit like a squirrel.
+
+# Your Sibling's Fees | challenge | GraduationCap | balance>=3000 |
+Your younger sibling is short $600 for college fees. Mom asks if you can help.
+- Pay it | 600 | 0 | 3 | 0 | You pay it. Your sibling sends a voice note that's mostly crying.
+> mom +6
+- Pay half | 300 | 0 | 2 | 0 | You pay half. Mom finds the rest.
+> mom +3
+
+# You Hit Your Savings Goal | neutral | Trophy | balance>=5000 |
+You set a savings goal last year. You just passed it.
+- Set a new goal | 0 | 0 | 4 | 0 | Bigger number, same habit.
+> flag saver_habit 52w
+- Celebrate with a dinner | 60 | 0 | 5 | 0 | A nice dinner for one. Cheers to you.
+
+# The Smooth Adviser | challenge | Briefcase | balance>=10000 |
+A smooth adviser calls. His fund charges a 3% fee every year and a 5% fee to join.
+- Ask about the fees in writing | 0 | 0 | 1 | 0 | He suddenly has another call.
+- Sign up | 500 | 0 | 0 | 0 | You sign up. The joining fee alone is $500.
+
+# Hide Money From Yourself | opportunity | Lock | balance>=3000 |
+A friend keeps savings in a separate bank with no app. "If I can't see it, I can't spend it."
+- Open one | 0 | 0 | 2 | 0 | You open one. Your savings stop disappearing.
+> flag saver_habit 52w
+- You trust yourself | 0 | 0 | 0 | 0 | You trust yourself. Mostly.
+
+# Grandma's Mattress Money | neutral | Home | balance>=3000 |
+Grandma tells you to keep your savings at home in cash. "Banks fail, mattresses don't."
+- Explain bank deposit insurance | 0 | 0 | 2 | 0 | She listens. She still keeps her mattress money.
+> mom +2
+- Keep some cash at home | 0 | 0 | 0 | 0 | You keep $100 at home. It's comforting.
+> 10%: cash -100, say "It goes missing during a house party."
+
+# Wait 30 Days | neutral | Clock | balance>=3000 |
+You want a $900 phone. You can afford it. A friend says wait 30 days and see if you still want it.
+- Wait 30 days | 0 | 0 | 1 | 0 | After 30 days, you don't want it. $900 stays put.
+- Buy it now | 900 | 0 | 5 | 0 | You buy it. It's a great phone. It's a phone.
+
+# The Beach Wedding Abroad | challenge | Plane | balance>=5000 |
+A friend's wedding is on a beach abroad. Flights and hotel: $1,500.
+- Go | 1500 | 0 | 7 | 0 | Barefoot dancing at sunset. You'll remember it forever.
+> friends +6
+- Send a gift and your love | 80 | 0 | 0 | 0 | You watch it on their stories. It looks amazing.
+> friends -2
+
+# Saving Too Hard | neutral | Frown | balance>=5000 |
+You haven't had fun in months. Every "no" was to save money. You have savings, and you feel grey.
+- Budget for fun every month | 0 | 0 | 5 | 0 | $50 a month for fun, guilt-free.
+- Keep going | 0 | 0 | -4 | 0 | Your savings grow. Your mood doesn't.
+
+# Saving Together? | neutral | Heart | balance>=3000, partner |
+{partner} suggests opening a joint savings account for a holiday together.
+- Open one together | 0 | 0 | 3 | 0 | $50 each a month. In a year, a holiday.
+> partner +5; flag joint_savings 52w
+- Keep money separate for now | 0 | 0 | 0 | 0 | {He} says that's fair. It's still early.
+> partner -2
+
+# Your Savings Rate | neutral | Calculator | balance>=3000, employed |
+You work out you save 8% of your pay. Advice says 20%.
+- Aim for 15% | 0 | 0 | 1 | 0 | A small change in a few habits, a bigger transfer every payday.
+> flag saver_habit 52w
+- 8% is good for now | 0 | 0 | 1 | 0 | It is. And it's better than most.
+
+# Family Thinks You're Rich | challenge | Users | balance>=10000 |
+Word got out that you have savings. Three relatives have asked for money this month.
+- Set one family budget | 0 | 0 | 2 | 0 | $200 a year for family help, and not a dollar more. You tell them kindly.
+> mom +1
+- Help everyone who asks | 600 | 0 | -2 | 0 | Everyone gets help. Your savings shrink, fast.
+> mom +4
+
+# The Rainy Day | emergency | CloudRain | balance>=3000 |
+A burst pipe ruins your floor. The fix is $600.
+- Pay it from your savings, calmly | 600 | 0 | 3 | 0 | You pay it and carry on. This is exactly what the fund was for.
+- Put it on credit and keep savings | 0 | 0 | 0 | 0 | You put it on a card.
+> debt 600 24% 12m "Card"
+
+# Five Digits | neutral | Star | balance>=10000 |
+Your savings just passed $10,000. Five digits. For the first time ever.
+- Screenshot it | 0 | 0 | 6 | 0 | You screenshot it and send it to nobody. It's just for you.
+- Tell Mom | 0 | 0 | 5 | 0 | She calls you back immediately and cries a bit.
+> mom +5
+
+# Pay Debt or Save? | neutral | Scale | balance>=3000, debt |
+You have savings and you also have debt. The debt costs you more than your savings earn.
+- Pay $1,000 off the debt | 0 | 0 | 3 | 0 | The debt shrinks, and so does the interest.
+> pay_debt 1000
+- Keep the savings safe | 0 | 0 | 1 | 0 | A cushion matters too.
+
+# Your Portfolio Is Red | challenge | TrendingUp | invests |
+Your stocks are down 15% this month. Every number in the app is red.
+- Hold and look away | 0 | 0 | 1 | 0 | You delete the app for a month. It recovers by spring.
+- Sell everything | 0 | 0 | -2 | 0 | You sell at the bottom. A month later it's back up. Ouch.
+
+# The Penny Stock Tip | challenge | Sparkles | invests |
+A friend says a tiny company's shares are "going to the moon". He's very sure.
+- Put in $100 for fun | 100 | 0 | 2 | 0 | Just $100.
+> 15%: cash 600, say "It went to the moon. $600!" | else: say "It went to zero. The moon was a lie."
+- Stick to your plan | 0 | 0 | 1 | 0 | You stick to your plan. Boring is good.
+
+# Forty Checks a Day | neutral | Smartphone | invests |
+You check your investing app 40 times a day. Your mood goes up and down with it.
+- Turn off notifications | 0 | 0 | 4 | 0 | You check once a month. Calm returns.
+- Keep checking | 0 | 0 | -3 | 0 | Up, down, up, down. Your heart can't take it.
+
+# Your First Dividend | neutral | Coins | invests |
+A company you own just paid you a dividend. $25. For doing nothing.
+- Reinvest it | 0 | 0 | 3 | 0 | You put it back in. Money making money.
+- Spend it on lunch | 0 | 25 | 4 | 0 | A $25 lunch, paid for by a company.
+
+# All in One Stock | challenge | Layers | invests |
+All your investments are in one company. A friend says that's risky.
+- Spread it out | 0 | 0 | 2 | 0 | You move some to an index fund. Sleep improves.
+- Keep it, you believe in it | 0 | 0 | 0 | 0 | You keep it.
+> 20%: say "The company has a bad year. So do you."
+
+# The Crypto Friend | challenge | Coins | |
+A friend has made "a fortune" in crypto and wants you to buy a coin you've never heard of.
+- Put in $50 for fun | 50 | 0 | 2 | 0 | Just $50 you can lose.
+> 20%: cash 200, say "It goes up. You sell at $200 and stop there." | else: say "It drops 90%. You learn a $50 lesson."
+- Say no | 0 | 0 | 0 | 0 | You'll keep your money in things you understand.
+
+# The Fees Eating Your Returns | neutral | Calculator | invests |
+You notice your fund charges 2.5% a year. A cheap index fund charges 0.2%.
+- Switch to the cheap one | 0 | 0 | 3 | 0 | Over 30 years, the difference could be huge.
+- Too much effort | 0 | 0 | 0 | 0 | The fees keep nibbling.
+
+# Invest Every Payday | opportunity | RefreshCw | invests, payday |
+You could set $50 to invest automatically every payday.
+- Set it up | 0 | 0 | 3 | 0 | Automatic. You'll forget about it, which is the point.
+> flag auto_invest 52w
+- Invest when you remember | 0 | 0 | 0 | 0 | You'll remember. Sometimes.
+
+# Record High | neutral | ArrowUp | invests |
+The market just hit a record high. Everyone says it's about to crash. They said that last year.
+- Keep investing as normal | 0 | 0 | 2 | 0 | You stick to your plan.
+- Sell and wait for the crash | 0 | 0 | -1 | 0 | You sell. It keeps going up for a year.
+
+# One Year of Investing | neutral | Calendar | invests |
+It's been a year since you started investing. You've made a bit, lost a bit, and learned a lot.
+- Write down what you learned | 0 | 0 | 3 | 0 | Your three lessons: start small, ignore noise, don't sell in a panic.
+- Celebrate quietly | 0 | 0 | 2 | 0 | You're an investor now. Weird.
+
+# Explaining Stocks to Mom | neutral | Phone | invests |
+Your mom asks what "the stock market" is and whether it's "like a chama".
+- Explain it patiently | 0 | 0 | 2 | 0 | Thirty minutes later, she says "so like a chama". Close enough.
+> mom +3
+- Say it's complicated | 0 | 0 | 0 | 0 | She tells her friends you're "in business".
+
+# Your Company Is in the News | neutral | Tv | invests |
+A company you own shares in is all over the news. A scandal.
+- Read past the headline | 0 | 0 | 1 | 0 | It's not as bad as it sounds. You hold.
+- Panic | 0 | 0 | -3 | 0 | You panic-read for two hours. Nothing changes.
+
+# Sell for a Holiday? | challenge | Luggage | invests |
+Your investments are up. You could sell some and take a holiday.
+- Take the holiday | 0 | 0 | 6 | 0 | You sell a slice and go. Investments are for living, too.
+- Keep them invested | 0 | 0 | 1 | 0 | You let them grow.
+
+# The Investing Influencer | neutral | Video | invests |
+An influencer with a sports car says his course will make you rich. $300.
+- Skip it | 0 | 0 | 1 | 0 | You realise the course is how he got the car.
+- Buy the course | 300 | 0 | 0 | 0 | It's 4 hours of him talking about his car.
+
+# Tax on Gains | neutral | Receipt | invests |
+You sold some shares at a profit. Someone mentions you might owe tax on the gain.
+- Look it up and set some aside | 0 | 0 | 1 | 0 | You set aside a bit, just in case.
+- Ignore it | 0 | 0 | 1 | 0 | You ignore it.
+> 20%: cash -80, say "A tax letter arrives. $80 owed."
+
+# Your First $100 in the Market | opportunity | TrendingUp | !invests, balance>=2000 |
+Jordan says start with $100. "Just to learn how it feels."
+- Do it | 0 | 0 | 2 | 0 | You open the investments screen and buy your first $100 of something sensible.
+> flag first_invest_try 26w
+- Not yet | 0 | 0 | 0 | 0 | Maybe next month.
+
+# Waiting for the Right Time | neutral | Hourglass | !invests, balance>=2000 |
+You've been waiting for the "right time" to invest for two years.
+- Start this month | 0 | 0 | 2 | 0 | There's no right time. There's just now.
+> flag first_invest_try 26w
+- Keep waiting | 0 | 0 | -1 | 0 | The right time will come. Probably.
+
+# Uncle Says It's Gambling | neutral | Dices | !invests |
+Your uncle says investing is gambling and you should buy land instead.
+- Explain the difference | 0 | 0 | 2 | 0 | He listens. He still thinks land.
+- Nod along | 0 | 0 | 0 | 0 | You nod. You'll do your own research.
+
+# The Robot Adviser | opportunity | Cpu | !invests, balance>=2000 |
+An app offers to invest for you automatically. Low fees, no decisions.
+- Try it with a small amount | 0 | 0 | 2 | 0 | You put in a little and watch.
+> flag first_invest_try 26w
+- Not ready | 0 | 0 | 0 | 0 | You're not ready.
+
+# Jordan's Portfolio | neutral | Users | !invests |
+Jordan shows you their investing app. They started with $50 two years ago.
+- Ask them to show you how | 0 | 0 | 3 | 0 | An hour of Jordan's best teacher voice.
+> bestie +3; flag first_invest_try 26w
+- Say it's not for you | 0 | 0 | 0 | 0 | Jordan shrugs. "Offer stands."
+
+# The Pension Match | opportunity | PiggyBank | !invests, employed |
+{company} matches pension contributions up to 5%. You're not signed up. It's free money.
+- Sign up | 0 | 0 | 3 | 0 | Free money. You sign up the same day.
+> flag pension_saver 520w
+- Later | 0 | 0 | 0 | 0 | Later is a big word.
+
+# Gold, Land or Stocks? | neutral | Scale | !invests, balance>=2000 |
+Everyone has an opinion: gold, land, stocks or "a business". You have $2,000 and a headache.
+- Read for a week, then decide | 0 | 0 | 1 | 0 | You read and decide to start small with stocks.
+> flag first_invest_try 26w
+- Keep it in savings | 0 | 0 | 0 | 0 | Savings for now.
+
+# The 30% Return App | challenge | AlertTriangle | !invests |
+An app promises 30% returns a month on your savings. "Guaranteed."
+- Close it | 0 | 0 | 1 | 0 | Nothing is guaranteed at 30% a month. Except losing it.
+- Try $100 | 100 | 0 | 0 | 0 | You try $100.
+> say "It shows a profit. You can't withdraw it. Then the app disappears."
+
+# Index Fund or One Stock? | neutral | Layers | !invests, balance>=2000 |
+You're ready to start. A whole-market fund or one company you love?
+- The whole-market fund | 0 | 0 | 2 | 0 | Boring and smart.
+> flag first_invest_try 26w
+- The company you love | 0 | 0 | 2 | 0 | Exciting and risky.
+> flag first_invest_try 26w
+
+# Too Scared to Start | neutral | Frown | !invests, balance>=3000 |
+You know you should invest, but what if you lose it all?
+- Start tiny | 0 | 0 | 2 | 0 | $20. If it goes to zero, it's a pizza.
+> flag first_invest_try 26w
+- Stay in cash | 0 | 0 | -1 | 0 | Safe. And slowly shrinking.
+
+# The Phone Contract Says No | neutral | Smartphone | credit<550 |
+You tried to get a phone on contract. The shop says your credit score is too low.
+- Buy a cheaper phone outright | 120 | 0 | 0 | 0 | A cheaper phone, paid in full. No monthly bill.
+- Ask what would change their mind | 0 | 0 | 1 | 0 | The assistant whispers: "Pay your bills on time for six months."
+> flag credit_rebuild 26w
+
+# The Flat Wants a Credit Check | challenge | Key | credit<550, !owner |
+A flat you love asks for a credit check before you can rent it.
+- Be upfront and offer a bigger deposit | 0 | 0 | 1 | 0 | You explain and offer an extra month's deposit.
+> 50%: say "They say yes, if you pay the deposit. You keep it in mind for when you move." | else: say "They pick someone else. You learn what your score costs you."
+- Hope they don't look closely | 0 | 0 | -2 | 0 | They look closely.
+
+# The Secured Card | opportunity | CreditCard | credit<550 |
+A bank offers a "credit builder" card: you put down $100, and that's your limit. Use it, pay it off, and your score grows.
+- Get it and pay it off every month | 100 | 0 | 2 | 0 | Small spends, paid in full. Every month.
+> flag credit_rebuild 26w; 70%: credit +15, say "Six months later your score is up." | else: credit +5
+- Not interested | 0 | 0 | 0 | 0 | Your score stays where it is.
+
+# Why Is My Score So Low? | neutral | Search | credit<550 |
+You finally check your credit report. There's a loan on it you don't recognise.
+- Dispute it | 0 | 0 | -1 | 0 | Forms, emails and a long call.
+> 60%: credit +25, say "It was a mistake. It comes off, and your score jumps." | else: say "It was a loan app you forgot about. It's real."
+- Ignore it | 0 | 0 | -2 | 0 | You close the report.
+
+# Credit Repair, Guaranteed | challenge | AlertTriangle | credit<550 |
+A company promises to "repair your credit in 30 days" for $200.
+- Pay them | 200 | 0 | 1 | 0 | You pay.
+> say "They send you a template letter you could have written yourself. Your score doesn't move."
+- Do it yourself for free | 0 | 0 | 1 | 0 | You check your report and pay one old bill.
+> credit +5
+
+# The Account Upgrade | neutral | Landmark | credit<550 |
+You ask your bank to upgrade your account. They say no because of your score.
+- Ask what they need to see | 0 | 0 | 1 | 0 | "A year of on-time payments." Now you know.
+> flag credit_rebuild 26w
+- Close the account in a huff | 0 | 0 | 1 | 0 | You close it. Closing old accounts can lower your score.
+> credit -5
+
+# Six Months on Time | neutral | Calendar | credit<550, debt |
+You've paid every bill on time for six months. It's boring. It's working.
+- Keep the streak going | 0 | 0 | 3 | 0 | Another month, another on-time payment.
+> credit +15
+- Skip one, it's just one | 0 | 0 | 1 | 0 | You skip one.
+> credit -20; say "One late payment knocks off months of progress."
+
+# The Old $40 Phone Bill | neutral | Phone | credit<550 |
+Your credit report shows a $40 phone bill you never paid, from three years ago.
+- Pay it off now | 40 | 0 | 2 | 0 | $40. It changes to "settled".
+> credit +10
+- It's three years old | 0 | 0 | 0 | 0 | It stays on your report.
+
+# Up 20 Points | neutral | ArrowUp | credit<550 |
+Your score went up 20 points this month. It's still low, but it's moving.
+- Keep going | 0 | 0 | 4 | 0 | Small wins are still wins.
+> flag credit_rebuild 26w
+- Treat yourself on the card | 0 | 0 | 2 | 0 | A little treat on credit.
+> debt 50 24% 6m "Card"
+
+# Will Mom Co-Sign? | challenge | HandHeart | credit<550 |
+You need a loan and your score is too low. Your mom could co-sign. If you miss payments, it hurts her score too.
+- Ask her | 0 | 0 | 0 | 0 | You ask.
+> 60%: mom +2, say "She says yes, and makes you promise. You keep the promise." | else: mom -3, say "She says no. She's right to."
+- Don't put that on her | 0 | 0 | 1 | 0 | You find another way.
+
+# The Electricity Deposit | neutral | Zap | credit<550 |
+The power company wants a $100 deposit because of your score. You'll get it back in a year.
+- Pay it | 100 | 0 | 0 | 0 | $100 gone for now. Back in a year, with luck.
+> 80%: cash 100, say "A year later it's refunded."
+- Argue | 0 | 0 | -2 | 0 | You argue. They don't care. You pay it anyway.
+> cash -100
+
+# Their Score Is 790 | neutral | Heart | credit<550, partner |
+{partner} mentions {his} credit score is 790. Yours is less than that. A lot less.
+- Tell {him} yours | 0 | 0 | 1 | 0 | You tell {him}.
+> partner +3; say "{He} offers to help you make a plan. No judgement."
+- Change the subject | 0 | 0 | -2 | 0 | You talk about dinner instead.
+
+# Five Offers in the Post | neutral | Mail | credit>=700 |
+Five credit card offers arrived this week. "You're pre-approved!"
+- Shred them all | 0 | 0 | 2 | 0 | You shred them. You don't need more cards.
+- Open one for the sign-up bonus | 0 | 0 | 2 | 0 | You open one for the $100 bonus.
+> cash 100; credit -5; flag credit_card 52w
+
+# The Premium Card | neutral | Gem | credit>=700 |
+A bank offers a shiny metal card. $200 a year, with airport lounges and "status".
+- Get it | 200 | 0 | 3 | 0 | You use the lounge once. The free snacks are very good.
+- No thanks | 0 | 0 | 0 | 0 | You keep your plastic card.
+
+# Co-Sign My Loan? | challenge | Users | credit>=700 |
+A friend asks you to co-sign their car loan. If they miss payments, it's your score.
+- Say no, kindly | 0 | 0 | 1 | 0 | You explain why. They're disappointed.
+> friends -3
+- Co-sign it | 0 | 0 | 0 | 0 | You sign.
+> 60%: friends +4, say "They pay every month. Phew." | else: credit -30, friends -4, say "They miss three payments. Your score drops."
+
+# Refinance at a Lower Rate | opportunity | Calculator | credit>=700, debt |
+With your good score, a bank offers to take over your debt at a lower rate.
+- Refinance it | 0 | 0 | 2 | 0 | Lower rate, lower payments.
+> cash 120; say "Over the year, you save about $120 in interest."
+- Leave it | 0 | 0 | 0 | 0 | Too much paperwork.
+
+# 750 | neutral | Award | credit>=740 |
+Your credit score just passed 750. That's "excellent" in most places.
+- Screenshot it | 0 | 0 | 5 | 0 | You show Jordan. Jordan says "nerd" and is proud of you.
+> bestie +2
+- Keep it humble | 0 | 0 | 3 | 0 | You keep it to yourself. You know.
+
+# Close the Old Card? | neutral | CreditCard | credit>=700 |
+You have an old card you never use. Closing it would shorten your credit history.
+- Keep it open, unused | 0 | 0 | 1 | 0 | It sits in a drawer, helping your score.
+- Close it | 0 | 0 | 1 | 0 | You close it.
+> credit -10
+
+# Five Cards for Five Bonuses | challenge | Layers | credit>=700 |
+A blog says you can open five cards for five sign-up bonuses.
+- Open all five | 0 | 0 | 2 | 0 | Five applications in a week.
+> cash 150; credit -25; say "Five bonuses. Five hard searches on your report."
+- Don't | 0 | 0 | 0 | 0 | Your score stays shiny.
+
+# The Car Dealer's Finance | challenge | Car | credit>=700 |
+A car dealer says, "with your score, we can get you anything!" You came in for a test drive.
+- Leave after the test drive | 0 | 0 | 2 | 0 | You enjoy the drive and walk away.
+- Ask about the finance | 0 | 0 | 0 | 0 | You listen to a 40-minute pitch. You leave confused.
+
+# The Job With a Training Fee | challenge | Briefcase | !employed |
+A company offers you a job, but first you need to pay a $150 "training fee".
+- Walk away | 0 | 0 | 2 | 0 | Real jobs don't charge you to work.
+- Pay the fee | 150 | 0 | 1 | 0 | You pay.
+> say "The office address is an empty shop. The phone number is dead."
+
+# The QR Code on the Meter | emergency | ParkingCircle | vehicle |
+A sticker on the parking meter says "Scan to pay". It looks a bit wonky.
+- Pay at the machine instead | 0 | 0 | 1 | 0 | You pay at the machine. Later you hear the stickers were fake.
+- Scan it | 0 | 0 | 0 | 0 | You scan it.
+> 60%: cash -120, say "It was a fake. Someone used your card details for $120." | else: say "It was real. This time."
+
+# Charity at the Door | neutral | DoorOpen | |
+Someone at the door is collecting for a children's charity. No badge, cash only.
+- Give to a charity online instead | 10 | 0 | 2 | 0 | You donate online to a real charity.
+- Give cash | 20 | 0 | 1 | 0 | You give $20.
+> 50%: say "Your neighbour says they came yesterday too, for a different charity."
+
+# The Voice That Sounds Like Mom | emergency | PhoneCall | |
+A call from an unknown number. It sounds exactly like your mom. "I'm in trouble, send $300 now."
+- Hang up and call Mom's real number | 0 | 0 | 1 | 0 | Mom answers, cooking. "What trouble? I'm making stew."
+> mom +2
+- Send it, fast | 300 | 0 | -4 | 0 | You send it.
+> say "Mom calls an hour later. She's fine. The voice was fake."
+
+# A Flat That's Too Cheap | challenge | Key | !owner |
+A beautiful flat for half the usual rent. The "owner" is abroad and wants a deposit before you see it.
+- Insist on viewing first | 0 | 0 | 1 | 0 | They stop replying. Funny that.
+- Send the deposit | 400 | 0 | 2 | 0 | You send $400.
+> say "The flat's real. The 'owner' isn't. Someone else lives there."
+
+# Please Send It Back | challenge | Smartphone | |
+Someone sent you $50 "by mistake" on mobile money and is begging you to send it back.
+- Ask your provider to reverse it | 0 | 0 | 1 | 0 | You call your provider.
+> say "The provider says the $50 was never sent. It was a fake message."
+- Send $50 back | 50 | 0 | 0 | 0 | You send it.
+> say "There was no $50. The message was fake. Yours was real."
+
+# The Unbelievable Prices | neutral | ShoppingBag | |
+An online shop sells designer trainers at 80% off.
+- Check the reviews first | 0 | 0 | 1 | 0 | The shop is three days old. You close the tab.
+- Buy a pair | 60 | 0 | 2 | 0 | You order.
+> 80%: say "Nothing arrives. The website is gone." | else: say "They arrive. They're fake, and one is bigger than the other."
+
+# You Won a Lottery You Never Entered | neutral | Gift | |
+A text says you've won $5,000 in a lottery. Just pay a $25 "release fee".
+- Delete it | 0 | 0 | 1 | 0 | You never entered. You delete it.
+- Pay the $25 | 25 | 0 | 0 | 0 | You pay.
+> say "Then there's a $100 'tax fee'. You stop there."
+
+# Your Match Talks About Crypto | challenge | Heart | single |
+A match online is charming, attractive and keeps talking about a "trading platform" that made them rich.
+- Unmatch | 0 | 0 | 1 | 0 | You unmatch. Love doesn't come with a trading platform.
+- Try their platform | 200 | 0 | 2 | 0 | You put in $200.
+> say "The platform shows huge profits. You can't withdraw. Your match stops replying."
+
+# Concert Tickets on Social Media | neutral | Music | |
+The concert sold out. Someone online is selling tickets below face value.
+- Buy from the official resale site | 70 | 0 | 5 | 0 | More expensive, but real. Great show.
+- Buy from the stranger | 40 | 0 | 2 | 0 | You pay $40.
+> 70%: say "The tickets are fake. You watch the concert on someone's story." | else: say "They're real! Lucky."
+
+# Send Me Your Half | neutral | MessageCircle | |
+A friend always pays for the ride and says "send me your half later". You've forgotten three times.
+- Pay it back right now | 25 | 0 | 2 | 0 | You send it with a sorry emoji.
+> friends +3
+- Wait for them to remind you | 0 | 0 | 0 | 0 | They remind you. It's awkward.
+> friends -2
+
+# Payday Feeling | neutral | Sparkles | payday |
+It's payday. You feel rich. You know this feeling lasts three days.
+- Pay bills and savings first | 0 | 0 | 2 | 0 | Bills, savings, then fun. The feeling lasts longer.
+> flag saver_habit 26w
+- Treat yourself first | 80 | 0 | 5 | 0 | A fancy lunch. Payday tastes amazing.
+
+# The Budget App | opportunity | Calculator | |
+A free budget app sorts your spending by colour. Your takeaway colour is the biggest.
+- Use it for a month | 0 | 0 | 2 | 0 | You see where the money goes. You cut the biggest colour in half.
+> cash 60
+- Uninstall it | 0 | 0 | 1 | 0 | Some things are better not seen.
+
+# Cash in Envelopes | neutral | Mail | |
+Your aunt swears by cash envelopes: food, transport, fun. When an envelope is empty, that's it.
+- Try it for a month | 0 | 0 | 1 | 0 | The fun envelope empties on day 9. You learn a lot.
+> cash 40
+- Too old-school | 0 | 0 | 0 | 0 | You stick with your card.
+
+# Subscription Audit | neutral | Receipt | |
+You list all your subscriptions. There are nine. You use three.
+- Cancel six | 0 | 0 | 3 | 0 | $45 a month back. You feel like a genius.
+> cash 45
+- Keep them all | 0 | 0 | 0 | 0 | You might watch that cooking channel. One day.
+
+# The Price of Bread | neutral | ShoppingBag | |
+Bread went up again. So did eggs. So did everything.
+- Switch to the shop's own brand | 0 | 0 | 1 | 0 | Same bread, cheaper bag.
+> cash 20
+- Keep buying what you like | 0 | 0 | 1 | 0 | You like what you like.
+
+# Buying in Bulk With Friends | opportunity | Box | |
+Three friends want to buy rice, oil and soap in bulk and split it. It's 30% cheaper.
+- Join in | 30 | 0 | 2 | 0 | A big bag of rice and a cheaper month.
+> friends +3; cash 15
+- Skip it | 0 | 0 | 0 | 0 | You don't have room for 25kg of rice.
+
+# Takeaway Every Night | neutral | Utensils | |
+You've ordered takeaway every night this week. The delivery rider knows your name.
+- Cook for the next week | 0 | 0 | 1 | 0 | You cook. It's fine. Your wallet is happy.
+> cash 70
+- Order again | 15 | 0 | 2 | 0 | The rider says "hello again".
+
+# The No-Fee Bank Account | opportunity | Landmark | |
+Your bank charges $8 a month in fees. Another bank charges nothing.
+- Switch banks | 0 | 0 | -1 | 0 | An afternoon of forms. $96 a year saved.
+> cash 24
+- Stay put | 0 | 0 | 0 | 0 | Switching is a hassle.
+
+# A Money Date With Yourself | neutral | Coffee | |
+A friend has a monthly "money date": coffee, a notebook and a look at their spending.
+- Try it | 4 | 0 | 2 | 0 | Coffee and a notebook. You spot two things to cut.
+> flag saver_habit 26w
+- Sounds boring | 0 | 0 | 0 | 0 | It does sound boring. It's also useful.
+
+# The Family Group Chat | challenge | Users | |
+Three relatives asked for money in the family group chat this month. You're the one they think has money.
+- Set a monthly family budget | 0 | 0 | 2 | 0 | $50 a month for family, and that's the limit. You say it kindly.
+> mom +1
+- Send to everyone | 120 | 0 | -2 | 0 | You send to everyone. Next month, there are four requests.
+> mom +3
+
+# Choosing Places for Everyone | neutral | Users | |
+You realise you always pick restaurants your friend can't afford. They never say anything.
+- Pick cheaper places | 0 | 0 | 2 | 0 | Street food and long talks. Your friend relaxes.
+> friends +4
+- Keep picking your favourites | 0 | 0 | 0 | 0 | Your friend starts cancelling.
+> friends -3
+
+# The Expensive Friend | challenge | Gem | |
+A friend always picks the priciest brunch spot and orders champagne.
+- Suggest your place for brunch | 15 | 0 | 2 | 0 | You host. Pancakes at home. It's lovely.
+> friends +2
+- Go along with it | 60 | 0 | 2 | 0 | $60 brunch. Again.
+
+# Four Weddings, Two Months | challenge | Gem | |
+You have four weddings in two months. Gifts, outfits and transport add up.
+- Set a budget for each | 80 | 0 | 1 | 0 | $20 each, one outfit, four great parties.
+> friends +2
+- Go all out at each one | 300 | 0 | 3 | 0 | You look great in every photo. Your account looks thin.
+> friends +4
+
+# The Birthday Week | neutral | Cake | |
+Your birthday is coming. Friends are planning a whole "birthday week".
+- Keep it to one night | 40 | 0 | 4 | 0 | One great night. Perfect.
+> friends +3
+- Do the whole week | 200 | 0 | 6 | 0 | Seven days of celebrating. Your account needs a nap.
+> friends +5
+
+# Let's Talk About Money | neutral | Heart | partner, stage:committed+ |
+{partner} suggests sitting down to talk about money: what you earn, owe and want.
+- Do it, honestly | 0 | 0 | 2 | 0 | It's awkward for ten minutes and wonderful after.
+> partner +6
+- Avoid it | 0 | 0 | -1 | 0 | You say "another time". {He} notices.
+> partner -3
+
+# Who Pays on Dates? | neutral | Wine | stage:dating |
+You've been on four dates with {partner}. The bill keeps landing in the middle of the counter.
+- Take turns paying | 0 | 0 | 2 | 0 | You agree to take turns. Simple.
+> partner +3
+- Always offer to pay | 40 | 0 | 2 | 0 | You pay again. {He} says thanks, a bit awkwardly.
+> partner +1
+
+# The Kids' School Shoes | neutral | Footprints | kids_home |
+{kid} needs new school shoes. Again. Their feet grow every time you look.
+- Buy good shoes that last | 45 | 0 | 2 | 0 | Good shoes. They last the whole year.
+> kids +3
+- Buy cheap ones | 15 | 0 | 0 | 0 | Cheap shoes. They're done by half-term.
+
+# Pocket Money | neutral | Coins | kid_age:6-12 |
+{kid} wants pocket money "like everyone else".
+- $2 a week, and teach saving | 0 | 0 | 3 | 0 | {Kid} saves for a month and buys a toy. Proud face.
+> kids +4
+- Say no | 0 | 0 | 0 | 0 | {Kid} sulks for a day.
+> kids -2
+
+# Sending Money Home | neutral | Send | |
+Your mom needs $60 for medicine. She hasn't asked, but you know.
+- Send it without being asked | 60 | 0 | 3 | 0 | She calls to say thank you, and that you shouldn't have.
+> mom +5
+- Wait for her to ask | 0 | 0 | -1 | 0 | She never asks. She goes without.
+> mom -2
+
+# Your Turn for the Payout | opportunity | Coins | |
+Your savings group pays out to one member a month. This month it's your turn: $600.
+- Save it | 0 | 600 | 3 | 0 | $600 straight to savings.
+- Spend it on something big | 400 | 600 | 4 | 0 | You buy the thing you've wanted for a year, and save the rest.
+
+# Own Brand or Big Brand? | neutral | ShoppingBag | |
+You compare the shop's own-brand cereal to the big brand. Same ingredients. Half the price.
+- Go own-brand | 0 | 0 | 1 | 0 | Nobody can tell. Not even you.
+> cash 15
+- Stay loyal | 0 | 0 | 1 | 0 | The big brand has a nicer box.
+
+# Phone Insurance | neutral | Shield | |
+The phone shop offers insurance: $7 a month for your phone.
+- Get it | 0 | 0 | 1 | 0 | You get it.
+> 20%: say "Your phone breaks in month four. Replaced, free." | else: say "Nothing breaks. You've paid $84 for peace of mind."
+- Skip it and be careful | 0 | 0 | 0 | 0 | You buy a good case.
+> 15%: cash -150, say "It falls in a puddle. No insurance, a $150 repair."
+
+# The Extended Warranty | neutral | ShieldAlert | |
+You're buying a $200 kettle. The till offers a $60 extended warranty.
+- Say no thanks | 0 | 0 | 1 | 0 | It's a kettle.
+- Buy the warranty | 60 | 0 | 0 | 0 | It's a kettle with a warranty.
+
+# The Free Trial | neutral | Timer | |
+You signed up for a free trial. It ends tomorrow and becomes $20 a month.
+- Cancel it now | 0 | 0 | 2 | 0 | Cancelled. Free stays free.
+- Remember to cancel later | 0 | 0 | 0 | 0 | You'll remember.
+> 70%: cash -20, say "You didn't remember."
+
+# The Discount Code | neutral | Search | |
+You're about to buy something online. Somewhere, there's a discount code.
+- Spend 20 minutes searching | 0 | 0 | 1 | 0 | You find 15% off. Victory.
+> cash 12
+- Just buy it | 0 | 0 | 1 | 0 | Done in one click.
+
+# Second-Hand Sofa | opportunity | Sofa | |
+A neighbour is selling a nice sofa for $80. A new one is $600.
+- Buy it | 80 | 0 | 3 | 0 | It's lovely. It smells slightly of someone else's cat.
+> neighbours +2
+- Wait for a new one | 0 | 0 | 0 | 0 | You keep sitting on the floor.
+
+# The Haircut Price Jump | neutral | Star | |
+Your barber or stylist raised prices by 30%.
+- Stay loyal | 0 | 0 | 2 | 0 | They know exactly what you like. Worth it.
+- Find someone cheaper | 0 | 0 | -1 | 0 | The new one cuts it a bit wonky.
+> cash 20
+
+# A Month of Writing It Down | neutral | BookOpen | |
+A friend dares you to write down everything you spend for a month.
+- Do it | 0 | 0 | 2 | 0 | You spent $90 on snacks. You didn't know that.
+> cash 50
+- No way | 0 | 0 | 0 | 0 | Ignorance is bliss, and a bit expensive.
+
+# Splitting Rent Fairly | challenge | Home | has_roommate |
+Your room is bigger than your roommate's, but you pay the same rent.
+- Offer to pay a bit more | 30 | 0 | 2 | 0 | You offer an extra $30. Your roommate is touched.
+> roommate +6
+- Keep it as is | 0 | 0 | 0 | 0 | It's fine, until it isn't.
+> roommate -3
+
+# The Shared Password | neutral | Tv | |
+Four friends share one streaming account. The service is cracking down.
+- Pay for your own | 12 | 0 | 1 | 0 | You pay for your own. You lose access to everyone's watch history.
+- Split the family plan | 4 | 0 | 2 | 0 | A family plan, four ways. $4 each.
+> friends +2
+
+# The Rich Friend's Holiday | challenge | Plane | |
+A rich friend invites you on holiday. Their idea of "cheap" is $1,200.
+- Say you can't, honestly | 0 | 0 | 1 | 0 | They suggest a weekend at their family's place instead. Free.
+> friends +3
+- Go and put it on credit | 0 | 0 | 6 | 0 | An amazing week. An amazing bill.
+> debt 1200 24% 12m "Holiday on credit"; friends +4
+
+# Fuel Prices Jump | neutral | Fuel | vehicle |
+Fuel went up 15% overnight.
+- Walk or bus when you can | 0 | 0 | 1 | 0 | You drive less. You walk more.
+> cash 30
+- Drive as normal | 30 | 0 | 0 | 0 | The car stays, the money goes.
+
+# The $250 Payday Cart | neutral | ShoppingBag | payday |
+Payday. Your cart has $250 of things you "need".
+- Leave it for 48 hours | 0 | 0 | 1 | 0 | Two days later, you only want two things.
+> cash -40
+- Check out now | 250 | 0 | 5 | 0 | Everything arrives Thursday.
+
+# The Harambee | neutral | HandHeart | |
+A friend's father passed away. Everyone is contributing for the funeral.
+- Give what you can | 20 | 0 | 2 | 0 | You give $20 and a hug.
+> friends +4
+- Give more than you can | 80 | 0 | 1 | 0 | You give $80. It's the right thing, and it hurts.
+> friends +5
+
+# The Extra Item on the Bill | neutral | Receipt | |
+The restaurant bill has a dessert nobody ordered.
+- Point it out politely | 0 | 0 | 2 | 0 | They take it off with an apology.
+- Pay it, it's awkward | 8 | 0 | -1 | 0 | You pay for an invisible dessert.
+
+# Your Bank Changed Its Fees | neutral | Landmark | |
+A tiny email says your bank's transfer fees are going up next month.
+- Read the email properly | 0 | 0 | 1 | 0 | You switch to the free transfer option it buries at the bottom.
+> cash 20
+- Ignore it | 0 | 0 | 0 | 0 | Next month, every transfer costs a bit more.
+> cash -15
+
+# Cash-Only Week | neutral | Banknote | |
+A friend says paying with cash makes you spend less. Try it for a week?
+- Try it | 0 | 0 | 1 | 0 | Watching notes leave your hand hurts. You spend $40 less.
+> cash 40
+- Cards are easier | 0 | 0 | 0 | 0 | Tap, tap, tap.
+
+# Pay in Parts First | opportunity | Calendar | |
+A shop lets you pay for a $300 bed in parts, and you take it home when it's paid. No interest.
+- Pay in parts | 0 | 0 | 2 | 0 | Three months of small payments. Then a new bed, all yours.
+> cash -300
+- Buy now on credit | 0 | 0 | 3 | 0 | You sleep on it tonight, and pay interest for a year.
+> debt 300 30% 12m "Bed on credit"
+
+# The Money Book | neutral | BookOpen | |
+Jordan lends you a book about money. It's quite thick.
+- Read it | 0 | 0 | 2 | 0 | Three things stick: pay yourself first, avoid high-interest debt, start early.
+> flag saver_habit 26w
+- Use it as a coaster | 0 | 0 | 0 | 0 | It's a great coaster.
+
+# Your Money Personality | neutral | Sparkles | |
+An online quiz says you're a "Spontaneous Spender". It's very accurate.
+- Laugh, then set one rule | 0 | 0 | 2 | 0 | Your rule: sleep on any buy over $50.
+> flag saver_habit 26w
+- Wear it with pride | 0 | 0 | 2 | 0 | You add it to your bio.
+
+# How Much to Tip? | neutral | Coins | |
+The service was great. The tip screen offers 15%, 20% or 25%.
+- Tip what feels right | 6 | 0 | 2 | 0 | You tip well. The waiter beams.
+- Tip the minimum | 2 | 0 | 0 | 0 | You tip a little. The waiter nods.
+
+# I Need It Back | challenge | Wallet | |
+A friend who lent you $100 months ago needs it back. Today. Their rent is due.
+- Pay them back today | 100 | 0 | 2 | 0 | You pay it. Your friendship is safe.
+> friends +3
+- Ask for another week | 0 | 0 | -2 | 0 | They say okay, tightly.
+> friends -5
+
+# The Habit Pays Off | neutral | PiggyBank | flag:saver_habit, balance>=1000 |
+All those small transfers added up. Your savings are bigger than they've ever been, and you barely noticed.
+- Raise the transfer a little | 0 | 0 | 3 | 0 | A little more each month. Future you is getting rich slowly.
+> flag saver_habit 52w
+- Celebrate with a small treat | 25 | 0 | 4 | 0 | A treat, paid for in cash, guilt-free.
+
+# Your Score Is Climbing | neutral | ArrowUp | flag:credit_rebuild |
+Months of paying on time are showing. Your credit score app has a little green arrow.
+- Keep doing exactly this | 0 | 0 | 3 | 0 | Boring and on time. It works.
+> credit +15; unflag credit_rebuild
+- Apply for a new card to test it | 0 | 0 | 1 | 0 | A hard search, and a card you don't need.
+> credit -5
+
+# Six Months In | neutral | TrendingUp | invests, flag:first_invest_try |
+You started investing six months ago. It's up a bit, down a bit, and you're still here.
+- Add a little every month | 0 | 0 | 3 | 0 | You set up a small monthly top-up.
+> flag auto_invest 52w; unflag first_invest_try
+- Leave it as it is | 0 | 0 | 1 | 0 | You leave it to grow.
+> unflag first_invest_try
+
+# The Plan Is Working | opportunity | ClipboardCheck | flag:debt_plan, debt |
+You look at your debt plan. You're ahead of schedule.
+- Put $100 extra on it | 0 | 0 | 3 | 0 | Ahead of schedule, and a bit more.
+> pay_debt 100
+- Take a breather this month | 0 | 0 | 2 | 0 | You keep to the plan and breathe.
+
+# Debt-Free Day | neutral | PartyPopper | flag:debt_plan, !debt |
+You made the last payment. No cards, no loans, no apps. Nothing.
+- Throw a small party | 30 | 0 | 8 | 0 | Jordan brings a cake that says "OWE NOTHING". You cry a bit.
+> bestie +4; unflag debt_plan
+- Start saving what you used to pay | 0 | 0 | 6 | 0 | The money that went to debt now goes to you.
+> unflag debt_plan; flag saver_habit 52w
+
+# Before the 0% Ends | opportunity | Timer | flag:zero_interest, debt |
+Your 0% interest period ends soon. After that, the normal rate kicks in.
+- Pay $200 extra before it ends | 0 | 0 | 2 | 0 | Less left when the interest comes back.
+> pay_debt 200
+- Leave it | 0 | 0 | 0 | 0 | You'll deal with it then.

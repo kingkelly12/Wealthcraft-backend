@@ -161,12 +161,17 @@ def purchase_asset(current_user_id: str):
         ProfileService.recalculate_monthly_income(uuid.UUID(current_user_id))
         ProfileService.recalculate_net_worth(uuid.UUID(current_user_id))
 
+        # A business is one to run, not just hold: followers hear they started running it, and the tap
+        # shows them businesses they could start (push_notification_service.DISCOVER).
+        from app.game import economy
+        is_business = economy.is_business(asset.get('category'))
         ExpoPushService.notify_followers_of_financial_move(
             supabase_client=supabase,
             user_id=current_user_id,
-            move_type='buy_asset',
+            move_type='start_business' if is_business else 'buy_asset',
             item_name=asset['name'],
-            amount=float(total_price)
+            amount=float(total_price),
+            asset_id=asset.get('id') if is_business else None,
         )
 
         try:
@@ -279,7 +284,7 @@ def get_assets_overview(current_user_id: str):
                 drift, vol = game_market.params(a)
                 a['expected_growth_pct'] = round(drift * 100, 1)
                 a['volatility_pct'] = round(vol * 100)
-            listings.append({**a, 'lock_years': LOCK_YEARS.get(a.get('category')), 'income': economy.income_figures(a.get('monthly_income'), 1, a.get('price'), a.get('category'), a.get('risk_level'))})
+            listings.append({**a, 'lock_years': LOCK_YEARS.get(a.get('category')), 'income': economy.income_figures(a.get('monthly_income'), 1, a.get('price'), a.get('category'), a.get('risk_level'), a.get('name'))})
         events = [{'headline': f"{e['emoji']} {e['title']}", 'body': e['body'],
                    'analyst_tip': 'Big swings are normal. Selling in a panic is how most people lose money.',
                    'market_mood': 'Crash' if (e.get('shock_pct') or 0) < 0 else 'Boom',
@@ -312,7 +317,7 @@ def with_income_figures(holdings):
     for h in holdings:
         a = by_name.get(h.get('name'), {})
         h['income'] = economy.income_figures(a.get('monthly_income'), h.get('quantity') or 1,
-                                             h.get('purchase_price'), a.get('category') or h.get('asset_type'), a.get('risk_level'))
+                                             h.get('purchase_price'), a.get('category') or h.get('asset_type'), a.get('risk_level'), h.get('name'))
     return holdings
 
 

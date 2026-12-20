@@ -307,10 +307,12 @@ class ExpoPushService:
         move_type: str,
         item_name: str,
         amount: Optional[float] = None,
-        profit: Optional[float] = None
+        profit: Optional[float] = None,
+        asset_id: Optional[str] = None,
     ) -> None:
         """Record the move on the player's own profile, then tell everyone following them (push + in-app
-        feed) in the background."""
+        feed) in the background. Most moves open the player's profile; a move that shows followers
+        something they could do too (DISCOVER) opens the screen where they'd start it."""
         from app.utils.background_task import run_in_background
 
         cls.record_activity(supabase_client, user_id, move_type, item_name, amount, profit)
@@ -326,28 +328,48 @@ class ExpoPushService:
                     return
 
                 title, body = cls._follower_copy(move_type, username, item_name, amount, profit)
+                kind, screen = cls.follower_destination(move_type, user_id, asset_id)
 
                 # The in-app feed is the history; the push is the alert. Both, always.
                 supabase_client.table('notifications').insert([{
-                    'user_id': fid, 'type': 'student_move', 'title': title, 'message': body,
-                    'related_user_id': user_id, 'read': False,
+                    'user_id': fid, 'type': kind, 'title': title, 'message': body,
+                    'related_user_id': user_id, 'read': False, **({'asset_id': str(asset_id)} if asset_id else {}),
                 } for fid in follower_ids]).execute()
 
                 cls.send_notifications_to_users(
                     supabase_client=supabase_client,
                     user_notifications=[{
                         'user_id': fid, 'title': title, 'body': body,
-                        'data': {'type': 'student_move', 'student_id': user_id, 'screen': f'/profile?id={user_id}'},
+                        'data': {'type': kind, 'student_id': user_id, 'screen': screen},
                     } for fid in follower_ids],
-                    notification_type='student_move',
+                    notification_type=kind,
                 )
             except Exception as e:
                 logger.error(f"Failed to notify followers of move: {e}")
 
         run_in_background(background_task)
 
+    # Moves that show followers something they could do too: (notification type, the screen it opens).
+    # The app's notifications list opens the same screen from the type (app/notifications/index.tsx).
+    DISCOVER = {
+        'list_staybnb': 'discover_staybnb',     # their own Staybnb screen: set up a listing, or why they can't yet
+        'start_business': 'discover_business',  # the Business shelf in Investments, with that business picked out
+    }
+
+    @classmethod
+    def follower_destination(cls, move_type: str, user_id: str, asset_id: Optional[str] = None) -> Tuple[str, str]:
+        kind = cls.DISCOVER.get(move_type)
+        if kind == 'discover_staybnb':
+            return kind, f'/staybnb?from={user_id}'
+        if kind == 'discover_business':
+            focus = f'&focus={asset_id}' if asset_id else ''
+            return kind, f'/(tabs)/investments?category=business&from={user_id}{focus}'
+        return 'student_move', f'/profile?id={user_id}'
+
     # The player's own timeline (their profile's Activity tab): (emoji, what they did).
     _ACTIVITY = {
+        'list_staybnb': ('🛏️', 'Started hosting their {item} on Staybnb'),
+        'start_business': ('🏪', 'Started running {item}'),
         'buy_asset': ('📈', 'Invested in {item}'),
         'sell_asset': ('💰', 'Sold {item}'),
         'buy_liability': ('🛍️', 'Bought the {item}'),
@@ -399,6 +421,10 @@ class ExpoPushService:
             'complete_course': ('📜 Friend Levelled Up', f'{username} completed {item_name}! Their earning potential just went up.'),
             'life_event': ('🎲 Friend Decision', f'{username} made a choice: "{item_name}". How will it impact them?'),
             'buy_home': ('🔑 Friend Bought a Home', f'{username} just bought the {item_name} for {money}. Homeowner era.'),
+            'list_staybnb': ('🛏️ Friend Hosting on Staybnb',
+                             f'{username} put their {item_name} on Staybnb. Got a spare room or a sofa? You could host too.'),
+            'start_business': ('🏪 Friend Runs a Business',
+                               f'{username} started running {item_name}. Price, staff, stock: they call the shots every week. Fancy your own?'),
         }
         if move_type == 'sell_home':
             if isinstance(profit, (int, float)) and profit >= 0:

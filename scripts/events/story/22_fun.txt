@@ -1,0 +1,842 @@
+# New Year, New You | neutral | Sparkles | | 01-01..01-12 New Year ✨
+Everyone is posting resolutions. Jordan's is "drink more water and fewer cocktails".
+- Pick one small resolution | 0 | 0 | 3 | 0 | Just one: a walk every morning. You actually keep it.
+> flag resolution 12w
+- Pick ten big ones | 0 | 0 | 1 | 0 | Gym, Spanish, no sugar, early mornings, a novel... By the 9th, you've kept none.
+
+# Treadmill Queue | neutral | Dumbbell | | 01-02..01-31 New Year ✨
+The gym is packed with new faces in matching outfits. There's a queue for the treadmill.
+- Go early, at 6am | 0 | 0 | 2 | 0 | Empty gym, sunrise through the window. You feel unstoppable.
+- Wait for February | 0 | 0 | 1 | 0 | By February, the gym is empty again. You knew it.
+
+# Valentine's Alone | neutral | Heart | single | 02-10..02-15 Valentine's 💘
+Valentine's Day. Your feed is roses and couple selfies.
+- Host a "Galentine's" or "Palentine's" | 25 | 0 | 5 | 0 | Pizza, cheesy films and friends. Best Valentine's yet.
+> friends +4
+- Treat yourself to flowers | 15 | 0 | 3 | 0 | You buy yourself flowers. They're the nicest in the house.
+
+# Valentine's Together | opportunity | Heart | partner | 02-10..02-15 Valentine's 💘
+Every restaurant is fully booked and charging double for a "special menu".
+- Cook a special dinner at home | 25 | 0 | 4 | 0 | Candles, your best dish and no queue. {partner} loves it.
+> partner +6
+- Pay for the special menu | 120 | 0 | 3 | 0 | Rose petals, a violinist and a very small dessert.
+> partner +4
+
+# The Long Rains | neutral | CloudRain | | 04-01..05-31 Long rains 🌧️
+The rains are here. Roads are rivers and your shoes are always wet.
+- Buy proper boots | 30 | 0 | 3 | 0 | Dry feet. You stomp through puddles like a child.
+- Stay in and wait it out | 0 | 0 | 1 | 0 | You stay in with tea and a blanket. It's quite nice.
+
+# Easter Weekend | neutral | Calendar | | 04-01..04-25 Easter weekend 🐣
+A long weekend. Everyone is going somewhere or doing something.
+- Visit family | 20 | 0 | 4 | 0 | Too much food and a lot of cousins.
+> mom +4
+- Do absolutely nothing | 0 | 0 | 5 | 0 | Four days of rest. You feel brand new.
+
+# Breakfast for Mom | opportunity | Flower | mom>=0 | 05-05..05-12 Mother's Day 💐
+Mother's Day is Sunday. Mom says "don't make a fuss". She means "make a fuss".
+- Make her breakfast and bring flowers | 25 | 0 | 4 | 0 | She cries. She posts about it. She tells everyone.
+> mom +7
+- Call her | 0 | 0 | 2 | 0 | A long call. She's happy you remembered.
+> mom +3
+
+# Halfway Through the Year | neutral | Hourglass | | 06-25..07-05 Halfway point 📍
+The year is half over. You look at your January goals.
+- Pick one goal and restart it | 0 | 0 | 3 | 0 | Six months left. Plenty of time.
+> flag resolution 12w
+- Laugh and carry on | 0 | 0 | 1 | 0 | Goals are just suggestions.
+
+# School Holidays | neutral | Sun | kids_home | 08-01..08-31 School holidays ☀️
+The kids are home for the holidays and they are bored. Very bored.
+- Plan cheap days out | 20 | 0 | 3 | 0 | Park, library, a picnic and a free museum. Everyone's happy.
+> kids +5
+- Let them have screen time | 0 | 0 | 1 | 0 | Peace, at a price.
+> kids -1
+
+# Halloween Party | opportunity | Ghost | | 10-25..10-31 Halloween 🎃
+You're invited to a costume party. You have one day to make a costume.
+- Make something creative | 10 | 0 | 5 | 0 | You go as "a cereal killer": a cereal box with a plastic knife. Everyone groans. You win best costume.
+> friends +4
+- Wear cat ears | 3 | 0 | 2 | 0 | You and nine others are cats.
+
+# The Office Secret Santa Gift | neutral | Gift | employed | 12-01..12-20 Festive season 🎄
+You got a gift from a secret Santa. It's a mug that says "World's Okayest Human".
+- Use it every day | 0 | 0 | 3 | 0 | It's your favourite mug now.
+- Regift it next year | 0 | 0 | 1 | 0 | It's in a drawer, waiting.
+
+# Christmas Lights | neutral | Star | | 12-01..12-31 Festive season 🎄
+The neighbours have covered their house in lights. It looks like a spaceship.
+- Put up some lights too | 20 | 0 | 4 | 0 | Your window glows. Kids wave at it.
+> neighbours +3
+- Admire theirs | 0 | 0 | 2 | 0 | You walk past slowly every night.
+
+# The Christmas Movie Marathon | neutral | Tv | | 12-15..12-31 Festive season 🎄
+Jordan wants to watch every Christmas movie ever made. In one day.
+- Do it | 10 | 0 | 5 | 0 | Eleven films, a lot of popcorn and one cry.
+> bestie +4
+- Watch two | 5 | 0 | 3 | 0 | Two films and an early night.
+> bestie +2
+
+# Boxing Day Leftovers | neutral | Utensils | | 12-26..12-28 Festive season 🎄
+There's enough leftover food to feed a small village.
+- Invite friends over to finish it | 0 | 0 | 4 | 0 | A leftover feast. Nobody cooks.
+> friends +4
+- Eat it alone for a week | 0 | 0 | 2 | 0 | Rice and stew, day five. You're fine.
+> cash 30
+
+# The Last Night of the Year | opportunity | PartyPopper | | 12-28..12-31 New Year's Eve 🎆
+New Year's Eve. Party in the city, or a quiet night in?
+- Go out | 60 | 0 | 5 | 0 | Fireworks, strangers hugging and a long walk home.
+> friends +4
+- Stay in with snacks | 10 | 0 | 4 | 0 | Asleep by 11:58. Perfect.
+
+# The Festive Travel Queue | challenge | Bus | | 12-18..12-24 Festive season 🎄
+Everyone's going home for the holidays. The bus station is chaos, and prices have doubled.
+- Pay double and go | 40 | 0 | 2 | 0 | Six hours on a packed bus. Mom's food at the end.
+> mom +5
+- Go after the rush | 20 | 0 | 0 | 0 | You arrive a week late, but it's half the price.
+> mom +1
+
+# The Long Weekend Plan | neutral | Calendar | | 06-01..06-02 Long weekend 🗓️
+There's a long weekend. Three days off, no plans.
+- Plan a day trip | 30 | 0 | 5 | 0 | A lake, a picnic and the best nap of your life.
+- Sleep for three days | 0 | 0 | 4 | 0 | Pure rest.
+
+# The Birthday Countdown | neutral | Cake | | 09-01..09-30 September 🍂
+Jordan's birthday is next month and you have no idea what to get them.
+- Make something personal | 10 | 0 | 3 | 0 | A photo book of your friendship. Jordan cries.
+> bestie +6
+- Buy a voucher | 30 | 0 | 1 | 0 | Practical. Jordan is happy.
+> bestie +2
+
+# Rainy Season Cold | neutral | Thermometer | | 11-01..11-30 Short rains 🌦️
+The short rains are back, and so is everyone's cold.
+- Rest and drink soup | 5 | 0 | 2 | 0 | You rest, and you're better in three days.
+- Push through | 0 | 0 | -3 | 0 | You push through. It lasts two weeks.
+
+# The Year in Review | neutral | Calendar | | 12-20..12-31 Year end 📆
+Your phone shows "your year in photos". There are a lot of photos of food.
+- Share it | 0 | 0 | 3 | 0 | Friends comment on every photo.
+> friends +2
+- Watch it alone | 0 | 0 | 4 | 0 | You smile through all of it. A good year.
+
+# Learning the Guitar | opportunity | Music | |
+A second-hand guitar is for sale for $60. You've always wanted to play.
+- Buy it and learn | 60 | 0 | 3 | 0 | Your fingers hurt for weeks. Then you play your first song.
+> flag guitar 52w; then "The Open Mic" in 12w
+- Watch videos about it | 0 | 0 | 1 | 0 | You watch 40 videos of people playing guitar. It's not the same.
+
+# The Open Mic | opportunity | Mic | followup, flag:guitar |
+You've been practising guitar for three months. The café down the road has an open mic night.
+- Play a song | 0 | 0 | 5 | 0 | Your hands shake. You play anyway. People clap, properly.
+> friends +4
+- Watch this time | 0 | 0 | 1 | 0 | You watch and think "next time".
+
+# The Painting Class | opportunity | Paintbrush | |
+A painting class for beginners. $20 a session, wine included.
+- Sign up | 20 | 0 | 5 | 0 | Your sunset looks like an egg. You love it.
+- Paint at home with a video | 8 | 0 | 3 | 0 | A paint set and a video. Your sunset looks like a worse egg.
+
+# The Journal | neutral | BookOpen | |
+A friend swears that writing three lines every night changed their life.
+- Try it for a month | 3 | 0 | 4 | 0 | You write three lines a night. You feel calmer.
+> flag journal 26w
+- Too much effort | 0 | 0 | 0 | 0 | You don't need a journal. You need a nap.
+
+# The First Gym Visit | challenge | Dumbbell | |
+It's your first time at the gym. You don't know how any of the machines work.
+- Book a free intro session | 0 | 0 | 2 | 0 | A trainer shows you around. Now you know what the scary machine does.
+> flag gym 26w
+- Walk on the treadmill | 0 | 0 | 1 | 0 | You walk for 20 minutes and leave quietly.
+
+# Yoga in the Park | opportunity | Sun | |
+A free yoga session in the park on Saturday morning.
+- Go | 0 | 0 | 5 | 0 | You fall over twice. You feel amazing after.
+- Sleep in | 0 | 0 | 2 | 0 | Rest is also yoga, probably.
+
+# The Cooking Class | opportunity | ChefHat | |
+A cooking class teaches you to make pasta from scratch.
+- Book it | 30 | 0 | 4 | 0 | Flour everywhere. The pasta is great.
+> flag cook 26w
+- Buy pasta | 2 | 0 | 0 | 0 | Pasta from a packet is still pasta.
+
+# The Gaming Weekend | neutral | Cpu | |
+A new game came out. Your weekend is free. Your snacks are ready.
+- Play all weekend | 40 | 0 | 5 | 0 | You finish it on Sunday at 2am. Worth it.
+- Play a few hours | 40 | 0 | 3 | 0 | A few hours a day. Balanced.
+
+# The 1,000-Piece Puzzle | neutral | Layers | |
+Someone gave you a 1,000-piece puzzle of the sky. It's all blue.
+- Do it | 0 | 0 | 4 | 0 | Three weeks later, it's done. It's beautiful and very blue.
+- Give it away | 0 | 0 | 1 | 0 | Someone else can suffer.
+
+# Chess on Your Phone | neutral | Smartphone | |
+You downloaded a chess app. You've lost 30 games in a row to a computer.
+- Learn the openings | 0 | 0 | 2 | 0 | You win your first game. You scream.
+- Uninstall it | 0 | 0 | 1 | 0 | The computer wins.
+
+# The Camera | opportunity | Camera | |
+You've started taking photos on your walks. A second-hand camera costs $150.
+- Buy it | 150 | 0 | 4 | 0 | Your photos get good. Someone asks to buy one.
+> 30%: cash 80, say "A café buys one of your photos for $80."
+- Keep using your phone | 0 | 0 | 2 | 0 | Your phone takes great photos anyway.
+
+# Baking Bread | neutral | Utensils | |
+You try baking bread. The first loaf is a brick.
+- Try again | 5 | 0 | 3 | 0 | The third loaf is perfect. Your home smells amazing.
+> flag baker 26w
+- Use the brick as a doorstop | 0 | 0 | 2 | 0 | It's a very good doorstop.
+
+# Knitting Is Back | neutral | Sparkles | |
+Your friend has taken up knitting. They offer to teach you.
+- Learn | 10 | 0 | 4 | 0 | Your scarf has holes. It's still a scarf.
+> friends +3
+- Get them to knit you something | 0 | 0 | 2 | 0 | They knit you a hat. It's slightly too big.
+> friends +2
+
+# The Coding Hobby | opportunity | Laptop | |
+A free online course teaches you to build a simple website.
+- Do it | 0 | 0 | 2 | 0 | You build a website about your favourite snacks. It works.
+> flag coder 26w
+- Not now | 0 | 0 | 0 | 0 | Maybe later.
+
+# Writing a Novel | neutral | BookOpen | |
+You have an idea for a novel. It's about a detective who is also a cat.
+- Write the first chapter | 0 | 0 | 4 | 0 | 2,000 words. Your cat detective is called Whiskers McGee.
+> flag novel 26w
+- Tell everyone the idea instead | 0 | 0 | 2 | 0 | Everyone says "you should write that". You don't.
+
+# The Houseplant Jungle | neutral | Flower | |
+You bought one plant. Now you have eleven. They all have names.
+- Buy one more | 10 | 0 | 3 | 0 | Twelve. Gerald is the newest.
+- Stop at eleven | 0 | 0 | 2 | 0 | You promise yourself. You'll buy another next week.
+
+# Learning to Swim | challenge | Droplets | |
+You never learned to swim. The pool has adult classes.
+- Sign up | 40 | 0 | 3 | 0 | You're the oldest in the class by 20 years. By week six, you can swim a length.
+> flag swimmer 52w
+- Stay on the side | 0 | 0 | 0 | 0 | The side of the pool is safe.
+
+# The Dance Class | opportunity | Music | |
+A salsa class needs more people. Beginners welcome.
+- Go | 15 | 0 | 5 | 0 | You step on four feet. Nobody minds. Best night of the week.
+> friends +3
+- Dance in your kitchen | 0 | 0 | 3 | 0 | The kitchen never judges.
+
+# Skateboarding as an Adult | neutral | Footprints | age:20-35 |
+You bought a skateboard. The kids at the park are watching.
+- Fall over with pride | 40 | 0 | 4 | 0 | You fall. A ten-year-old teaches you to stand. By the end of the month, you can roll.
+- Sell it on | 0 | 25 | 1 | 0 | You sell it. The kids were judging.
+
+# The Record Player | neutral | Music | |
+You found a record player at a market. Records cost $15 each.
+- Start collecting | 50 | 0 | 5 | 0 | Three records. They sound warm and crackly and wonderful.
+- Just enjoy the one it came with | 20 | 0 | 3 | 0 | One record of 1970s love songs. On repeat.
+
+# The Reading Challenge | neutral | BookOpen | |
+Jordan challenges you to read 12 books this year.
+- Accept | 0 | 0 | 3 | 0 | You read seven. That's seven more than last year.
+> bestie +2
+- Read one really long one | 0 | 0 | 2 | 0 | One book, 900 pages. You're very proud.
+
+# The Pottery Wheel | opportunity | Paintbrush | |
+A pottery class is opening. $25 a session.
+- Book it | 25 | 0 | 5 | 0 | You make a bowl. It leans. It's yours.
+- Watch pottery videos | 0 | 0 | 2 | 0 | Very relaxing. Your hands stay clean.
+
+# Bird Watching | neutral | Eye | |
+You noticed a bright blue bird outside your window. Now you want to know what it's called.
+- Get a bird book | 12 | 0 | 4 | 0 | It's a superb starling. You start noticing birds everywhere.
+- Google it | 0 | 0 | 2 | 0 | A superb starling. Nice.
+
+# Learning a Language | opportunity | MessageCircle | |
+You want to learn a new language. An app has a free trial.
+- Practise every day | 0 | 0 | 3 | 0 | A 30-day streak. You can order coffee in Spanish.
+> flag language 26w
+- Learn the swear words first | 0 | 0 | 2 | 0 | Very useful. Not for job interviews.
+
+# The Model Kit | neutral | Box | |
+You bought a model kit of a sailing ship. 400 pieces.
+- Build it slowly | 30 | 0 | 5 | 0 | Two months later, a ship sits on your shelf.
+- Give up at piece 12 | 30 | 0 | -1 | 0 | The box sits in the cupboard, judging you.
+
+# The Board Game Café | neutral | Dices | |
+A board game café opened nearby. $5 to play as long as you like.
+- Go with friends | 5 | 0 | 5 | 0 | Four hours, six games, one friendship nearly ended over a card game.
+> friends +4
+- Go alone and make friends | 5 | 0 | 3 | 0 | You join a group of strangers. Lovely people.
+> friends +2
+
+# The Fishing Trip | opportunity | Droplets | |
+A friend invites you fishing. It starts at 5am.
+- Go | 15 | 0 | 4 | 0 | You catch nothing. You love it anyway.
+> friends +3
+- Too early | 0 | 0 | 1 | 0 | You sleep. They send photos of a fish.
+
+# The Calligraphy Pen | neutral | Paintbrush | |
+You bought a calligraphy pen. Your handwriting is suddenly very fancy.
+- Write letters to friends | 5 | 0 | 4 | 0 | Your friends get real letters in fancy writing. They frame them.
+> friends +4
+- Practise your signature | 0 | 0 | 2 | 0 | Your signature is now a work of art.
+
+# The Volunteer Shelter | opportunity | Dog | |
+The animal shelter needs volunteers to walk dogs on Sundays.
+- Volunteer | 0 | 0 | 6 | 0 | Six dogs, a lot of mud and endless happiness.
+> flag shelter 26w
+- Donate $20 | 20 | 0 | 2 | 0 | Your $20 buys dog food for a week.
+
+# The Check-Up | neutral | Stethoscope | |
+You haven't seen a doctor for a check-up in three years. A clinic has a $30 offer.
+- Book it | 30 | 0 | 3 | 0 | Blood pressure fine, everything fine. "Drink more water."
+- You feel fine | 0 | 0 | 0 | 0 | You feel fine. Probably.
+
+# The Dentist's Chair | challenge | Stethoscope | |
+Your tooth has been aching for a week. The dentist can see you tomorrow.
+- Go | 60 | 0 | 2 | 0 | A small filling. The pain is gone. Why did you wait?
+- Wait and see | 0 | 0 | -3 | 0 | It gets worse.
+> 50%: cash -150, say "Now it's a root canal: $150."
+
+# The Sleep Schedule | neutral | Moon | |
+You've been going to bed at 2am for a month. You feel like a zombie.
+- Bed at 11 for two weeks | 0 | 0 | 5 | 0 | Hard at first. By week two, you feel like a new person.
+- Coffee fixes it | 5 | 0 | -2 | 0 | Four coffees a day. Your hands shake a little.
+
+# The Eye Test | neutral | Eye | |
+You've been squinting at your screen. Your friend says you need glasses.
+- Get your eyes tested | 40 | 0 | 3 | 0 | You need glasses. The world is suddenly very sharp.
+- Make the font bigger | 0 | 0 | 0 | 0 | The font is huge now. You still squint.
+
+# The Water Challenge | neutral | Droplets | |
+Jordan challenges you to drink two litres of water a day for a month.
+- Accept | 0 | 0 | 3 | 0 | You pee a lot. Your skin looks great.
+> bestie +2
+- Tea counts as water | 0 | 0 | 1 | 0 | Tea counts. Jordan disagrees.
+
+# No Sugar for a Month | challenge | Utensils | |
+A friend is doing a month with no sugar. They want you to join.
+- Join them | 0 | 0 | 1 | 0 | Day three is awful. Day 20, fruit tastes like sweets.
+> friends +2
+- Eat a biscuit in solidarity | 0 | 0 | 2 | 0 | You eat a biscuit for them.
+
+# The First Therapy Session | neutral | Heart | |
+You've thought about therapy for a year. There's an affordable counsellor near you.
+- Book a session | 40 | 0 | 5 | 0 | It's strange, then good. You book another.
+> flag therapy 26w
+- Not yet | 0 | 0 | 0 | 0 | You'll think about it more.
+
+# The Digital Detox | neutral | Smartphone | |
+A weekend with no phone. Jordan dares you.
+- Do it | 0 | 0 | 6 | 0 | Saturday is hard. Sunday is the calmest day you've had in years.
+> bestie +2
+- Just turn off notifications | 0 | 0 | 2 | 0 | A small step. Still nice.
+
+# The Mental Health Day | neutral | Sun | |
+You wake up exhausted. Not sick. Just exhausted.
+- Take a day for yourself | 0 | 0 | 6 | 0 | A walk, a nap and a good meal. You feel human again.
+- Push through | 0 | 0 | -4 | 0 | You push through. You're tired again by Thursday.
+
+# Flu Season | challenge | Thermometer | |
+Everyone around you is coughing.
+- Get the flu jab | 15 | 0 | 2 | 0 | A sore arm for a day. You don't catch it.
+- Wash your hands a lot | 0 | 0 | 0 | 0 | You wash your hands like a surgeon.
+> 40%: sanity -4, say "You catch it anyway. A week in bed."
+
+# Laptop Back | neutral | Laptop | |
+Your back hurts from working on the sofa.
+- Buy a laptop stand | 25 | 0 | 3 | 0 | Your neck thanks you.
+- Stack some books | 0 | 0 | 2 | 0 | Four books and a box. It works.
+
+# The Cold Shower Trend | neutral | Droplets | |
+Everyone online says cold showers changed their lives.
+- Try it for a week | 0 | 0 | 2 | 0 | You scream every morning. You do feel awake.
+- Absolutely not | 0 | 0 | 1 | 0 | Warm water is a human right.
+
+# The Step Counter | neutral | Footprints | |
+Your phone says you walked 1,200 steps yesterday. The goal is 10,000.
+- Walk after dinner every night | 0 | 0 | 4 | 0 | 8,000 steps a day. Your mood is better too.
+- Shake the phone | 0 | 0 | 1 | 0 | 10,000 steps. Technically.
+
+# The Haircut Disaster | neutral | Frown | |
+You tried a new barber or hairdresser. It's... not what you asked for.
+- Wear it with confidence | 0 | 0 | 1 | 0 | Three people compliment it. You're confused.
+- Pay someone to fix it | 25 | 0 | 2 | 0 | Fixed. Your old barber says "never leave me again".
+
+# The Skincare Routine | neutral | Sparkles | |
+A friend has a ten-step skincare routine. You wash your face with soap.
+- Try a simple routine | 25 | 0 | 3 | 0 | Three steps. Your skin is glowing.
+- Soap is fine | 0 | 0 | 0 | 0 | Soap has been fine so far.
+
+# Notice Your Breath | neutral | Heart | |
+The meditation app's soothing voice says "notice your breath".
+- Do ten minutes a day | 0 | 0 | 4 | 0 | You fall asleep twice. The rest of the time, you feel calm.
+- Notice your phone instead | 0 | 0 | 0 | 0 | You notice your phone.
+
+# The Sunburn | neutral | Sun | |
+You fell asleep in the sun for two hours. You're very red.
+- Aloe vera and shade | 6 | 0 | 1 | 0 | You heal in a few days. Sunscreen next time.
+- Pretend you're fine | 0 | 0 | -2 | 0 | You can't sit on anything for a week.
+
+# Dodgy Street Food | emergency | Utensils | |
+That street food last night was a mistake. Your stomach is angry.
+- Rest and drink fluids | 5 | 0 | -2 | 0 | A day on the sofa. You recover.
+- Go to the clinic | 25 | 0 | 1 | 0 | They give you something. You're better by the evening.
+
+# The 1am Snack | neutral | Moon | |
+It's 1am. You're standing in front of the open fridge again.
+- Close it and go to bed | 0 | 0 | 2 | 0 | You go to bed. Your stomach complains.
+- Make a full meal | 5 | 0 | 3 | 0 | A 1am omelette. No regrets.
+
+# Jordan's Workout | neutral | Dumbbell | |
+Jordan sends you their new workout video. It looks very hard.
+- Do it together | 0 | 0 | 4 | 0 | You can't walk the next day. You laugh about it for a week.
+> bestie +3
+- Cheer them on | 0 | 0 | 2 | 0 | You send a lot of flexing emojis.
+> bestie +1
+
+# Storage Full | neutral | Smartphone | |
+Your phone says "Storage full". You have 4,000 photos of food.
+- Clean it out | 0 | 0 | 3 | 0 | You delete 3,000 photos. You keep the best pizza.
+- Pay for cloud storage | 3 | 0 | 2 | 0 | $3 a month and your food photos are safe forever.
+
+# The Dance Trend | neutral | Video | |
+There's a new dance trend online. Everyone is doing it.
+- Film yourself doing it | 0 | 0 | 4 | 0 | You're terrible. It gets 2,000 views.
+> friends +2
+- Watch other people do it | 0 | 0 | 2 | 0 | You watch 50 videos. You learn the moves anyway.
+
+# Your Post Went Viral | neutral | Star | |
+You posted a photo of a very confused goat at the market. It went viral. 300,000 likes.
+- Enjoy the fame | 0 | 0 | 5 | 0 | The goat now has a fan page with more followers than you.
+- Turn off notifications | 0 | 0 | 2 | 0 | Your phone was about to explode.
+
+# The AI Assistant | neutral | Cpu | |
+You asked an AI to write your friend's birthday message. It's very good.
+- Send it as yours | 0 | 0 | 1 | 0 | They love it. You feel a little guilty.
+- Write your own | 0 | 0 | 3 | 0 | Yours is shorter and sillier. They love it more.
+> friends +2
+
+# The Password Manager | neutral | Lock | |
+You've used the same password for everything since you were 16.
+- Get a password manager | 0 | 0 | 2 | 0 | Strong passwords everywhere. You feel very secure.
+- It's a good password | 0 | 0 | 0 | 0 | It is not a good password.
+> 15%: cash -50, say "Someone hacks your shopping account and orders $50 of socks."
+
+# The Lost Phone | emergency | Smartphone | |
+You can't find your phone. You've checked everywhere. Twice.
+- Call it from a friend's phone | 0 | 0 | 2 | 0 | It's in the fridge. Don't ask.
+- Panic | 0 | 0 | -3 | 0 | You panic for an hour. It was in your pocket.
+
+# The Meme From Mom | neutral | Smartphone | mom>=0 |
+Mom sent you a meme. It's from 2012. She thinks it's brand new.
+- Laugh and send one back | 0 | 0 | 3 | 0 | She sends three more.
+> mom +3
+- Explain it's old | 0 | 0 | 0 | 0 | She's a bit hurt.
+> mom -1
+
+# The Phone Update | neutral | RefreshCw | |
+Your phone updated overnight. Now everything has moved.
+- Learn the new layout | 0 | 0 | 0 | 0 | A week later, you can't remember the old one.
+- Complain online | 0 | 0 | 2 | 0 | Thousands of people agree with you. Nothing changes.
+
+# The Smart Speaker | neutral | Volume2 | |
+You got a smart speaker. It keeps answering when nobody spoke to it.
+- Keep it | 0 | 0 | 2 | 0 | It plays music and tells bad jokes. It's part of the family now.
+- Unplug it | 0 | 0 | 1 | 0 | Silence. Peace.
+
+# The Smartwatch | neutral | Timer | |
+Your new smartwatch keeps telling you to stand up.
+- Listen to it | 60 | 0 | 3 | 0 | You stand up every hour. Your back feels better.
+- Ignore it | 60 | 0 | 1 | 0 | It vibrates, disappointed, every hour.
+
+# The Three-Hour Scroll | neutral | Smartphone | |
+You picked up your phone to check the time. Three hours later, you're watching a video of a man restoring an old shoe.
+- Put it down and go outside | 0 | 0 | 3 | 0 | Fresh air. Better than shoes.
+- Watch one more | 0 | 0 | -2 | 0 | Now it's a man restoring a chair.
+
+# Delete the App | neutral | Smartphone | |
+A social media app is making you feel bad about yourself.
+- Delete it for a month | 0 | 0 | 5 | 0 | You feel lighter. You don't miss it.
+- Unfollow the accounts that hurt | 0 | 0 | 3 | 0 | Your feed is kinder now.
+
+# The Online Argument | neutral | MessageCircle | |
+Someone online is wrong. Very wrong.
+- Let it go | 0 | 0 | 3 | 0 | You put your phone down. They're still wrong. You're at peace.
+- Reply | 0 | 0 | -3 | 0 | 47 replies later, nobody has changed their mind.
+
+# Your Old Account | neutral | Ghost | |
+Someone found your old social media account from when you were 15. There are poems.
+- Laugh about it | 0 | 0 | 3 | 0 | You read one aloud to friends. Everyone cries laughing.
+> friends +3
+- Delete it immediately | 0 | 0 | 1 | 0 | Gone. But screenshots are forever.
+
+# Spoilers! | neutral | Tv | |
+Someone spoiled the ending of the series you've been watching for three years.
+- Watch it anyway | 0 | 0 | 2 | 0 | It's still amazing.
+- Never forgive them | 0 | 0 | -1 | 0 | You'll never forgive them.
+
+# The Online Course | opportunity | GraduationCap | |
+A famous chef's online cooking course is half price.
+- Buy it | 30 | 0 | 4 | 0 | Your cooking gets much better. Your friends notice.
+> flag cook 26w
+- Watch free recipes | 0 | 0 | 2 | 0 | Free recipes are fine.
+
+# The Streaming Binge | neutral | Tv | |
+A new series came out. It's 10 episodes. You have a free weekend.
+- Watch them all | 0 | 0 | 4 | 0 | Done by Sunday night. What now?
+- One a day | 0 | 0 | 3 | 0 | You make it last ten days.
+
+# The Group Chat Meme War | neutral | MessageCircle | |
+The group chat is having a meme war. You're losing.
+- Make your own meme | 0 | 0 | 4 | 0 | Yours wins. Everyone's crying laughing.
+> friends +3
+- Send a GIF and retreat | 0 | 0 | 1 | 0 | A GIF of a person walking away. Classic.
+
+# Your Photo Was Used | neutral | Camera | |
+A local business used your photo in an advert without asking.
+- Ask them to pay you | 0 | 0 | 2 | 0 | They apologise and pay $60.
+> cash 60
+- Be flattered | 0 | 0 | 2 | 0 | Your photo is on a bus. Famous.
+
+# The Video Call With Grandma | neutral | Video | |
+Grandma is on a video call. You can see her forehead, the ceiling and a cat.
+- Help her fix the camera | 0 | 0 | 4 | 0 | Ten minutes later, you can see her face. She's delighted.
+> mom +3
+- Talk to her forehead | 0 | 0 | 3 | 0 | A lovely chat with her forehead.
+
+# The New Restaurant | opportunity | Utensils | |
+A new restaurant opened. Everyone's posting about it.
+- Go this weekend | 40 | 0 | 4 | 0 | The food is great. The portions are tiny.
+- Wait for the queue to die down | 0 | 0 | 1 | 0 | A month later, you go. Still great, no queue.
+
+# The Spicy Challenge | neutral | Flame | |
+A restaurant has a "hottest wings" challenge. Finish them and your photo goes on the wall.
+- Take the challenge | 15 | 0 | 2 | 0 | You finish them. You cry. Your photo is on the wall.
+> friends +3
+- Watch someone else try | 0 | 0 | 3 | 0 | Jordan tries. Jordan cries.
+> bestie +2
+
+# The Wrong Delivery | neutral | Box | |
+Your food delivery arrived. It's someone else's order: sushi for six.
+- Report it | 0 | 0 | 1 | 0 | They refund you and you get a voucher.
+> cash 15
+- Eat the sushi | 0 | 0 | 4 | 0 | You eat sushi for two days. Somewhere, someone has your burger.
+
+# The Fancy Coffee | neutral | Coffee | |
+A new café sells a $7 coffee with gold flakes on it.
+- Try it once | 7 | 0 | 3 | 0 | It tastes like coffee. Shiny coffee.
+- Buy a normal coffee | 2 | 0 | 1 | 0 | Normal coffee, normal price.
+
+# The Concert | opportunity | Music | |
+Your favourite artist is playing in the city. Tickets are $60.
+- Buy a ticket | 60 | 0 | 7 | 0 | You sing every word. You lose your voice. Worth it.
+- Watch the videos online | 0 | 0 | 1 | 0 | Shaky phone videos. Not the same.
+
+# The Comedy Club | opportunity | Mic | |
+A comedy night is on. $10 entry.
+- Go and sit in the front | 10 | 0 | 5 | 0 | The comedian picks on you. You become part of the show.
+- Sit at the back | 10 | 0 | 4 | 0 | You laugh until your stomach hurts.
+
+# The Cinema Night | neutral | Tv | |
+A film you've been waiting for is out.
+- Go to the cinema | 12 | 0 | 4 | 0 | Big screen, big popcorn, big feelings.
+- Wait for it to stream | 0 | 0 | 1 | 0 | You'll see it in three months.
+
+# Bowling Night | neutral | Trophy | |
+Friends want to go bowling.
+- Go | 15 | 0 | 4 | 0 | You score 37. You win "worst score". You get a prize: free fries.
+> friends +3
+- Too competitive | 0 | 0 | 0 | 0 | Your friends think you're scared.
+
+# The Picnic | neutral | Sun | |
+A sunny Sunday. Perfect for a picnic.
+- Pack a picnic for friends | 20 | 0 | 5 | 0 | Sandwiches, a blanket and ants. Lovely day.
+> friends +4
+- Picnic on your balcony | 5 | 0 | 3 | 0 | A balcony picnic. No ants.
+
+# Nyama Choma Saturday | opportunity | Flame | |
+Friends are going for nyama choma on Saturday afternoon.
+- Go | 25 | 0 | 5 | 0 | Grilled meat, good music and long talks. Perfect Saturday.
+> friends +4
+- Stay home | 0 | 0 | 0 | 0 | You get a lot of photos of meat.
+
+# The Night Market | opportunity | Star | |
+A night market with food stalls, music and handmade things.
+- Go | 20 | 0 | 5 | 0 | Grilled corn, live music and a bracelet you didn't need.
+- Skip it | 0 | 0 | 0 | 0 | You hear it was amazing.
+
+# The Food Festival | opportunity | Utensils | |
+A food festival with 50 stalls. Entry is $10.
+- Go hungry | 30 | 0 | 6 | 0 | You eat from 12 stalls. You roll home.
+- Go with a budget | 15 | 0 | 4 | 0 | Five stalls, chosen wisely.
+
+# Trying Sushi | neutral | Utensils | |
+Friends are going for sushi. You've never tried it.
+- Try everything | 25 | 0 | 4 | 0 | You love it. You hate the wasabi.
+> friends +2
+- Order the chicken | 20 | 0 | 2 | 0 | The chicken is good.
+
+# The Potluck | neutral | Users | |
+A friend is hosting a potluck. Everyone brings a dish.
+- Bring your best dish | 10 | 0 | 4 | 0 | Your dish is gone first. Three people ask for the recipe.
+> friends +4
+- Bring crisps | 3 | 0 | 1 | 0 | Someone always brings crisps. It's you.
+
+# The New Club | neutral | Music | |
+There's a new club everyone's talking about. Entry is $20.
+- Go | 20 | 0 | 4 | 0 | You dance until 3am. Your feet hate you.
+> friends +3
+- Too old for clubs | 0 | 0 | 2 | 0 | You're in bed by 11, smugly.
+
+# The Corner Bakery | neutral | Coffee | |
+A new bakery opened on your street. The smell of fresh bread reaches your bedroom at 6am.
+- Become a regular | 15 | 0 | 4 | 0 | The baker knows your name and saves you the best croissant.
+> neighbours +3
+- Resist | 0 | 0 | -1 | 0 | You resist. The smell doesn't.
+
+# Brunch Goals | neutral | Coffee | |
+Jordan wants to try the new brunch spot with "bottomless" juice.
+- Go | 25 | 0 | 4 | 0 | Pancakes, juice and gossip for three hours.
+> bestie +4
+- Make brunch at home | 8 | 0 | 3 | 0 | Your pancakes are flatter. Jordan doesn't mind.
+> bestie +2
+
+# The Cooking Disaster | neutral | Flame | |
+You tried a new recipe. The smoke alarm went off. Twice.
+- Laugh and order food | 15 | 0 | 3 | 0 | Pizza. The recipe can wait.
+- Try again | 5 | 0 | 1 | 0 | The second attempt is edible. Just about.
+
+# The Open-Air Cinema | opportunity | Star | |
+A film screening in the park under the stars. $8.
+- Bring a blanket and go | 8 | 0 | 6 | 0 | Stars above, a classic film and popcorn. Magic.
+> friends +2
+- Watch at home | 0 | 0 | 1 | 0 | The sofa is fine. No stars.
+
+# The Wrong Bus | neutral | Bus | |
+You got on the wrong bus. You're now somewhere you've never been.
+- Explore for an hour | 3 | 0 | 4 | 0 | You find a tiny café with the best tea in the city.
+- Get straight back | 2 | 0 | 0 | 0 | You're late, but you're home.
+
+# Rain, No Umbrella | neutral | CloudRain | |
+It's pouring and you left your umbrella at home.
+- Run for it | 0 | 0 | 2 | 0 | You arrive soaked and laughing.
+- Buy one from a street seller | 5 | 0 | 1 | 0 | Your fourth umbrella this year.
+
+# The Found Wallet | neutral | Wallet | |
+You find a wallet on the pavement. There's $80 and an ID inside.
+- Return it to the owner | 0 | 0 | 5 | 0 | The owner is so grateful they give you $20.
+> cash 20
+- Hand it to the police | 0 | 0 | 3 | 0 | The officer is impressed. You feel good.
+
+# Stuck in the Lift | emergency | AlertTriangle | |
+The lift stops between floors. You're stuck with a stranger and their very large dog.
+- Make friends | 0 | 0 | 2 | 0 | Forty minutes later, you know the dog's whole life story.
+> neighbours +3
+- Press the alarm button 50 times | 0 | 0 | -2 | 0 | It doesn't make it faster.
+
+# Power Cut Evening | neutral | Zap | |
+The power's out all evening. No phone charge, no TV, no Wi-Fi.
+- Light candles and play cards | 0 | 0 | 4 | 0 | The best evening in ages. You forgot what quiet was.
+- Sit in the dark scrolling | 0 | 0 | -1 | 0 | Your battery dies at 8pm.
+
+# The Neighbour's Rooster | neutral | Sun | |
+Your neighbour got a rooster. It crows at 4am every day.
+- Talk to the neighbour | 0 | 0 | 1 | 0 | The rooster moves to their cousin's farm.
+> neighbours -1
+- Buy earplugs | 4 | 0 | 2 | 0 | Peace, sort of.
+
+# The Compliment | neutral | Star | |
+A stranger stops you in the street: "I love your style."
+- Say thank you, beaming | 0 | 0 | 5 | 0 | You walk taller all day.
+- Look behind you | 0 | 0 | 3 | 0 | They meant you. Wow.
+
+# The Scratch Card | neutral | Coins | |
+A scratch card costs $2. The top prize is $10,000.
+- Buy one | 2 | 0 | 1 | 0 | You scratch.
+> 10%: cash 20, say "You win $20!" | else: say "Nothing. As expected."
+- Save your $2 | 0 | 0 | 0 | 0 | Your odds of winning were tiny. Your $2 is safe.
+
+# The Locked-Out Morning | emergency | Key | |
+You locked your keys inside.
+- Call a locksmith | 40 | 0 | 0 | 0 | He opens it in 30 seconds and charges $40.
+- Climb in the window | 0 | 0 | 2 | 0 | You climb in. A neighbour watches, filming.
+> neighbours +1
+
+# Bird Poop Luck | neutral | Sparkles | |
+A bird pooped on your shoulder. Your aunt says it's good luck.
+- Buy a lottery ticket | 2 | 0 | 2 | 0 | You win nothing. The bird lied.
+- Clean it and laugh | 0 | 0 | 2 | 0 | It's a story now.
+
+# The Long Queue | neutral | Clock | |
+You've been queuing at the bank for an hour.
+- Make a friend in the queue | 0 | 0 | 3 | 0 | A grandma tells you about her grandchildren. The hour flies.
+- Complain loudly | 0 | 0 | -2 | 0 | The queue is still an hour long, and everyone is annoyed.
+
+# The Wrong Name on the Cup | neutral | Coffee | |
+The barista wrote "Gandalf" on your coffee cup. Your name is not Gandalf.
+- Accept the new name | 0 | 0 | 4 | 0 | You're Gandalf now. At this café, forever.
+- Correct them | 0 | 0 | 1 | 0 | Next time they write a different wrong name.
+
+# The Free Samples | neutral | Gift | |
+The supermarket has free samples: cheese, juice and a strange new crisp.
+- Try them all | 0 | 0 | 3 | 0 | Lunch, sorted.
+- Just the cheese | 0 | 0 | 2 | 0 | Very good cheese.
+
+# Five Minutes, One Ticket | neutral | ParkingCircle | vehicle |
+You parked for five minutes. There's a ticket on your car.
+- Appeal it with a photo | 0 | 0 | 1 | 0 | You appeal.
+> 50%: say "They cancel it." | else: cash -30, say "Appeal rejected. $30."
+- Pay it | 30 | 0 | -1 | 0 | $30 for five minutes.
+
+# The Escaped Balloon | neutral | Sparkles | |
+A child's balloon floats away. They start crying.
+- Buy them a new one | 2 | 0 | 4 | 0 | They stop crying instantly. Their dad thanks you.
+- Wave goodbye to it with them | 0 | 0 | 2 | 0 | You both wave. The kid giggles.
+
+# The Mystery Package | neutral | Box | |
+A package arrived for you. You didn't order anything.
+- Open it | 0 | 0 | 3 | 0 | It's a birthday gift from Jordan, three weeks early.
+> bestie +3
+- Return it | 0 | 0 | 0 | 0 | You send it back. Jordan is confused.
+
+# The Fortune Teller | neutral | Eye | |
+A fortune teller at the market offers to read your palm for $5.
+- Let them | 5 | 0 | 3 | 0 | "You will travel and find love." Vague, but nice.
+- Walk on | 0 | 0 | 0 | 0 | You'll make your own fortune.
+
+# The Old Diary | neutral | BookOpen | |
+You found your diary from when you were 14. It's very dramatic.
+- Read it all | 0 | 0 | 4 | 0 | You laugh until you cry. 14-year-old you had a lot of feelings.
+- Burn it | 0 | 0 | 1 | 0 | Some things are better left in the past.
+
+# The Time Capsule | neutral | Hourglass | |
+You and Jordan want to make a time capsule to open in ten years.
+- Make one | 0 | 0 | 4 | 0 | Letters, photos and a bus ticket. Buried in Jordan's mom's garden.
+> bestie +4
+- Write a letter to future you | 0 | 0 | 3 | 0 | "Dear future me, I hope you finally learned to cook."
+
+# The Double Rainbow | neutral | Sun | |
+There's a double rainbow over the city.
+- Stop and look | 0 | 0 | 4 | 0 | You stand and look for a full minute. So does everyone else.
+- Take a photo | 0 | 0 | 2 | 0 | The photo doesn't do it justice.
+
+# The Weekend Getaway | opportunity | Luggage | |
+A cheap deal: two nights at a lake lodge for $90.
+- Book it | 90 | 0 | 7 | 0 | Hammocks, lake views and complete silence.
+- Not this time | 0 | 0 | 0 | 0 | The lake will still be there.
+
+# The Safari Day Trip | opportunity | Map | |
+A day trip to see wild animals. $60 with lunch.
+- Go | 60 | 0 | 7 | 0 | Giraffes, zebras and one very grumpy rhino.
+- Watch a documentary | 0 | 0 | 2 | 0 | The rhino on TV is just as grumpy.
+
+# A Day at the Beach | opportunity | Sun | |
+A long weekend at the coast. Friends are going. $120.
+- Go | 120 | 0 | 7 | 0 | Sand, sun and the best fish you've ever eaten.
+> friends +4
+- Stay home | 0 | 0 | 0 | 0 | You see 200 beach photos.
+
+# The Mountain Hike | challenge | Map | |
+Friends want to hike up a mountain. It's a full day.
+- Go | 20 | 0 | 5 | 0 | Your legs are jelly at the top. The view is incredible.
+> friends +3
+- Too hard | 0 | 0 | 0 | 0 | They tell you the view was incredible.
+
+# Your First Flight | neutral | Plane | |
+You're flying for the first time. You're excited and terrified.
+- Get a window seat | 10 | 0 | 6 | 0 | You watch the clouds for two hours like a child.
+- Take the cheapest seat | 0 | 0 | 2 | 0 | Middle seat. Still flying!
+
+# The Passport Renewal | neutral | FileText | |
+Your passport expires in two months. The office has a long queue.
+- Go early | 40 | 0 | 0 | 0 | A $40 fee and six hours of queuing. Done.
+- Leave it for later | 0 | 0 | 0 | 0 | You'll do it later.
+> 30%: say "Later, you find a cheap flight. Your passport has expired."
+
+# The Lost Luggage | emergency | Luggage | |
+You arrived. Your bag didn't.
+- File a claim and buy basics | 40 | 0 | -2 | 0 | Two days in the same shirt. The bag arrives on day three.
+- Wait at the airport | 0 | 0 | -3 | 0 | Four hours waiting. The bag is in a different country.
+
+# The Solo Trip | opportunity | Luggage | |
+You've never travelled alone. A friend says it's the best thing they ever did.
+- Book a solo weekend | 80 | 0 | 6 | 0 | You eat alone, walk alone and feel free.
+- Wait for someone to come | 0 | 0 | 0 | 0 | Nobody's free. You stay home.
+
+# The Flash Travel Deal | opportunity | Plane | |
+A flash sale: flights to the coast for $30 return. Only today.
+- Book it | 30 | 0 | 5 | 0 | A $30 adventure.
+- Think about it | 0 | 0 | 0 | 0 | By tonight, the deal is gone.
+
+# The Train Ride | neutral | Bus | |
+A scenic train ride through the countryside. $25.
+- Take it | 25 | 0 | 5 | 0 | Six hours of green hills and tea from a trolley.
+- Take the bus | 10 | 0 | 1 | 0 | Faster. Less magic.
+
+# The Camping Trip | opportunity | Moon | |
+Friends are going camping. You've never camped.
+- Go | 30 | 0 | 5 | 0 | Cold, uncomfortable and one of the best nights ever.
+> friends +4
+- Stay in a real bed | 0 | 0 | 1 | 0 | You sleep well. You miss the stories.
+
+# The New Town | neutral | MapPin | |
+A friend lives in a town you've never visited. They invite you for the weekend.
+- Visit | 30 | 0 | 5 | 0 | They show you all their favourite places. You love it.
+> friends +4
+- Invite them to yours instead | 0 | 0 | 2 | 0 | They come to you. Still lovely.
+> friends +2
+
+# The Hotel Upgrade | neutral | Key | |
+The hotel overbooked your room. They upgrade you to a suite.
+- Enjoy every minute | 0 | 0 | 6 | 0 | A bath the size of a pool. You take photos of everything.
+- Ask for a discount instead | 0 | 0 | 2 | 0 | They give you 20% off. Sensible.
+> cash 20
+
+# The Tourist Trap | neutral | ShoppingBag | |
+A restaurant near a famous viewpoint charges $20 for a sandwich.
+- Pay it | 20 | 0 | 1 | 0 | It's a very ordinary sandwich with a nice view.
+- Walk ten minutes and find a local spot | 5 | 0 | 4 | 0 | Better food, a quarter of the price.
+
+# The Souvenir | neutral | Gift | |
+You're buying souvenirs. The fridge magnets are $5 each.
+- Buy one for everyone | 25 | 0 | 2 | 0 | Your family's fridges are full of magnets.
+> mom +2
+- Buy one for yourself | 5 | 0 | 2 | 0 | A small reminder of a great trip.
+
+# The Missed Flight | emergency | Clock | |
+Traffic was terrible. You arrive at the gate as it closes.
+- Rebook for tomorrow | 60 | 0 | -3 | 0 | $60 to change. A night at the airport hotel.
+- Beg at the desk | 0 | 0 | -1 | 0 | You beg.
+> 30%: say "They let you on. Running down the walkway like a film." | else: cash -60, say "No luck. $60 to rebook."
+
+# The Staycation | neutral | Home | |
+You can't afford a trip, so you're having a holiday at home.
+- Plan it like a real holiday | 15 | 0 | 5 | 0 | Breakfast in bed, a museum and a picnic. No packing.
+- Just watch TV | 0 | 0 | 2 | 0 | A lot of TV. Still restful.
+
+# The Travel Photos | neutral | Camera | |
+You took 600 photos on your trip.
+- Make an album | 15 | 0 | 4 | 0 | A real printed album. You look at it every month.
+- Post 30 at once | 0 | 0 | 2 | 0 | Your friends scroll for ten minutes.
+
+# The Bucket List | neutral | ClipboardList | |
+Jordan wants to write bucket lists together: 20 things to do before you're 40.
+- Write one | 0 | 0 | 4 | 0 | Number one: see the ocean at sunrise.
+> bestie +3; flag bucket_list 104w
+- Live day by day | 0 | 0 | 1 | 0 | Every day is a bucket list.
+
+# Sunrise by the Ocean | opportunity | Sun | flag:bucket_list |
+Number one on your bucket list: watching the sunrise over the ocean.
+- Go this weekend | 80 | 0 | 8 | 0 | You sit on the sand at 5:45am. The sun comes up pink. You cry a little.
+> unflag bucket_list
+- Next year | 0 | 0 | 0 | 0 | The ocean waits.
+
+# The Postcard | neutral | Mail | |
+You're on a trip and see a rack of postcards.
+- Send one to Mom | 2 | 0 | 3 | 0 | It arrives after you're home. She puts it on the fridge.
+> mom +3
+- Send a selfie instead | 0 | 0 | 1 | 0 | Faster, but less special.
+
+# The Street Musician | neutral | Music | |
+A man is playing your favourite song on a saxophone outside the station.
+- Stop, listen and tip | 2 | 0 | 5 | 0 | You stay for three songs. He nods at you like an old friend.
+- Hum along as you pass | 0 | 0 | 2 | 0 | It's stuck in your head all day, in a good way.

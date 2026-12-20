@@ -18,6 +18,51 @@ LEVELS = ('entry', 'junior', 'mid', 'senior', 'executive')
 LEVEL_LABEL = {'entry': 'Entry level', 'junior': 'Junior', 'mid': 'Mid-level', 'senior': 'Senior', 'executive': 'Executive'}
 LEVEL_MONTHS = {'entry': 0, 'junior': 6, 'mid': 18, 'senior': 36, 'executive': 60}
 TRANSFER = 1 / 3          # experience in other industries counts for a third
+# Life events (field:X, app/game/story.py) name an industry by a short word.
+FIELDS = {'Finance': 'finance', 'Retail': 'retail', 'Tech': 'tech', 'Marketing': 'marketing', 'Energy': 'energy',
+          'Logistics': 'logistics', 'Healthcare': 'health', 'Hospitality': 'hospitality', 'Creative': 'creative',
+          'Education': 'education', 'Construction': 'construction', 'Public Service': 'public',
+          'Manufacturing': 'manufacturing', 'Telecoms': 'telecoms', 'Aviation': 'aviation', 'Automotive': 'automotive'}
+PROMOTION = 0.12          # a promotion from a life event: at least 12% more, or the next rung's pay if that's more
+
+
+def field_of(industry):
+    return FIELDS.get(industry or '')
+
+
+def promote(uid):
+    """A promotion from a life event: the main job moves up a rung (the next rung's title in its industry, at least
+    12% more pay). At the top rung, a 12% raise. Returns {'title', 'level', 'monthly'} (the monthly raise), or None."""
+    from decimal import Decimal
+    uid = str(uid)
+    jobs = supabase.table('jobs').select('id, title, salary, level, industry, kind, company').eq('user_id', uid) \
+        .eq('is_current', True).execute().data or []
+    main = next((j for j in jobs if (j.get('kind') or 'job') != 'gig'), None)
+    if not main:
+        return None
+    salary = Decimal(str(main.get('salary') or 0))
+    level = (main.get('level') or 'entry').lower()
+    i = LEVELS.index(level) if level in LEVELS else 0
+    update = {}
+    new_salary = salary * Decimal(str(1 + PROMOTION))
+    if i + 1 < len(LEVELS):
+        up = LEVELS[i + 1]
+        update['level'] = up
+        rungs = [r for r in supabase.table('job_market').select('title, company, salary, level, kind')
+                 .eq('industry', main.get('industry')).eq('level', up).execute().data or [] if r.get('kind') != 'gig']
+        if rungs:
+            same = [r for r in rungs if r.get('company') == main.get('company')] or rungs
+            rung = max(same, key=lambda r: float(r.get('salary') or 0))
+            update['title'] = rung['title']
+            new_salary = max(new_salary, Decimal(str(rung.get('salary') or 0)))
+    new_salary = new_salary.quantize(Decimal('1'))
+    update['salary'] = float(new_salary)
+    supabase.table('jobs').update(update).eq('id', main['id']).execute()
+    from app.services.profile_service import ProfileService
+    import uuid as _uuid
+    ProfileService.recalculate_monthly_income(_uuid.UUID(uid))
+    return {'title': update.get('title') or main.get('title'), 'level': update.get('level') or level,
+            'monthly': ((new_salary - salary) / 12).quantize(Decimal('0.01'))}
 
 
 def experience(uid) -> dict:

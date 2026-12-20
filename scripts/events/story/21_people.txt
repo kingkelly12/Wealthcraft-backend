@@ -1,0 +1,1312 @@
+# The Run Club Crush | opportunity | Footprints | single |
+Someone at Saturday run club always ends up running at your pace. Today they slowed down to match you.
+- Ask them for coffee after | 6 | 0 | 3 | 0 | You ask, out of breath. They laugh and say yes.
+> 60%: meet, say "Coffee becomes a second coffee, then a walk home." | else: friends +2, say "They have a partner, but you've made a running friend."
+- Just keep running | 0 | 0 | 1 | 0 | You keep running. They keep matching your pace. Maybe next week.
+
+# The Plus-One | opportunity | Gem | single |
+A friend's wedding invite says "plus one". You have nobody to bring.
+- Go alone and dance anyway | 0 | 0 | 3 | 0 | You go alone and dance with everyone.
+> 40%: meet, say "Someone from the groom's side asks you to dance twice." | else: friends +3, say "Best night in months. No plus-one needed."
+- Bring Jordan | 0 | 0 | 4 | 0 | Jordan comes and eats three plates of food.
+> bestie +4
+
+# Swipe Fatigue | neutral | Smartphone | single |
+You've swiped for an hour. Everyone has a photo with a fish, a mountain, or a fish on a mountain.
+- Delete the apps for a month | 0 | 0 | 4 | 0 | You delete them. Your thumb rests. Your evenings get better.
+> flag app_break 4w
+- Keep swiping | 0 | 0 | -2 | 0 | Another hour. Another fish.
+> 20%: meet, say "One match is actually funny. You agree to meet."
+
+# The Situationship | challenge | HeartCrack | single |
+You've been "talking" to someone for four months. You're not dating. You're not not dating.
+- Ask what this is | 0 | 0 | 1 | 0 | You ask, straight out.
+> 40%: meet, say "They say they've been scared to ask the same thing. It's official-ish." | else: flag heartbreak 3w, say "'I'm not looking for anything serious.' Okay then."
+- Keep it vague | 0 | 0 | -3 | 0 | Another month of mixed signals.
+
+# Your Friend Likes Them Too | challenge | Users | single |
+You and a friend both like the same person. Your friend told you first.
+- Step back | 0 | 0 | 1 | 0 | You step back. Your friend is grateful.
+> friends +5
+- Tell your friend honestly | 0 | 0 | 0 | 0 | You say you like them too.
+> 50%: friends -3, meet, say "Your friend is hurt but steps back. You ask them out." | else: friends -6, say "It gets awkward. Nobody asks anyone out."
+
+# Breadcrumbs | neutral | MessageCircle | single |
+A match texts you once a week. "Hey stranger 😉". Then nothing for six days.
+- Stop replying | 0 | 0 | 3 | 0 | You stop. You don't miss the crumbs.
+- Ask them out properly | 0 | 0 | 1 | 0 | "Want to actually meet? Friday?"
+> 30%: meet, say "They say yes. They're less flaky in person." | else: say "They reply 'haha maybe'. That's a no."
+
+# Too Picky? | neutral | Search | single |
+Jordan says you're too picky. You rejected someone because they said "expresso".
+- Give the next one a real chance | 0 | 0 | 2 | 0 | You go on a date with someone who isn't your "type".
+> 40%: meet, say "They're lovely. They also say 'expresso'. You'll survive." | else: say "Still not your type. But you tried."
+- You know what you want | 0 | 0 | 1 | 0 | Standards are standards.
+
+# The Older One | neutral | Heart | single, age:20-30 |
+Someone ten years older asks you out. They're kind, funny and own a lot of plants.
+- Say yes | 0 | 0 | 3 | 0 | You go on a date.
+> 50%: meet, say "They're easy to talk to. You forget about the age gap by dessert." | else: say "You get on, but you're in different places in life."
+- Say no thanks | 0 | 0 | 0 | 0 | You say no kindly.
+
+# When Are You Getting Married? | neutral | Users | single, age:25-99 |
+At a family gathering, three aunties ask when you're getting married. One has a nephew.
+- Laugh it off | 0 | 0 | 1 | 0 | "When I find someone as wonderful as you, auntie." They love it.
+> mom +2
+- Agree to meet the nephew | 0 | 0 | 2 | 0 | You agree, to keep the peace.
+> 35%: meet, say "The nephew is actually nice. Don't tell the aunties." | else: say "The nephew talks about his car for an hour."
+
+# The Blind Date | opportunity | Coffee | single |
+A friend wants to set you up with someone. "You'll love them. Trust me."
+- Go | 15 | 0 | 2 | 0 | You go.
+> 45%: meet, say "Your friend was right. Annoyingly." | else: say "Nice person. No spark. You split the bill."
+- Say no | 0 | 0 | 0 | 0 | You say no. Your friend sulks.
+> friends -1
+
+# Single and Happy | neutral | Sun | single |
+You realise you're actually happy being single right now.
+- Book a solo trip | 120 | 0 | 6 | 0 | A weekend alone at the coast. Bliss.
+- Tell your family to stop asking | 0 | 0 | 3 | 0 | You tell them, kindly. They stop for almost a month.
+
+# The Voice Notes | neutral | Mic | single |
+You've been sending voice notes to a match for two weeks. You haven't met.
+- Suggest meeting this week | 0 | 0 | 2 | 0 | You suggest a date.
+> 55%: meet, say "They're even funnier in person." | else: say "In person, there's nothing there. Voice notes were their thing."
+- Keep it on voice notes | 0 | 0 | 1 | 0 | Voice notes are safe.
+
+# The Bookshop Stranger | opportunity | BookOpen | single |
+Someone in a bookshop reaches for the same book as you. You both laugh.
+- Say "you have good taste" | 0 | 0 | 2 | 0 | You talk about the author for twenty minutes.
+> 40%: meet | else: say "They're visiting from another city. Still a lovely moment."
+- Let them have it | 0 | 0 | 1 | 0 | You let them have the book. They smile. You think about it all week.
+
+# The Dog Park | neutral | Dog | single |
+A friend lent you their dog for the day. Someone with a very fluffy dog keeps coming over.
+- Chat while the dogs play | 0 | 0 | 2 | 0 | The dogs get on. So do you.
+> 35%: meet, say "You swap numbers 'for the dogs'." | else: say "Their partner arrives with coffee. Still a nice chat."
+- Keep walking | 0 | 0 | 1 | 0 | You keep walking.
+
+# The Karaoke Duet | opportunity | Mic | single |
+At karaoke, a stranger grabs the second mic during your song.
+- Sing it together, loudly | 0 | 0 | 4 | 0 | The whole bar sings along.
+> 35%: meet, say "They buy you a drink. You talk until closing." | else: friends +3
+- Hand them the mic | 0 | 0 | 1 | 0 | You let them take it. They're terrible, and you love it.
+
+# Your Ex's Friend | challenge | AlertTriangle | single, ex |
+Your ex's friend asks you out. They're lovely. It would be messy.
+- Say yes | 0 | 0 | 1 | 0 | You say yes.
+> 50%: meet, ex -10, say "It's going well. Your ex is not happy about it." | else: ex -5, say "One awkward date. Lots of awkward texts."
+- Say no | 0 | 0 | 1 | 0 | You say no. Some messes aren't worth it.
+
+# Dating Sabbatical | neutral | Calendar | single, flag:heartbreak |
+After the last heartbreak, you're thinking of taking six months off dating.
+- Take the break | 0 | 0 | 5 | 0 | Six months of you: friends, hobbies, sleep.
+> unflag heartbreak; bestie +2
+- Get back out there | 0 | 0 | 1 | 0 | You download the apps again.
+> 30%: meet
+
+# The Community Volunteer | opportunity | HandHeart | single |
+You sign up to help at a weekend community clean-up. Someone keeps handing you the good gloves.
+- Ask them to the volunteer lunch | 0 | 0 | 3 | 0 | You sit together at lunch.
+> 45%: meet | else: friends +3, say "No spark, but a new friend."
+- Just pick up litter | 0 | 0 | 2 | 0 | The park looks great.
+> neighbours +3
+
+# Too Nervous to Text | neutral | Phone | single |
+You got someone's number last night. You've typed and deleted "hey" eleven times.
+- Send "hey" | 0 | 0 | 2 | 0 | You send it.
+> 50%: meet, say "They reply in two minutes: 'I was about to text you!'" | else: say "They reply two days later. It fizzles."
+- Wait until tomorrow | 0 | 0 | -2 | 0 | Tomorrow it feels even scarier.
+
+# Love Languages | neutral | Heart | stage:dating |
+{partner} sends you a love languages quiz. {His} top one is "quality time". Yours is "snacks".
+- Plan a phone-free evening | 0 | 0 | 3 | 0 | No phones, just you two and a board game.
+> partner +5
+- Send {him} snacks | 10 | 0 | 2 | 0 | {He} laughs and sends a photo eating them.
+> partner +2
+
+# The Toothbrush | neutral | Home | stage:dating |
+{partner} left a toothbrush at your place. It's just there. Looking at you.
+- Leave it there | 0 | 0 | 3 | 0 | It's a toothbrush. It's also a sign.
+> partner +4
+- Hand it back | 0 | 0 | 0 | 0 | "You forgot this." {He} goes a bit quiet.
+> partner -4
+
+# The Disaster Date | challenge | CloudRain | stage:dating |
+Your planned picnic gets rained on, the restaurant is closed, and your phone dies.
+- Laugh and find a café | 15 | 0 | 4 | 0 | You end up in a tiny café, soaked and laughing. Your favourite date so far.
+> partner +6
+- Call it a night | 0 | 0 | -1 | 0 | You both go home damp.
+> partner -2
+
+# The Annoying Habit | neutral | Frown | stage:dating |
+{partner} chews very loudly. You can't stop hearing it.
+- Let it go | 0 | 0 | -1 | 0 | You put on music during meals.
+- Mention it gently | 0 | 0 | 1 | 0 | You mention it, kindly.
+> 50%: partner +1, say "{He} laughs. 'My mom says the same.'" | else: partner -4, say "{He} is embarrassed. Dinner is quiet."
+
+# The First Fight | challenge | MessageCircle | stage:dating |
+Your first real argument. It started about who was meant to book the restaurant.
+- Talk it out the same night | 0 | 0 | 1 | 0 | You talk. You both say sorry.
+> partner +4
+- Go silent for two days | 0 | 0 | -3 | 0 | Two days of silence.
+> partner -6
+
+# Cooking for {Him} | opportunity | ChefHat | stage:dating |
+You offered to cook for {partner}. You can make exactly two meals.
+- Make your best one | 20 | 0 | 3 | 0 | It's good! {He} asks for seconds.
+> partner +5
+- Try something fancy | 30 | 0 | 1 | 0 | You try something from a video.
+> 50%: partner +7, say "It works!" | else: partner +2, say "It burns. You order pizza and laugh."
+
+# {His} Pet Hates You | neutral | Dog | stage:dating |
+{partner}'s cat hisses every time you come round.
+- Win the cat over with treats | 5 | 0 | 2 | 0 | Two weeks of treats. The cat sits on you.
+> partner +4
+- Stay at your place instead | 0 | 0 | 0 | 0 | You stay at yours. {He} misses the cat.
+> partner -1
+
+# The Shared Playlist | neutral | Music | stage:dating |
+{partner} made you a playlist. Some songs are... a lot.
+- Make one back | 0 | 0 | 3 | 0 | You make one back. Now you have "your song".
+> partner +5
+- Say thanks | 0 | 0 | 1 | 0 | You say thanks and never play it.
+> partner -1
+
+# Meeting at {His} Place | neutral | Key | stage:dating |
+First time at {partner}'s place. There's a mountain of laundry on a chair.
+- Offer to help fold it | 0 | 0 | 2 | 0 | {He} is mortified, then delighted.
+> partner +4
+- Pretend not to notice | 0 | 0 | 1 | 0 | You admire the view instead.
+
+# Is It Too Soon? | neutral | Heart | stage:dating |
+It's been six weeks. You want to ask {partner} to be exclusive.
+- Ask | 0 | 0 | 2 | 0 | You ask over dinner.
+> 60%+partner: stage committed, say "{He} says {he} hoped you'd ask." | else: partner -2, say "{He} wants to take it slow. That's okay."
+- Wait | 0 | 0 | 0 | 0 | You wait a bit longer.
+
+# The Wedding as a Couple | neutral | Gem | stage:dating |
+You're bringing {partner} to a family wedding. Everyone will ask questions.
+- Brief {him} on everyone | 0 | 0 | 2 | 0 | You make a cheat sheet of aunties.
+> partner +5; mom +2
+- Throw {him} in the deep end | 0 | 0 | 1 | 0 | You throw {him} in.
+> 50%: partner +3, say "{He} charms everyone." | else: partner -3, say "Auntie asks about marriage in the first five minutes."
+
+# {He} Didn't Text Back | neutral | Smartphone | stage:dating |
+{partner} hasn't replied all day. You've checked your phone 30 times.
+- Assume {he}'s busy | 0 | 0 | 2 | 0 | {He} texts at 9pm: a crazy day at work.
+- Send three more texts | 0 | 0 | -2 | 0 | "Hello?" "?" "Everything okay?"
+> partner -3
+
+# Different Bedtimes | neutral | Moon | stage:dating |
+{partner} sleeps at 9pm. You come alive at midnight.
+- Meet in the middle | 0 | 0 | 2 | 0 | You both compromise at 10:30.
+> partner +3
+- Keep your own hours | 0 | 0 | 0 | 0 | You text each other good night three hours apart.
+
+# The Ex Comes Up | neutral | MessageCircle | stage:dating |
+{partner} asks why your last relationship ended.
+- Be honest, briefly | 0 | 0 | 2 | 0 | You tell the short, honest version.
+> partner +4
+- Change the subject | 0 | 0 | -1 | 0 | You change the subject. {He} notices.
+> partner -2
+
+# The Big Job Offer | challenge | Plane | stage:committed+ |
+{partner} has a job offer in another city. {He} wants to know what you think.
+- Tell {him} to take it | 0 | 0 | 0 | 0 | You say "go for it". You'll figure it out.
+> partner +6; flag long_distance 26w
+- Ask {him} to stay | 0 | 0 | -1 | 0 | You ask {him} to stay.
+> 50%: partner +2, say "{He} stays, and is glad." | else: partner -8, say "{He} stays, and resents it a little."
+
+# Sunday Reset | neutral | Sparkles | cohabiting |
+You and {partner} do a Sunday reset: clean, cook for the week, plan.
+- Make it a ritual | 0 | 0 | 4 | 0 | Music on, chores done, meals cooked. You're a team.
+> partner +5
+- Skip it this week | 0 | 0 | 1 | 0 | The week starts with no clean socks.
+
+# The Thermostat War | neutral | Thermometer | cohabiting |
+{partner} likes it warm. You like it cold. The fan is a battlefield.
+- Buy {him} a blanket | 20 | 0 | 3 | 0 | {He} wraps up like a burrito. Peace.
+> partner +4
+- Keep fighting about it | 0 | 0 | -1 | 0 | Every night: fan on, fan off, fan on.
+> partner -2
+
+# The Snoring | neutral | Moon | cohabiting |
+{partner} snores like a lorry. You haven't slept properly in weeks.
+- Buy earplugs | 5 | 0 | 3 | 0 | Silence. Glorious silence.
+- Wake {him} up every time | 0 | 0 | -2 | 0 | You both sleep badly now.
+> partner -3
+
+# Whose Family for the Holidays? | challenge | Calendar | stage:committed+ |
+Both families want you for the holidays. Both have already bought food.
+- Split the day between both | 0 | 0 | -1 | 0 | Lunch at one, dinner at the other. A lot of driving, a lot of food.
+> partner +3; mom +2
+- Alternate years | 0 | 0 | 1 | 0 | This year it's {his} family. Your mom is quiet on the phone.
+> partner +4; mom -2
+
+# {His} Friends | challenge | Users | stage:committed+ |
+You don't really like {partner}'s best friend. They're loud and always borrow money.
+- Make an effort for {his} sake | 0 | 0 | -1 | 0 | You make an effort. They're nicer one-on-one.
+> partner +4
+- Say how you feel | 0 | 0 | 1 | 0 | You tell {him}.
+> 50%: partner +1, say "{He} gets it. They're a lot." | else: partner -5, say "{He} gets defensive."
+
+# The Job Loss | emergency | HeartCrack | stage:committed+ |
+{partner} just lost {his} job. {He} is pretending to be fine.
+- Plan a cheap, lovely night in | 10 | 0 | 2 | 0 | A home-cooked dinner and a long talk.
+> partner +7
+- Help {him} update {his} CV | 0 | 0 | 1 | 0 | You spend Sunday on {his} CV.
+> partner +4
+
+# The Rut | neutral | Clock | stage:committed+ |
+Same takeaway, same show, same Saturday. Every week.
+- Plan a surprise date | 40 | 0 | 4 | 0 | Pottery class. You both make terrible bowls and love it.
+> partner +6
+- It's comfy | 0 | 0 | 0 | 0 | Comfy is fine. Comfy is also a bit grey.
+> partner -2
+
+# Small Things | neutral | Heart | stage:committed+ |
+{partner} remembered you hate the crust and cut it off your sandwich.
+- Do something small back | 0 | 0 | 3 | 0 | You leave a note in {his} bag.
+> partner +5
+- Just enjoy the sandwich | 0 | 0 | 2 | 0 | It's a very good sandwich.
+
+# The Sorry You Owe | challenge | MessageCircle | stage:committed+ |
+You snapped at {partner} after a bad day. It wasn't {his} fault.
+- Apologise properly | 0 | 0 | 2 | 0 | "I'm sorry. It was the day, not you."
+> partner +4
+- Act like it didn't happen | 0 | 0 | -2 | 0 | You act normal. {He} doesn't.
+> partner -5
+
+# The Colleague {He} Mentions | neutral | Eye | stage:committed+ |
+{partner} keeps mentioning a colleague. "Sam said the funniest thing."
+- Ask about Sam, lightly | 0 | 0 | 1 | 0 | You ask. Sam is married with three kids. You relax.
+> partner +2
+- Get jealous | 0 | 0 | -3 | 0 | You get jealous.
+> partner -5
+
+# Phones in Bed | neutral | Smartphone | cohabiting |
+You both scroll in bed every night until 1am.
+- Phones out of the bedroom | 0 | 0 | 4 | 0 | You talk more. You sleep better.
+> partner +5
+- Keep scrolling | 0 | 0 | -2 | 0 | Two glowing faces in the dark.
+
+# Should We Get a Dog? | opportunity | Dog | cohabiting |
+{partner} has sent you 40 photos of rescue dogs this week.
+- Adopt one | 150 | 0 | 6 | 0 | You adopt a scruffy dog called Biscuit. Your home is chaos and love.
+> partner +7; flag pet_dog 520w
+- Not yet | 0 | 0 | 0 | 0 | "Not yet." {He} sends 40 more.
+> partner -2
+
+# When {He}'s Sick | neutral | Thermometer | stage:committed+ |
+{partner} has a cold and is acting like it's the end of the world.
+- Make soup and be patient | 8 | 0 | 2 | 0 | You make soup. {He} says you saved {his} life.
+> partner +5
+- Tell {him} it's a cold | 0 | 0 | 1 | 0 | "It's a cold." {He} looks betrayed.
+> partner -2
+
+# {His} Big Dream | opportunity | Star | stage:committed+ |
+{partner} wants to go back to school. It'll mean less money for two years.
+- Back {him} all the way | 0 | 0 | 1 | 0 | You tighten the budget together.
+> partner +8
+- Ask {him} to wait a year | 0 | 0 | 0 | 0 | You ask {him} to wait.
+> partner -4
+
+# The Inside Joke | neutral | Sparkles | stage:committed+ |
+You and {partner} have an inside joke about a goat. Nobody else understands it.
+- Get {him} a goat mug | 12 | 0 | 4 | 0 | {He} laughs for five minutes.
+> partner +4
+- Keep it between you | 0 | 0 | 2 | 0 | The goat lives on.
+
+# Meeting {His} Ex at a Wedding | challenge | Gem | stage:committed+ |
+{partner}'s ex is at a friend's wedding. They're seated right next to you.
+- Be friendly and confident | 0 | 0 | 1 | 0 | You chat. They're nice. It's fine.
+> partner +3
+- Glare all evening | 0 | 0 | -2 | 0 | You glare. Everyone notices.
+> partner -4
+
+# Our Song | neutral | Music | stage:committed+ |
+"Your song" comes on in the supermarket.
+- Dance in the aisle | 0 | 0 | 5 | 0 | You dance next to the cereal. A grandma claps.
+> partner +5
+- Hum along | 0 | 0 | 2 | 0 | You hum along and squeeze {his} hand.
+> partner +2
+
+# The Long-Distance Weekend | neutral | Luggage | stage:committed+, flag:long_distance |
+You haven't seen {partner} in a month. A bus ticket is $45.
+- Go | 45 | 0 | 5 | 0 | A whole weekend. It goes too fast.
+> partner +6
+- Video call instead | 0 | 0 | -1 | 0 | A call. It isn't the same.
+> partner -2
+
+# The First Year of Marriage | neutral | Heart | stage:married |
+You've been married for a year. Some days it's magic. Some days it's laundry.
+- Write {him} a letter | 0 | 0 | 4 | 0 | A letter about the year. {He} keeps it in a drawer.
+> partner +6
+- Celebrate with dinner | 50 | 0 | 4 | 0 | A nice dinner and a toast.
+> partner +4
+
+# In-Law Boundaries | challenge | Home | stage:married |
+{partner}'s mother has a key to your home and lets herself in.
+- Ask {partner} to talk to her | 0 | 0 | 1 | 0 | {He} talks to her.
+> 50%: partner +2, say "She agrees to knock. Mostly." | else: partner -3, say "She's hurt. {Partner} is stuck in the middle."
+- Change the locks | 30 | 0 | 2 | 0 | You change the locks.
+> partner -5
+
+# Date Night Is Back | opportunity | Wine | stage:married |
+You haven't had a proper date in three months.
+- Book a real date | 60 | 0 | 5 | 0 | Dressed up, phones off. You remember why.
+> partner +6
+- Next month | 0 | 0 | -1 | 0 | Next month. Again.
+> partner -2
+
+# The Career Sacrifice | challenge | Briefcase | stage:married, employed |
+One of you needs to take a step back at work for a while. Neither of you wants to.
+- Offer to step back | 0 | 0 | -2 | 0 | You offer. {He} is moved.
+> partner +8
+- Ask {him} to step back | 0 | 0 | 0 | 0 | You ask. {He} agrees, but it costs {him}.
+> partner -3
+
+# The Renovation Fight | challenge | Hammer | stage:married |
+You're painting the living room. You've argued about the colour for three hours.
+- Let {him} pick | 0 | 0 | 1 | 0 | It's green. It's fine. It's very green.
+> partner +4
+- Insist on yours | 0 | 0 | 0 | 0 | You win. {He} sighs at the wall every day.
+> partner -2
+
+# Drifting Apart | emergency | HeartCrack | stage:married, partner<50 |
+You and {partner} have become flatmates who share a bed.
+- Book a weekend away together | 150 | 0 | 3 | 0 | Two days, no screens, lots of talking.
+> partner +10
+- Hope it passes | 0 | 0 | -3 | 0 | It doesn't pass.
+> partner -5
+
+# The Old Photos | neutral | Camera | stage:married |
+You find photos from your first date with {partner}. You both look so young.
+- Recreate the photo | 0 | 0 | 5 | 0 | Same pose, same place, years older. It's perfect.
+> partner +5
+- Put them in a frame | 10 | 0 | 3 | 0 | They go on the wall.
+> partner +3
+
+# Married Friends Only | neutral | Users | stage:married |
+You only hang out with other married couples now. Your single friends feel far away.
+- Plan a night with your single friends | 0 | 0 | 3 | 0 | A loud night out like old times.
+> friends +5
+- Couples' dinners are easier | 0 | 0 | 0 | 0 | Another dinner party with board games.
+> friends -2
+
+# The Money Secret | challenge | Wallet | stage:married |
+{partner} bought something expensive without telling you.
+- Talk about a spending limit | 0 | 0 | 1 | 0 | You agree: anything over $100, you talk first.
+> partner +4
+- Buy something back in revenge | 100 | 0 | 2 | 0 | Petty and satisfying.
+> partner -4
+
+# Saying "I Love You" Less | neutral | MessageCircle | stage:married |
+You realise you've stopped saying "I love you". It's just assumed.
+- Start saying it again | 0 | 0 | 3 | 0 | You say it at breakfast. {He} smiles all day.
+> partner +5
+- {He} knows | 0 | 0 | 0 | 0 | {He} probably knows.
+
+# {Ex} Has a New Partner | neutral | HeartCrack | ex |
+{ex} posted a photo with someone new. They look happy.
+- Mute and move on | 0 | 0 | 2 | 0 | You mute them. It stings less every day.
+- Look at every photo | 0 | 0 | -4 | 0 | You look at every photo. Then their partner's profile. Then their partner's cousin's.
+
+# {Ex}'s Mom Still Texts | neutral | Phone | ex |
+{ex}'s mom still sends you good-morning messages with flowers.
+- Reply kindly | 0 | 0 | 2 | 0 | You reply. She's lovely. It's a bit sad.
+- Gently stop replying | 0 | 0 | 0 | 0 | You let it fade.
+
+# The Box of Stuff | neutral | Box | ex |
+You still have a box of {ex}'s things: a hoodie, two books and a phone charger.
+- Drop it off | 0 | 0 | 3 | 0 | You leave it at the door. Closure in a cardboard box.
+> ex +3
+- Keep the hoodie | 0 | 0 | 1 | 0 | It's a very comfy hoodie.
+
+# Splitting the Friends | challenge | Users | ex |
+Since the breakup, mutual friends are picking sides.
+- Tell them they don't have to | 0 | 0 | 2 | 0 | You tell everyone they can stay friends with both. Most do.
+> friends +3; ex +2
+- Ask them to pick you | 0 | 0 | -1 | 0 | Some pick you. Some disappear.
+> friends -4
+
+# The 2am Text | challenge | Moon | ex |
+{ex} texts at 2am: "u up?"
+- Ignore it | 0 | 0 | 3 | 0 | You turn your phone over and sleep.
+- Reply | 0 | 0 | -2 | 0 | You reply.
+> 50%: ex +5, say "You talk until 4am. You feel worse in the morning." | else: ex -3, say "It becomes an argument about the breakup. At 2am."
+
+# Closure Coffee | neutral | Coffee | ex |
+{ex} wants to meet for coffee and "talk about everything".
+- Go | 5 | 0 | 2 | 0 | You talk. It's sad and kind. You both say sorry.
+> ex +8
+- Say no | 0 | 0 | 1 | 0 | You don't need closure from them.
+
+# {Ex} at the Supermarket | neutral | ShoppingBag | ex |
+You see {ex} at the supermarket. You're in pyjama bottoms, holding six packets of biscuits.
+- Say hi with confidence | 0 | 0 | 2 | 0 | "Hi!" It's fine. You hold the biscuits proudly.
+> ex +2
+- Hide behind the cereal | 0 | 0 | -1 | 0 | You hide. They saw you.
+
+# The Wedding Invite From {Ex} | neutral | Mail | ex |
+{ex} is getting married and sent you an invite.
+- Go, and be gracious | 30 | 0 | 2 | 0 | You go. You're happy for them, mostly.
+> ex +6
+- Send a gift and decline | 20 | 0 | 2 | 0 | A kind card and a nice gift.
+> ex +3
+
+# Healed | neutral | Sun | ex, single |
+You realise you haven't thought about {ex} in weeks.
+- Celebrate with Jordan | 20 | 0 | 5 | 0 | Jordan buys cake. "To being over it!"
+> bestie +3
+- Enjoy it quietly | 0 | 0 | 4 | 0 | You smile to yourself on the bus.
+
+# Blocking {Ex} | neutral | Lock | ex, flag:heartbreak |
+Every time {ex} posts, you spiral. Jordan says block them.
+- Block them | 0 | 0 | 4 | 0 | Blocked. Your feed is peaceful.
+> unflag heartbreak
+- You can handle it | 0 | 0 | -3 | 0 | You can't handle it.
+
+# The Perfect Gift | challenge | Gift | stage:committed+ |
+{partner}'s birthday is next week. {He} says "don't get me anything". {He} means "get me something".
+- Get something thoughtful | 40 | 0 | 3 | 0 | The book {he} mentioned once, months ago. {He} can't believe you remembered.
+> partner +7
+- Take {him} at {his} word | 0 | 0 | 0 | 0 | You get nothing. {He} is "fine".
+> partner -5
+
+# Meeting {His} Grandparents | neutral | Users | stage:committed |
+{partner} is taking you to meet {his} grandparents. They're the real bosses of the family.
+- Bring something they'll love | 15 | 0 | 2 | 0 | A cake and patience. Grandma asks when the wedding is.
+> partner +5
+- Just be yourself | 0 | 0 | 1 | 0 | Grandpa tells you a 40-minute story. You laugh in the right places.
+> partner +3
+
+# The Couple Photo | neutral | Camera | stage:committed+ |
+{partner} wants a proper couple photo for the wall. You hate photos.
+- Smile for it | 0 | 0 | 2 | 0 | You look awkward. {He} loves it anyway.
+> partner +4
+- Hide behind {him} | 0 | 0 | 0 | 0 | The photo is mostly {partner} and your elbow.
+> partner -1
+
+# {His} Siblings' Group Chat | neutral | MessageCircle | cohabiting |
+You've been added to {partner}'s siblings' group chat. It moves fast and has its own language.
+- Send a funny meme | 0 | 0 | 3 | 0 | They love it. You're in.
+> partner +4
+- Lurk quietly | 0 | 0 | 0 | 0 | You read 300 messages a day and say nothing.
+
+# A Weekend Apart | neutral | Luggage | stage:committed+ |
+{partner} is away with {his} friends for the weekend. You have the place to yourself.
+- Enjoy it fully | 0 | 0 | 4 | 0 | Your snacks, your shows, your rules.
+- Miss {him} loudly | 0 | 0 | 1 | 0 | You text every hour. {He} finds it sweet, then a lot.
+> partner +1
+
+# The Pet Name | neutral | Heart | stage:dating |
+{partner} accidentally called you "babe". You both froze.
+- Call {him} something back | 0 | 0 | 3 | 0 | You call {him} "babe" too. It sticks.
+> partner +4
+- Pretend you didn't hear | 0 | 0 | 0 | 0 | It's never mentioned again.
+
+# A Key to {His} Place | neutral | Key | stage:dating |
+{partner} gives you a key to {his} place. "Just in case."
+- Give {him} one to yours | 5 | 0 | 3 | 0 | Key swap. It feels huge.
+> partner +6
+- Say thank you and keep yours | 0 | 0 | 0 | 0 | {He} notices you don't give one back.
+> partner -2
+
+# Cooking Together | neutral | ChefHat | cohabiting |
+You and {partner} try cooking together. There's one knife and two opinions.
+- Let {him} lead | 0 | 0 | 3 | 0 | You chop. {He} stirs. Dinner is great.
+> partner +4
+- Take over | 0 | 0 | 0 | 0 | You take over. {He} sits on the sofa, sulking.
+> partner -2
+
+# Mom Discovers Voice Notes | neutral | Mic | mom>=0 |
+Mom just discovered voice notes. She sent you nine this morning. One is four minutes of her walking.
+- Listen to them all | 0 | 0 | 3 | 0 | There's a lot of walking. There's also a lot of love.
+> mom +4
+- Reply with a thumbs up | 0 | 0 | 0 | 0 | She sends a voice note asking what the thumb means.
+> mom -1
+
+# Mom's Birthday | challenge | Cake | mom>=0 |
+Mom's birthday is Sunday. She says she doesn't want anything.
+- Take her out for lunch | 40 | 0 | 4 | 0 | She orders the cheapest thing, then steals your chips. Perfect day.
+> mom +7
+- Send flowers | 25 | 0 | 2 | 0 | She sends a photo of them to everyone she knows.
+> mom +4
+
+# Mom Calls in a Meeting | neutral | Phone | mom>=0, employed |
+Mom calls in the middle of a meeting at {company}. Then again. Then again.
+- Step out and answer | 0 | 0 | 0 | 0 | "Did you eat?" That was it. That was the emergency.
+> mom +3; boss -1
+- Text that you'll call later | 0 | 0 | 1 | 0 | You call her at lunch. She just wanted to hear your voice.
+> mom +1
+
+# Mom Inspects Your Place | challenge | Home | mom>=0, !no_rental |
+Mom is visiting your place for the first time. She will open the fridge.
+- Clean everything for two days | 0 | 0 | -2 | 0 | Spotless. She still finds dust on the top of the door.
+> mom +5
+- Let her see the real you | 0 | 0 | 1 | 0 | She sees the real you. She starts cleaning immediately.
+> mom +2
+
+# Mrs Otieno's Daughter | neutral | Frown | mom>=0 |
+Mom tells you, again, that her friend's daughter just bought a house and a car.
+- Laugh and change the subject | 0 | 0 | 1 | 0 | "Good for her!" Mom sighs.
+- Tell Mom it hurts a bit | 0 | 0 | 2 | 0 | Mom goes quiet. "I'm proud of you. I should say it more."
+> mom +5
+
+# Mom's Lonely Sundays | neutral | Heart | mom>=0 |
+You realise Mom spends most Sundays alone.
+- Start a weekly Sunday call | 0 | 0 | 3 | 0 | Every Sunday at 4. She starts saving up stories for it.
+> mom +7
+- Visit when you can | 0 | 0 | 1 | 0 | You'll visit when you can. It's not often.
+
+# Mom's Secret Recipe | opportunity | ChefHat | mom>=0 |
+Mom offers to teach you her famous stew. She's never written it down.
+- Spend the day cooking with her | 0 | 0 | 5 | 0 | "A little bit of this." You write it all down anyway.
+> mom +6
+- Ask her to write it down | 0 | 0 | 0 | 0 | She writes "salt, onions, love". Thanks, Mom.
+
+# Mom's Photo Albums | neutral | Camera | mom>=0 |
+Mom brings out the old photo albums. You had a very unfortunate haircut at nine.
+- Scan them all | 0 | 0 | 4 | 0 | You scan them and make a family album online. Mom shares it everywhere.
+> mom +5
+- Hide the haircut photos | 0 | 0 | 2 | 0 | They mysteriously go missing.
+
+# Telling Mom You're Not Okay | neutral | MessageCircle | mom>=0 |
+It's been a hard month. Mom asks how you are.
+- Tell her the truth | 0 | 0 | 4 | 0 | She listens. She doesn't fix it. She just listens.
+> mom +6
+- Say "fine" | 0 | 0 | -2 | 0 | "Fine." She knows it isn't.
+
+# Mom Posts About You | neutral | Smartphone | mom>=0 |
+Mom posted your baby photos online with the caption "my baby is all grown up".
+- Like it and comment a heart | 0 | 0 | 2 | 0 | Your friends find it adorable. You find it fine.
+> mom +3
+- Ask her to take it down | 0 | 0 | 0 | 0 | She takes it down and posts a different baby photo.
+> mom -1
+
+# Mom Got a Scam Text | emergency | ShieldAlert | mom>=0 |
+Mom calls. She sent $80 to "the bank" after a text said her account was blocked.
+- Cover it and set up her phone | 80 | 0 | 1 | 0 | You send her $80 and block unknown numbers on her phone.
+> mom +5
+- Teach her what to look for | 0 | 0 | 1 | 0 | A long call about scams. She writes notes.
+> mom +3
+
+# Mom's Knee | challenge | Stethoscope | mom>=0 |
+Mom's knee is bad. She's been putting off the doctor because of the cost.
+- Pay for the appointment | 60 | 0 | 2 | 0 | She goes. It's treatable. She cries with relief.
+> mom +6
+- Push her to go | 0 | 0 | 0 | 0 | You push. She says she'll go "next month".
+> mom -1
+
+# Mom's Group Trip | neutral | Bus | mom>=0 |
+Mom's women's group is going on a trip to the coast. She's $80 short.
+- Send the $80 | 80 | 0 | 3 | 0 | She sends 40 photos of the sea.
+> mom +6
+- Send $30 | 30 | 0 | 1 | 0 | She finds the rest. She's grateful.
+> mom +2
+
+# Mom Was Right Again | neutral | Star | mom>=0 |
+Mom warned you about something months ago. She was right.
+- Call and tell her | 0 | 0 | 2 | 0 | "I told you." She's thrilled.
+> mom +4
+- Never mention it | 0 | 0 | 0 | 0 | She'll never know. She knows.
+
+# Mom's New Phone | neutral | Smartphone | mom>=0 |
+Mom has a new phone. Her font size is "huge" and the volume is "full".
+- Spend an afternoon setting it up | 0 | 0 | 2 | 0 | She can video call now. She calls you that evening. And the next morning.
+> mom +5
+- Send her a video guide | 0 | 0 | 0 | 0 | She calls to ask how to open the video.
+
+# The Bag of Food | neutral | Gift | mom>=0 |
+After a visit, Mom hands you a heavy bag: chapatis, stew, fruit and a whole cabbage.
+- Take it gratefully | 0 | 0 | 4 | 0 | Your week's meals, sorted. With love.
+> mom +3; cash 25
+- Say you're fine for food | 0 | 0 | 0 | 0 | She puts it in your bag anyway.
+> cash 25
+
+# Mom Met Someone | neutral | Heart | mom>=0 |
+Mom mentions a "friend" from church. She mentions him a lot. She giggles.
+- Be happy for her | 0 | 0 | 3 | 0 | "Mom, are you dating?" She denies it, smiling.
+> mom +5
+- Ask a hundred questions | 0 | 0 | 1 | 0 | You ask his job, age and intentions. Mom laughs at you.
+> mom +2
+
+# Who's Mom's Favourite? | neutral | Trophy | mom>=0 |
+Your sibling jokes that they're Mom's favourite. Mom doesn't deny it.
+- Make a joke of it | 0 | 0 | 2 | 0 | You start a family vote. Mom refuses to vote.
+> mom +2
+- Ask Mom seriously | 0 | 0 | 0 | 0 | "You're all my favourite." Diplomatic.
+
+# Mom's Garden | neutral | Flower | mom>=0 |
+Mom wants help planting a vegetable garden.
+- Spend Saturday digging | 0 | 0 | 4 | 0 | Sore back, happy Mom. Tomatoes by summer.
+> mom +5
+- Send her seeds | 8 | 0 | 1 | 0 | She sends photos of every seedling.
+> mom +2
+
+# Your Sibling's Wedding | challenge | Gem | |
+Your younger sibling is getting married. Every sibling is expected to contribute $200.
+- Pay your share | 200 | 0 | 3 | 0 | You pay and give a speech. Everyone cries, even the caterer.
+> mom +5
+- Offer to help with the planning instead | 50 | 0 | 0 | 0 | You run the decorations and save them money.
+> mom +3
+
+# My Clothes, Your Wardrobe | neutral | Shirt | |
+Your sibling has been "borrowing" your clothes for a year. Your favourite jacket is missing.
+- Demand it back | 0 | 0 | 2 | 0 | It comes back with a stain and a story.
+- Let them keep it | 0 | 0 | 0 | 0 | They look better in it, honestly.
+
+# Forty Cousins | neutral | Users | mom>=0 |
+A huge family reunion. Relatives you've never met know your whole life story.
+- Go and enjoy it | 20 | 0 | 3 | 0 | You eat well, get pinched on the cheek, and learn you have 40 cousins.
+> mom +4
+- Make an excuse | 0 | 0 | 1 | 0 | You "have work". Mom knows.
+> mom -3
+
+# Grandma Turns 90 | neutral | Cake | |
+Grandma is turning 90. The family wants a big party.
+- Help pay for the party | 60 | 0 | 4 | 0 | Grandma dances. Everyone films it.
+> mom +5
+- Make her a video of messages | 0 | 0 | 4 | 0 | You collect messages from 30 relatives. Grandma watches it six times.
+> mom +4
+
+# Your Cousin's Graduation | neutral | GraduationCap | |
+Your cousin is graduating. The family expects you there, and a gift.
+- Go, with a gift | 30 | 0 | 2 | 0 | You cheer louder than anyone.
+> mom +2
+- Send a card | 5 | 0 | 0 | 0 | A card with $5 in it. Classic.
+
+# The Uncle With Opinions | neutral | MessageCircle | |
+At lunch, your uncle shares his opinions on your career, your hair and your life choices.
+- Smile and pass the potatoes | 0 | 0 | 0 | 0 | You pass the potatoes. Many times.
+- Calmly disagree | 0 | 0 | 2 | 0 | You disagree. He's shocked. Your aunt winks at you.
+
+# Auntie the Matchmaker | neutral | Heart | single |
+Your auntie has a list of "good people" for you. She's brought photos.
+- Look at the photos | 0 | 0 | 1 | 0 | One of them is quite nice, actually.
+> 30%: meet
+- Politely decline | 0 | 0 | 1 | 0 | She'll be back at Christmas with a longer list.
+
+# Babysitting Your Nephew | neutral | Baby | |
+Your sibling needs a babysitter for their four-year-old on Saturday.
+- Say yes | 0 | 0 | 2 | 0 | Six hours of dinosaurs. You've never been more tired or loved.
+> mom +3
+- Say you're busy | 0 | 0 | 0 | 0 | They find someone else.
+
+# Politics in the Family Chat | challenge | MessageCircle | |
+An argument about politics has started in the family group chat. It's getting heated.
+- Mute it | 0 | 0 | 3 | 0 | Peace. You come back to 400 messages.
+- Jump in | 0 | 0 | -2 | 0 | You jump in. Now you're the problem.
+
+# The Family Secret | neutral | Lock | mom>=0 |
+An aunt lets slip a family secret you never knew: you had a great-uncle who was a famous dancer.
+- Ask Mom about it | 0 | 0 | 2 | 0 | Mom tells you the whole story. You laugh for an hour.
+> mom +4
+- Keep it to yourself | 0 | 0 | 1 | 0 | You keep it. You sometimes dance in his honour.
+
+# Your Sibling Is in Trouble | emergency | AlertTriangle | |
+Your sibling owes $300 to the wrong people. They're scared.
+- Help them pay it | 300 | 0 | -1 | 0 | You pay it. They promise it'll never happen again.
+> mom +4
+- Help them make a plan | 0 | 0 | 0 | 0 | You help them talk to the lender and set up payments.
+> mom +2
+
+# The Family Road Trip | opportunity | Car | vehicle |
+The family wants a road trip. Your car is the biggest.
+- Drive everyone | 40 | 0 | 3 | 0 | Six hours, three toilet stops and one sing-along.
+> mom +5; car -3
+- Suggest the bus | 0 | 0 | 0 | 0 | They go by bus. They send photos.
+
+# Your Sibling Got the Credit | neutral | Award | |
+At a family dinner, your sibling is praised for organising Grandma's party. You did most of it.
+- Let them have it | 0 | 0 | 0 | 0 | It's Grandma's day.
+- Mention you helped | 0 | 0 | 1 | 0 | "We did it together!" Mom gives you a knowing look.
+> mom +2
+
+# The Cousin From Abroad | neutral | Plane | |
+Your cousin who moved abroad is visiting. They talk about "back home" like it's a film.
+- Show them around | 30 | 0 | 3 | 0 | You show them the city. They cry at the street food.
+- Meet once for dinner | 20 | 0 | 1 | 0 | One dinner. They pay. Fair.
+
+# Grandpa's Stories | neutral | Mic | |
+Grandpa tells the same story about the war every visit. This time he tells a new one.
+- Record it on your phone | 0 | 0 | 4 | 0 | You start recording all his stories. A treasure.
+- Just listen | 0 | 0 | 3 | 0 | You listen. You'll remember.
+
+# The First Word | neutral | Baby | kid_age:0-1, kids_home |
+{kid} just said {kid_his} first word. It was "no".
+- Celebrate anyway | 0 | 0 | 5 | 0 | You film it and send it to everyone.
+> kids +3; mom +2
+- Hope the next one is "Mama" | 0 | 0 | 3 | 0 | The next one is "dog".
+
+# Teething Night | challenge | Moon | kid_age:0-2, kids_home |
+{kid} is teething. Nobody has slept.
+- Take the night shift | 0 | 0 | -5 | 0 | You walk the hallway at 3am, humming.
+> kids +3
+- Try a teething gel | 8 | 0 | -2 | 0 | It helps a bit. Not a lot.
+
+# The First Steps | neutral | Footprints | kid_age:0-2, kids_home |
+{kid} just took {kid_his} first steps. Straight towards the TV.
+- Film it and cheer | 0 | 0 | 6 | 0 | {Kid} falls over, laughing.
+> kids +3
+- Baby-proof everything now | 40 | 0 | 1 | 0 | Corner guards, gates and locks. Your home is a fortress.
+
+# The Supermarket Meltdown | challenge | Frown | kid_age:1-4, kids_home |
+{kid} is lying on the supermarket floor screaming because you said no to sweets.
+- Stay calm and wait | 0 | 0 | -2 | 0 | You wait. It passes. A grandma gives you a thumbs up.
+> kids +2
+- Buy the sweets | 3 | 0 | 1 | 0 | It stops instantly. You've taught {kid_him} something.
+> kids -1
+
+# Potty Training | challenge | Home | kid_age:2-4, kids_home |
+Potty training. It's going... messily.
+- Be patient, with stickers | 5 | 0 | -1 | 0 | A sticker chart. Two weeks. Success.
+> kids +3
+- Try again next month | 0 | 0 | 1 | 0 | Another month of nappies.
+
+# Why? Why? Why? | neutral | MessageCircle | kid_age:3-5, kids_home |
+{kid} has asked "why?" 300 times today. Why is the sky blue? Why do we sleep? Why is grandma old?
+- Answer every one | 0 | 0 | -1 | 0 | You learn a lot about the sky.
+> kids +4
+- "Because I said so" | 0 | 0 | 1 | 0 | "Why?"
+
+# The First Day of School | neutral | School | kid_age:4-6, kids_home |
+{kid}'s first day of school. {Kid_he} looks tiny in the uniform.
+- Take the morning off to drop {kid_him} | 0 | 0 | 4 | 0 | {Kid_he} waves and runs in. You cry in the car.
+> kids +5
+- Ask grandma to take {kid_him} | 0 | 0 | 0 | 0 | Grandma sends photos. You look at them at your desk.
+
+# Art on the Wall | neutral | Paintbrush | kid_age:2-6, kids_home |
+{kid} drew a very large family portrait on the wall. In marker.
+- Frame it with tape and keep it | 0 | 0 | 4 | 0 | It's the best art in the house.
+> kids +3
+- Paint over it | 15 | 0 | 0 | 0 | You paint over it. {Kid} is devastated.
+> kids -2
+
+# The Imaginary Friend | neutral | Sparkles | kid_age:3-6, kids_home |
+{kid} has an imaginary friend called Mr Biscuit. He needs his own plate.
+- Set a plate for Mr Biscuit | 0 | 0 | 4 | 0 | Mr Biscuit is very polite.
+> kids +3
+- Explain he isn't real | 0 | 0 | -1 | 0 | {Kid} is outraged on Mr Biscuit's behalf.
+> kids -2
+
+# The Tooth Fairy's Rate | neutral | Coins | kid_age:5-9, kids_home |
+{kid} lost a tooth. A classmate got $5 from the tooth fairy. The tooth fairy has a budget.
+- Leave $1 and a sparkly note | 1 | 0 | 3 | 0 | The note is the real prize.
+> kids +3
+- Match the $5 | 5 | 0 | 2 | 0 | Inflation hits the tooth fairy.
+> kids +2
+
+# The School Play | neutral | Star | kid_age:5-12, kids_home |
+{kid} is a tree in the school play. A very important tree.
+- Take the afternoon off to watch | 0 | 0 | 5 | 0 | Best tree you've ever seen. You clap too loudly.
+> kids +6
+- Ask for a video | 0 | 0 | -1 | 0 | The video is blurry. {Kid} asks why you weren't there.
+> kids -3
+
+# Bullied at School | emergency | ShieldAlert | kid_age:6-14, kids_home |
+{kid} has been quiet for days. {Kid_he} finally says someone at school is being mean.
+- Talk to the teacher | 0 | 0 | -2 | 0 | The school acts fast. {Kid} feels safe again.
+> kids +6
+- Teach {kid_him} to stand up | 0 | 0 | -1 | 0 | You practise what to say.
+> 50%: kids +4, say "It works." | else: kids -2, say "It gets worse before you go to the school."
+
+# The Best Friend | neutral | Users | kid_age:6-12, kids_home |
+{kid} has a best friend now. They're inseparable and very loud.
+- Invite the friend round | 10 | 0 | 2 | 0 | Pizza and chaos. You love it.
+> kids +4
+- Keep it to school | 0 | 0 | 0 | 0 | {Kid} asks why {kid_his} friend can never come over.
+> kids -1
+
+# The First Sleepover | challenge | Moon | kid_age:7-12, kids_home |
+{kid} wants to go to a sleepover. You don't know the family well.
+- Call the parents first | 0 | 0 | 1 | 0 | They're lovely. {Kid} has a great time.
+> kids +4
+- Say no | 0 | 0 | 0 | 0 | {Kid} is the only one who didn't go.
+> kids -3
+
+# The Screen Time Fight | challenge | Tv | kid_age:6-15, kids_home |
+{kid} wants more screen time. You want {kid_him} to go outside.
+- Make a deal: outside first | 0 | 0 | 1 | 0 | An hour outside earns an hour on screens.
+> kids +2
+- Take the tablet away | 0 | 0 | -1 | 0 | Shouting. Then sulking. Then, oddly, a book.
+> kids -2
+
+# Homework Tears | challenge | BookOpen | kid_age:6-12, kids_home |
+{kid} is crying over maths homework. You don't understand it either.
+- Learn it together | 0 | 0 | -1 | 0 | A YouTube video, two pencils and patience. You both get it.
+> kids +5
+- Do it for {kid_him} | 0 | 0 | 1 | 0 | You get it wrong. The teacher circles it in red.
+> kids -1
+
+# The Science Fair | opportunity | Sparkles | kid_age:8-13, kids_home |
+{kid} wants to build a volcano for the science fair. It needs $15 of supplies and a lot of baking soda.
+- Build it together | 15 | 0 | 4 | 0 | It erupts. On the carpet. {Kid} wins second place.
+> kids +6
+- Let {kid_him} do it alone | 5 | 0 | 1 | 0 | It's lopsided. It's {kid_his}.
+> kids +2
+
+# The First Heartbreak | neutral | HeartCrack | kid_age:13-17, kids_home |
+{kid} got dumped by text. {Kid_he}'s pretending not to care.
+- Bring ice cream and sit with {kid_him} | 5 | 0 | 2 | 0 | You don't say much. You just sit. It helps.
+> kids +6
+- Tell {kid_him} there are plenty of fish | 0 | 0 | 0 | 0 | {Kid} rolls {kid_his} eyes so hard.
+> kids -2
+
+# The Weekend Job | opportunity | Briefcase | kid_age:15-17, kids_home |
+{kid} wants a weekend job at the café down the road.
+- Support it | 0 | 0 | 3 | 0 | {Kid} earns {kid_his} first money and buys you a coffee.
+> kids +5
+- Say school comes first | 0 | 0 | 0 | 0 | {Kid} sulks, then studies.
+> kids -2
+
+# Blue Hair | neutral | Paintbrush | kid_age:13-17, kids_home |
+{kid} wants to dye {kid_his} hair blue.
+- Let {kid_him} | 10 | 0 | 2 | 0 | It's very blue. {Kid} is very happy.
+> kids +5
+- Say no | 0 | 0 | 0 | 0 | {Kid} dyes it at a friend's house. It's green.
+> kids -4
+
+# Learning to Drive | challenge | Car | kid_age:16-17, kids_home, vehicle |
+{kid} wants you to teach {kid_him} to drive. In your car.
+- Teach {kid_him} | 0 | 0 | -3 | 0 | You grip the seat for six weeks. {Kid} passes!
+> kids +6; car -3
+- Pay for lessons | 150 | 0 | 1 | 0 | A professional teaches {kid_him}. Your nerves are safe.
+> kids +3
+
+# The Eye Roll | neutral | Frown | kid_age:12-17, kids_home |
+Everything you say gets an eye roll. Even "good morning".
+- Find one thing you both like | 0 | 0 | 2 | 0 | It's a TV show. You watch it together every week.
+> kids +5
+- Roll your eyes back | 0 | 0 | 1 | 0 | {Kid} almost laughs.
+> kids +1
+
+# The Concert Request | neutral | Music | kid_age:14-17, kids_home |
+{kid} wants to go to a concert in the city with friends. Tickets are $40.
+- Pay and pick {kid_him} up after | 40 | 0 | 2 | 0 | {Kid} talks about it for a month.
+> kids +5
+- Say {kid_he}'s too young | 0 | 0 | 0 | 0 | {Kid} doesn't speak to you for a week.
+> kids -4
+
+# Can We Talk? | neutral | MessageCircle | kid_age:13-17, kids_home |
+{kid} says "can we talk?" Your heart drops.
+- Drop everything and listen | 0 | 0 | 2 | 0 | It's about a friend in trouble. You help {kid_him} help them.
+> kids +7
+- "Can it wait till after dinner?" | 0 | 0 | 0 | 0 | After dinner, {kid} says "never mind".
+> kids -3
+
+# Jordan's New Partner | challenge | Heart | |
+Jordan is dating someone new. They interrupt everyone and call Jordan "babe" every sentence.
+- Give them a chance | 0 | 0 | 0 | 0 | You give them a chance. They're nervous, and kinder one-on-one.
+> bestie +4
+- Tell Jordan what you think | 0 | 0 | 1 | 0 | You tell Jordan honestly.
+> 50%: bestie +2, say "Jordan says 'I know. I'm working on it.'" | else: bestie -8, say "Jordan is hurt. 'You don't even know them.'"
+
+# Jordan Lost Their Job | emergency | HeartCrack | |
+Jordan just got laid off. They're on your sofa, eating cereal from the box.
+- Help with CVs and applications | 0 | 0 | 0 | 0 | You spend Sunday on Jordan's CV. Three interviews by Friday.
+> bestie +8
+- Take them out to forget | 30 | 0 | 3 | 0 | One night of fun. Jordan laughs for the first time in days.
+> bestie +6
+
+# Jordan Is Moving Away | neutral | Plane | |
+Jordan got a job in another city. They leave in a month.
+- Plan an epic goodbye | 60 | 0 | 4 | 0 | A night of every place you ever went together. You both cry at the last one.
+> bestie +8
+- Pretend it's no big deal | 0 | 0 | -3 | 0 | You say "it's fine". It's not fine.
+> bestie -3
+
+# Jordan Got Promoted | neutral | Award | |
+Jordan just got a big promotion. You're happy for them. You're also a tiny bit jealous.
+- Celebrate them, loudly | 30 | 0 | 3 | 0 | You buy the first round and make a toast.
+> bestie +6
+- Send a quick "congrats!" | 0 | 0 | -1 | 0 | Jordan notices it's a bit flat.
+> bestie -2
+
+# The 3am Call | emergency | PhoneCall | |
+Jordan calls at 3am, crying. They won't say why on the phone.
+- Go over | 10 | 0 | -3 | 0 | You get a cab in your pyjamas. You stay till morning.
+> bestie +10
+- Talk on the phone till they're calm | 0 | 0 | -2 | 0 | Two hours on the phone. They fall asleep mid-sentence.
+> bestie +6
+
+# Jordan's Haircut | neutral | Sparkles | |
+Jordan sends a selfie with a new haircut. "Honest opinion?" It's... bold.
+- Be honest, gently | 0 | 0 | 1 | 0 | "It's bold. It'll grow on me." Jordan laughs.
+> bestie +2
+- Say you love it | 0 | 0 | 1 | 0 | Jordan wears it with pride. It grows on you, actually.
+> bestie +3
+
+# Jordan's Wedding | opportunity | Gem | |
+Jordan is getting married and wants you to give a speech.
+- Write the best speech ever | 0 | 0 | -2 | 0 | You practise for a week. People quote it for years.
+> bestie +10
+- Keep it short and sweet | 0 | 0 | 1 | 0 | Short, funny and true. Jordan hugs you after.
+> bestie +6
+
+# Where the Road Goes | opportunity | Car | |
+Jordan wants a spontaneous road trip this weekend. "Just go where the road goes!"
+- Go | 80 | 0 | 7 | 0 | You end up in a tiny town with the best fish in the world.
+> bestie +7
+- Plan one for next month | 0 | 0 | 1 | 0 | Next month, with a plan. Jordan sighs at your spreadsheet.
+> bestie +1
+
+# Jordan's Secret | neutral | Lock | |
+Jordan tells you a secret and makes you promise not to tell anyone. Then a mutual friend asks you about it.
+- Keep the promise | 0 | 0 | 1 | 0 | "No idea what you mean." Jordan never finds out you were asked.
+> bestie +5
+- Hint at it | 0 | 0 | -2 | 0 | You hint. It gets back to Jordan.
+> bestie -10
+
+# Jordan's Dad Is Sick | challenge | Hospital | |
+Jordan's dad is in hospital. Jordan is trying to hold it together.
+- Bring food and sit with them | 15 | 0 | -1 | 0 | You sit in the hospital café for hours.
+> bestie +8
+- Send a kind message | 0 | 0 | 0 | 0 | Jordan replies with a heart. They needed more.
+> bestie +2
+
+# Jordan's Running Plan | opportunity | Footprints | |
+Jordan wants to run a 10K and wants you to train with them.
+- Train together | 0 | 0 | 4 | 0 | Eight weeks of early runs. You finish holding hands.
+> bestie +6
+- Cheer from the finish line | 0 | 0 | 2 | 0 | You hold a sign: "RUN JORDAN RUN".
+> bestie +3
+
+# The Missing Jacket | neutral | Shirt | |
+Jordan borrowed your favourite jacket six months ago. They've worn it in four photos since.
+- Ask for it back | 0 | 0 | 1 | 0 | Jordan returns it with a coffee as interest.
+> bestie +1
+- Let them keep it | 0 | 0 | 0 | 0 | It's theirs now. That's friendship.
+> bestie +2
+
+# Jordan's Breakup | emergency | HeartCrack | |
+Jordan and their partner broke up. Jordan wants to come over with wine and sad songs.
+- Open the door and the wine | 15 | 0 | 0 | 0 | Sad songs, then angry songs, then dancing.
+> bestie +8
+- Suggest a walk instead | 0 | 0 | 2 | 0 | A long walk and a long talk.
+> bestie +5
+
+# Jordan Cancels Again | challenge | Calendar | |
+Jordan cancelled plans for the third time this month.
+- Ask if everything's okay | 0 | 0 | 1 | 0 | Jordan admits they've been struggling. You make a plan together.
+> bestie +6
+- Stop making plans | 0 | 0 | -2 | 0 | You stop asking. You drift a little.
+> bestie -6
+
+# Jordan's Surprise Party | opportunity | PartyPopper | |
+Jordan's birthday is coming. You want to throw a surprise party.
+- Organise everything | 80 | 0 | -1 | 0 | Twenty people hide in your flat. Jordan screams, then cries.
+> bestie +10; friends +3
+- Plan a small dinner | 30 | 0 | 2 | 0 | Six friends, a cake and a song.
+> bestie +5
+
+# Jordan Is in Therapy | neutral | Heart | |
+Jordan tells you they started therapy. They're a bit nervous about telling you.
+- Tell them you're proud | 0 | 0 | 3 | 0 | "That's brave. I'm proud of you." Jordan relaxes.
+> bestie +6
+- Ask if you should try it too | 0 | 0 | 3 | 0 | Jordan sends you their therapist's number.
+> bestie +4
+
+# The Friendship Playlist | neutral | Music | |
+Jordan made a playlist called "us" with songs from every year of your friendship.
+- Make one back | 0 | 0 | 4 | 0 | Yours is called "us, the sequel".
+> bestie +5
+- Listen to it on repeat | 0 | 0 | 3 | 0 | You listen all week and smile at the embarrassing songs.
+> bestie +3
+
+# Jordan Borrows $50 Again | challenge | Wallet | |
+Jordan asks for $50 "till Friday". The last $50 never came back.
+- Lend it, and mention the last one | 50 | 0 | 0 | 0 | Jordan laughs, embarrassed, and pays back both.
+> cash 100; bestie +1
+- Say no this time | 0 | 0 | 1 | 0 | Jordan says "fair enough". It's a bit cold for a day.
+> bestie -2
+
+# Jordan's Side Project | neutral | Sparkles | |
+Jordan is starting a podcast. They want you as the first guest.
+- Do it | 0 | 0 | 3 | 0 | You talk for an hour about your worst dates. 47 people listen. It's great.
+> bestie +5
+- Say you're too shy | 0 | 0 | 0 | 0 | You promise to listen to every episode instead.
+> bestie +1
+
+# Jordan Knows You Too Well | neutral | Eye | |
+Jordan orders for you before you've even looked at the menu. They're right.
+- Let it happen | 0 | 0 | 4 | 0 | Some friendships are like that.
+> bestie +3
+- Order something wild to surprise them | 0 | 0 | 2 | 0 | You order the octopus. You regret it. Jordan laughs for an hour.
+> bestie +2
+
+# Making Friends as an Adult | neutral | Users | |
+You realise you haven't made a new friend in two years.
+- Join a club | 20 | 0 | 3 | 0 | You join a board game club. Week three, someone invites you to their birthday.
+> friends +5
+- Message an old friend | 0 | 0 | 2 | 0 | You message someone from school. They reply in five minutes.
+> friends +3
+
+# The Quiet Group Chat | neutral | MessageCircle | |
+Your old friends' group chat hasn't had a message in two months.
+- Suggest a reunion | 0 | 0 | 2 | 0 | "Dinner next Saturday?" Seven people reply in a minute.
+> friends +5
+- Send a meme | 0 | 0 | 1 | 0 | Three laughing emojis. Then silence.
+> friends +1
+
+# The Friend Who Changed | neutral | UserX | |
+An old friend has changed a lot. They only talk about their gym routine and crypto.
+- Keep making an effort | 0 | 0 | -1 | 0 | You find one thing to talk about: old memories.
+> friends +2
+- Let it fade | 0 | 0 | 1 | 0 | You let it fade. Some friends are for a season.
+
+# The Always-Late Friend | neutral | Clock | |
+A friend is always 40 minutes late. You've been waiting at the restaurant for 35.
+- Tell them a time 30 minutes early | 0 | 0 | 3 | 0 | They arrive "on time". It works every time.
+- Say something | 0 | 0 | 1 | 0 | You tell them it hurts. They apologise and set alarms.
+> friends +2
+
+# Your Friend Is Dating Your Ex | challenge | HeartCrack | ex |
+A friend asks if it's okay that they're dating {ex}.
+- Say it's okay | 0 | 0 | -1 | 0 | You say yes. You mostly mean it.
+> friends +4
+- Say it hurts | 0 | 0 | 1 | 0 | You're honest. They decide whether to keep seeing {ex_him}.
+> 50%: friends +2, say "They stop seeing them, for you." | else: friends -5, say "They keep dating. You see them less."
+
+# The One-Sided Friendship | neutral | Scale | |
+You realise you're always the one who calls, plans and remembers birthdays.
+- Stop reaching out for a month | 0 | 0 | 1 | 0 | They message after two weeks. "Miss you!"
+> friends +1
+- Tell them how you feel | 0 | 0 | 2 | 0 | They had no idea. They try harder.
+> friends +3
+
+# The Brunch Club | opportunity | Coffee | |
+A few friends start a monthly brunch club. Each person picks a new place.
+- Join | 25 | 0 | 4 | 0 | Your month: a tiny café nobody knew. You're a legend.
+> friends +5
+- Too expensive | 0 | 0 | 0 | 0 | You join for coffee at the end sometimes.
+
+# The Only Single One | neutral | Users | single |
+Everyone in your friend group is in a couple now. Dinners are "couples' night".
+- Bring Jordan as your date | 0 | 0 | 3 | 0 | You and Jordan out-funny every couple there.
+> bestie +3
+- Host your own singles' night | 20 | 0 | 4 | 0 | Your single friends come. It's the best night of the month.
+> friends +4
+
+# The Friend's Engagement | neutral | Gem | |
+A friend just got engaged. They want you in the wedding party, and it'll cost $300.
+- Say yes | 300 | 0 | 3 | 0 | Matching outfits, a hen or stag weekend and a lot of planning.
+> friends +6
+- Say yes, but not the trip | 120 | 0 | 2 | 0 | You're in the wedding, not the trip. They understand.
+> friends +3
+
+# The Hiking Group | opportunity | Map | |
+A friend of a friend invites you to her hiking group. They hike every second Sunday.
+- Go | 15 | 0 | 5 | 0 | Fresh air, sore legs and six new friends.
+> friends +5
+- Not a hiker | 0 | 0 | 0 | 0 | You stay home. Your legs thank you.
+
+# The Pottery Class Friend | neutral | Paintbrush | |
+You started a pottery class. The person at the next wheel is hilarious.
+- Ask them for a drink after class | 10 | 0 | 3 | 0 | You become "pottery buddies", then real friends.
+> friends +5
+- Keep it to class | 0 | 0 | 1 | 0 | Class is fun. You make a terrible mug.
+
+# The Old Roommates' Reunion | neutral | Home | |
+Your university roommates want a reunion weekend at someone's house.
+- Go | 40 | 0 | 6 | 0 | You're 19 again for one weekend. Then you're very tired.
+> friends +6
+- Join on video | 0 | 0 | 1 | 0 | You wave from your sofa.
+
+# The Friend Moving Abroad | neutral | Plane | |
+A close friend is moving abroad for good.
+- Throw a leaving party | 40 | 0 | 2 | 0 | A huge party with all their favourite food.
+> friends +6
+- Help them pack | 0 | 0 | 1 | 0 | You pack their life in boxes. You keep their spare plant.
+> friends +4
+
+# Saying No to Plans | neutral | Home | |
+You have four plans this weekend. You're exhausted.
+- Cancel two | 0 | 0 | 5 | 0 | You rest. Your friends understand.
+> friends -1
+- Do them all | 30 | 0 | -4 | 0 | Four plans, zero rest. Monday is hard.
+> friends +3
+
+# The Phone at Dinner | neutral | Smartphone | |
+A friend is on their phone through the whole dinner.
+- Suggest phones in the middle | 0 | 0 | 3 | 0 | First one to touch theirs pays. Best conversation in months.
+> friends +4
+- Get your phone out too | 0 | 0 | -1 | 0 | Two people scrolling at a restaurant.
+
+# The Competitive Friend | neutral | Trophy | |
+A friend makes everything a competition: jobs, holidays, even who's more tired.
+- Don't play | 0 | 0 | 2 | 0 | "Wow, well done." You stop competing. They stop too, eventually.
+> friends +1
+- Win this round | 0 | 0 | 1 | 0 | You win the "most tired" round. It's a sad victory.
+
+# Left Out | neutral | Frown | |
+You see photos of a birthday party you weren't invited to. All your friends were there.
+- Ask about it calmly | 0 | 0 | 1 | 0 | It was a mix-up. They thought you were away.
+> friends +3
+- Say nothing and stew | 0 | 0 | -4 | 0 | You stew for a week.
+> friends -3
+
+# Your Friend Has Kids Now | neutral | Baby | |
+A friend just had a baby. They can't come out any more.
+- Visit them at home with food | 15 | 0 | 3 | 0 | You hold the baby. Your friend sleeps for an hour.
+> friends +6
+- Wait till the baby's bigger | 0 | 0 | 0 | 0 | You wait. You drift.
+> friends -2
+
+# The Drifting Friend | neutral | Wind | |
+A childhood friend and you have drifted. You haven't talked in a year.
+- Send a "thinking of you" message | 0 | 0 | 3 | 0 | They reply with a long message and a voice note.
+> friends +4
+- Accept it | 0 | 0 | 0 | 0 | Some friends fade. It's okay.
+
+# Can You Give Me a Lift? | neutral | Car | vehicle |
+A friend needs a lift to the airport at 5am.
+- Do it | 5 | 0 | -2 | 0 | You drive in the dark. They bring you back a gift.
+> friends +5
+- Say you can't | 0 | 0 | 1 | 0 | They take a cab. They're a bit hurt.
+> friends -2
+
+# The Friend Who Needs Advice | neutral | MessageCircle | |
+A friend asks for your advice about their relationship. You think they should leave.
+- Say what you think, kindly | 0 | 0 | 1 | 0 | They listen. They don't leave yet, but they think about it.
+> friends +3
+- Just listen | 0 | 0 | 1 | 0 | You listen. They feel heard.
+> friends +2
+
+# Game Night Gets Heated | neutral | Dices | |
+Board game night. Two friends aren't speaking because of a property trade.
+- Make peace with snacks | 10 | 0 | 2 | 0 | Snacks solve everything.
+> friends +3
+- Join the fight | 0 | 0 | 1 | 0 | Now three people aren't speaking.
+> friends -2
+
+# The Friend in the Hospital | emergency | Hospital | |
+A friend is in hospital after a small accident. They're bored and sore.
+- Visit with snacks and magazines | 15 | 0 | 2 | 0 | You make them laugh until it hurts. Literally.
+> friends +6
+- Send a get-well message | 0 | 0 | 0 | 0 | A message with a bandage emoji.
+> friends +1
+
+# The New Friend at Work | neutral | Coffee | employed |
+Someone new at {company} keeps eating lunch alone.
+- Invite them to lunch | 0 | 0 | 3 | 0 | They're funny and shy. You've made a work friend.
+> friends +4
+- Leave them be | 0 | 0 | 0 | 0 | They find their own way.
+
+# The Friend's Big Fail | neutral | HandHeart | |
+A friend's business closed. They're embarrassed and hiding.
+- Invite them for dinner, no questions | 20 | 0 | 2 | 0 | You don't mention it. They do, eventually.
+> friends +6
+- Give them space | 0 | 0 | 0 | 0 | They disappear for a while.
+
+# The Friend Who Always Pays | neutral | Banknote | |
+A rich friend always insists on paying. You feel a bit uncomfortable.
+- Insist on paying sometimes | 30 | 0 | 2 | 0 | You pay for dinner. They're touched.
+> friends +3
+- Let them | 0 | 0 | 1 | 0 | Free dinners. A slight imbalance.
+
+# The Neighbour's Party | neutral | Music | !no_rental |
+The neighbours are having a loud party. They invite you instead of apologising.
+- Go | 0 | 0 | 4 | 0 | Great music, good food, new friends next door.
+> neighbours +6
+- Ask them to turn it down | 0 | 0 | 0 | 0 | They do. They don't invite you next time.
+> neighbours -2
+
+# Borrowing Sugar | neutral | Utensils | !no_rental |
+You're out of sugar mid-recipe. The neighbour's light is on.
+- Knock and ask | 0 | 0 | 2 | 0 | They give you sugar and a slice of cake.
+> neighbours +4
+- Go to the shop | 3 | 0 | 0 | 0 | The shop is closed.
+
+# The Neighbour's Kid | neutral | Baby | !no_rental |
+The neighbour's kid keeps kicking a ball against your wall.
+- Join the game | 0 | 0 | 3 | 0 | You play for an hour. The kid thinks you're the coolest.
+> neighbours +5
+- Ask nicely to stop | 0 | 0 | 0 | 0 | They stop. They wave at you sadly.
+> neighbours -1
+
+# The Parcel Collector | neutral | Box | !no_rental |
+You're the one who always collects everyone's parcels. Your hallway is a post office.
+- Keep doing it | 0 | 0 | 1 | 0 | Everyone loves you. Someone leaves biscuits.
+> neighbours +5
+- Ask them to use a locker | 0 | 0 | 1 | 0 | Your hallway is yours again.
+> neighbours -2
+
+# The Street Group Chat | neutral | MessageCircle | !no_rental |
+You've been added to the street's group chat. Today's topic: a "suspicious" cat.
+- Contribute something useful | 0 | 0 | 2 | 0 | You share the bin collection days. Hero.
+> neighbours +4
+- Mute it | 0 | 0 | 1 | 0 | The cat drama continues without you.
+
+# The Local Football Team | opportunity | Trophy | |
+The local five-a-side team needs one more player.
+- Join | 10 | 0 | 5 | 0 | You score once all season. They carry you on their shoulders.
+> friends +5
+- Watch from the side | 0 | 0 | 2 | 0 | You become their loudest fan.
+> friends +2
+
+# The Choir | opportunity | Music | |
+A community choir rehearses on Wednesdays. You sing in the shower. Is that enough?
+- Join | 0 | 0 | 5 | 0 | You can't read music. Nobody minds.
+> friends +4
+- Keep singing in the shower | 0 | 0 | 1 | 0 | The shower is a very forgiving audience.
+
+# The Elderly Neighbour | neutral | HandHeart | !no_rental |
+The old man downstairs struggles with his shopping bags.
+- Offer to carry them every week | 0 | 0 | 4 | 0 | Every Saturday. He tells you stories about the 1970s.
+> neighbours +7
+- Help when you see him | 0 | 0 | 2 | 0 | You help sometimes.
+> neighbours +3
+
+# The Book Swap Shelf | neutral | BookOpen | |
+Someone put a "take a book, leave a book" shelf at the corner.
+- Leave your favourite book | 0 | 0 | 3 | 0 | A week later someone leaves a note in it: "loved this, thank you".
+> neighbours +3
+- Just take one | 0 | 0 | 2 | 0 | A free book. Nice.
+
+# The Charity Fun Day | opportunity | HandHeart | |
+A local charity needs volunteers for a fun day: face painting, a bouncy castle and a cake stall.
+- Volunteer | 0 | 0 | 5 | 0 | You paint 40 tiger faces. You're very good at tigers now.
+> friends +4; neighbours +3
+- Buy a cake | 5 | 0 | 2 | 0 | Excellent cake. Good cause.
+
+# The Community Garden | opportunity | Flower | |
+There's a plot free at the community garden.
+- Take it | 10 | 0 | 5 | 0 | You grow tomatoes and make friends with the woman with the giant pumpkins.
+> friends +3; neighbours +3
+- Not a gardener | 0 | 0 | 0 | 0 | You admire it from the fence.
+
+# The Language Exchange | opportunity | MessageCircle | |
+A café runs a language exchange on Thursdays. Swap your language for someone else's.
+- Go | 5 | 0 | 4 | 0 | You learn to say "where is the toilet" in three languages, and make two friends.
+> friends +4
+- Use an app instead | 0 | 0 | 1 | 0 | The app has a green owl. It's not the same.
+
+# The Fundraiser Walk | neutral | Footprints | |
+A friend is doing a sponsored walk for a cancer charity.
+- Sponsor them $20 | 20 | 0 | 3 | 0 | They finish and send you a sweaty selfie.
+> friends +4
+- Walk with them | 0 | 0 | 4 | 0 | 20km together. Blisters and stories.
+> friends +6
+
+# The Quiz Night | opportunity | Trophy | |
+The local bar has a quiz night. The prize is a $50 bar tab.
+- Form a team | 10 | 0 | 4 | 0 | Your team, "Quiz Khalifa", wins on the last question.
+> friends +4; cash 50
+- Watch from the bar | 5 | 0 | 2 | 0 | You know all the answers, from the bar.
+
+# The Lost Dog | neutral | Dog | |
+You find a lost dog with a collar and a phone number.
+- Call the owner | 0 | 0 | 4 | 0 | The owner arrives in tears. She brings you a cake the next day.
+> neighbours +5
+- Post it online | 0 | 0 | 2 | 0 | Someone shares it. The owner finds it in an hour.
+> neighbours +2
+
+# The Wedding Committee | neutral | Users | |
+A friend asks you to join their wedding committee. There are weekly meetings and a lot of opinions.
+- Join | 50 | 0 | -2 | 0 | Six months of meetings. A beautiful wedding.
+> friends +6
+- Help on the day only | 0 | 0 | 1 | 0 | You help on the day and dance all night.
+> friends +3
