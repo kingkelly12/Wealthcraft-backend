@@ -229,3 +229,36 @@ def test_the_extra_50_put_the_job_and_money_options_to_work():
     count = lambda k: sum(1 for e in events if k in steps(e))
     assert count('promote') >= 10 and count('pay_debt') >= 9 and count('gig_pay') + count('gig_end') >= 6
     assert any(x.get('act') == 'raise' and x['n'] < 0 for e in events for c in e['choices'] for x in walk(c['effects']))
+
+
+# --- how long you've had it: home_owned, biz_owned, hosted, mortgage_paid ------------------------------------------
+
+def test_ownership_length_conditions_parse_and_fit():
+    from app.game.story_text import condition_ok
+    assert all(condition_ok(c) for c in ('home_owned:13-16', 'biz_owned:6', 'hosted:2', '!hosted:13', 'mortgage_paid:48-60'))
+    assert not condition_ok('home_owned:soon') and not condition_ok('owned:12')
+    ctx = {'home_months': 14, 'biz_months': 3, 'hosted_months': 0, 'mortgage_paid': 50}
+    assert story.fits(['home_owned:13-16', 'mortgage_paid:48-60', 'hosted:0'], ctx, {}, 10)
+    assert not story.fits(['biz_owned:6'], ctx, {}, 10) and story.fits(['!biz_owned:6'], ctx, {}, 10)
+    # Not having one at all never fits, whatever the numbers.
+    assert not story.fits(['home_owned:0'], {}, {}, 10) and not story.fits(['mortgage_paid:0-100'], {}, {}, 10)
+
+
+def test_the_week_knows_how_long_you_have_owned_things(fake_supabase, user_id, balance):
+    fake_supabase.rows('player_homes').append({'id': 'h1', 'player_id': user_id, 'is_active': True, 'lives_in': True, 'months_held': 14})
+    fake_supabase.rows('liabilities').append({'user_id': user_id, 'name': 'Mortgage: Bungalow', 'player_home_id': 'h1',
+                                              'amount': 80000, 'total_interest': 20000, 'remaining_balance': 40000})
+    fake_supabase.rows('staybnb_listings').append({'id': 'l1', 'user_id': user_id, 'status': 'listed', 'listed_week': 2,
+                                                   'created_at': '2026-01-01'})
+    ctx = week_service._player_context(user_id, 30)
+    assert ctx['home_months'] == 14 and ctx['mortgage_paid'] == 60 and ctx['hosted_months'] == 7
+    assert ctx['owner'] and ctx['mortgage'] and ctx['staybnb'] and ctx['biz_months'] is None
+    assert story.fits(['home_owned:13-16'], ctx, {}, 30) and not story.fits(['mortgage_paid:48-55'], ctx, {}, 30)
+
+
+def test_the_events_that_assume_time_has_passed_wait_for_it():
+    want = {'Your First Year as an Owner': 'home_owned:13-16', 'Your Mortgage Is Half Paid': 'mortgage_paid:48-60',
+            'One Year of Hosting': 'hosted:13-18', 'The Thief Who Comes Back': 'biz_owned:13'}
+    events = {e['title']: e for e in _events('17_business.txt') + _events('18_home.txt')}
+    for title, cond in want.items():
+        assert cond in events[title]['conditions'], title

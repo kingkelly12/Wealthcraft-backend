@@ -531,3 +531,16 @@ def test_a_tiny_pool_of_texts_still_sends_one(fake_supabase, player, monkeypatch
     B._update_run(hid, texts_used=[t[0] for t in L.TEXTS])
     fake_supabase.rows('cast_messages').clear()
     assert B.after_week(player, 11) == 1
+
+
+def test_running_several_businesses_lean_shows_only_the_sanity_it_takes(fake_supabase, player):
+    hids = [_own(fake_supabase, player, n, 1500) for n in ('Hair Salon', 'Car Wash', 'Barber Shop', 'Nail Bar')]
+    B.run_card(player, 10)
+    B.apply_plan(player, {h: {'staff': 'lean'} for h in hids})
+    lines = B.settle_week(player, 10)
+    assert len(lines) == 4
+    assert sum(l['sanity'] for l in lines) == B.SANITY_FLOOR == _sanity(fake_supabase, player) - 50
+    assert sorted(l['sanity'] for l in lines) == [-2, -2, -2, 0]
+    # Settling again (a retried request) shows the same lines and takes nothing more.
+    again = B.settle_week(player, 10)
+    assert sum(l['sanity'] for l in again) == B.SANITY_FLOOR and _sanity(fake_supabase, player) == 50 + B.SANITY_FLOOR

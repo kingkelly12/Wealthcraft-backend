@@ -9,7 +9,7 @@ The tarp on your roof blew off in the night. The ceiling in the spare room has a
 - Fix it properly this time | 1100 | 0 | -2 | 0 | Roof and ceiling, done right. A cheap fix now often means a bigger bill later.
 - Patch it again | 60 | 0 | -5 | 0 | The stain grows. You put a poster over it.
 
-# The Home Insurance Renewal | neutral | Shield | owner |
+# The Home Insurance Renewal | neutral | Shield | owner, home_owned:13 |
 Your home insurance is up for renewal. The price went up and you've never claimed. Why pay?
 - Renew it | 250 | 0 | 2 | 0 | You pay and forget about it. Insurance is for the day that ruins you, not the days that don't.
 > flag home_insured 52w
@@ -47,7 +47,7 @@ A developer plans a six-storey block next to your house. Your garden will be in 
 > neighbours +5; 40%: say "The council cuts it to three floors. Your tomatoes survive." | else: say "It goes ahead. You meet 40 new neighbours, all at once."
 - Accept it and move on | 0 | 0 | -1 | 0 | The drilling starts at 7am, six days a week, for a year.
 
-# The Valuation Letter | opportunity | TrendingUp | owner |
+# The Valuation Letter | opportunity | TrendingUp | owner, home_owned:13 |
 A bank values your area again. Your house is worth a good chunk more than you paid. On paper, you're richer.
 - Feel rich and do nothing | 0 | 0 | 4 | 0 | A home's value is only real when you sell. Until then, it's a nice number.
 - Borrow against it for a car | 0 | 0 | 1 | 0 | The bank lends easily against a house. That's what makes it dangerous.
@@ -72,7 +72,7 @@ Your parents are getting older. Mom asks, carefully, whether there's space in yo
 - Help them find a place nearby | 300 | 0 | 1 | 0 | They're ten minutes away. You visit on Sundays. Everyone keeps their own kitchen.
 > mom +4
 
-# The House Help Asks for a Raise | neutral | Users | owner |
+# The House Help Asks for a Raise | neutral | Users | owner, home_owned:26 |
 The woman who helps with the house has worked for you for two years. Prices are up. She asks for more.
 - Give her the raise | 0 | 0 | 2 | 0 | She's been fair to you. You're fair back.
 > income -20
@@ -182,7 +182,7 @@ There are rats in the roof. You can hear them at night, having what sounds like 
 - Get a cat | 30 | 0 | 3 | 0 | The cat eats well and ignores the rats completely.
 > flag cat 104w
 
-# Your First Year as an Owner | neutral | Home | owner |
+# Your First Year as an Owner | neutral | Home | owner, home_owned:13-16 |
 It's a year since you got your keys. You've paid for repairs, rates and a lot of paint.
 - Add up what owning really cost | 0 | 0 | 2 | 0 | Mortgage, repairs, rates, insurance. Owning is more than the price. It still feels like yours.
 - Throw a little party | 60 | 0 | 4 | 0 | Friends, food and someone spills juice on your new floor. You let it go.
@@ -194,7 +194,7 @@ Three tiles in the shower crack in a week. A fundi says water is getting under t
 - Silicone over the cracks | 15 | 0 | 0 | 0 | It looks like a crime scene, but dry.
 > 50%: say "It holds for a year." | else: cash -700, say "The water reached the floor below. That's the expensive kind of leak."
 
-# The County Land Rates | challenge | Landmark | owner |
+# The County Land Rates | challenge | Landmark | owner, home_owned:13 |
 The county sends your land rates bill, plus a penalty for last year you never got a letter for.
 - Pay it and get a receipt | 150 | 0 | -1 | 0 | Unpaid rates can cause problems when you sell. Keep every receipt.
 - Wait for the waiver season | 0 | 0 | 0 | 0 | Sometimes they waive the penalties. Sometimes they add more.
@@ -218,7 +218,7 @@ There's a puddle under the kitchen sink every morning. The cupboard floor is sof
 - YouTube it yourself | 10 | 0 | -2 | 0 | Two hours, one video, three trips to the hardware shop.
 > 60%: say "Fixed. You tell everyone you know." | else: cash -150, say "You made it worse. The plumber laughs, kindly."
 
-# Selling to Upsize | opportunity | Home | owner, kids_home |
+# Selling to Upsize | opportunity | Home | owner, kids_home, home_owned:26 |
 The house feels small now there are more of you. The estate agent says your area has gone up.
 - Look at bigger places | 0 | 0 | 1 | 0 | Moving up costs fees, stamp duty and a bigger mortgage. Do the maths before you fall in love with a kitchen.
 - Make it work where you are | 0 | 0 | 2 | 0 | Bunk beds and a clever shelf. Smaller house, smaller bills.
@@ -230,7 +230,7 @@ A transformer blew on your road. The power company says "48 hours". Your freezer
 - Cook everything and invite people | 0 | 0 | 3 | 0 | A blackout barbecue. You make it a tradition.
 > friends +3
 
-# Your Mortgage Is Half Paid | opportunity | Trophy | mortgage |
+# Your Mortgage Is Half Paid | opportunity | Trophy | mortgage, mortgage_paid:48-60 |
 Your statement says you're halfway through your mortgage. You did not expect to feel emotional about a bank letter.
 - Celebrate with a small dinner | 40 | 0 | 5 | 0 | Halfway. Every payment from here on buys more of your house and less of the bank's interest.
 - Keep it quiet | 0 | 0 | 3 | 0 | You smile at the letter and file it with the others.
@@ -268,7 +268,7 @@ Your neighbours have noticed a new face with a suitcase every few days. The esta
 - Say nothing | 0 | 0 | -2 | 0 | The WhatsApp group decides you're running a hotel, or a cult.
 > neighbours -5
 
-# Your Listing Hits Page One | opportunity | TrendingUp | staybnb |
+# Your Listing Hits Page One | opportunity | TrendingUp | staybnb, hosted:2 |
 Your listing has had a run of five-star reviews. The app starts showing it first in your area.
 - Keep standards high | 30 | 0 | 2 | 0 | Fresh flowers, good coffee, spotless sheets. Reviews are the shop window of a Staybnb.
 > staybnb boost 3w
@@ -302,7 +302,7 @@ Someone wants to book your place for "a few friends" on Saturday. Their profile 
 - Accept, it's good money | 0 | 120 | -1 | 0 | Saturday night.
 > 40%: say "It's actually quiet. They leave a thank-you note." | else: neighbours -8, cash -200, say "Forty people. Neighbours call the police. The carpet is a different colour now."
 
-# The Five-Star Streak | neutral | Star | staybnb |
+# The Five-Star Streak | neutral | Star | staybnb, hosted:4 |
 Twenty five-star reviews in a row. Your friends call you "the hotelier" now.
 - Treat yourself to new linen | 80 | 0 | 3 | 0 | The room feels like a boutique hotel. Reinvesting in the room keeps the reviews coming.
 > staybnb boost 2w
@@ -319,7 +319,7 @@ A friend asks if you declare your Staybnb income. You've been meaning to check. 
 - Ask an accountant | 50 | 0 | 2 | 0 | Rental income is taxable. Keeping records now saves a scary letter later.
 - Ignore it for now | 0 | 0 | -1 | 0 | The money feels like yours. The tax office may disagree, one day.
 
-# The Room Needs a Refresh | challenge | Wrench | staybnb |
+# The Room Needs a Refresh | challenge | Wrench | staybnb, hosted:6 |
 Reviews start mentioning "tired" furniture and a mattress "with history".
 - Buy a new mattress | 250 | 0 | 2 | 0 | The next review says "best sleep of my trip". Worn-out furniture costs you more in bookings than it saves.
 > staybnb boost 3w
@@ -387,7 +387,7 @@ Water is rationed this week. You have guests who shower twice a day.
 - Buy a tanker of water | 60 | 0 | 0 | 0 | Guests never know. Hidden costs are still costs.
 - Warn guests and apologise | 0 | 0 | -1 | 0 | Most understand. One review says "beautiful room, no water".
 
-# One Year of Hosting | neutral | Trophy | staybnb |
+# One Year of Hosting | neutral | Trophy | staybnb, hosted:13-18 |
 It's a year since your first guest. You've had 60 strangers in your spare room and most were lovely.
 - Add up what it really earned | 0 | 0 | 2 | 0 | Income, minus fees, cleaning, supplies and furniture. Profit is what's left after every cost.
 - Celebrate with your best guest's gift | 0 | 0 | 3 | 0 | You open the Tanzanian tea a guest left. It tastes like a year of good decisions.

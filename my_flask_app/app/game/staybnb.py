@@ -361,8 +361,13 @@ def boost(uid, weeks):
 
 def hosting(uid):
     """Is the player's room on Staybnb (listed or paused)? For life events (the "staybnb" condition)."""
+    return bool(hosting_since(uid) is not None)
+
+
+def hosting_since(uid):
+    """The week the room went on Staybnb, while it's listed or paused; otherwise None."""
     listing = _listing(uid)
-    return bool(listing and listing['status'] in ('listed', 'paused'))
+    return int(listing.get('listed_week') or 0) if listing and listing['status'] in ('listed', 'paused') else None
 
 
 def _check_price(price, market):

@@ -51,6 +51,9 @@ Conditions (the event header's 4th field, comma separated; also after "if"):
     marketing energy logistics health hospitality creative education construction public manufacturing telecoms
     aviation automotive)  level:entry|junior|mid|senior|executive (+ for that rung or higher)
     tenure:A-B (months in your main job)
+    How long you've had it (A-B, or A for A or more; months are paydays, 13 a year):
+    home_owned:A-B (months in the home you own and live in)  biz_owned:A-B (months you've run your biggest business)
+    hosted:A-B (months your room has been on Staybnb)  mortgage_paid:A-B (percent of your mortgage paid off)
     Text: {job} (your main job's title) and {company} (its employer).
     debt (you owe money; a mortgage doesn't count)  invests (you hold stocks)  balance<N, balance>=N (cash in hand)
     dream:KEY (the player picked that dream: app/game/dreams.py)
@@ -103,6 +106,7 @@ _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|marrie
                       r'(?:business:(?:food|shop|beauty|service|venue|farm|online))|'
                       r'(?:field:(?:' + '|'.join(FIELD_WORDS) + r'))|'
                       r'(?:level:(?:entry|junior|mid|senior|executive)\+?)|(?:tenure:\d+(?:-\d+)?)|'
+                      r'(?:(?:home_owned|biz_owned|hosted|mortgage_paid):\d+(?:-\d+)?)|'
                       r'(?:balance(?:<=|>=|<|>)\d+)|'
                       r'(?:mom_stage:(?:working|no_nights|part_time|retired)\+?)|'
                       r'(?:dream:(?:retire_mom|find_love|first_car|own_home|family|owe_nobody|business|millionaire))|'

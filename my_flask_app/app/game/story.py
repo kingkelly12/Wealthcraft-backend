@@ -186,6 +186,9 @@ def meter(d, ctx, name):
     return None
 
 
+# "home_owned:13-16" and the like: the player context key each one reads (None: you don't have one).
+HELD = {'home_owned': 'home_months', 'biz_owned': 'biz_months', 'hosted': 'hosted_months', 'mortgage_paid': 'mortgage_paid'}
+
 _CMP = re.compile(r'^(\w+)\s*(<=|>=|<|>|=)\s*(-?\d+)$')
 _ROMANCE = ('stage:', 'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'single')
 LEGACY = ('job', 'rental', 'vehicle', 'student_loan', 'payday', 'owner')
@@ -284,6 +287,13 @@ def _test(t, ctx, d, week) -> bool:
             return False
         lo, _, hi = t[7:].partition('-')
         return int(lo) <= int(work.get('months') or 0) <= int(hi or 10 ** 6)
+    held = t.partition(':')[0]
+    if held in HELD:         # how long you've had it: home_owned, biz_owned, hosted (months), mortgage_paid (%)
+        have = ctx.get(HELD[held])
+        if have is None:
+            return False
+        lo, _, hi = t[len(held) + 1:].partition('-')
+        return int(lo) <= int(have) <= int(hi or 10 ** 6)
     if t == 'business':      # runs a business (app/game/business.py)
         return bool(ctx.get('business'))
     if t.startswith('business:'):

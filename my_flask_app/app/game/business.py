@@ -522,6 +522,9 @@ def settle_week(uid, week):
     _expire_texts(uid, week)
     runs = _ensure_runs(uid, hs, week)
     done = {str(r['user_asset_id']): r for r in supabase.table('business_weeks').select('*').eq('user_id', uid).eq('week', week).execute().data or []}
+    # Running lean costs you sanity, but only down to SANITY_FLOOR a week in all: each line shows what it really took,
+    # so the receipt's business lines add up to the change applied (a week settled earlier counts toward the floor).
+    taken = sum(int(r.get('sanity') or 0) for r in done.values())
     lines, sanity_total = [], 0
     for h in hs:
         if h['id'] in done:
@@ -530,20 +533,21 @@ def settle_week(uid, week):
         run = runs[h['id']]
         if int(run.get('since_week') or week) > week:
             continue
-        row, sanity = _settle_one(uid, h, run, week)
+        row, sanity = _settle_one(uid, h, run, week, room=min(0, SANITY_FLOOR - taken - sanity_total))
         if row is None:
             continue
         sanity_total += sanity
         lines.append(_line(h, row))
     if sanity_total:
         try:
-            supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': max(SANITY_FLOOR, sanity_total)}).execute()
+            supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': sanity_total}).execute()
         except Exception as e:
             logger.warning(f'Business sanity for {uid} failed: {e}')
     return lines
 
 
-def _settle_one(uid, h, run, week):
+def _settle_one(uid, h, run, week, room=SANITY_FLOOR):
+    """One business's week. room: how much more sanity running lean may still cost this week (0 or less)."""
     e = ECON[h['kind']]
     plan = plan_of(h, run)
     dr = drivers(uid, h, week)
@@ -578,7 +582,7 @@ def _settle_one(uid, h, run, week):
     shown = sorted([c for c in causes if c.get('fact') or abs(c['amount']) >= floor], key=lambda c: (c.get('fact', False), -abs(c['amount'])))
 
     new_rep = round(rep_after(plan, r, rep), 2)
-    sanity = LEAN_SANITY if plan.get('staff') == 'lean' else 0
+    sanity = max(LEAN_SANITY, room) if plan.get('staff') == 'lean' else 0
 
     row = {
         'user_asset_id': h['id'], 'user_id': uid, 'week': week, 'name': h['name'],
@@ -744,9 +748,9 @@ def apply_reply(uid, msg, option):
 # --- life events (story.py "biz" steps) -----------------------------------------------------------
 
 def summary(uid):
-    """For the deck: your biggest business {id, name, kind}, or None. Life events about "your business" use it."""
+    """For the deck: your biggest business {id, name, kind, months (owned, in paydays)}, or None."""
     hs = holdings(uid)
-    return {'id': hs[0]['id'], 'name': hs[0]['name'], 'kind': hs[0]['kind']} if hs else None
+    return {'id': hs[0]['id'], 'name': hs[0]['name'], 'kind': hs[0]['kind'], 'months': hs[0]['months_held']} if hs else None
 
 
 def apply_event(uid, step, chips):

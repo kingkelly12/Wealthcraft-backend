@@ -478,7 +478,7 @@ FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Investor Wan
 -- 27. A Bank Offers a Business Loan
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, conditions, major)
-    SELECT 'A Bank Offers a Business Loan', 'The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.', 'opportunity', 0, 0, 0, 0, 'Landmark', true, '["business"]'::jsonb, false
+    SELECT 'A Bank Offers a Business Loan', 'The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.', 'opportunity', 0, 0, 0, 0, 'Landmark', true, '["business","biz_owned:6"]'::jsonb, false
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'A Bank Offers a Business Loan')
     RETURNING id
 )
@@ -487,7 +487,7 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Borrow it to grow', 'New equipment and more stock. Borrowing to grow works when the growth pays more than the interest.', 0, 0, 1, 0, 0, '[{"act":"borrow","n":5000,"rate":16,"months":24,"name":"Business loan"},{"act":"biz","cap":0.15,"w":12}]'::jsonb),
     ('No thanks', 'You grow at the speed of your own savings. Slow, but nobody can take it away.', 0, 0, 2, 1, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
-UPDATE life_events SET description = 'The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.', event_type = 'opportunity', icon_name = 'Landmark', conditions = '["business"]'::jsonb, major = false WHERE title = 'A Bank Offers a Business Loan';
+UPDATE life_events SET description = 'The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.', event_type = 'opportunity', icon_name = 'Landmark', conditions = '["business","biz_owned:6"]'::jsonb, major = false WHERE title = 'A Bank Offers a Business Loan';
 UPDATE life_event_choices c SET outcome_description = 'New equipment and more stock. Borrowing to grow works when the growth pays more than the interest.', cost = 0, benefit = 0, impact_sanity = 0, impact_income = 0, effects = '[{"act":"borrow","n":5000,"rate":16,"months":24,"name":"Business loan"},{"act":"biz","cap":0.15,"w":12}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'A Bank Offers a Business Loan' AND c.choice_label = 'Borrow it to grow';
 UPDATE life_event_choices c SET outcome_description = 'You grow at the speed of your own savings. Slow, but nobody can take it away.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = null::jsonb
@@ -874,7 +874,7 @@ FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Owner''s Birt
 -- 49. The Christmas Bonus Question
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, conditions, major, season_start, season_end, season_label, season_emoji, pack)
-    SELECT 'The Christmas Bonus Question', 'It''s been a good year at {business}. Your team is hinting about a Christmas bonus.', 'neutral', 0, 0, 0, 0, 'Gift', true, '["business"]'::jsonb, false, '12-01', '12-24', 'Festive season', '🎄', 'Festive season'
+    SELECT 'The Christmas Bonus Question', 'It''s been a good year at {business}. Your team is hinting about a Christmas bonus.', 'neutral', 0, 0, 0, 0, 'Gift', true, '["business","biz_owned:6"]'::jsonb, false, '12-01', '12-24', 'Festive season', '🎄', 'Festive season'
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Christmas Bonus Question')
     RETURNING id
 )
@@ -883,7 +883,7 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Give everyone a bonus', 'They''re thrilled. January is easier when your team feels valued.', 0, 0, 1, 3, 0, '[{"act":"biz","cash":-1.0},{"act":"biz","rep":3}]'::jsonb),
     ('A party instead', 'Nyama choma and a speaker. They appreciate it. They''d appreciate money more.', 0, 0, 2, 1, 0, '[{"act":"biz","cash":-0.3},{"act":"biz","rep":1}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
-UPDATE life_events SET description = 'It''s been a good year at {business}. Your team is hinting about a Christmas bonus.', event_type = 'neutral', icon_name = 'Gift', conditions = '["business"]'::jsonb, major = false WHERE title = 'The Christmas Bonus Question';
+UPDATE life_events SET description = 'It''s been a good year at {business}. Your team is hinting about a Christmas bonus.', event_type = 'neutral', icon_name = 'Gift', conditions = '["business","biz_owned:6"]'::jsonb, major = false WHERE title = 'The Christmas Bonus Question';
 UPDATE life_event_choices c SET outcome_description = 'They''re thrilled. January is easier when your team feels valued.', cost = 0, benefit = 0, impact_sanity = 3, impact_income = 0, effects = '[{"act":"biz","cash":-1.0},{"act":"biz","rep":3}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Christmas Bonus Question' AND c.choice_label = 'Give everyone a bonus';
 UPDATE life_event_choices c SET outcome_description = 'Nyama choma and a speaker. They appreciate it. They''d appreciate money more.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = '[{"act":"biz","cash":-0.3},{"act":"biz","rep":1}]'::jsonb
@@ -1018,7 +1018,7 @@ FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'A Second Location
 -- 57. Your Prices Haven't Changed in Two Years
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, conditions, major)
-    SELECT 'Your Prices Haven''t Changed in Two Years', 'Your costs have gone up 18% since you last changed prices at {business}. Your prices haven''t moved.', 'challenge', 0, 0, 0, 0, 'Calculator', true, '["business"]'::jsonb, false
+    SELECT 'Your Prices Haven''t Changed in Two Years', 'Your costs have gone up 18% since you last changed prices at {business}. Your prices haven''t moved.', 'challenge', 0, 0, 0, 0, 'Calculator', true, '["business","biz_owned:26"]'::jsonb, false
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Your Prices Haven''t Changed in Two Years')
     RETURNING id
 )
@@ -1027,7 +1027,7 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Raise prices a little', 'A few people grumble, most don''t notice. Not raising prices is a slow pay cut.', 0, 0, 1, -1, 0, '[{"act":"biz","cash":1.0},{"act":"biz","demand":-0.04,"w":2}]'::jsonb),
     ('Keep them the same', 'Customers love you. Your margins quietly shrink.', 0, 0, 2, 1, 0, '[{"act":"biz","cash":-0.5},{"act":"biz","rep":1}]'::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
-UPDATE life_events SET description = 'Your costs have gone up 18% since you last changed prices at {business}. Your prices haven''t moved.', event_type = 'challenge', icon_name = 'Calculator', conditions = '["business"]'::jsonb, major = false WHERE title = 'Your Prices Haven''t Changed in Two Years';
+UPDATE life_events SET description = 'Your costs have gone up 18% since you last changed prices at {business}. Your prices haven''t moved.', event_type = 'challenge', icon_name = 'Calculator', conditions = '["business","biz_owned:26"]'::jsonb, major = false WHERE title = 'Your Prices Haven''t Changed in Two Years';
 UPDATE life_event_choices c SET outcome_description = 'A few people grumble, most don''t notice. Not raising prices is a slow pay cut.', cost = 0, benefit = 0, impact_sanity = -1, impact_income = 0, effects = '[{"act":"biz","cash":1.0},{"act":"biz","demand":-0.04,"w":2}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'Your Prices Haven''t Changed in Two Years' AND c.choice_label = 'Raise prices a little';
 UPDATE life_event_choices c SET outcome_description = 'Customers love you. Your margins quietly shrink.', cost = 0, benefit = 0, impact_sanity = 1, impact_income = 0, effects = '[{"act":"biz","cash":-0.5},{"act":"biz","rep":1}]'::jsonb
@@ -1468,7 +1468,7 @@ FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'A Charity Asks fo
 -- 82. The Thief Who Comes Back
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, conditions, major)
-    SELECT 'The Thief Who Comes Back', 'The kid who stole from {business} last year is outside. He wants to apologise, and he wants a job.', 'neutral', 0, 0, 0, 0, 'ShieldAlert', true, '["business"]'::jsonb, false
+    SELECT 'The Thief Who Comes Back', 'The kid who stole from {business} last year is outside. He wants to apologise, and he wants a job.', 'neutral', 0, 0, 0, 0, 'ShieldAlert', true, '["business","biz_owned:13"]'::jsonb, false
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Thief Who Comes Back')
     RETURNING id
 )
@@ -1477,7 +1477,7 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Give him a chance', 'He works hard, like he has something to prove.', 0, 0, 1, 3, 0, '[{"chance":0.6,"do":[{"act":"biz","cap":0.1,"w":8},{"say":"He''s still there a year later. He trains the new staff."}],"else":[{"act":"biz","cash":-0.3},{"say":"It doesn''t work out. You still don''t regret trying."}]}]'::jsonb),
     ('Accept the apology only', 'He nods and leaves. You hope he finds something.', 0, 0, 2, 0, 0, null::jsonb)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income, effects);
-UPDATE life_events SET description = 'The kid who stole from {business} last year is outside. He wants to apologise, and he wants a job.', event_type = 'neutral', icon_name = 'ShieldAlert', conditions = '["business"]'::jsonb, major = false WHERE title = 'The Thief Who Comes Back';
+UPDATE life_events SET description = 'The kid who stole from {business} last year is outside. He wants to apologise, and he wants a job.', event_type = 'neutral', icon_name = 'ShieldAlert', conditions = '["business","biz_owned:13"]'::jsonb, major = false WHERE title = 'The Thief Who Comes Back';
 UPDATE life_event_choices c SET outcome_description = 'He works hard, like he has something to prove.', cost = 0, benefit = 0, impact_sanity = 3, impact_income = 0, effects = '[{"chance":0.6,"do":[{"act":"biz","cap":0.1,"w":8},{"say":"He''s still there a year later. He trains the new staff."}],"else":[{"act":"biz","cash":-0.3},{"say":"It doesn''t work out. You still don''t regret trying."}]}]'::jsonb
 FROM life_events e WHERE c.life_event_id = e.id AND e.title = 'The Thief Who Comes Back' AND c.choice_label = 'Give him a chance';
 UPDATE life_event_choices c SET outcome_description = 'He nods and leaves. You hope he finds something.', cost = 0, benefit = 0, impact_sanity = 0, impact_income = 0, effects = null::jsonb

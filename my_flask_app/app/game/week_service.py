@@ -168,19 +168,19 @@ def _player_context(uid: str, week=None) -> dict:
     def hosting():
         try:
             from app.game import staybnb
-            return staybnb.hosting(uid)
+            return staybnb.hosting_since(uid)
         except Exception as e:
             logger.warning(f'Staybnb check for {uid} failed: {e}')
-            return False
+            return None
     jobs, rentals, roommate, owns, balance, rel, items, loans, (story_data, _), prof, life, biz, stay, assets = parallel(
         lambda: supabase.table('jobs').select('id, title, company, industry, level, kind, months_worked').eq('user_id', uid).eq('is_current', True).execute(),
         lambda: supabase.table('player_rentals').select('id').eq('player_id', uid).eq('is_active', True).limit(1).execute(),
         lambda: roommates.roommate_name(uid),
-        lambda: supabase.table('player_homes').select('id').eq('player_id', uid).eq('is_active', True).eq('lives_in', True).limit(1).execute(),
+        lambda: supabase.table('player_homes').select('id, months_held').eq('player_id', uid).eq('is_active', True).eq('lives_in', True).limit(1).execute(),
         lambda: BalanceService.get_current_balance(uid),
         lambda: cast.relationships(uid),
         lambda: supabase.table('player_liabilities').select('liability_items(category)').eq('player_id', uid).eq('is_active', True).execute(),
-        lambda: supabase.table('liabilities').select('name, player_home_id').eq('user_id', uid).gt('remaining_balance', 0).execute(),
+        lambda: supabase.table('liabilities').select('name, player_home_id, amount, total_interest, remaining_balance').eq('user_id', uid).gt('remaining_balance', 0).execute(),
         lambda: story.load(uid),
         lambda: supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data,
         lambda: life_mod.current_life(uid),
@@ -197,6 +197,7 @@ def _player_context(uid: str, week=None) -> dict:
     if work:   # {job} and {company} in event text
         story_data = {**(story_data or {}), 'job_title': work['title'], 'company': work['company']}
     start_age = int(life['start_age']) if life else life_mod.DEFAULT_START_AGE
+    home = (owns.data or [None])[0]
     return {
         # Your life story (app/game/story.py): partner, kids, standing, warnings, follow-ups.
         'story': story_data,
@@ -211,7 +212,12 @@ def _player_context(uid: str, week=None) -> dict:
         'debt': any(not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage') for l in loans.data or []),
         'invests': any((a.get('asset_type') or '') == 'stocks' for a in assets.data or []),
         # Your room is on Staybnb (listed or paused): life events for hosts.
-        'staybnb': bool(stay),
+        'staybnb': stay is not None,
+        # How long you've had things, for life events (home_owned:, biz_owned:, hosted: in months; mortgage_paid: in %).
+        'home_months': int(home.get('months_held') or 0) if home else None,
+        'biz_months': int(biz.get('months') or 0) if biz else None,
+        'hosted_months': max(0, int(week) - stay) // 4 if stay is not None and week else None,
+        'mortgage_paid': _mortgage_paid(loans.data or [], home),
         'payday': bool(week and week_meta(week)['is_payday_week']),
         # A main job (a gig alone doesn't count: no boss, no office events, still looking for work).
         'job': bool(work),
@@ -230,6 +236,18 @@ def _player_context(uid: str, week=None) -> dict:
         'rel': rel,
         'roommate_name': roommate or cast.CAST['roommate']['name'],
     }
+
+
+def _mortgage_paid(loans, home):
+    """Percent of your mortgage paid off (the one on the home you live in, if it has one), or None without one."""
+    mortgages = [l for l in loans if (l.get('name') or '').startswith('Mortgage')]
+    if not mortgages:
+        return None
+    m = next((l for l in mortgages if home and l.get('player_home_id') == home.get('id')), mortgages[0])
+    total = float(m.get('amount') or 0) + float(m.get('total_interest') or 0)
+    if total <= 0:
+        return None
+    return max(0, min(100, round(100 * (1 - float(m.get('remaining_balance') or 0) / total))))
 
 
 def _eligible(card, ctx) -> bool:
@@ -1002,11 +1020,6 @@ def _course_finished(uid, c):
         logger.warning(f'Course alerts failed for {uid}: {e}')
 
 
-def business_sanity_floor():
-    from app.game import business
-    return business.SANITY_FLOOR
-
-
 def complete_week(user_id: str) -> dict:
     """End the week: advance the clock, run the month on payday weeks, deal next week."""
     uid = str(user_id)
@@ -1087,7 +1100,7 @@ def complete_week(user_id: str) -> dict:
     stay_cash = Decimal(str(stay['amount'])) if stay else Decimal('0')
     stay_sanity = int(stay['sanity']) if stay else 0
     biz_cash = sum((Decimal(str(b['amount'])) for b in biz), Decimal('0'))
-    biz_sanity = max(business_sanity_floor(), sum(int(b['sanity']) for b in biz)) if biz else 0
+    biz_sanity = sum(int(b['sanity']) for b in biz)   # each line is already capped (business.SANITY_FLOOR)
     month_net = Decimal(str(month['net'])) if month else Decimal('0')
     month_sanity = int(month['sanity_change']) if month else 0
 

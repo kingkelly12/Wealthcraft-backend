@@ -173,7 +173,7 @@ Your investor wants big changes at {business}. "Trust me. I've done this before.
 - Stand your ground | 0 | 0 | -2 | 0 | You win the argument. The next meeting is frostier.
 > biz rep +1
 
-# A Bank Offers a Business Loan | opportunity | Landmark | business |
+# A Bank Offers a Business Loan | opportunity | Landmark | business, biz_owned:6 |
 The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.
 - Borrow it to grow | 0 | 0 | 0 | 0 | New equipment and more stock. Borrowing to grow works when the growth pays more than the interest.
 > borrow 5000 16% 24m "Business loan"; biz cap +15% 12w
@@ -320,7 +320,7 @@ It's your birthday, and {business} is short-staffed. Your friends have booked di
 - Cover the shift | 0 | 0 | -4 | 0 | Your friends send photos of the cake. It looks lovely.
 > friends -3
 
-# The Christmas Bonus Question | neutral | Gift | business | 12-01..12-24 Festive season 🎄
+# The Christmas Bonus Question | neutral | Gift | business, biz_owned:6 | 12-01..12-24 Festive season 🎄
 It's been a good year at {business}. Your team is hinting about a Christmas bonus.
 - Give everyone a bonus | 0 | 0 | 3 | 0 | They're thrilled. January is easier when your team feels valued.
 > biz cash -1; biz rep +3
@@ -374,7 +374,7 @@ A spot opens up across town, perfect for a second {business}. Same name, new nei
 - Master the first one first | 0 | 0 | 2 | 0 | Running one business well beats running two badly.
 > biz rep +1
 
-# Your Prices Haven't Changed in Two Years | challenge | Calculator | business |
+# Your Prices Haven't Changed in Two Years | challenge | Calculator | business, biz_owned:26 |
 Your costs have gone up 18% since you last changed prices at {business}. Your prices haven't moved.
 - Raise prices a little | 0 | 0 | -1 | 0 | A few people grumble, most don't notice. Not raising prices is a slow pay cut.
 > biz cash +1; biz demand -4% 2w
@@ -538,7 +538,7 @@ A children's home asks {business} to donate for their school fees drive.
 - Give, and post about it | 0 | 0 | 2 | 0 | It's generous and it's marketing. Both can be true.
 > biz cash -0.5; biz rep +2
 
-# The Thief Who Comes Back | neutral | ShieldAlert | business |
+# The Thief Who Comes Back | neutral | ShieldAlert | business, biz_owned:13 |
 The kid who stole from {business} last year is outside. He wants to apologise, and he wants a job.
 - Give him a chance | 0 | 0 | 3 | 0 | He works hard, like he has something to prove.
 > 60%: biz cap +10% 8w, say "He's still there a year later. He trains the new staff." | else: biz cash -0.3, say "It doesn't work out. You still don't regret trying."
