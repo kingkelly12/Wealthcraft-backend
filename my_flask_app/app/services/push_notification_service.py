@@ -309,16 +309,19 @@ class ExpoPushService:
         amount: Optional[float] = None,
         profit: Optional[float] = None,
         asset_id: Optional[str] = None,
+        push: bool = True,
     ) -> None:
         """Record the move on the player's own profile, then tell everyone following them (push + in-app
-        feed) in the background. Most moves open the player's profile; a move that shows followers
+        feed) in the background. push=False puts it in their notifications screen only, with no alert. Most moves open the player's profile; a move that shows followers
         something they could do too (DISCOVER) opens the screen where they'd start it."""
         from app.utils.background_task import run_in_background
 
-        cls.record_activity(supabase_client, user_id, move_type, item_name, amount, profit)
+        at = cls.record_activity(supabase_client, user_id, move_type, item_name, amount, profit)
 
         def background_task():
             try:
+                if cls._burst(supabase_client, user_id, move_type, item_name, at):
+                    return
                 profile_res = supabase_client.table('profiles').select('username').eq('user_id', user_id).limit(1).execute()
                 username = profile_res.data[0].get('username', 'A friend') if profile_res.data else 'A friend'
 
@@ -328,14 +331,18 @@ class ExpoPushService:
                     return
 
                 title, body = cls._follower_copy(move_type, username, item_name, amount, profit)
+                if cls._told_recently(supabase_client, user_id, title, body):
+                    return
                 kind, screen = cls.follower_destination(move_type, user_id, asset_id)
 
-                # The in-app feed is the history; the push is the alert. Both, always.
+                # The in-app feed is the history; the push is the alert (left off for quieter moves).
                 supabase_client.table('notifications').insert([{
                     'user_id': fid, 'type': kind, 'title': title, 'message': body,
                     'related_user_id': user_id, 'read': False, **({'asset_id': str(asset_id)} if asset_id else {}),
                 } for fid in follower_ids]).execute()
 
+                if not push:
+                    return
                 cls.send_notifications_to_users(
                     supabase_client=supabase_client,
                     user_notifications=[{
@@ -354,6 +361,7 @@ class ExpoPushService:
     DISCOVER = {
         'list_staybnb': 'discover_staybnb',     # their own Staybnb screen: set up a listing, or why they can't yet
         'start_business': 'discover_business',  # the Business shelf in Investments, with that business picked out
+        'start_startup': 'discover_startup',    # the Startup app: their own company, or the founding screen
     }
 
     @classmethod
@@ -364,12 +372,15 @@ class ExpoPushService:
         if kind == 'discover_business':
             focus = f'&focus={asset_id}' if asset_id else ''
             return kind, f'/(tabs)/investments?category=business&from={user_id}{focus}'
+        if kind == 'discover_startup':
+            return kind, '/startup'
         return 'student_move', f'/profile?id={user_id}'
 
     # The player's own timeline (their profile's Activity tab): (emoji, what they did).
     _ACTIVITY = {
         'list_staybnb': ('🛏️', 'Started hosting their {item} on Staybnb'),
         'start_business': ('🏪', 'Started running {item}'),
+        'start_startup': ('🚀', 'Founded {item}'),
         'buy_asset': ('📈', 'Invested in {item}'),
         'sell_asset': ('💰', 'Sold {item}'),
         'buy_liability': ('🛍️', 'Bought the {item}'),
@@ -386,21 +397,70 @@ class ExpoPushService:
         'enroll_course': ('🎓', 'Started {item}'),
         'complete_course': ('📜', 'Completed {item}'),
         'life_event': ('🎲', 'Chose: {item}'),
+        'rich_list': ('📰', 'Made {item}'),
     }
+
+    # Followers hear the same news from a player once in this window: ten quick buys of one stock are one
+    # notification, not ten. The player's own timeline still keeps every move. The app folds identical rows
+    # within the same window (app/notifications/index.tsx REPEAT_MS).
+    REPEAT_WINDOW = timedelta(hours=6)
+    # Moves this close together are one burst, even before the first one's notifications are saved.
+    BURST_WINDOW = timedelta(minutes=2)
+
+    @classmethod
+    def _told_recently(cls, supabase_client, user_id: str, title: str, body: str) -> bool:
+        """Whether followers were already told exactly this within the window. Measured from when they were
+        told, so a move repeated every few hours is still news each window. On a lookup error: no (better a
+        repeat than silence)."""
+        since = datetime.now(timezone.utc) - cls.REPEAT_WINDOW
+        try:
+            rows = supabase_client.table('notifications').select('id') \
+                .eq('related_user_id', user_id).eq('title', title).eq('message', body) \
+                .gte('created_at', since.isoformat()).limit(1).execute().data
+            return bool(rows)
+        except Exception as e:
+            logger.warning(f"Repeat check failed for {user_id} ({title}): {e}")
+            return False
+
+    @classmethod
+    def _burst(cls, supabase_client, user_id: str, move_type: str, item_name: str, at: Optional[datetime]) -> bool:
+        """Whether this move follows the same move on the same item moments ago (a burst of taps). Looks only
+        before this move's own line, stamped by the database, so of two moves at once exactly one is
+        announced. Without the database's stamp it says no: comparing our clock with the database's
+        could count this very move as an earlier one and silence it."""
+        if at is None:
+            return False
+        try:
+            rows = supabase_client.table('player_activity').select('id') \
+                .eq('user_id', user_id).eq('kind', move_type).eq('item_name', item_name) \
+                .gte('created_at', (at - cls.BURST_WINDOW).isoformat()).lt('created_at', at.isoformat()) \
+                .limit(1).execute().data
+            return bool(rows)
+        except Exception as e:
+            logger.warning(f"Burst check failed for {user_id} ({move_type}): {e}")
+            return False
 
     @classmethod
     def record_activity(cls, supabase_client, user_id: str, move_type: str, item_name: str,
-                        amount: Optional[float] = None, profit: Optional[float] = None) -> None:
-        """One line on the player's public timeline. Never blocks the move it describes."""
+                        amount: Optional[float] = None, profit: Optional[float] = None) -> Optional[datetime]:
+        """One line on the player's public timeline. Never blocks the move it describes. Returns when the
+        line was written by the database's clock (None if it wasn't written or came back without one)."""
         emoji, text = cls._ACTIVITY.get(move_type, ('💵', 'Made a move: {item}'))
         try:
-            supabase_client.table('player_activity').insert({
+            res = supabase_client.table('player_activity').insert({
                 'user_id': user_id, 'kind': move_type, 'emoji': emoji, 'text': text.format(item=item_name),
                 'item_name': item_name, 'amount': amount if isinstance(amount, (int, float)) else None,
                 'profit': profit if isinstance(profit, (int, float)) else None,
             }).execute()
         except Exception as e:
             logger.warning(f"Activity not recorded for {user_id} ({move_type}): {e}")
+            return None
+        stamp = ((getattr(res, 'data', None) or [{}])[0] or {}).get('created_at')
+        try:
+            return datetime.fromisoformat(str(stamp).replace('Z', '+00:00')) if stamp else None
+        except ValueError:
+            logger.warning(f"Activity time not readable for {user_id}: {stamp!r}")
+            return None
 
     @staticmethod
     def _follower_copy(move_type: str, username: str, item_name: str,
@@ -423,6 +483,9 @@ class ExpoPushService:
             'buy_home': ('🔑 Friend Bought a Home', f'{username} just bought the {item_name} for {money}. Homeowner era.'),
             'list_staybnb': ('🛏️ Friend Hosting on Staybnb',
                              f'{username} put their {item_name} on Staybnb. Got a spare room or a sofa? You could host too.'),
+            'start_startup': ('🚀 Friend Founded a Startup',
+                              f'{username} just founded {item_name}. Every company on the Rich List started as one idea. Got yours?'),
+            'rich_list': ('📰 Friend Made the List', f'{username} made {item_name}. How far are you from it?'),
             'start_business': ('🏪 Friend Runs a Business',
                                f'{username} started running {item_name}. Price, staff, stock: they call the shots every week. Fancy your own?'),
         }

@@ -44,6 +44,7 @@ select cron.schedule('mission-deadlines', '30 9 * * *',  $$select public.call_ba
 select cron.schedule('push-receipts',    '20 * * * *',  $$select public.call_backend_cron('/api/cron/push-receipts/')$$);
 -- Unread texts from Mom, Jordan, Sam and Riley, a few hours after they were written (needs migration 20261214000000).
 select cron.schedule('cast-pushes',       '*/15 * * * *', $$select public.call_backend_cron('/api/cron/cast-pushes/')$$);
+select cron.schedule('rich-list',         '0 9 * * *',   $$select public.call_backend_cron('/api/cron/rich-list/')$$);
 -- Everyone is on game time: markets, paydays, depreciation and growth all run on a player's
 -- game weeks (app/game), so there are no calendar jobs for them. Databases set up before
 -- this change may still have those jobs: remove them (and the old random-events job).

@@ -1,0 +1,163 @@
+"""
+Startups: the Startup app (app/game/startup.py, docs/STARTUP_SPEC.md).
+
+GET  /api/startup/                   the company, or the founding screen's data
+POST /api/startup/                   found one: {"sector", "idea", "name", "money", "mode"?, "cofounder"?}
+POST /api/startup/plan/              {"focus"?, "pace"?, "price"?} (also set from the weekly card)
+POST /api/startup/mode/              {"mode": "side" | "full"}
+POST /api/startup/money-in/          {"amount"}
+POST /api/startup/salary/            {"monthly"}
+POST /api/startup/topup/             {"monthly"}: moved from your account every week
+GET  /api/startup/candidates/<role>/ three people for a role this week
+POST /api/startup/hire/              {"role", "index"}
+POST /api/startup/fire/              {"id"}
+POST /api/startup/raise/             {"size": "small" | "standard" | "big"}; DELETE to stop raising
+POST /api/startup/offers/<id>/       {"action": sign | ask | walk | accept | accept_earnout | counter | decline}
+POST /api/startup/crunch/            {"action": bridge | cut | money | acquihire | shutdown, "amount"?, "people"?}
+POST /api/startup/keep-going/        one more year without fit
+GET  /api/startup/pivot/             three new ideas; POST {"idea"} to pivot
+POST /api/startup/sell-to-team/      from year 5, while profitable
+POST /api/startup/shutdown/
+POST /api/startup/seen/              the celebrations were shown
+Startup texts are answered with the texts reply route (/api/texts/messages/<id>/reply/).
+"""
+import logging
+
+from flask import Blueprint, jsonify, request
+
+from app.game import startup
+from app.game.startup import StartupError
+from app.utils.jwt_helper import require_auth
+
+startup_bp = Blueprint('startup', __name__)
+logger = logging.getLogger(__name__)
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return jsonify({'success': True, 'data': fn(*args, **kwargs)}), 200
+    except StartupError as e:
+        return jsonify({'success': False, 'error': e.code, 'message': e.message, **({'details': e.data} if e.data else {})}), e.status
+    except Exception as e:
+        logger.exception('Startup request failed')
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+
+
+def _body():
+    return request.get_json(silent=True) or {}
+
+
+@startup_bp.route('/', methods=['GET'])
+@require_auth
+def get_startup(current_user_id: str):
+    return _run(startup.view, current_user_id)    # with no company: the founding screen and the last outcome
+
+
+@startup_bp.route('/', methods=['POST'])
+@require_auth
+def found(current_user_id: str):
+    b = _body()
+    return _run(lambda: (startup.found(current_user_id, b.get('sector'), b.get('idea'), b.get('name'), b.get('money'),
+                                       b.get('mode') or 'side', b.get('cofounder')), startup.view(current_user_id))[1])
+
+
+@startup_bp.route('/plan/', methods=['POST'])
+@require_auth
+def plan(current_user_id: str):
+    return _run(lambda: {'said': startup.apply_plan(current_user_id, _body()), **startup.view(current_user_id)})
+
+
+@startup_bp.route('/mode/', methods=['POST'])
+@require_auth
+def mode(current_user_id: str):
+    return _run(startup.set_mode, current_user_id, _body().get('mode'))
+
+
+@startup_bp.route('/money-in/', methods=['POST'])
+@require_auth
+def money_in(current_user_id: str):
+    return _run(startup.money_in, current_user_id, _body().get('amount'))
+
+
+@startup_bp.route('/salary/', methods=['POST'])
+@require_auth
+def salary(current_user_id: str):
+    return _run(startup.set_salary, current_user_id, _body().get('monthly'))
+
+
+@startup_bp.route('/topup/', methods=['POST'])
+@require_auth
+def topup(current_user_id: str):
+    return _run(startup.set_topup, current_user_id, _body().get('monthly'))
+
+
+@startup_bp.route('/candidates/<role>/', methods=['GET'])
+@require_auth
+def candidates(current_user_id: str, role: str):
+    return _run(startup.candidates, current_user_id, role)
+
+
+@startup_bp.route('/hire/', methods=['POST'])
+@require_auth
+def hire(current_user_id: str):
+    b = _body()
+    return _run(startup.hire, current_user_id, b.get('role'), b.get('index', 0))
+
+
+@startup_bp.route('/fire/', methods=['POST'])
+@require_auth
+def fire(current_user_id: str):
+    return _run(startup.fire, current_user_id, _body().get('id'))
+
+
+@startup_bp.route('/raise/', methods=['POST', 'DELETE'])
+@require_auth
+def raise_round(current_user_id: str):
+    if request.method == 'DELETE':
+        return _run(startup.cancel_raise, current_user_id)
+    return _run(startup.start_raise, current_user_id, _body().get('size') or 'standard')
+
+
+@startup_bp.route('/offers/<offer_id>/', methods=['POST'])
+@require_auth
+def offer(current_user_id: str, offer_id: str):
+    return _run(startup.respond, current_user_id, offer_id, _body().get('action'))
+
+
+@startup_bp.route('/crunch/', methods=['POST'])
+@require_auth
+def crunch(current_user_id: str):
+    b = _body()
+    return _run(startup.crunch_action, current_user_id, b.get('action'), b.get('amount'), b.get('people'))
+
+
+@startup_bp.route('/keep-going/', methods=['POST'])
+@require_auth
+def keep_going(current_user_id: str):
+    return _run(startup.keep_going, current_user_id)
+
+
+@startup_bp.route('/pivot/', methods=['GET', 'POST'])
+@require_auth
+def pivot(current_user_id: str):
+    if request.method == 'GET':
+        return _run(lambda: {'ideas': startup.pivot_ideas(current_user_id)[0]})
+    return _run(startup.pivot, current_user_id, _body().get('idea'))
+
+
+@startup_bp.route('/sell-to-team/', methods=['POST'])
+@require_auth
+def sell_to_team(current_user_id: str):
+    return _run(startup.sell_to_team, current_user_id)
+
+
+@startup_bp.route('/shutdown/', methods=['POST'])
+@require_auth
+def shutdown(current_user_id: str):
+    return _run(startup.close, current_user_id, 'shutdown')
+
+
+@startup_bp.route('/seen/', methods=['POST'])
+@require_auth
+def seen(current_user_id: str):
+    return _run(startup.seen, current_user_id)

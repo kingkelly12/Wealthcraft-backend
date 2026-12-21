@@ -2,7 +2,14 @@ from app import db
 from app.models.profile import Profile
 from sqlalchemy.exc import IntegrityError
 from typing import Optional
+import contextlib
+import contextvars
 import uuid
+
+# While a week is being processed, net worth is worked out once at the end instead of after every balance change
+# (each one is ~8 database reads: a payday week made 30+ of them). None: not deferring; a set: who to recalculate.
+_DEFERRED_NET_WORTH = contextvars.ContextVar('deferred_net_worth', default=None)
+
 
 class ProfileService:
     @staticmethod
@@ -54,11 +61,50 @@ class ProfileService:
         return profile
 
     @staticmethod
+    @contextlib.contextmanager
+    def deferred_net_worth(always=()):
+        """
+        Hold net worth recalculations inside the block, then do each player's once at the end (also on an error).
+        always: players to recalculate at the end even if nothing asked (the week moves the market, for example).
+        """
+        if _DEFERRED_NET_WORTH.get() is not None:      # already deferring (nested): the outer block recalculates
+            _DEFERRED_NET_WORTH.get().update(str(u) for u in always)
+            yield
+            return
+        pending = {str(u) for u in always}
+        token = _DEFERRED_NET_WORTH.set(pending)
+        try:
+            yield
+        finally:
+            _DEFERRED_NET_WORTH.reset(token)
+            for uid in sorted(pending):
+                ProfileService.recalculate_net_worth(uuid.UUID(uid))
+
+    @staticmethod
+    def flush_deferred_net_worth():
+        """Inside a deferred block: recalculate now (for code that reads profiles.net_worth mid-week)."""
+        pending = _DEFERRED_NET_WORTH.get()
+        if not pending:
+            return
+        token = _DEFERRED_NET_WORTH.set(None)
+        try:
+            for uid in sorted(pending):
+                ProfileService.recalculate_net_worth(uuid.UUID(uid))
+        finally:
+            _DEFERRED_NET_WORTH.reset(token)
+        # (still pending: anything after this point changes it again, and the block's end recalculates)
+
+    @staticmethod
     def recalculate_net_worth(user_id: uuid.UUID) -> float:
         """
         Calculates and updates the cached net_worth core field in the profiles table.
         This ensures the leaderboard (which reads from profiles.net_worth) is accurate.
+        Inside deferred_net_worth() it only notes the player, and returns None.
         """
+        pending = _DEFERRED_NET_WORTH.get()
+        if pending is not None:
+            pending.add(str(user_id))
+            return None
         from app import supabase
         from app.services.balance_service import BalanceService
         import time
@@ -95,7 +141,11 @@ class ProfileService:
             from app.game import land
             land_total = float(land.total_value(user_id))
 
-            net_worth = balance + assets_total + items_total + homes_total + land_total - debt_total
+            # 7. Startup shares, at half the last round's price ("paper value", app/game/startup.py).
+            from app.game import startup
+            startup_total = float(startup.paper_value_of(user_id))
+
+            net_worth = balance + assets_total + items_total + homes_total + land_total + startup_total - debt_total
 
             # 5. Update Profile
             ProfileService.update_net_worth(user_id, net_worth)

@@ -33,9 +33,11 @@ CAST = {
     'landlord': {'name': 'Landlord', 'emoji': '🏢', 'bio': 'Owns your flat. Reads the lease closely.'},
     # Your businesses (app/game/business.py): staff, customers and suppliers. No relationship bar.
     'business': {'name': 'Your businesses', 'emoji': '🏪', 'bio': 'Staff, customers, suppliers. Somebody always needs you.'},
+    # Your startup (app/game/startup.py): the team, customers, investors and the market. No relationship bar.
+    'startup': {'name': 'Your startup', 'emoji': '🚀', 'bio': 'Your team, your customers, your investors.'},
 }
 # Contacts with no relationship score: the app shows a label instead of the bar.
-NO_RELATIONSHIP = {'staybnb': 'Host inbox', 'landlord': 'Your landlord', 'business': 'Owner inbox'}
+NO_RELATIONSHIP = {'staybnb': 'Host inbox', 'landlord': 'Your landlord', 'business': 'Owner inbox', 'startup': 'Founder inbox'}
 
 START_SCORE = 50
 MAX_TEXTS_PER_WEEK = 2
@@ -580,6 +582,9 @@ def reply(uid, message_id, reply_id):
             if msg['character'] == 'business':
                 from app.game import business
                 business.apply_reply(uid, msg, option)
+            elif msg['character'] == 'startup':
+                from app.game import startup
+                startup.apply_reply(uid, msg, option)
             else:
                 from app.game import staybnb
                 staybnb.apply_reply(uid, msg, option)
@@ -610,7 +615,7 @@ def release_next(uid, character, week=None):
         'held': False, 'read_at': None, 'created_at': (now + timedelta(seconds=1)).isoformat(),
         'push_due_at': (now + PUSH_DELAY).isoformat(), 'pushed_at': None,
     }
-    if character == 'business':
+    if character in ('business', 'startup'):
         if week is None:   # the week you're on now; owner texts carry the week just played
             clock = supabase.table('player_game_clock').select('week').eq('user_id', str(uid)).limit(1).execute().data
             week = int(clock[0]['week']) - 1 if clock else None

@@ -611,6 +611,9 @@ def _hire(uid):
     current = supabase.table('jobs').select('id, kind').eq('user_id', uid).eq('is_current', True).execute().data or []
     if any((j.get('kind') or 'job') != 'gig' for j in current):
         return None
+    from app.game import startup
+    if startup.full_time_company(uid):      # a full-time founder has no main job (app/game/startup.py)
+        return None
     listings = [j for j in supabase.table('job_market').select('*').execute().data or [] if j.get('kind') != 'gig']
     exp = careers.experience(uid)
     fits = [j for j in listings if careers.check(j, exp)['eligible']]

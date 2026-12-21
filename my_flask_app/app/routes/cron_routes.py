@@ -202,3 +202,16 @@ def cron_tester_quiz():
         import logging
         logging.getLogger(__name__).exception('Tester quiz job failed')
         return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+
+
+@cron_bp.route('/rich-list/', methods=['POST'], strict_slashes=False)
+@require_cron_secret
+def cron_rich_list():
+    """The Rich List: publishes the next issue once 13 days have passed — Schedule: 0 9 * * * (daily)"""
+    try:
+        from app.game import rich_list
+        return jsonify({'success': True, 'data': rich_list.publish()}), 200
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception('Rich List job failed')
+        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500

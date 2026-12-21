@@ -522,6 +522,11 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
     supabase.table('jobs').delete().eq('user_id', uid).execute()
     from app.game import market
     market.reset_for_new_life(uid)
+    try:
+        from app.game import startup
+        startup.reset_for_new_life(uid)
+    except Exception as e:   # the new life starts either way
+        logger.warning(f'Closing the startup for a new life failed for {uid}: {e}')
     supabase.table('player_rentals').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('player_liabilities').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('user_assets').delete().eq('user_id', uid).execute()

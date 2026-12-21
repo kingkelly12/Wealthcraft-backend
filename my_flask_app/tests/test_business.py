@@ -577,3 +577,51 @@ def test_running_several_businesses_lean_shows_only_the_sanity_it_takes(fake_sup
     # Settling again (a retried request) shows the same lines and takes nothing more.
     again = B.settle_week(player, 10)
     assert sum(l['sanity'] for l in again) == B.SANITY_FLOOR and _sanity(fake_supabase, player) == 50 + B.SANITY_FLOOR
+
+
+def test_a_week_recalculates_net_worth_once_not_after_every_money_move(fake_supabase, player, balance, monkeypatch):
+    """Each recalculation is ~8 database reads; a payday week used to do 30+ of them (docs: the slow receipt)."""
+    from app.services.profile_service import ProfileService
+    _own(fake_supabase, player, 'Hair Salon', 2200)
+    _own(fake_supabase, player, 'Mama Mboga Kiosk', 1300)
+    real = ProfileService.recalculate_net_worth.__func__ if hasattr(ProfileService.recalculate_net_worth, '__func__') else ProfileService.recalculate_net_worth
+    done = []
+    pending_calls = []
+
+    def counting(user_id):
+        from app.services import profile_service as ps
+        if ps._DEFERRED_NET_WORTH.get() is None:
+            done.append(str(user_id))
+        else:
+            pending_calls.append(str(user_id))
+        return real(user_id)
+    monkeypatch.setattr(ProfileService, 'recalculate_net_worth', staticmethod(counting))
+    monkeypatch.setattr(week_service, '_check_life', lambda uid, week: 25)
+    monkeypatch.setattr(week_service, 'state', lambda uid, last_receipt=None: {})
+    fake_supabase.rows('player_weeks').append({'id': 'pw', 'user_id': player, 'week': 12, 'version': 0, 'status': 'open',
+                                               'cards': [{'id': 'w12c1', 'title': 'x', 'kind': 'everyday', 'chosen': 'left',
+                                                          'choices': [{'id': 'left', 'label': 'ok', 'cash': 0, 'sanity': 0}],
+                                                          'result': {'cash': 0, 'sanity': 0, 'income': 0}}]})
+    next(c for c in fake_supabase.rows('player_game_clock') if c['user_id'] == player)['week'] = 12      # a payday week
+    # (the balance fixture stands in for BalanceService; real money moves ask for a recalculation like this)
+    real_gigs = week_service._pay_gigs
+    monkeypatch.setattr(week_service, '_pay_gigs', lambda uid: [ProfileService.recalculate_net_worth(uid) for _ in range(5)] and real_gigs(uid))
+    week_service.complete_week(player)
+    assert len(pending_calls) >= 5                         # money moved 5+ times: held, not recalculated...
+    assert done.count(player) <= 2                         # ...then once at the end (plus at most the missions check)
+
+
+def test_deferred_net_worth_recalculates_at_the_end_even_after_an_error(monkeypatch):
+    from app.services.profile_service import ProfileService
+    from app.services import profile_service as ps
+    real_calls = []
+    monkeypatch.setattr(ProfileService, 'recalculate_net_worth',
+                        staticmethod(lambda u: (ps._DEFERRED_NET_WORTH.get() is not None and ps._DEFERRED_NET_WORTH.get().add(str(u)))
+                                     or (ps._DEFERRED_NET_WORTH.get() is None and real_calls.append(str(u)))))
+    uid = '7c338e01-21aa-4b94-9ad6-b67d2b33259a'
+    with pytest.raises(RuntimeError):
+        with ProfileService.deferred_net_worth():
+            ProfileService.recalculate_net_worth(uid)
+            ProfileService.recalculate_net_worth(uid)
+            raise RuntimeError('boom')
+    assert real_calls == [uid]

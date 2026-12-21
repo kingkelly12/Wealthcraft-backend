@@ -160,6 +160,23 @@ def apply_for_job(current_user_id: str):
                 'error': 'GIG_LIMIT_REACHED',
                 'message': f'You can juggle {economy.MAX_GIGS} gigs at most. Drop one to take this.'
             }), 400
+        from app.game import startup
+        if is_gig:
+            company = startup.runs_startup(current_user_id)
+            if company:
+                return jsonify({
+                    'success': False,
+                    'error': 'FOUNDER_NO_GIGS',
+                    'message': f"{company} is your side gig. Founders don't take gigs on top of a startup."
+                }), 400
+        else:
+            company = startup.full_time_company(current_user_id)
+            if company:
+                return jsonify({
+                    'success': False,
+                    'error': 'FULL_TIME_FOUNDER',
+                    'message': f"You run {company} full-time. Make it a side project in the Startup app first."
+                }), 400
         if not is_gig and len(mains) >= economy.MAX_MAIN_JOBS:
             return jsonify({
                 'success': False,

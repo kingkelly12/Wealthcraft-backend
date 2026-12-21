@@ -112,6 +112,8 @@ def process_month_for_user(user_id, game_years=0.0):
 
     finished = []
     try:
+        from app.services.profile_service import ProfileService
+        ProfileService.flush_deferred_net_worth()       # missions read profiles.net_worth: bring it up to date first
         finished = _advance_missions(scope=scope)
     except Exception as e:
         logger.error(f"Error advancing missions for {uid}: {e}")

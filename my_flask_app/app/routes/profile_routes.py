@@ -85,6 +85,24 @@ def _num(v):
         return 0.0
 
 
+def _rich_badges(uid):
+    try:
+        from app.game import rich_list
+        return rich_list.badges(uid)
+    except Exception as e:
+        logger.warning(f"Rich List badges failed: {e}")
+        return []
+
+
+def _founder_badges(uid):
+    try:
+        from app.game import startup
+        return startup.founder_badges(uid)
+    except Exception as e:
+        logger.warning(f"Founder badges failed: {e}")
+        return []
+
+
 def _owned_grid(assets, liabilities, homes_list):
     """What a player owns, as tiles for the profile grid: homes, flex items and businesses."""
     tiles = []
@@ -323,6 +341,9 @@ def get_comprehensive_dashboard(current_user_id: str):
                 # Tiles for the profile grid, their timeline, and what they own vs owe.
                 'owned': owned,
                 'activity': activity,
+                # The Rich List issue they're on now: [{list, emoji, title, rank}] (app/game/rich_list.py).
+                'rich_list': _rich_badges(target_user_id),
+                'founder_badges': _founder_badges(target_user_id),
                 'balance_sheet': balance_sheet,
                 'relationship': relationship,
                 # Relationship status {'emoji', 'text', 'stage'} ("💍 Engaged to Amani") and their children

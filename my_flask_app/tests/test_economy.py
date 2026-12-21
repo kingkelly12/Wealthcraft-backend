@@ -80,6 +80,24 @@ def test_one_main_job_and_two_gigs(client, fake_supabase, wallets, monkeypatch):
     assert {j['salary'] for j in rows} == {0}
 
 
+def test_a_founder_takes_no_gigs_and_a_full_time_founder_no_main_job(client, fake_supabase, wallets, monkeypatch):
+    """A startup is your side gig (app/game/startup.py): no gigs on top of it; full-time means no job either."""
+    from app.game import startup
+    from app.services.profile_service import ProfileService
+    monkeypatch.setattr(ProfileService, 'recalculate_monthly_income', staticmethod(lambda uid: 0))
+    _market(fake_supabase)
+    uid, h = _player(fake_supabase)
+    apply = lambda jid: client.post('/api/jobs/apply/', json={'job_id': IDS[jid]}, headers=h).get_json()
+    fake_supabase.rows('startups').append({'id': 's1', 'founder_id': uid, 'name': 'Ledgerly', 'status': 'running', 'mode': 'side'})
+    out = apply('g0')
+    assert out['error'] == 'FOUNDER_NO_GIGS' and 'Ledgerly' in out['message']
+    assert apply('m1')['success']                                     # a side project keeps the main job
+    fake_supabase.rows('jobs').clear()
+    next(r for r in fake_supabase.rows('startups') if r['id'] == 's1')['mode'] = 'full'
+    assert apply('m2')['error'] == 'FULL_TIME_FOUNDER'
+    assert startup.runs_startup(uid) == 'Ledgerly'
+
+
 def test_gigs_pay_every_week_and_cost_a_little_sanity(client, fake_supabase, wallets, monkeypatch):
     from tests.test_week import _play_week
     monkeypatch.delenv('GAME_CLOCK_UNLIMITED', raising=False)

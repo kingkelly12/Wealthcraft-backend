@@ -263,3 +263,84 @@ def test_register_saves_the_firebase_token_and_moves_it_between_players(client, 
     # A malformed Firebase token is ignored; the Expo token still registers.
     r = client.post('/api/notifications/register-token/', json={'push_token': 'ExponentPushToken[me3]', 'fcm_token': 'bad token'}, headers=headers)
     assert r.status_code == 200 and me['expo_push_token'] == 'ExponentPushToken[me3]' and me['fcm_token'] is None
+
+
+
+def _fan(fake_supabase, monkeypatch):
+    monkeypatch.setattr('app.utils.background_task.run_in_background', lambda fn, *a, **k: fn(*a, **k))
+    _player(fake_supabase, 'student')
+    fake_supabase.rows('profiles')[-1]['username'] = 'ada'
+    _player(fake_supabase, 'fan', 'ExponentPushToken[fan]')
+    fake_supabase.rows('user_follows').append({'follower_id': 'fan', 'following_id': 'student'})
+    return lambda: [n for n in fake_supabase.rows('notifications') if n['user_id'] == 'fan']
+
+
+def _stamp(fake_supabase, table, ago):
+    """The fake database doesn't stamp rows: give the newest row of a table its time."""
+    fake_supabase.rows(table)[-1]['created_at'] = (datetime.now(timezone.utc) - ago).isoformat()
+
+
+def test_repeat_moves_reach_followers_once_per_window(fake_supabase, expo, monkeypatch):
+    """Ten quick buys of one stock are one piece of news; the timeline still keeps every buy."""
+    told = _fan(fake_supabase, monkeypatch)
+    for _ in range(3):
+        ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent', amount=50.0)
+        if len(told()) == 1 and 'created_at' not in told()[-1]:
+            _stamp(fake_supabase, 'notifications', timedelta(minutes=1))
+    assert len(told()) == 1 and len(expo.sends) == 1
+    assert len(fake_supabase.rows('player_activity')) == 3        # every buy on their own timeline
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Gold')
+    assert len(told()) == 2                                        # a different item is new news
+
+
+def test_the_window_counts_from_when_followers_were_told(fake_supabase, expo, monkeypatch):
+    """A stock bought every 4 hours is news every 6 hours, not once forever: told 8h ago, bought again 4h ago
+    (skipped then), bought now: told again, though the last buy was inside the window."""
+    told = _fan(fake_supabase, monkeypatch)
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent')
+    _stamp(fake_supabase, 'notifications', timedelta(hours=8))
+    _stamp(fake_supabase, 'player_activity', timedelta(hours=8))
+    fake_supabase.rows('player_activity').append({'user_id': 'student', 'kind': 'buy_asset', 'item_name': 'Tencent',
+                                                  'created_at': (datetime.now(timezone.utc) - timedelta(hours=4)).isoformat()})
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent')
+    assert len(told()) == 2
+    _stamp(fake_supabase, 'notifications', timedelta(0))
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent')
+    assert len(told()) == 2                                        # but not twice in one window
+
+
+def test_a_burst_is_one_notification_even_before_the_first_is_saved(fake_supabase, expo, monkeypatch):
+    told = _fan(fake_supabase, monkeypatch)
+    now = datetime.now(timezone.utc)
+    fake_supabase.rows('player_activity').append({'user_id': 'student', 'kind': 'take_loan', 'item_name': 'Car',
+                                                  'created_at': (now - timedelta(seconds=20)).isoformat()})
+    monkeypatch.setattr(ExpoPushService, 'record_activity', classmethod(lambda cls, *a, **k: now))
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'take_loan', 'Car', amount=900.0)
+    assert told() == []                                            # the move 20s earlier is being announced
+    monkeypatch.setattr(ExpoPushService, 'record_activity', classmethod(lambda cls, *a, **k: now + timedelta(minutes=5)))
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'take_loan', 'Car', amount=900.0)
+    assert len(told()) == 1
+
+
+def test_without_the_databases_time_followers_are_still_told(fake_supabase, expo, monkeypatch):
+    """No stamp back from the database: never compare our clock with its clock (that could silence the move)."""
+    told = _fan(fake_supabase, monkeypatch)
+    fake_supabase.rows('player_activity').append({'user_id': 'student', 'kind': 'buy_asset', 'item_name': 'Tencent',
+                                                  'created_at': datetime.now(timezone.utc).isoformat()})
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent')
+    assert len(told()) == 1 and len(expo.sends) == 1
+
+
+def test_followers_are_still_told_when_the_repeat_check_fails(fake_supabase, expo, monkeypatch):
+    told = _fan(fake_supabase, monkeypatch)
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent')
+    real, calls = fake_supabase.table, []
+
+    def table(name):
+        if name == 'notifications' and not calls:   # the first notifications call is the repeat check
+            calls.append(name)
+            raise RuntimeError('down')
+        return real(name)
+    monkeypatch.setattr(fake_supabase, 'table', table)
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'student', 'buy_asset', 'Tencent')
+    assert calls and len(told()) == 2                              # a repeat, but never silence

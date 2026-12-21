@@ -635,11 +635,19 @@ def build_deck(user_id: str, week: int) -> list:
     except Exception as e:   # never blocks dealing a week
         logger.error(f'Business card failed for {uid} at week {week}: {e}', exc_info=True)
 
-    cards += [_everyday_card(c, ctx) for c in _everyday_picks(uid, week, ctx, rng, CARDS_PER_WEEK - len(cards) - (1 if run else 0))]
+    # Run a startup? Its card takes a slot too (with the business card, two at most; app/game/startup.py).
+    founder = None
+    try:
+        from app.game import startup
+        founder = startup.run_card(uid, week)
+    except Exception as e:   # never blocks dealing a week
+        logger.error(f'Startup card failed for {uid} at week {week}: {e}', exc_info=True)
+    own = [c for c in (run, founder) if c]
+
+    cards += [_everyday_card(c, ctx) for c in _everyday_picks(uid, week, ctx, rng, CARDS_PER_WEEK - len(cards) - len(own))]
 
     rng.shuffle(cards)
-    if run:
-        cards.insert(0, run)
+    cards[:0] = own
     for i, card in enumerate(cards):
         card['id'] = f'w{week}c{i + 1}'
         card['chosen'] = None
@@ -938,6 +946,13 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
         except Exception as e:
             logger.error(f"Business plan failed for {uid} card {card_id}: {e}", exc_info=True)
             outcome = "Couldn't save the new plan, so last week's runs again. Doors open. 🔑"
+    if card['kind'] == 'startup' and choice_id == 'right':
+        try:
+            from app.game import startup
+            outcome = startup.apply_plan(uid, plan)
+        except Exception as e:
+            logger.error(f"Startup plan failed for {uid} card {card_id}: {e}", exc_info=True)
+            outcome = "Couldn't save the new plan, so last week's runs again. 🚀"
     if consequences and consequences['say']:
         outcome = f"{outcome} {consequences['say']}".strip()
     result = {
@@ -1066,6 +1081,18 @@ def complete_week(user_id: str) -> dict:
 
     lap('deck')
     meta = week_meta(week)
+    from app.services.profile_service import ProfileService
+    # Money moves many times below (gigs, Staybnb, businesses, the startup, payday, the market): net worth is
+    # worked out once, when the block ends, instead of after every move (that was ~0.4s each, 13s on a payday).
+    with ProfileService.deferred_net_worth(always=[uid]):
+        gigs, stay, biz, founder, month, month_failed, market_week = _settle_money(uid, week, meta, lap)
+    lap('net worth')
+    return _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,
+                        market_week, t0, took, lap)
+
+
+def _settle_money(uid, week, meta, lap):
+    """Everything that moves money this week, in order. Returns what the receipt needs."""
     gigs = _pay_gigs(uid)
     lap('gigs')
     # Staybnb pays this week's nights before payday, so the month's statement includes them.
@@ -1084,6 +1111,14 @@ def complete_week(user_id: str) -> dict:
     except Exception as e:  # never blocks a week
         logger.error(f"Business week failed for {uid} at week {week}: {e}", exc_info=True)
     lap('business')
+    # Your startup's week (app/game/startup.py): customers, burn, runway. Company cash stays the company's.
+    founder = None
+    try:
+        from app.game import startup
+        founder = startup.settle_week(uid, week)
+    except Exception as e:  # never blocks a week
+        logger.error(f"Startup week failed for {uid} at week {week}: {e}", exc_info=True)
+    lap('startup')
     month = None
     month_failed = False
     if meta['is_payday_week']:
@@ -1095,17 +1130,19 @@ def complete_week(user_id: str) -> dict:
             logger.error(f"Month processing failed for {uid} at week {week}: {e}", exc_info=True)
         lap('payday')
 
-    # The market moves one game week (app/game/market.py).
+    # The market moves one game week (app/game/market.py). (Net worth is recalculated when the caller's block ends.)
     market_week = None
     try:
         from app.game import market
         market_week = market.advance(uid, week)
-        import uuid as _uuid
-        from app.services.profile_service import ProfileService
-        ProfileService.recalculate_net_worth(_uuid.UUID(uid))
     except Exception as e:  # the market never blocks a week
         logger.error(f"Market step failed for {uid} at week {week}: {e}")
     lap('market')
+    return gigs, stay, biz, founder, month, month_failed, market_week
+
+
+def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,
+                 market_week, t0, took, lap):
 
     lines = []
     for c in cards:
@@ -1127,6 +1164,8 @@ def complete_week(user_id: str) -> dict:
     stay_sanity = int(stay['sanity']) if stay else 0
     biz_cash = sum((Decimal(str(b['amount'])) for b in biz), Decimal('0'))
     biz_sanity = sum(int(b['sanity']) for b in biz)   # each line is already capped (business.SANITY_FLOOR)
+    startup_cash = Decimal(str(founder['amount'])) if founder else Decimal('0')
+    startup_sanity = int(founder['sanity']) if founder else 0
     month_net = Decimal(str(month['net'])) if month else Decimal('0')
     month_sanity = int(month['sanity_change']) if month else 0
 
@@ -1142,13 +1181,15 @@ def complete_week(user_id: str) -> dict:
         'staybnb': stay,
         # Each business you run, this week: [{label, detail, amount, causes, ...}].
         'businesses': biz,
+        # Your startup this week: {label, detail, amount (your own money), runway_months, events, ...}, or None.
+        'startup': founder,
         # Your investments this week, and any crash or boom.
         'market': market_week,
         'month_summary': month,
         'month_failed': month_failed,
         'totals': {
-            'cash': float(card_cash + gig_cash + stay_cash + biz_cash + month_net),
-            'sanity': card_sanity + gig_sanity + stay_sanity + biz_sanity + month_sanity,
+            'cash': float(card_cash + gig_cash + stay_cash + biz_cash + startup_cash + month_net),
+            'sanity': card_sanity + gig_sanity + stay_sanity + biz_sanity + startup_sanity + month_sanity,
         },
         'balance_after': float(balance_after),
         'sanity_after': sanity_after,
@@ -1177,8 +1218,8 @@ def complete_week(user_id: str) -> dict:
             _course_finished(uid, c)
         return done
 
-    from app.game import business, cast, dreams, showroom, squads, staybnb
-    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, stay_next, _biz_texts, nxt = parallel(
+    from app.game import business, cast, dreams, showroom, squads, staybnb, startup
+    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, stay_next, _biz_texts, _startup_texts, nxt = parallel(
         guarded('Cast reactions', lambda: cast.react_to_week(uid, receipt), []),
         guarded('Squad update', lambda: squads.record_week(uid, receipt), None),
         guarded('Course update', courses_done, []),
@@ -1186,6 +1227,7 @@ def complete_week(user_id: str) -> dict:
         guarded('Dreams', lambda: dreams.track(uid), []),
         guarded('Staybnb', lambda: staybnb.after_week(uid, week), None),
         guarded('Business texts', lambda: business.after_week(uid, week), 0),
+        guarded('Startup texts', lambda: startup.after_week(uid, week), 0),
         _timed(took, 'Next week', lambda: state(uid, last_receipt=receipt)),   # deals next week so the cliffhanger is a real card
     )
     lap('after-week (in parallel)')
