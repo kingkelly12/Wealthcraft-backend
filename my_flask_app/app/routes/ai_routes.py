@@ -17,6 +17,7 @@ from app import db, supabase
 from datetime import datetime
 import uuid
 import logging
+from app.utils.errors import oops
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ def mentor_chat(current_user_id: str):
     Returns:
         The AI-generated mentor response with suggested actions.
     """
+    player_interaction = ai_response = None
     try:
         data = request.get_json(silent=True) or {}
         mentor_id = data.get('mentor_id')
@@ -119,8 +121,30 @@ def mentor_chat(current_user_id: str):
             is_player_message=True,
             player_data_snapshot=metrics,
         )
+        # Saved (committed) before asking the AI, then counted: two messages sent at the same moment
+        # both count, so sending many at once can't get past the daily limit. Committing also means no
+        # database transaction stays open while the AI thinks (up to 30 seconds).
         db.session.add(player_interaction)
-        db.session.flush()  # Get the ID before commit
+        db.session.commit()
+
+        def take_back():
+            """Remove the player's message: it wasn't answered, so it doesn't count."""
+            db.session.rollback()
+            PlayerMentorInteraction.query.filter_by(id=player_interaction.id).delete()
+            db.session.commit()
+
+        if AIService.messages_today(current_user_id, mentor_id) > AIService.DAILY_MESSAGE_LIMIT:
+            take_back()
+            return jsonify({
+                'success': False,
+                'error': 'RATE_LIMITED',
+                'message': f'{mentor.name} needs to rest. Come back tomorrow!',
+                'data': {
+                    'remaining': 0,
+                    'resets_at': rate_limit['resets_at'],
+                    'limit': rate_limit['limit'],
+                }
+            }), 429
 
         # 2. Generate AI response
         ai_response = AIService.chat_with_mentor(
@@ -135,7 +159,7 @@ def mentor_chat(current_user_id: str):
         )
 
         if not ai_response:
-            db.session.rollback()
+            take_back()
             if AIService.mentors_upgrading():
                 return _upgrading()
             return jsonify({
@@ -206,10 +230,17 @@ def mentor_chat(current_user_id: str):
     except Exception as e:
         logger.error(f"Mentor chat error: {str(e)}", exc_info=True)
         db.session.rollback()
+        if player_interaction is not None and ai_response is None:
+            try:
+                PlayerMentorInteraction.query.filter_by(id=player_interaction.id).delete()
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                logger.exception('Could not remove an unanswered mentor message')
         return jsonify({
             'success': False,
             'error': 'CHAT_FAILED',
-            'message': str(e)
+            'message': "Your mentor couldn't reply. Try again."
         }), 500
 
 
@@ -266,7 +297,7 @@ def mentor_greeting(current_user_id: str, mentor_id: str):
         return jsonify({
             'success': False,
             'error': 'GREETING_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -306,7 +337,7 @@ def mentor_history(current_user_id: str, mentor_id: str):
         return jsonify({
             'success': False,
             'error': 'HISTORY_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -326,4 +357,4 @@ def get_market_news(current_user_id: str):
         
     except Exception as e:
         logger.error(f"Error fetching market news: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': oops(e)}), 500

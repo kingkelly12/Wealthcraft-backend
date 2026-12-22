@@ -8,12 +8,12 @@ The site's origin must be in CORS_ORIGINS in production.
 """
 import logging
 import re
-import threading
 import time
 
 from flask import Blueprint, jsonify, request
 
 from app import supabase
+from app.utils import throttle
 
 public_bp = Blueprint('public', __name__)
 logger = logging.getLogger(__name__)
@@ -24,8 +24,7 @@ EMAIL = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$')
 LIMITS = {'name': (2, 120), 'email': (5, 200), 'organisation': (0, 200), 'role': (0, 120), 'message': (0, 4000)}
 
 _count_cache = {'at': 0.0, 'value': None}
-_recent = {}               # ip -> [timestamps]: at most 5 enquiries an hour from one address
-_lock = threading.Lock()
+ENQUIRIES_PER_HOUR = 5     # from one address
 
 
 def _claimed():
@@ -51,14 +50,11 @@ def founding_testers():
 
 
 def _too_many(ip):
-    now = time.time()
-    with _lock:
-        hits = [t for t in _recent.get(ip, []) if now - t < 3600]
-        if len(hits) >= 5:
-            _recent[ip] = hits
-            return True
-        _recent[ip] = hits + [now]
-        return False
+    key = f'enquiry:{ip}'
+    if throttle.blocked(key, ENQUIRIES_PER_HOUR, 3600):
+        return True
+    throttle.hit(key)       # the shared limiter forgets old addresses, so this can't grow forever
+    return False
 
 
 @public_bp.route('/enquiries/', methods=['POST'])
@@ -76,7 +72,7 @@ def enquiry():
         return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'field': 'email', 'message': 'Please check your email address.'}), 400
     if kind not in KINDS:
         return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'field': 'kind', 'message': 'Unknown enquiry type.'}), 400
-    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    ip = throttle.client_ip(request)
     if _too_many(ip):
         return jsonify({'success': False, 'error': 'RATE_LIMITED', 'message': 'Too many messages. Please try again later.'}), 429
     try:

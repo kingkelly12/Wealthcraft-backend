@@ -19,6 +19,7 @@ from app.game import cast, roommates
 from app.game.cast import CastError
 from app.game.roommates import RoommateError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 texts_bp = Blueprint('texts', __name__)
 roommates_bp = Blueprint('roommates', __name__)
@@ -32,13 +33,13 @@ def _run(fn, *args):
         return jsonify({'success': False, 'error': e.code, 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Request failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @texts_bp.route('/', methods=['GET'])
 @require_auth
 def list_threads(current_user_id: str):
-    return _run(lambda uid: {'threads': cast.threads(uid), 'unread': cast.unread_count(uid)}, current_user_id)
+    return _run(cast.inbox, current_user_id)
 
 
 @texts_bp.route('/<character>/', methods=['GET'])

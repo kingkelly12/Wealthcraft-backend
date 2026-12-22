@@ -18,6 +18,7 @@ from flask import Blueprint, jsonify, request
 from app.game import squads
 from app.game.squads import SquadError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 squads_bp = Blueprint('squads', __name__)
 logger = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ def _run(fn, *args):
         return jsonify({'success': False, 'error': e.code, 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Squad request failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 def _body():

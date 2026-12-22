@@ -14,6 +14,7 @@ from flask import Blueprint, jsonify, request
 from app.game import mom
 from app.game.mom import MomError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 mom_bp = Blueprint('mom', __name__)
 logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def _run(fn, *args, status=200):
         return jsonify({'success': False, 'error': e.code, 'message': e.message}), e.status
     except Exception as e:
         logger.exception("Mom's Freedom failed")
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 def _body():

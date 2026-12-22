@@ -1218,6 +1218,7 @@ as $$
 declare
   v_base     text;
   v_username text;
+  v_avatar   text;
   v_try      integer := 0;
   -- Starting cash for a new player. Tune to taste.
   c_starting_balance constant numeric := 5000;
@@ -1242,8 +1243,15 @@ begin
     end if;
   end loop;
 
+  -- Google sign-in sends the account's photo; any other address is dropped.
+  v_avatar := new.raw_user_meta_data ->> 'avatar_url';
+  if v_avatar is not null
+     and v_avatar !~ '^https://([a-z0-9-]+\.)*googleusercontent\.com/[^@\s]*$' then
+    v_avatar := null;
+  end if;
+
   insert into public.profiles (user_id, username, profile_picture_url)
-  values (new.id, v_username, new.raw_user_meta_data ->> 'avatar_url');
+  values (new.id, v_username, v_avatar);
 
   insert into public.user_balances (user_id, current_balance)
   values (new.id, c_starting_balance);
@@ -1818,3 +1826,15 @@ from public.daily_question_answers
 group by day, number, question_id
 order by day desc;
 revoke all on public.daily_question_results from anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Writes from the app's own keys (migration 20270105000000_lock_down_grants)
+-- ---------------------------------------------------------------------------
+-- anon and authenticated keep SELECT only (RLS picks the rows); the server writes as service_role.
+-- The two things the app writes itself are column grants: profiles' push token, chat_messages.status.
+revoke insert, update, delete, truncate, references, trigger on all tables in schema public from anon;
+revoke insert, update, delete, truncate, references, trigger on all tables in schema public from authenticated;
+grant update (expo_push_token, push_token_updated_at) on public.profiles to authenticated;
+grant update (status) on public.chat_messages to authenticated;
+alter default privileges for role postgres in schema public
+  revoke insert, update, delete, truncate, references, trigger on tables from anon, authenticated;

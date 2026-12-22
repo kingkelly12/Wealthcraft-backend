@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, abort, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from config import config
@@ -145,6 +145,22 @@ def create_app(config_name='default'):
             'message': 'Resource not found'
         }), 404
     
+    # Refuse oversized bodies up front: inside a route, the routes' catch-all error handling would
+    # turn Werkzeug's 413 into a 500.
+    @app.before_request
+    def refuse_huge_bodies():
+        limit = app.config.get('MAX_CONTENT_LENGTH')
+        if limit and (request.content_length or 0) > limit:
+            abort(413)
+
+    @app.errorhandler(413)
+    def too_large(error):
+        return jsonify({
+            'success': False,
+            'error': 'TOO_LARGE',
+            'message': 'That request is too large.'
+        }), 413
+
     @app.errorhandler(500)
     def internal_error(error):
         return jsonify({

@@ -28,6 +28,7 @@ from flask import Blueprint, jsonify, request
 from app.game import startup
 from app.game.startup import StartupError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 startup_bp = Blueprint('startup', __name__)
 logger = logging.getLogger(__name__)
@@ -40,7 +41,7 @@ def _run(fn, *args, **kwargs):
         return jsonify({'success': False, 'error': e.code, 'message': e.message, **({'details': e.data} if e.data else {})}), e.status
     except Exception as e:
         logger.exception('Startup request failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 def _body():

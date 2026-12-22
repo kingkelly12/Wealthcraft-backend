@@ -18,6 +18,7 @@ from decimal import Decimal
 from app import supabase
 from app.game.cast_lines import LINES
 from app.services.balance_service import BalanceService
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -118,14 +119,17 @@ def present_cast(uid, d=None):
     keys = ['mom', 'bestie', 'ex']
     if (d if d is not None else _story(uid)).get('partner'):
         keys.insert(0, 'partner')
-    rental = supabase.table('player_rentals').select('id').eq('player_id', str(uid)).eq('is_active', True).limit(1).execute().data
+    # The rental check and the Staybnb/landlord check don't depend on each other: ask both at once.
+    rental, rows = parallel(
+        lambda: supabase.table('player_rentals').select('id').eq('player_id', str(uid)).eq('is_active', True).limit(1).execute().data,
+        # Staybnb guests and the landlord, once they've texted you.
+        lambda: supabase.table('cast_messages').select('character').eq('user_id', str(uid))
+        .in_('character', list(NO_RELATIONSHIP)).limit(1000).execute().data or [],
+    )
     # Sam moves out when your partner moves in.
     cohabiting = ((d if d is not None else _story(uid)).get('partner') or {}).get('cohabiting')
-    if rental and not roommates.active_for(uid) and not cohabiting:
+    if rental and not cohabiting and not roommates.active_for(uid):
         keys.insert(2, 'roommate')
-    # Staybnb guests and the landlord, once they've texted you.
-    rows = supabase.table('cast_messages').select('character').eq('user_id', str(uid)) \
-        .in_('character', list(NO_RELATIONSHIP)).limit(1000).execute().data or []
     keys += [k for k in NO_RELATIONSHIP if any(r['character'] == k for r in rows)]
     return keys
 
@@ -633,15 +637,27 @@ def mark_read(uid, character):
 # --- views ----------------------------------------------------------------------------
 
 def threads(uid):
+    return inbox(uid)['threads']
+
+
+def inbox(uid):
+    """
+    The texts list and its unread badge in one go. The reads that don't depend on each other run at once:
+    this used to be about 12 trips to the database one after another (the life story and the cast were
+    each loaded twice, once for the list and once for the badge).
+    """
     uid = str(uid)
-    ensure_intros(uid)
-    d = _story(uid)
-    rel = relationships(uid, d)
+    _, d = parallel(lambda: ensure_intros(uid), lambda: _story(uid))   # intros land before the messages are read
+    rel, msgs, present, unread_rows = parallel(
+        lambda: relationships(uid, d),
+        lambda: supabase.table('cast_messages').select('*').eq('user_id', uid).neq('held', True)
+        .order('created_at', desc=True).limit(200).execute().data or [],
+        lambda: present_cast(uid, d),
+        lambda: _unread_rows(uid),
+    )
     who = people(uid, d)
-    msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).neq('held', True) \
-        .order('created_at', desc=True).limit(200).execute().data or []
     out = []
-    for key in present_cast(uid, d):
+    for key in present:
         mine = [m for m in msgs if m['character'] == key]
         last = mine[0] if mine else None
         out.append({
@@ -652,7 +668,8 @@ def threads(uid):
             'awaiting_reply': any(m.get('replies') and not m.get('replied_with') for m in mine),
         })
     out.sort(key=lambda t: (t['last'] or {}).get('created_at') or '', reverse=True)
-    return out
+    here = set(present)
+    return {'threads': out, 'unread': sum(1 for r in unread_rows if r['character'] in here)}
 
 
 def thread(uid, character):
@@ -671,11 +688,14 @@ def thread(uid, character):
     }
 
 
+def _unread_rows(uid):
+    return supabase.table('cast_messages').select('id, character').eq('user_id', str(uid)).eq('from_player', False) \
+        .neq('held', True).is_('read_at', 'null').execute().data or []
+
+
 def unread_count(uid):
     """Unread texts you can actually open: someone who left your life has no thread to clear them."""
-    rows = supabase.table('cast_messages').select('id, character').eq('user_id', str(uid)).eq('from_player', False) \
-        .neq('held', True).is_('read_at', 'null').execute().data or []
-    present = set(present_cast(uid))
+    rows, present = parallel(lambda: _unread_rows(uid), lambda: set(present_cast(uid)))
     return sum(1 for r in rows if r['character'] in present)
 
 

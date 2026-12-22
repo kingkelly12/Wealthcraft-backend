@@ -16,6 +16,7 @@ from jobs.inactive_users_monitor import run_inactive_users_monitor
 from jobs.week_ready_nudge import run_week_ready_nudge
 from jobs.cast_pushes import run_cast_pushes
 from jobs.tester_quiz import run_tester_quiz
+from app.utils.errors import oops
 
 cron_bp = Blueprint('cron', __name__)
 
@@ -58,7 +59,7 @@ def cron_mentor_analysis():
         error_logger.error(f"Mentor analysis failed: {str(e)}\n{traceback.format_exc()}")
         return jsonify({
             'success': False, 
-            'error': str(e),
+            'error': oops(e),
             'type': type(e).__name__
         }), 500
 
@@ -77,7 +78,7 @@ def cron_event_deadlines():
         error_logger.error(f"Event deadlines failed: {str(e)}\n{traceback.format_exc()}")
         return jsonify({
             'success': False, 
-            'error': str(e),
+            'error': oops(e),
             'type': type(e).__name__
         }), 500
 
@@ -95,7 +96,7 @@ def cron_inactive_users_monitor():
         error_logger.error(f"Inactive users monitor failed: {str(e)}\n{traceback.format_exc()}")
         return jsonify({
             'success': False, 
-            'error': str(e),
+            'error': oops(e),
             'type': type(e).__name__
         }), 500
 
@@ -111,7 +112,7 @@ def cron_week_ready():
     except Exception as e:
         import logging
         logging.getLogger(__name__).exception('Week-ready nudge failed')
-        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 # ── Diagnostic Endpoint ─────────────────────────────────────────
@@ -126,7 +127,7 @@ def cron_mission_deadlines():
     except Exception as e:
         import logging
         logging.getLogger(__name__).exception('Mission deadlines failed')
-        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @cron_bp.route('/push-receipts/', methods=['POST'], strict_slashes=False)
@@ -141,7 +142,7 @@ def cron_push_receipts():
     except Exception as e:
         import logging
         logging.getLogger(__name__).error(f"Push receipts failed: {e}", exc_info=True)
-        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @cron_bp.route('/health/', methods=['GET', 'POST'], strict_slashes=False)
@@ -189,7 +190,7 @@ def cron_cast_pushes():
     except Exception as e:
         import logging
         logging.getLogger(__name__).error(f"Cast pushes failed: {e}", exc_info=True)
-        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @cron_bp.route('/tester-quiz/', methods=['POST'], strict_slashes=False)
@@ -201,7 +202,7 @@ def cron_tester_quiz():
     except Exception as e:
         import logging
         logging.getLogger(__name__).exception('Tester quiz job failed')
-        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @cron_bp.route('/rich-list/', methods=['POST'], strict_slashes=False)
@@ -214,4 +215,4 @@ def cron_rich_list():
     except Exception as e:
         import logging
         logging.getLogger(__name__).exception('Rich List job failed')
-        return jsonify({'success': False, 'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500

@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from app.services.push_notification_service import ExpoPushService
 from app.utils.db import fetch_one
 from app.game import economy
+from app.utils.errors import oops
 
 loan_bp = Blueprint('loan', __name__)
 
@@ -40,7 +41,7 @@ def get_available_loans():
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -208,7 +209,7 @@ def apply_for_loan(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 @loan_bp.route('/active/', methods=['GET'])
@@ -228,7 +229,7 @@ def get_active_loans(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -265,7 +266,7 @@ def my_loans(current_user_id: str):
         loans.sort(key=lambda l: (l['kind'] != 'friend', l['name']))
         return jsonify({'success': True, 'data': {'loans': loans, 'balance': float(BalanceService.get_current_balance(current_user_id))}}), 200
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/repay/', methods=['POST'])
@@ -449,7 +450,7 @@ def repay_loan(current_user_id: str, liability_id: str = None):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -592,7 +593,7 @@ def get_available_p2p_loans(current_user_id: str):
         names = _usernames([r['lender_id'] for r in rows])
         return jsonify({'success': True, 'data': [_public_loan(r, current_user_id, names, {}) for r in rows]}), 200
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/mine/', methods=['GET'])
@@ -626,7 +627,7 @@ def my_p2p_loans(current_user_id: str):
                            'max_amount': max((float(b['amount']) for b in banks), default=None)},
         }}), 200
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/offer/', methods=['POST'])
@@ -680,7 +681,7 @@ def post_p2p_offer(current_user_id: str):
                 related=current_user_id))
         return jsonify({'success': True, 'message': 'Loan offer posted.', 'loan_id': loan_id}), 201
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/accept/', methods=['POST'])
@@ -727,7 +728,7 @@ def accept_p2p_loan(current_user_id: str):
               related=current_user_id)
         return jsonify({'success': True, 'message': 'Loan accepted.', 'liability_id': liability_id}), 200
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/request/', methods=['POST'])
@@ -766,7 +767,7 @@ def request_p2p_loan(current_user_id: str):
               related=current_user_id)
         return jsonify({'success': True, 'message': 'Request sent.', 'loan_id': loan_id}), 201
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/requests/<loan_id>/approve/', methods=['POST'])
@@ -802,7 +803,7 @@ def approve_p2p_request(current_user_id: str, loan_id: str):
               related=current_user_id)
         return jsonify({'success': True, 'message': 'Loan sent.'}), 200
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/requests/<loan_id>/decline/', methods=['POST'])
@@ -822,7 +823,7 @@ def decline_p2p_request(current_user_id: str, loan_id: str):
                   related=me)
         return jsonify({'success': True, 'message': 'Request closed.'}), 200
     except Exception as e:
-        return _err('OPERATION_FAILED', str(e), 500)
+        return _err('OPERATION_FAILED', oops(e), 500)
 
 
 @loan_bp.route('/p2p/cancel/', methods=['POST'])
@@ -844,4 +845,4 @@ def cancel_p2p_offer(current_user_id: str):
         return jsonify({'success': True, 'message': 'Offer cancelled and funds returned',
                         'new_balance': float(result['new_balance'])}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

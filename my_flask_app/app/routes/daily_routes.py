@@ -11,6 +11,7 @@ from flask import Blueprint, jsonify, request
 from app.game import daily_question
 from app.game.daily_question import DailyError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 daily_bp = Blueprint('daily', __name__)
 logger = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ def daily_state(current_user_id: str):
         return jsonify({'success': True, 'data': daily_question.state(current_user_id, tz=daily_question.zone(request.args.get('tz')))}), 200
     except Exception as e:
         logger.exception('Daily question state failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @daily_bp.route('/', methods=['POST'])
@@ -38,4 +39,4 @@ def daily_answer(current_user_id: str):
         return jsonify({'success': False, 'error': e.code, 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Daily question answer failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

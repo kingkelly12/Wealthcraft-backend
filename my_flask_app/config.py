@@ -36,21 +36,23 @@ class Config:
     QWEN_API_KEY = os.environ.get('QWEN_API_KEY')
     # Note: QWEN_API_KEY is optional — app will fall back to template messages if not set
     
-    # API Configuration
-    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max request size
     
     # Cron Job Secret (shared between Supabase pg_cron and Flask)
     CRON_SECRET = os.environ.get('CRON_SECRET')
     
-    # 🎓 LAMBDA DATABASE CONNECTION POOLING
-    # Lambda instances are single-threaded (one request at a time) and scale horizontally
-    # Example: 100 concurrent requests = 100 Lambda instances (not workers)
-    # Formula: pool_size × concurrent_lambdas should not exceed database max_connections
-    # With pool_size=1 and 100 concurrent requests: 1 × 100 = 100 connections (safe for most DBs)
-    SQLALCHEMY_POOL_SIZE = 1  # One connection per Lambda instance (single-threaded)
-    SQLALCHEMY_MAX_OVERFLOW = 1  # Allow one extra connection during brief spikes
-    SQLALCHEMY_POOL_TIMEOUT = 30  # Seconds to wait for available connection
-    SQLALCHEMY_POOL_RECYCLE = 300  # Recycle after 5 min (Lambda max runtime is 15 min, prevents stale connections)
+    # Connection pool per worker (Flask-SQLAlchemy 3 reads only SQLALCHEMY_ENGINE_OPTIONS).
+    # DATABASE_URL is Supabase's transaction pooler, so these are cheap client-side slots.
+    # pre_ping drops connections the pooler closed instead of failing the first query on them.
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_size': 5,
+        'max_overflow': 5,
+        'pool_timeout': 10,
+        'pool_recycle': 300,
+        'pool_pre_ping': True,
+    } if SQLALCHEMY_DATABASE_URI.startswith('postgresql') else {}
+
+    # The largest real request body is a few KB; 16 MB let anyone tie up worker memory.
+    MAX_CONTENT_LENGTH = 256 * 1024
 
 class DevelopmentConfig(Config):
     DEBUG = True
@@ -68,6 +70,7 @@ class ProductionConfig(Config):
 class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+    SQLALCHEMY_ENGINE_OPTIONS = {}
     SUPABASE_JWT_SECRET = 'test-secret-key'  # Override for testing
 
 config = {

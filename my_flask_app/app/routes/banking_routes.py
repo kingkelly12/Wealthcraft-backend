@@ -6,6 +6,7 @@ from app.services.balance_service import BalanceService
 from app.services.profile_service import ProfileService
 import uuid
 import logging
+from app.utils.errors import oops
 
 logger = logging.getLogger(__name__)
 
@@ -123,5 +124,5 @@ def get_banking_overview(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

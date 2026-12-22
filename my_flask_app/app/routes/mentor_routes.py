@@ -12,6 +12,7 @@ from app.services.mentor_service import MentorService
 from app import db, supabase
 from datetime import datetime, timezone
 import uuid
+from app.utils.errors import oops
 
 mentor_bp = Blueprint('mentor', __name__)
 
@@ -50,7 +51,7 @@ def get_all_mentors(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -118,7 +119,7 @@ def get_player_interactions(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -181,7 +182,7 @@ def mark_interaction_read(current_user_id: str, interaction_id: str):
         return jsonify({
             'success': False,
             'error': 'UPDATE_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -277,7 +278,7 @@ def mark_advice_followed(current_user_id: str, interaction_id: str):
         return jsonify({
             'success': False,
             'error': 'UPDATE_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -361,7 +362,7 @@ def get_mentor_specific_interactions(current_user_id: str, mentor_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -396,5 +397,5 @@ def get_mentor_stats(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

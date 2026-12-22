@@ -7,7 +7,8 @@ from app.routes import public_routes
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
     monkeypatch.setattr(public_routes, '_count_cache', {'at': 0.0, 'value': None})
-    monkeypatch.setattr(public_routes, '_recent', {})
+    from app.utils import throttle
+    throttle._fails.clear()
 
 
 def test_founding_tester_count(client, fake_supabase):

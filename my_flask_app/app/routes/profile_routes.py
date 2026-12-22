@@ -37,6 +37,7 @@ def resolve_user_ids(user_id):
 profile_bp = Blueprint('profile', __name__)
 
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 @profile_bp.route('/me/', methods=['GET'])
 @require_auth
@@ -67,7 +68,7 @@ def get_dashboard_data(current_user_id: str):
             }
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 def _homes_for(uid):
     from app.game import homes
@@ -363,7 +364,7 @@ def get_comprehensive_dashboard(current_user_id: str):
         }), 200
     except Exception as e:
         logger.error(f"[Dashboard Overview] Error: {str(e)}", exc_info=True)
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @profile_bp.route('/income/', methods=['GET'])
 @require_auth
@@ -376,7 +377,7 @@ def get_income(current_user_id: str):
             
         return jsonify({'success': True, 'data': float(profile.monthly_income)}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 @profile_bp.route('/net-worth/', methods=['GET'])
 @require_auth
@@ -389,7 +390,7 @@ def get_net_worth(current_user_id: str):
             
         return jsonify({'success': True, 'data': float(profile.net_worth)}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 @profile_bp.route('/ping/', methods=['PUT'])
 @require_auth
@@ -412,7 +413,7 @@ def ping_activity(current_user_id: str):
     except Exception as e:
         from app import db
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @profile_bp.route('/<user_id>/', methods=['GET'])
 @require_auth
@@ -449,7 +450,7 @@ def get_profile(user_id: str):
     except ValueError as e:
         return jsonify({'error': 'Invalid user ID format'}), 400
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': oops(e)}), 500
 
 @profile_bp.route('/', methods=['POST'])
 @require_auth

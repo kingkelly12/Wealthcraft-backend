@@ -10,7 +10,17 @@ from app import supabase
 import os
 import uuid
 from datetime import datetime, timezone
+import logging
+from datetime import timedelta
 from app.services.push_notification_service import ExpoPushService
+from app.utils import background_task
+from app.utils.perf import parallel
+from app.utils.errors import oops
+
+logger = logging.getLogger(__name__)
+
+# Each message is a notification and a push on the other player's phone: cap how fast anyone can send.
+SEND_LIMIT, SEND_WINDOW_S = 20, 60
 
 
 chat_bp = Blueprint('chat', __name__)
@@ -32,7 +42,7 @@ def send_message(current_user_id: str):
     """
     try:
         # Validate request
-        data = SendMessageRequest(**request.json)
+        data = SendMessageRequest(**(request.get_json(silent=True) or {}))
         
         # Validate content
         content = data.content.strip()
@@ -51,21 +61,37 @@ def send_message(current_user_id: str):
                 'message': 'You cannot send messages to yourself'
             }), 400
         
-        # Verify recipient exists
-        recipient_check = supabase.table('profiles').select('id').eq('user_id', str(data.recipient_id)).execute()
-        
-        if not recipient_check.data:
+        recipient_id = str(data.recipient_id)
+        reply_to_id = str(data.reply_to_id) if data.reply_to_id else None
+        since = (datetime.now(timezone.utc) - timedelta(seconds=SEND_WINDOW_S)).isoformat()
+        # These reads don't depend on each other: one wait instead of four.
+        recipient, quoted, sent_lately, me = parallel(
+            lambda: supabase.table('profiles').select('id').eq('user_id', recipient_id).limit(1).execute().data,
+            lambda: supabase.table('chat_messages').select('sender_id, recipient_id').eq('id', reply_to_id).limit(1).execute().data
+            if reply_to_id else None,
+            lambda: supabase.table('chat_messages').select('id', count='exact').eq('sender_id', current_user_id)
+            .gte('timestamp', since).limit(SEND_LIMIT + 1).execute(),
+            lambda: supabase.table('profiles').select('username').eq('user_id', current_user_id).limit(1).execute().data,
+        )
+
+        if not recipient:
             return jsonify({
                 'success': False,
                 'error': 'RECIPIENT_NOT_FOUND',
                 'message': 'Recipient user not found'
             }), 404
-        
+
+        sent = sent_lately.count if sent_lately.count is not None else len(sent_lately.data or [])
+        if sent >= SEND_LIMIT:
+            return jsonify({
+                'success': False,
+                'error': 'RATE_LIMITED',
+                'message': "You're sending messages too fast. Wait a minute and try again."
+            }), 429
+
         # A reply must quote a message from this same conversation (either side of it).
-        reply_to_id = str(data.reply_to_id) if data.reply_to_id else None
         if reply_to_id:
-            quoted = supabase.table('chat_messages').select('sender_id, recipient_id').eq('id', reply_to_id).limit(1).execute().data
-            pair = {current_user_id, str(data.recipient_id)}
+            pair = {current_user_id, recipient_id}
             if not quoted or {str(quoted[0]['sender_id']), str(quoted[0]['recipient_id'])} != pair:
                 return jsonify({
                     'success': False,
@@ -78,7 +104,7 @@ def send_message(current_user_id: str):
         row = {
             'id': message_id,
             'sender_id': current_user_id,  # From JWT - cannot be spoofed!
-            'recipient_id': str(data.recipient_id),
+            'recipient_id': recipient_id,
             'content': content,
             'status': 'sent',
             'type': 'text',
@@ -87,33 +113,24 @@ def send_message(current_user_id: str):
         if reply_to_id:
             row['reply_to_id'] = reply_to_id
         supabase.table('chat_messages').insert(row).execute()
-        
-        # Create notification for recipient
-        supabase.table('notifications').insert({
-            'user_id': str(data.recipient_id),
-            'type': 'system',
-            'title': 'New Message',
-            'message': content[:80] + ('...' if len(content) > 80 else ''),
-            'related_user_id': current_user_id,
-            'read': False
-        }).execute()
-        
-        # Send push notification to recipient with sender's name
-        try:
-            # Get sender's name for push notification
-            sender_profile = supabase.table('profiles').select('username').eq('user_id', current_user_id).execute()
-            sender_name = 'Someone'
-            if sender_profile.data and len(sender_profile.data) > 0:
-                sender_name = sender_profile.data[0].get('username', 'Someone')
-            
-            # Create message preview (first 50 chars)
-            message_preview = content[:50] + ('...' if len(content) > 50 else '')
-            
+
+        sender_name = ((me or [{}])[0].get('username')) or 'Someone'
+
+        def tell_recipient():
+            """The notification row and the push, after the reply: the sender's message is already saved."""
+            supabase.table('notifications').insert({
+                'user_id': recipient_id,
+                'type': 'system',
+                'title': 'New Message',
+                'message': content[:80] + ('...' if len(content) > 80 else ''),
+                'related_user_id': current_user_id,
+                'read': False
+            }).execute()
             ExpoPushService.send_notification_to_user(
                 supabase_client=supabase,
-                user_id=str(data.recipient_id),
+                user_id=recipient_id,
                 title=f'💬 Message from {sender_name}',
-                body=f'{message_preview}',
+                body=content[:50] + ('...' if len(content) > 50 else ''),
                 notification_type='message',
                 data={
                     'sender_id': current_user_id,
@@ -122,10 +139,9 @@ def send_message(current_user_id: str):
                     'screen': f'/chat/{current_user_id}'
                 }
             )
-        except Exception as e:
-            # Log error but don't fail the request
-            print(f"Failed to send push notification: {str(e)}")
-        
+
+        background_task.run_in_background(tell_recipient)
+
         return jsonify({
             'success': True,
             'message': 'Message sent successfully',
@@ -139,11 +155,12 @@ def send_message(current_user_id: str):
             'message': 'Invalid request data',
             'details': e.errors()
         }), 400
-    except Exception as e:
+    except Exception:
+        logger.exception('Sending a chat message failed')
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': "Your message didn't send. Try again."
         }), 500
 
 
@@ -172,7 +189,7 @@ def react(current_user_id: str):
     when it's on their message and new, gets a push. Returns the message's reactions.
     """
     try:
-        data = ReactRequest(**(request.json or {}))
+        data = ReactRequest(**(request.get_json(silent=True) or {}))
     except ValidationError as e:
         return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'Invalid request data', 'details': e.errors()}), 400
     try:
@@ -212,4 +229,4 @@ def react(current_user_id: str):
 
         return jsonify({'success': True, 'data': {'message_id': message_id, 'reactions': reactions, 'emoji': emoji}}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

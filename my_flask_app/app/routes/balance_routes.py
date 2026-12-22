@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from app.utils.jwt_helper import require_auth, require_admin
 from app.services.balance_service import BalanceService
 from app.schemas.balance_schema import BalanceAddRequest, BalanceSubtractRequest, BalanceResponse
+from app.utils.errors import oops
 
 balance_bp = Blueprint('balance', __name__)
 
@@ -32,7 +33,7 @@ def get_balance_history(current_user_id: str):
         
         return jsonify({'success': True, 'data': response.data}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @balance_bp.route('/add/', methods=['POST'])
@@ -77,7 +78,7 @@ def add_balance(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -131,7 +132,7 @@ def subtract_balance(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': error_message
+            'message': oops(e)
         }), 500
 
 
@@ -157,5 +158,5 @@ def _current_balance_response(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

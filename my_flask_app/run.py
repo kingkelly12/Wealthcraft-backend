@@ -1,5 +1,17 @@
 import os
 import argparse
+
+# Gunicorn's gevent workers patch sockets before loading this file, but psycopg2 talks to
+# Postgres in C, outside gevent. Without this, every SQLAlchemy query froze the whole worker
+# (every other request on it) until the database answered.
+try:
+    from gevent import monkey
+    if monkey.is_module_patched('socket'):
+        from psycogreen.gevent import patch_psycopg
+        patch_psycopg()
+except ImportError:
+    pass
+
 from app import create_app, db
 # Import models so they are registered with SQLAlchemy
 from app import models

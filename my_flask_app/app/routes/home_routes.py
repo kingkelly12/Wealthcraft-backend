@@ -17,6 +17,7 @@ from app.game.homes import HomeError
 from app.services.push_notification_service import ExpoPushService
 from app.utils.jwt_helper import require_auth
 from app.utils.mission_constraints import enforce_mission_constraints
+from app.utils.errors import oops
 
 homes_bp = Blueprint('homes', __name__)
 logger = logging.getLogger(__name__)
@@ -47,7 +48,7 @@ def _run(fn, *args):
         return jsonify({'success': False, 'error': e.code, 'message': e.message, 'data': e.data}), e.status
     except Exception as e:
         logger.exception('Home request failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @homes_bp.route('/', methods=['GET'])

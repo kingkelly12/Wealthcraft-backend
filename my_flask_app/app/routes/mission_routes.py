@@ -7,6 +7,7 @@ from app.services.push_notification_service import ExpoPushService
 from app.utils.mission_constraints import earlier_runs, emotion_sanity_delta, life_started_at, story_event_due
 from app.game.mission_decisions import DecisionError, apply_decision, deadline
 from app.utils.db import fetch_one
+from app.utils.errors import oops
 
 mission_bp = Blueprint('mission', __name__)
 
@@ -59,7 +60,7 @@ def get_mission_status(current_user_id: str):
             }
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @mission_bp.route('/available/', methods=['GET'])
@@ -179,7 +180,7 @@ def get_available_missions(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -291,7 +292,7 @@ def start_mission(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -374,7 +375,7 @@ def get_active_mission(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -480,7 +481,7 @@ def make_decision(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -536,7 +537,7 @@ def abandon_mission(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -571,7 +572,7 @@ def get_mission_history(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -652,7 +653,7 @@ def get_pending_story_events(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 @mission_bp.route('/story-events/<event_id>/acknowledge/', methods=['POST'])
@@ -802,5 +803,5 @@ def acknowledge_story_event(current_user_id: str, event_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

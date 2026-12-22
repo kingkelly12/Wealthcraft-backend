@@ -53,6 +53,15 @@ def _jsonb_as_json(_type, _compiler, **_kw):
 from app import create_app, db  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _fresh_limits():
+    """The in-memory limits (sign-in, sign-up, contact form) start empty in every test."""
+    from app.utils import throttle
+    throttle._fails.clear()
+    yield
+    throttle._fails.clear()
+
+
 @pytest.fixture
 def app():
     app = create_app('testing')

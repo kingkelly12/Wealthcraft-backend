@@ -13,6 +13,7 @@ from flask import Blueprint, jsonify, request
 
 from app.game import rich_list
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 rich_list_bp = Blueprint('rich_list', __name__)
 logger = logging.getLogger(__name__)
@@ -25,7 +26,7 @@ def _run(fn, *args):
         return jsonify({'success': False, 'error': 'NOT_FOUND', 'message': str(e)}), 404
     except Exception as e:
         logger.exception('Rich List request failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @rich_list_bp.route('/', methods=['GET'])

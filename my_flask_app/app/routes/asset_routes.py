@@ -13,6 +13,7 @@ import uuid
 from app.services.push_notification_service import ExpoPushService
 import logging
 from app.services.profile_service import ProfileService
+from app.utils.errors import oops
 
 def resolve_user_ids(user_id):
     """
@@ -277,7 +278,7 @@ def purchase_asset(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': error_message
+            'message': oops(e)
         }), 500
 
 
@@ -295,7 +296,7 @@ def get_marketplace_assets():
         return jsonify({'success': True, 'data': response.data or []}), 200
     
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @asset_bp.route('/overview/', methods=['GET'])
 @require_auth
@@ -359,7 +360,7 @@ def get_assets_overview(current_user_id: str):
         }), 200
     except Exception as e:
         logger.error(f"Overview error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 def with_income_figures(holdings):
@@ -400,7 +401,7 @@ def get_user_assets(current_user_id: str):
         assets = get_user_assets_internal(current_user_id)
         return jsonify({'success': True, 'data': assets}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @asset_bp.route('/', methods=['GET'])
@@ -416,7 +417,7 @@ def get_portfolio(current_user_id: str):
         assets = get_user_assets_internal(current_user_id)
         return jsonify({'success': True, 'data': assets}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @asset_bp.route('/portfolio/<user_id>/', methods=['GET'])
 @require_auth
@@ -426,7 +427,7 @@ def get_user_portfolio(current_user_id: str, user_id: str):
         assets = get_user_assets_internal(user_id)
         return jsonify({'success': True, 'data': assets}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @asset_bp.route('/sell/', methods=['POST'])
 @asset_bp.route('/sell/<asset_id>/', methods=['POST'])
@@ -582,5 +583,5 @@ def sell_asset(current_user_id: str, asset_id: str = None):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

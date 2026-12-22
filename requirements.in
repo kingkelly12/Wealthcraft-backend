@@ -1,0 +1,17 @@
+# What the server needs directly. requirements.txt pins these and everything they pull in.
+# To update: pip install -U -r requirements.in in a clean Python 3.11 venv, run the tests,
+# then pip freeze > requirements.txt (keep the header) and check it with pip-audit.
+flask
+flask-sqlalchemy
+flask-cors
+pydantic
+email-validator
+python-dotenv
+psycopg2-binary
+psycogreen  # makes psycopg2 wait cooperatively under gevent instead of freezing the worker
+PyJWT[crypto]  # ES256 tokens from Supabase JWT signing keys need cryptography
+supabase
+requests
+google-auth  # Android pushes straight through Firebase (app/services/fcm.py), with the Cloud Run identity
+gunicorn
+gevent

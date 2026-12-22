@@ -19,6 +19,7 @@ from app.services.push_notification_service import ExpoPushService
 from app.services.profile_service import ProfileService
 from app.utils.background_task import run_in_background
 from app.utils.db import fetch_one
+from app.utils.errors import oops
 
 def resolve_user_ids(user_id):
     """
@@ -62,7 +63,7 @@ def get_available_rentals():
     try:
         return jsonify({'success': True, 'data': _listed()}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 @rental_bp.route('/user/<user_id>/', methods=['GET'])
 @require_auth
@@ -72,7 +73,7 @@ def get_user_rental(current_user_id: str, user_id: str):
         rental = get_current_rental_internal(user_id)
         return jsonify({'success': True, 'data': rental}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 def get_current_rental_internal(user_id):
     """Internal function to fetch current rental without require_auth injection"""
@@ -109,7 +110,7 @@ def get_current_rental(current_user_id: str):
         rental = get_current_rental_internal(current_user_id)
         return jsonify({'success': True, 'data': rental}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @rental_bp.route('/overview/', methods=['GET'])
 @require_auth
@@ -131,7 +132,7 @@ def get_rentals_overview(current_user_id: str):
             }
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @rental_bp.route('/rent/', methods=['POST'])
@@ -276,7 +277,7 @@ def rent_property(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': error_message
+            'message': oops(e)
         }), 500
 
 
@@ -347,5 +348,5 @@ def move_out(current_user_id: str, rental_id: str = None):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

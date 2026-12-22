@@ -12,6 +12,7 @@ from flask import Blueprint, jsonify, request
 from app.game import week_service
 from app.game.week_service import WeekError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 week_bp = Blueprint('week', __name__)
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ def get_this_week(current_user_id: str):
         return _error(e)
     except Exception as e:
         logger.exception(f"This Week state failed for {current_user_id}")
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @week_bp.route('/cards/<card_id>/choose/', methods=['POST'])
@@ -50,7 +51,7 @@ def choose_card(current_user_id: str, card_id: str):
         return _error(e)
     except Exception as e:
         logger.exception(f"Card choice failed for {current_user_id}")
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @week_bp.route('/complete/', methods=['POST'])
@@ -62,4 +63,4 @@ def complete_week(current_user_id: str):
         return _error(e)
     except Exception as e:
         logger.exception(f"Week completion failed for {current_user_id}")
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

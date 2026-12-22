@@ -10,6 +10,7 @@ from app.services.push_notification_service import ExpoPushService
 from app.utils.db import fetch_one
 from app.game.life_events import AlreadyResolved, choice_effects, resolve
 import logging
+from app.utils.errors import oops
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +99,7 @@ def make_life_event_choice(current_user_id: str):
         logger.exception('make_life_event_choice failed')
         if 'Insufficient funds' in str(e):
             return jsonify({'success': False, 'error': 'INSUFFICIENT_FUNDS', 'message': "You can't afford that right now."}), 400
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @life_event_bp.route('/<event_id>/', methods=['GET'])
@@ -152,5 +153,5 @@ def get_life_event_details(current_user_id: str, event_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

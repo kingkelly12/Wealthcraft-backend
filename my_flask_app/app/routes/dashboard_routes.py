@@ -19,6 +19,7 @@ from app.utils.news import news
 import logging
 from app.game import economy
 from app.utils.perf import parallel
+from app.utils.errors import oops
 
 logger = logging.getLogger(__name__)
 
@@ -192,5 +193,5 @@ def get_consolidated_dashboard(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500

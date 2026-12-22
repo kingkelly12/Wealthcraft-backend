@@ -7,6 +7,7 @@ from app import db
 from decimal import Decimal
 from datetime import datetime, timedelta, timezone
 from app.utils.db import fetch_one
+from app.utils.errors import oops
 
 sanity_bp = Blueprint('sanity', __name__)
 
@@ -75,4 +76,4 @@ def recover_sanity(current_user_id: str):
         }), 200
         
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': oops(e)}), 500

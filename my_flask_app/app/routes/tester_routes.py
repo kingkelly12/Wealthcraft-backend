@@ -22,6 +22,7 @@ from app.game.builder_program import ProgramError
 from app.game.cohorts import CohortError
 from app.game.money_quiz import QuizError
 from app.utils.jwt_helper import require_auth
+from app.utils.errors import oops
 
 tester_bp = Blueprint('testers', __name__)
 logger = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def quiz_state(current_user_id: str):
         return jsonify({'success': True, 'data': money_quiz.state(current_user_id)}), 200
     except Exception as e:
         logger.exception('Quiz state failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @tester_bp.route('/quiz/', methods=['POST'])
@@ -60,7 +61,7 @@ def quiz_submit(current_user_id: str):
         return _fail(e)
     except Exception as e:
         logger.exception('Quiz submit failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 def _screenshot(uid, path):
@@ -116,7 +117,7 @@ def program_state(current_user_id: str):
         return jsonify({'success': True, 'data': builder_program.state(current_user_id)}), 200
     except Exception as e:
         logger.exception('Program state failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @tester_bp.route('/program/', methods=['POST'])
@@ -130,7 +131,7 @@ def program_save(current_user_id: str):
         return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Program save failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @tester_bp.route('/cohort/', methods=['GET'])
@@ -141,7 +142,7 @@ def cohort_get(current_user_id: str):
                                                   'options': cohorts.options()}}), 200
     except Exception as e:
         logger.exception('Cohort lookup failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @tester_bp.route('/cohort/', methods=['POST'])
@@ -154,7 +155,7 @@ def cohort_join(current_user_id: str):
         return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': e.message}), e.status
     except Exception as e:
         logger.exception('Joining a cohort failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 
 @tester_bp.route('/cohort/', methods=['DELETE'])
@@ -165,4 +166,4 @@ def cohort_leave(current_user_id: str):
         return jsonify({'success': True, 'data': {'cohort': None}}), 200
     except Exception as e:
         logger.exception('Leaving a cohort failed')
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

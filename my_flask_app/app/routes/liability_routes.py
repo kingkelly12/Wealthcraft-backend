@@ -41,6 +41,7 @@ def resolve_user_ids(user_id):
 
 
 from app.game import economy
+from app.utils.errors import oops
 
 liability_bp = Blueprint('liability', __name__)
 
@@ -242,7 +243,7 @@ def purchase_liability(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': error_message
+            'message': oops(e)
         }), 500
 
 
@@ -254,7 +255,7 @@ def get_all_active_liabilities(current_user_id: str):
         liabilities = get_active_liabilities_internal(current_user_id)
         return jsonify({'success': True, 'data': liabilities}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @liability_bp.route('/user/<user_id>/', methods=['GET'])
 @require_auth
@@ -264,7 +265,7 @@ def get_user_liabilities(current_user_id: str, user_id: str):
         liabilities = get_active_liabilities_internal(user_id)
         return jsonify({'success': True, 'data': liabilities}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @liability_bp.route('/', methods=['GET'])
@@ -275,7 +276,7 @@ def get_all_liabilities(current_user_id: str):
         response = supabase.table('liabilities').select('*').eq('user_id', current_user_id).execute()
         return jsonify({'success': True, 'data': response.data}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 @liability_bp.route('/luxury/overview/', methods=['GET'])
 @require_auth
@@ -316,7 +317,7 @@ def get_luxury_overview(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'FETCH_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -328,7 +329,7 @@ def get_luxury_items():
         response = supabase.table('liability_items').select('*').execute()
         return jsonify({'success': True, 'data': response.data}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 @liability_bp.route('/luxury/purchase/', methods=['POST'])
 @require_auth
@@ -365,7 +366,7 @@ def get_active_liabilities(current_user_id: str):
         liabilities = get_active_liabilities_internal(current_user_id)
         return jsonify({'success': True, 'data': liabilities}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @liability_bp.route('/sell/<liability_id>/', methods=['POST'])
@@ -398,7 +399,7 @@ def sell_liability(current_user_id: str, liability_id: str):
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': oops(e)}), 500
 
 @liability_bp.route('/preview/<liability_id>', methods=['GET'])
 @require_auth
@@ -413,7 +414,7 @@ def get_depreciation_preview(current_user_id: str, liability_id: str):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': oops(e)}), 500
 
 
 @liability_bp.route('/luxury/<item_id>/lease/', methods=['POST'])
@@ -441,4 +442,4 @@ def lease_item(current_user_id: str, item_id: str):
         econ = economy.item_economics(item, row[0])
         return jsonify({'success': True, 'data': {'id': item_id, 'is_leased': leased, 'economics': econ}}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': str(e)}), 500
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from app.services.push_notification_service import ExpoPushService
 from app.services.profile_service import ProfileService
 from app.utils.background_task import run_in_background
+from app.utils.errors import oops
 
 def resolve_user_ids(user_id):
     """
@@ -51,7 +52,7 @@ def get_available_jobs():
         response = supabase.table('job_market').select('*').execute()
         return jsonify({'success': True, 'data': response.data}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @job_bp.route('/current/', methods=['GET'])
 @require_auth
@@ -62,7 +63,7 @@ def get_current_jobs(current_user_id: str):
         response = supabase.table('jobs').select('*').in_('user_id', user_ids).eq('is_current', True).execute()
         return jsonify({'success': True, 'data': response.data or []}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @job_bp.route('/overview/', methods=['GET'])
 @require_auth
@@ -98,7 +99,7 @@ def get_jobs_overview(current_user_id: str):
             }
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 @job_bp.route('/user/<user_id>/', methods=['GET'])
 @require_auth
@@ -109,7 +110,7 @@ def get_user_jobs(current_user_id: str, user_id: str):
         response = supabase.table('jobs').select('*').in_('user_id', user_ids).eq('is_current', True).execute()
         return jsonify({'success': True, 'data': response.data}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @job_bp.route('/apply/', methods=['POST'])
@@ -285,7 +286,7 @@ def apply_for_job(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -344,7 +345,7 @@ def quit_job(current_user_id: str, job_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 

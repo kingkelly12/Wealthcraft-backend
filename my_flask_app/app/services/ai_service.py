@@ -360,6 +360,18 @@ class AIService:
     # ── Rate Limiting ──────────────────────────────────────────────────────
 
     @staticmethod
+    def messages_today(player_id: str, mentor_id: str) -> int:
+        """The player's messages to this mentor since midnight UTC (saved ones, including one being answered)."""
+        from app.models.player_mentor_interaction import PlayerMentorInteraction
+        today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        return PlayerMentorInteraction.query.filter(
+            PlayerMentorInteraction.player_id == uuid.UUID(player_id),
+            PlayerMentorInteraction.mentor_id == uuid.UUID(mentor_id),
+            PlayerMentorInteraction.is_player_message == True,  # noqa: E712
+            PlayerMentorInteraction.sent_at >= today_start
+        ).count()
+
+    @staticmethod
     def check_rate_limit(player_id: str, mentor_id: str) -> Dict:
         """
         Check if the player has remaining AI messages for this mentor today.
@@ -369,13 +381,7 @@ class AIService:
         from app import db
 
         today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-
-        count = PlayerMentorInteraction.query.filter(
-            PlayerMentorInteraction.player_id == uuid.UUID(player_id),
-            PlayerMentorInteraction.mentor_id == uuid.UUID(mentor_id),
-            PlayerMentorInteraction.is_player_message == True,
-            PlayerMentorInteraction.sent_at >= today_start
-        ).count()
+        count = AIService.messages_today(player_id, mentor_id)
 
         remaining = max(0, AIService.DAILY_MESSAGE_LIMIT - count)
         resets_at = (today_start + timedelta(days=1)).isoformat()

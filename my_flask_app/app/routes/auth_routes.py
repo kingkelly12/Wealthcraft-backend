@@ -2,6 +2,12 @@ from flask import Blueprint, request, jsonify
 from pydantic import ValidationError
 from app.services.user_service import UserService
 from app.schemas.user_schema import UserCreate
+from app.utils import throttle
+
+# Older app versions sign in through here (the current app goes to Supabase directly).
+LOGIN_FAILS, LOGIN_WINDOW_S = 5, 15 * 60
+# Older app versions also sign up through here (the current app calls Supabase directly).
+SIGNUPS_PER_HOUR = 10       # from one address
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -16,8 +22,18 @@ def login():
         if not email or not password:
              return jsonify({'error': 'Email and password are required'}), 400
 
+        # Scripted guessing at one account: refuse after LOGIN_FAILS wrong passwords in LOGIN_WINDOW_S.
+        key = f'login:{str(email).strip().lower()}'
+        if throttle.blocked(key, LOGIN_FAILS, LOGIN_WINDOW_S):
+            return jsonify({'error': 'Too many sign-in attempts. Wait 15 minutes and try again.'}), 429
+
         # Authenticate with Supabase
-        auth_response = UserService.authenticate(email, password)
+        try:
+            auth_response = UserService.authenticate(email, password)
+        except ValueError:
+            throttle.failed(key)
+            raise
+        throttle.clear(key)
         session = auth_response.session
         user = auth_response.user
 
@@ -57,6 +73,11 @@ def register():
     try:
         # Validate input using Pydantic
         user_data = UserCreate(**(request.get_json(silent=True) or {}))
+
+        key = f'signup:{throttle.client_ip(request)}'
+        if throttle.blocked(key, SIGNUPS_PER_HOUR, 3600):
+            return jsonify({'error': 'Too many new accounts from this network. Try again in an hour.'}), 429
+        throttle.hit(key)
         
         # Register with Supabase
         auth_response = UserService.create_user(user_data)

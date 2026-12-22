@@ -12,6 +12,7 @@ import logging
 import time
 from datetime import datetime, timezone
 from typing import Optional
+from app.utils.errors import oops
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +122,7 @@ def register_push_token(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -175,7 +176,7 @@ def unregister_push_token(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -227,7 +228,7 @@ def test_push_notification(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -262,7 +263,7 @@ def mark_notification_read(current_user_id: str, notification_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -292,7 +293,7 @@ def get_all_notifications(current_user_id: str):
         response = supabase.table('notifications').select('*').in_('user_id', user_ids).order('created_at', desc=True).limit(limit).execute()
         return jsonify({'success': True, 'data': _with_people(response.data or [])}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 def _with_people(rows):
@@ -324,7 +325,7 @@ def get_unread_count(current_user_id: str):
         response = supabase.table('notifications').select('id', count='exact').in_('user_id', user_ids).eq('read', False).execute()
         return jsonify({'success': True, 'data': response.count}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500
 
 
 @notification_bp.route('/read-all/', methods=['PUT'])
@@ -335,4 +336,4 @@ def mark_all_read(current_user_id: str):
         supabase.table('notifications').update({'read': True}).in_('user_id', resolve_user_ids(current_user_id)).eq('read', False).execute()
         return jsonify({'success': True, 'message': 'All marked as read'}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': oops(e)}), 500

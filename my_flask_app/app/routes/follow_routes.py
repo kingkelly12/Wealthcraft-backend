@@ -9,6 +9,7 @@ from app.schemas.follow_schema import FollowUserRequest, FollowUserResponse
 from app import supabase
 from datetime import datetime, timezone
 from app.services.push_notification_service import ExpoPushService
+from app.utils.errors import oops
 
 follow_bp = Blueprint('follow', __name__)
 
@@ -124,7 +125,7 @@ def follow_user(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': error_message
+            'message': oops(e)
         }), 500
 
 
@@ -156,7 +157,7 @@ def unfollow_user(current_user_id: str, target_user_id: str):
         return jsonify({
             'success': False,
             'error': 'OPERATION_FAILED',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -222,7 +223,7 @@ def get_leaderboard(current_user_id: str):
         return jsonify({
             'success': False,
             'error': 'LEADERBOARD_ERROR',
-            'message': str(e)
+            'message': oops(e)
         }), 500
 
 
@@ -242,7 +243,7 @@ def search_users(current_user_id: str):
             .ilike('username', f'%{safe}%').limit(25).execute()
         return jsonify({'success': True, 'data': _with_avatars(response.data or [])}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 @follow_bp.route('/rank/<user_id>/', methods=['GET'])
 @require_auth
@@ -263,6 +264,6 @@ def get_user_rank(current_user_id: str, user_id: str):
         
         return jsonify({'success': True, 'data': rank}), 200
     except Exception as e:
-         return jsonify({'success': False, 'error': str(e)}), 500
+         return jsonify({'success': False, 'error': oops(e)}), 500
 
 
