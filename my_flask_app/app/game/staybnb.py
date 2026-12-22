@@ -920,8 +920,7 @@ def month(uid, summ, week):
     if listing and listing['permission'] == 'approved' and place and place['kind'] == 'rental' and listing['status'] in OPEN:
         fee = _money(listing.get('permission_rent_uplift') or 0)
         if fee > 0:
-            if BalanceService.get_current_balance(uid) >= fee:
-                BalanceService.subtract_balance(uid, fee, 'Staybnb hosting fee (landlord)', category='rent')
+            if BalanceService.try_subtract(uid, fee, 'Staybnb hosting fee (landlord)', category='rent'):
                 summ.debit(fee, 'Staybnb hosting fee', note='10% of the rent, for hosting')
             else:
                 summ.missed(fee, 'Missed Staybnb hosting fee', f'⚠️ Missed the Staybnb hosting fee (${fee:,.2f})')

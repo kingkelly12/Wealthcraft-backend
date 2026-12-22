@@ -20,6 +20,12 @@ class SendMessageRequest(BaseModel):
         }
 
 
+class ReactRequest(BaseModel):
+    """React to a message in a player chat. emoji None (or the same emoji again) removes yours."""
+    message_id: UUID4
+    emoji: Optional[str] = Field(default=None, max_length=16)
+
+
 class SendMessageResponse(BaseModel):
     """Response schema for sending a message"""
     success: bool

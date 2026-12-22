@@ -124,22 +124,57 @@ def process_month_for_user(user_id, game_years=0.0):
 _PROFILE_COLS = 'user_id, username, monthly_income, base_monthly_income, credit_score, created_at, sanity'
 
 
+def _items_query(scope):
+    return scope.filter(
+        supabase.table('player_liabilities').select('*, liability_items(*)').eq('is_active', True), 'player_id'
+    ).execute()
+
+
+def _rentals_query(scope):
+    return scope.filter(
+        supabase.table('player_rentals').select('*, rental_properties(*)').eq('is_active', True), 'player_id'
+    ).execute()
+
+
+def _prefetch(scope):
+    """
+    The month's first reads, all at once instead of one per step. Only reads no earlier step can change:
+    jobs and missions don't change during payday, and loans, lifestyle items and rentals are each first
+    changed by the step that reads them. (Homes, roommates and household bills read in order: a missed
+    mortgage can repossess a home, and the roommate step can end an arrangement.)
+    """
+    from app.utils.perf import parallel
+    jobs, multipliers, loans, items, rentals = parallel(
+        lambda: scope.filter(supabase.table('jobs').select('*').eq('is_current', True), 'user_id').execute(),
+        lambda: _mission_multipliers(scope),
+        lambda: scope.filter(supabase.table('liabilities').select('*').gt('remaining_balance', 0), 'user_id').execute(),
+        lambda: _items_query(scope),
+        lambda: _rentals_query(scope),
+    )
+    return {'jobs': jobs, 'multipliers': multipliers, 'loans': loans, 'items': items, 'rentals': rentals}
+
+
 def _run_month(scope, profiles_map, game_years):
     """Steps 0-5 of a month. Returns {user_id: _MonthSummary}."""
     summary_by_user = {}
+    try:
+        pre = _prefetch(scope)
+    except Exception as e:   # each step reads for itself then, as it used to
+        logger.error(f"Payday prefetch failed: {e}")
+        pre = None
 
     def get_summary(uid):
         return summary_by_user.setdefault(uid, _MonthSummary())
 
     steps = (
-        ('salaries', lambda: _pay_salaries(scope, profiles_map, get_summary)),
-        ('loans', lambda: _charge_loans(scope, profiles_map, get_summary)),
-        ('lifestyle running costs', lambda: _charge_maintenance(scope, get_summary)),
-        ('rent', lambda: _charge_rent(scope, get_summary)),
+        ('salaries', lambda: _pay_salaries(scope, profiles_map, get_summary, pre)),
+        ('loans', lambda: _charge_loans(scope, profiles_map, get_summary, pre)),
+        ('lifestyle running costs', lambda: _charge_maintenance(scope, get_summary, pre)),
+        ('rent', lambda: _charge_rent(scope, get_summary, pre)),
         ('homes you own', lambda: _run_homes(scope, get_summary)),
         ('land you own', lambda: _run_land(scope, get_summary)),
         ('roommate rent and bills', lambda: _roommate_rent(scope, get_summary, game_years)),
-        ('household bills', lambda: _charge_living_costs(scope, profiles_map, get_summary, game_years)),
+        ('household bills', lambda: _charge_living_costs(scope, profiles_map, get_summary, game_years, pre)),
         ('family', lambda: _family_month(scope, profiles_map, get_summary, game_years)),
         ('mom', lambda: _mom_month(scope, profiles_map, get_summary, game_years)),
         ('asset income', lambda: _pay_asset_income(scope, get_summary)),
@@ -189,17 +224,17 @@ def _mission_multipliers(scope):
     return out
 
 
-def _pay_salaries(scope, profiles_map, get_summary):
+def _pay_salaries(scope, profiles_map, get_summary, pre=None):
     """
     Payday: main job salaries (annual / 12) + permanent income boosts.
 
     Gigs pay every game week (week_service.complete_week), not here.
     """
-    jobs_res = scope.filter(supabase.table('jobs').select('*').eq('is_current', True), 'user_id').execute()
+    jobs_res = pre['jobs'] if pre else scope.filter(supabase.table('jobs').select('*').eq('is_current', True), 'user_id').execute()
     pay_by_user = {}
     for job in jobs_res.data or []:
         pay_by_user.setdefault(job['user_id'], []).append(job)
-    multipliers = _mission_multipliers(scope)
+    multipliers = pre['multipliers'] if pre else _mission_multipliers(scope)
     for uid, profile in profiles_map.items():
         with _guard(get_summary, uid, 'salary'):
             jobs = pay_by_user.get(uid, [])
@@ -233,7 +268,7 @@ def _pay_salaries(scope, profiles_map, get_summary):
                     logger.error(f"Experience update failed for {uid}: {e}")
 
 
-def _charge_loans(scope, profiles_map, get_summary):
+def _charge_loans(scope, profiles_map, get_summary, pre=None):
     """
     Loan instalments, taken straight from the borrower's account.
 
@@ -241,8 +276,16 @@ def _charge_loans(scope, profiles_map, get_summary):
     paid before the bank. If you're short, whatever you have goes towards the
     instalment; the rest is missed with a 5% late fee on the shortfall.
     """
-    liabilities_data = scope.filter(supabase.table('liabilities').select('*').gt('remaining_balance', 0), 'user_id').execute()
+    liabilities_data = pre['loans'] if pre else scope.filter(supabase.table('liabilities').select('*').gt('remaining_balance', 0), 'user_id').execute()
     rows = sorted(liabilities_data.data or [], key=lambda l: 0 if l.get('liability_type') == 'p2p_loan' else 1)
+    scores = set()   # credit scores changed by this month's loans: saved once each, when the loans are done
+    try:
+        _charge_each_loan(rows, scope, profiles_map, get_summary, scores)
+    finally:
+        _save_credit_scores(profiles_map, scores)
+
+
+def _charge_each_loan(rows, scope, profiles_map, get_summary, scores):
     for liability in rows:
         with _guard(get_summary, liability['user_id'], liability.get('name') or 'a loan payment'):
             user_id = liability['user_id']
@@ -272,14 +315,14 @@ def _charge_loans(scope, profiles_map, get_summary):
             penalty = Decimal('0')
             if short > 0:
                 penalty = (short * Decimal('0.05')).quantize(Decimal('0.01'))
-                _adjust_credit_score(profiles_map, user_id, CREDIT_MISSED_PAYMENT)
+                _adjust_credit_score(profiles_map, user_id, CREDIT_MISSED_PAYMENT, scores)
                 logger.warning(f"User {user_id} was ${short} short on loan {liability_id}. Late fee ${penalty}.")
                 summ.missed(
                     short, f"Missed: {name} (+${penalty:,.2f} late fee)",
                     f"⚠️ Missed ${short:,.2f} of {name} +${penalty:,.2f} late fee, credit score {CREDIT_MISSED_PAYMENT}",
                 )
             else:
-                _adjust_credit_score(profiles_map, user_id, CREDIT_ON_TIME_PAYMENT)
+                _adjust_credit_score(profiles_map, user_id, CREDIT_ON_TIME_PAYMENT, scores)
 
             new_bal = remaining - paid + penalty
             if new_bal <= 0:
@@ -297,7 +340,7 @@ def _charge_loans(scope, profiles_map, get_summary):
                 from app.game import homes
                 if liability.get('player_home_id') and streak >= homes.MISSES_BEFORE_REPOSSESSION:
                     if homes.repossess(user_id, liability['player_home_id'], summ):
-                        _adjust_credit_score(profiles_map, user_id, homes.REPOSSESSION_CREDIT_HIT)
+                        _adjust_credit_score(profiles_map, user_id, homes.REPOSSESSION_CREDIT_HIT, scores)
                     continue
 
             # P2P: the lender gets whatever was collected; keep the record in sync.
@@ -338,14 +381,12 @@ def _tell_lender_short(loan, borrower_id, paid, short):
         logger.warning(f"Lender short-payment push failed: {e}")
 
 
-def _charge_maintenance(scope, get_summary):
+def _charge_maintenance(scope, get_summary, pre=None):
     """
     Lifestyle items: running costs (fuel, insurance, crew...), service bills,
     lease income for items rented out, and, on game time, a month of wear.
     """
-    player_liabs = scope.filter(
-        supabase.table('player_liabilities').select('*, liability_items(*)').eq('is_active', True), 'player_id'
-    ).execute()
+    player_liabs = pre['items'] if pre else _items_query(scope)
     for pliab in player_liabs.data or []:
         with _guard(get_summary, pliab['player_id'], (economy.item_of(pliab).get('name') or 'a lifestyle item')):
             user_id = pliab['player_id']
@@ -368,8 +409,7 @@ def _charge_maintenance(scope, get_summary):
             total = sum((c for _, c in bills), Decimal('0'))
             note = ' · '.join(f"{label} ${amt:,.0f}" for label, amt in bills)
             if total > 0:
-                if BalanceService.get_current_balance(user_id) >= total:
-                    BalanceService.subtract_balance(user_id=user_id, amount=total, reason=f"Running costs: {name}", category='lifestyle')
+                if BalanceService.try_subtract(user_id, total, f"Running costs: {name}", category='lifestyle'):
                     summ.debit(total, f"{name} running costs", note=note)
                 else:
                     logger.warning(f"User {user_id} missed running costs for {pliab['id']}.")
@@ -381,10 +421,8 @@ def _charge_maintenance(scope, get_summary):
             }).eq('id', pliab['id']).execute()
 
 
-def _charge_rent(scope, get_summary):
-    active_rentals = scope.filter(
-        supabase.table('player_rentals').select('*, rental_properties(*)').eq('is_active', True), 'player_id'
-    ).execute()
+def _charge_rent(scope, get_summary, pre=None):
+    active_rentals = pre['rentals'] if pre else _rentals_query(scope)
     for rental in active_rentals.data or []:
         with _guard(get_summary, rental['player_id'], 'rent'):
             user_id = rental['player_id']
@@ -397,8 +435,7 @@ def _charge_rent(scope, get_summary):
             name = prop_data.get('name', 'Rent') if prop_data else 'Rent'
 
             summ = get_summary(user_id)
-            if BalanceService.get_current_balance(user_id) >= rent:
-                BalanceService.subtract_balance(user_id=user_id, amount=rent, reason=f"Monthly Rent: {name}", category='rent')
+            if BalanceService.try_subtract(user_id, rent, f"Monthly Rent: {name}", category='rent'):
                 summ.debit(rent, f"Rent: {name}")
             else:
                 logger.warning(f"User {user_id} missed rent for {rental['id']}.")
@@ -462,16 +499,15 @@ def _roommate_rent(scope, get_summary, game_years=0.0):
             ):
                 if amount <= 0:
                     continue
-                if BalanceService.get_current_balance(mate) < amount:
+                if not BalanceService.try_subtract(mate, amount, label, category='rent' if 'Rent' in label else 'bills'):
                     summ.missed(amount, f"Missed {label[0].lower()}{label[1:]}", f"⚠️ Missed {label} (${amount:,.2f})", note=note)
                     continue
-                BalanceService.subtract_balance(mate, amount, label, category='rent' if 'Rent' in label else 'bills')
                 BalanceService.add_balance(holder, amount, holder_label, category='rent' if 'Rent' in label else 'bills')
                 summ.debit(amount, label, note=note)
                 get_summary(holder).credit(amount, holder_label)
 
 
-def _charge_living_costs(scope, profiles_map, get_summary, game_years):
+def _charge_living_costs(scope, profiles_map, get_summary, game_years, pre=None):
     """
     Groceries, plus the bills for where you live:
     * renting: electricity, water and Wi-Fi for your home (a roommate pays you
@@ -492,7 +528,7 @@ def _charge_living_costs(scope, profiles_map, get_summary, game_years):
     owned_rows = scope.filter(supabase.table('player_homes').select('player_id, home_id').eq('is_active', True).eq('lives_in', True), 'player_id').execute().data or []
     own_listing = homes._listings({str(r['home_id']) for r in owned_rows})
     owner_home = {str(r['player_id']): own_listing.get(str(r['home_id'])) for r in owned_rows if own_listing.get(str(r['home_id']))}
-    multipliers = _mission_multipliers(scope)
+    multipliers = pre['multipliers'] if pre else _mission_multipliers(scope)
 
     for user_id in uids:
         with _guard(get_summary, user_id, 'household bills'):
@@ -529,8 +565,7 @@ def _charge_living_costs(scope, profiles_map, get_summary, game_years):
                         note = f"{note + ' · ' if note else ''}mission: {expense_mult * 100:.0f}% of usual"
                     if cost <= 0:
                         continue
-                    if BalanceService.get_current_balance(user_id) >= cost:
-                        BalanceService.subtract_balance(user_id=user_id, amount=cost, reason=label, category='living_costs')
+                    if BalanceService.try_subtract(user_id, cost, label, category='living_costs'):
                         summ.debit(cost, label, note=note)
                     else:
                         logger.warning(f"User {user_id} missed {label}.")
@@ -557,8 +592,7 @@ def _family_month(scope, profiles_map, get_summary, game_years):
                     if amount < 0:
                         BalanceService.add_balance(user_id=uid, amount=-amount, reason=label, category='family')
                         summ.credit(-amount, label, note=note)
-                    elif BalanceService.get_current_balance(uid) >= amount:
-                        BalanceService.subtract_balance(user_id=uid, amount=amount, reason=label, category='family')
+                    elif BalanceService.try_subtract(uid, amount, label, category='family'):
                         summ.debit(amount, label, note=note)
                     else:
                         summ.missed(amount, f"Missed: {label.lower()}", f"⚠️ Missed {label} (${amount:,.2f})", note=note)
@@ -668,8 +702,12 @@ CREDIT_ON_TIME_PAYMENT = 2
 CREDIT_MISSED_PAYMENT = -25
 
 
-def _adjust_credit_score(profiles_map, user_id, delta):
-    """Nudge credit score, clamped to 300..850 (it never changed anywhere before)."""
+def _adjust_credit_score(profiles_map, user_id, delta, unsaved=None):
+    """
+    Nudge credit score, clamped to 300..850 (it never changed anywhere before).
+    unsaved: a set to note the player in instead of saving now (_save_credit_scores saves them once:
+    a player with four loans was four writes, one after another).
+    """
     profile = profiles_map.get(user_id)
     if not profile:
         return
@@ -677,11 +715,20 @@ def _adjust_credit_score(profiles_map, user_id, delta):
     new_score = max(300, min(850, current + delta))
     if new_score == current:
         return
-    try:
-        supabase.table('profiles').update({'credit_score': new_score}).eq('user_id', user_id).execute()
-        profile['credit_score'] = new_score
-    except Exception as e:
-        logger.error(f"Failed to update credit score for {user_id}: {e}")
+    profile['credit_score'] = new_score
+    if unsaved is not None:
+        unsaved.add(user_id)
+        return
+    _save_credit_scores(profiles_map, {user_id})
+
+
+def _save_credit_scores(profiles_map, user_ids):
+    for user_id in user_ids:
+        try:
+            supabase.table('profiles').update({'credit_score': int(profiles_map[user_id]['credit_score'])}) \
+                .eq('user_id', user_id).execute()
+        except Exception as e:
+            logger.error(f"Failed to update credit score for {user_id}: {e}")
 
 
 def _mission_metrics(player_id, profile):

@@ -418,6 +418,7 @@ create table public.chat_messages (
   status       text not null default 'sent' check (status in ('sent', 'delivered', 'read')),
   type         text not null default 'text' check (type in ('text', 'file', 'image')),
   reply_to_id  uuid references public.chat_messages(id) on delete set null,  -- the message this one replies to
+  reactions    jsonb not null default '{}'::jsonb,  -- {"<user id>": "❤️"}: one per person (chat_react)
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   constraint chat_messages_sender_id_fkey    foreign key (sender_id)    references public.profiles(user_id) on delete cascade,
@@ -1486,6 +1487,17 @@ create policy "chat recipient marks read" on public.chat_messages for update to 
   using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());
 revoke update on public.chat_messages from anon, authenticated;
 grant update (status) on public.chat_messages to authenticated;
+-- Reactions go through the server only (POST /api/chat/react/ → chat_react).
+create or replace function public.chat_react(p_message uuid, p_user uuid, p_emoji text)
+returns jsonb language sql security definer set search_path = public as $$
+  update public.chat_messages
+     set reactions = case when p_emoji is null then reactions - p_user::text
+                          else reactions || jsonb_build_object(p_user::text, p_emoji) end
+   where id = p_message
+  returning reactions;
+$$;
+revoke all on function public.chat_react(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.chat_react(uuid, uuid, text) to service_role;
 
 -- Own data (read-only from the app).
 create policy "own life events" on public.user_life_events for select to authenticated using (user_id = auth.uid());

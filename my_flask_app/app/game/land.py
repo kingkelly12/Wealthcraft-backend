@@ -377,8 +377,7 @@ def run_month(uid, summ, rng=random) -> None:
             BalanceService.add_balance(user_id=uid, amount=payment, reason=f"Land lease: {name}", category='land_lease')
             summ.credit(payment, f"Land lease: {name}")
         cost = economy.money(plot['upkeep'])
-        if BalanceService.get_current_balance(uid) >= cost:
-            BalanceService.subtract_balance(user_id=uid, amount=cost, reason=f"Land rates: {name}", category='land_upkeep')
+        if BalanceService.try_subtract(uid, cost, f"Land rates: {name}", category='land_upkeep'):
             summ.debit(cost, f"Land rates: {name}")
         else:
             summ.missed(cost, f"Missed land rates: {name}", f"⚠️ Missed land rates on {name} (${cost:,.2f})")

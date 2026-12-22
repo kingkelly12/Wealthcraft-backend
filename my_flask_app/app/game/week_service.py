@@ -1049,15 +1049,23 @@ def _timed(took, label, fn):
 
 def complete_week(user_id: str) -> dict:
     """End the week: advance the clock, run the month on payday weeks, deal next week."""
+    from app.utils.perf import count_trips
+    with count_trips() as trips:
+        return _complete_week(user_id, trips)
+
+
+def _complete_week(user_id, trips):
     uid = str(user_id)
     t0 = last = perf_counter()
-    took = []   # (step, ms): logged at the end so slow weeks show which step was slow
+    last_trips = 0
+    # (step, ms[, database trips]): logged at the end so slow weeks show which step was slow, and why.
+    took = []
 
     def lap(step):
-        nonlocal last
-        now = perf_counter()
-        took.append((step, round((now - last) * 1000)))
-        last = now
+        nonlocal last, last_trips
+        now, n = perf_counter(), trips()
+        took.append((step, round((now - last) * 1000), n - last_trips))
+        last, last_trips = now, n
     clock = get_clock(uid)
     week = int(clock['week'])
     if not _can_play(clock):
@@ -1088,7 +1096,7 @@ def complete_week(user_id: str) -> dict:
         gigs, stay, biz, founder, month, month_failed, market_week = _settle_money(uid, week, meta, lap)
     lap('net worth')
     return _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,
-                        market_week, t0, took, lap)
+                        market_week, t0, took, lap, trips)
 
 
 def _settle_money(uid, week, meta, lap):
@@ -1142,7 +1150,7 @@ def _settle_money(uid, week, meta, lap):
 
 
 def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,
-                 market_week, t0, took, lap):
+                 market_week, t0, took, lap, trips=lambda: 0):
 
     lines = []
     for c in cards:
@@ -1240,6 +1248,7 @@ def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz
         'status': 'completed', 'receipt': receipt, 'completed_at': receipt['completed_at'],
     }).eq('id', deck['id']).execute()
     lap('save')
-    logger.info(f"Week {week} for {uid} took {round((perf_counter() - t0) * 1000)}ms: "
-                + ', '.join(f'{k.strip()} {v}' for k, v in took))
+    # "business 1007/18" is 1007ms and 18 trips to the database; parallel tasks show their time only.
+    logger.info(f"Week {week} for {uid} took {round((perf_counter() - t0) * 1000)}ms, {trips()} db trips: "
+                + ', '.join(f'{t[0].strip()} {t[1]}' + (f'/{t[2]}' if len(t) > 2 else '') for t in took))
     return {'receipt': receipt, 'next': nxt}

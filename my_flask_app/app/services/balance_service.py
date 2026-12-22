@@ -78,6 +78,21 @@ class BalanceService:
         }
 
     @staticmethod
+    def try_subtract(user_id: str, amount, reason: str, category: str = 'balance_adjustment') -> bool:
+        """
+        Charge it if the money is there: True if charged, False if not (nothing changes). One trip instead
+        of reading the balance first, and no gap between the check and the charge: adjust_balance refuses
+        an overdraft itself, in the same statement. Any other error still raises.
+        """
+        try:
+            BalanceService.subtract_balance(user_id, amount, reason, category)
+            return True
+        except Exception as e:
+            if 'Insufficient funds' in str(e):
+                return False
+            raise
+
+    @staticmethod
     def subtract_balance(user_id: str, amount, reason: str, category: str = 'balance_adjustment') -> Dict[str, Any]:
         """Debit a positive amount. Raises 'Insufficient funds' rather than overdrawing."""
         amount = _to_decimal(amount)

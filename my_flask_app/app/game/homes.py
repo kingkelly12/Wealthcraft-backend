@@ -389,8 +389,7 @@ def run_month(uid, summ, rng=random) -> None:
         total = sum((a for _, a in costs), Decimal('0'))
         if total > 0:
             note = ' · '.join(f"{l} ${a:,.0f}" for l, a in costs)
-            if BalanceService.get_current_balance(uid) >= total:
-                BalanceService.subtract_balance(user_id=uid, amount=total, reason=f"Upkeep: {name}", category='home_upkeep')
+            if BalanceService.try_subtract(uid, total, f"Upkeep: {name}", category='home_upkeep'):
                 summ.debit(total, f"Upkeep: {name}", note=note)
             else:
                 summ.missed(total, f"Missed upkeep: {name}", f"⚠️ Missed upkeep on {name} (${total:,.2f})", note=note)

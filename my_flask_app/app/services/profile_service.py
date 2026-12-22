@@ -107,43 +107,43 @@ class ProfileService:
             return None
         from app import supabase
         from app.services.balance_service import BalanceService
-        import time
-        
+
         try:
-            # 1. Get Balance
-            balance = float(BalanceService.get_current_balance(str(user_id)))
-            
+            from app.game import economy, homes, land, startup
+            from app.utils.perf import parallel
+            uid = str(user_id)
+
             # 2. Assets at their current value
-            assets_res = supabase.table('user_assets').select('value').eq('user_id', str(user_id)).execute()
-            assets_total = sum(float(a.get('value') or 0) for a in (assets_res.data or []))
+            def assets():
+                res = supabase.table('user_assets').select('value').eq('user_id', uid).execute()
+                return sum(float(a.get('value') or 0) for a in (res.data or []))
 
             # 3. Lifestyle items you own outright still have a resale value: they
             #    are possessions, not debt. (The old code SUBTRACTED them, so buying
             #    a $10k watch cost $20k of net worth and selling it "made" $20k.)
-            items_res = supabase.table('player_liabilities').select('current_value, purchase_price') \
-                .eq('player_id', str(user_id)).eq('is_active', True).execute()
-            items_total = sum(float(i.get('current_value') or i.get('purchase_price') or 0) for i in (items_res.data or []))
+            def items():
+                res = supabase.table('player_liabilities').select('current_value, purchase_price') \
+                    .eq('player_id', uid).eq('is_active', True).execute()
+                return sum(float(i.get('current_value') or i.get('purchase_price') or 0) for i in (res.data or []))
 
             # 4. Debt actually owed (bank + P2P loans). The old code ignored loans,
             #    so borrowing raised net worth and topped the leaderboard.
             #    What counts is what clearing each loan costs today: the interest not yet earned is
             #    included in the balance but isn't owed (a mortgage would otherwise wipe out its home's value).
-            from app.game import economy
-            debt_res = supabase.table('liabilities').select('*') \
-                .eq('user_id', str(user_id)).gt('remaining_balance', 0).execute()
-            debt_total = sum(float(economy.payoff_amount(d)) for d in (debt_res.data or []))
+            def debt():
+                res = supabase.table('liabilities').select('*').eq('user_id', uid).gt('remaining_balance', 0).execute()
+                return sum(float(economy.payoff_amount(d)) for d in (res.data or []))
 
-            # 5. Homes you own, at their current value.
-            from app.game import homes
-            homes_total = float(homes.total_value(user_id))
-
-            # 6. Land you own, at its current value.
-            from app.game import land
-            land_total = float(land.total_value(user_id))
-
-            # 7. Startup shares, at half the last round's price ("paper value", app/game/startup.py).
-            from app.game import startup
-            startup_total = float(startup.paper_value_of(user_id))
+            # The seven parts are separate reads that don't depend on each other: ask for them all at once
+            # (one round trip of waiting instead of seven; ending a week recalculates this every time).
+            # 1 balance, 2 assets, 3 items, 4 debt, 5 homes, 6 land, 7 startup shares (half the last round's price).
+            balance, assets_total, items_total, debt_total, homes_total, land_total, startup_total = parallel(
+                lambda: float(BalanceService.get_current_balance(uid)),
+                assets, items, debt,
+                lambda: float(homes.total_value(user_id)),
+                lambda: float(land.total_value(user_id)),
+                lambda: float(startup.paper_value_of(user_id)),
+            )
 
             net_worth = balance + assets_total + items_total + homes_total + land_total + startup_total - debt_total
 

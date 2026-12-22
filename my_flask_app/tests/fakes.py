@@ -212,6 +212,20 @@ def _adjust_sanity(fake, p_user_id, p_delta):
     return None
 
 
+def _chat_react(fake, p_message, p_user, p_emoji):
+    """Mirrors public.chat_react: set or clear one person's reaction, return the reactions."""
+    for row in fake.rows('chat_messages'):
+        if _norm(row.get('id')) == _norm(p_message):
+            r = dict(row.get('reactions') or {})
+            if p_emoji is None:
+                r.pop(str(p_user), None)
+            else:
+                r[str(p_user)] = p_emoji
+            row['reactions'] = r
+            return r
+    return None
+
+
 def _norm(v):
     return str(v) if isinstance(v, uuid.UUID) else v
 
@@ -220,7 +234,7 @@ class FakeSupabase:
     def __init__(self, tables=None):
         self.tables = tables if tables is not None else {}
         self.calls = []
-        self.rpc_handlers = {'adjust_sanity': _adjust_sanity}
+        self.rpc_handlers = {'adjust_sanity': _adjust_sanity, 'chat_react': _chat_react}
         self._ids = itertools.count(1)
 
     def table(self, name):

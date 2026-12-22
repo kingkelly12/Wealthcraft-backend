@@ -110,7 +110,7 @@ def test_a_listing_repeats_a_review_only_after_using_the_whole_band():
 def test_settling_avoids_the_listing_s_past_reviews(player, fake_supabase, user_id, monkeypatch):
     listing = _listed(fake_supabase, user_id)
     band = next(lines for floor, lines in L.REVIEWS if floor == 4.5)
-    monkeypatch.setattr(staybnb.random, 'uniform', lambda a, b: 0.0)   # every stay lands in the 4.5 band
+    monkeypatch.setattr(L, 'REVIEWS', [(0.0, band)])          # whatever the stars, this band
     for i, line in enumerate(band[:-1]):                  # all but one line already on the listing
         _stay(fake_supabase, listing, 5, day=i % 7, status='completed').update(review_stars=4.6, review_text=line)
     s = _stay(fake_supabase, listing, 10, day=0, nights=2)

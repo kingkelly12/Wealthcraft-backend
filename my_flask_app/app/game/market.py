@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from app import supabase
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -291,7 +292,7 @@ def advance(uid, week) -> dict:
     # Re-value what the player holds.
     by_name = {a['name']: aid for aid, (a, _, _) in new_prices.items()}
     holdings = supabase.table('user_assets').select('*').eq('user_id', uid).execute().data or []
-    moves, change = [], Decimal('0')
+    moves, change, saves = [], Decimal('0'), []
     for h in holdings:
         aid = str(h.get('asset_id') or '') if str(h.get('asset_id') or '') in new_prices else by_name.get(h.get('name'))
         if not aid or aid not in new_prices:
@@ -300,10 +301,17 @@ def advance(uid, week) -> dict:
         qty = Decimal(str(h.get('quantity') or 1))
         value = (new * qty).quantize(Decimal('0.01'))
         before = Decimal(str(h.get('value') or 0))
-        supabase.table('user_assets').update({'value': float(value)}).eq('id', h['id']).execute()
+        saves.append((h['id'], float(value)))
         change += value - before
         moves.append({'name': a['name'], 'change_pct': float(round((new - old) / old * 100, 1)), 'value': float(value),
                       'value_change': float(value - before)})
+
+    # Each holding's new value is its own small update (only `value`, by id), sent all at once rather than
+    # one after another. Not one bulk upsert: that would write every column back, and could undo a trade
+    # (a changed quantity) made in the same moment.
+    def save(row_id, value):
+        return lambda: supabase.table('user_assets').update({'value': value}).eq('id', row_id).execute()
+    parallel(*(save(row_id, value) for row_id, value in saves))
 
     hit = []
     for e in events:

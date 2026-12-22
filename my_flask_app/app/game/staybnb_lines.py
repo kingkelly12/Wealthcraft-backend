@@ -24,7 +24,7 @@ Guest bodies are written in the guest's own voice; `{name}` is filled in.
 """
 
 GUESTS = [
-    ('Amara', '🧳'), ('Wanjiru', '🎒'), ('Kiprop', '🏃'), ('Anthony', '📸'), ('Baraka', '🎧'), ('Zawadi', '🌸'),
+    ('Amara', '🧳'), ('Wanjiru', '🎒'), ('Kiptoo', '🏃'), ('Anthony', '📸'), ('Baraka', '🎧'), ('Zawadi', '🌸'),
     ('Otieno', '🧑‍💻'), ('Nia', '💃'), ('Juma', '🥾'), ('Fatuma', '🧕'), ('Sofia', '🗺️'), ('Liam', '🏄'),
     ('Loise', '🧘'), ('Koome', '📷'), ('Lucas', '🎸'), ('Chloé', '🥐'), ('Mateo', '⚽'), ('Aisha', '✈️'),
     ('Tomás', '🚲'), ('Idris', '🧣'), ('Mohammed', '🕌'), ('Hana', '🍵'), ('Kwame', '🎤'), ('Luigi', '💼'),

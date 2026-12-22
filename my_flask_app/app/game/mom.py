@@ -343,8 +343,7 @@ def month(uid, week, summ, rng=None):
     allowance = _d(m.get('allowance'))
     missed = False
     if allowance > 0:
-        if _d(BalanceService.get_current_balance(uid)) >= allowance:
-            BalanceService.subtract_balance(uid, allowance, 'Allowance for Mom', category='family')
+        if BalanceService.try_subtract(uid, allowance, 'Allowance for Mom', category='family'):
             summ.debit(allowance, 'Allowance for Mom', note=STAGE_INFO[m.get('stage') or 'working']['title'])
             paid = allowance
         else:
@@ -355,8 +354,7 @@ def month(uid, week, summ, rng=None):
     cover_on = story.flag_on(d, 'mom_cover', week)
     cover_lapsed = False
     if cover_on:
-        if _d(BalanceService.get_current_balance(uid)) >= n['cover']:
-            BalanceService.subtract_balance(uid, n['cover'], "Mom's health cover", category='family')
+        if BalanceService.try_subtract(uid, n['cover'], "Mom's health cover", category='family'):
             summ.debit(n['cover'], "Mom's health cover")
         else:
             cover_lapsed = True

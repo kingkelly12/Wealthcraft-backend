@@ -11,6 +11,7 @@ Fewer, faster trips to the database.
   life events) are kept in memory for CATALOG_CACHE_SECONDS (default 300). A catalog edited in the
   SQL Editor shows up within 5 minutes. Tests set the variable to 0.
 """
+import contextlib
 import contextvars
 import os
 import threading
@@ -18,15 +19,68 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix='db')
+# parallel() called from inside a parallel() task (ending a week moves money in its after-week tasks, and
+# each move recalculates net worth with its own parallel reads) gets its own pool: a task waiting on the
+# same pool it runs in could, under load, leave every worker waiting and none working. One level deeper
+# than that runs inline, so nothing ever waits on a pool its own work needs.
+_inner_pool = ThreadPoolExecutor(max_workers=32, thread_name_prefix='db-inner')
+_depth = contextvars.ContextVar('parallel_depth', default=0)
+
+
+def _at(depth, f):
+    _depth.set(depth)
+    return f()
 
 
 def parallel(*fns):
     """Call each function at once and return their results in order. The first error is raised."""
-    if len(fns) <= 1:
+    depth = _depth.get()
+    if len(fns) <= 1 or depth >= 2:
         return [f() for f in fns]
+    pool = _pool if depth == 0 else _inner_pool
     # Each call runs in a copy of this context, so Flask's app context (g, current_app) still works.
-    futures = [_pool.submit(contextvars.copy_context().run, f) for f in fns]
+    futures = [pool.submit(contextvars.copy_context().run, _at, depth + 1, f) for f in fns]
     return [f.result() for f in futures]
+
+
+# --- counting trips to the database ---------------------------------------------------------------
+_trips = contextvars.ContextVar('db_trips', default=None)
+_counting_installed = False
+_install_lock = threading.Lock()
+
+
+def _install_counter():
+    """Count every HTTP request the Supabase client makes (it's an httpx.Client) while a count is on."""
+    global _counting_installed
+    with _install_lock:
+        if _counting_installed:
+            return
+        import httpx
+        send = httpx.Client.send
+
+        def counted(self, *args, **kwargs):
+            box = _trips.get()
+            if box is not None:
+                with _install_lock:
+                    box[0] += 1
+            return send(self, *args, **kwargs)
+        httpx.Client.send = counted
+        _counting_installed = True
+
+
+@contextlib.contextmanager
+def count_trips():
+    """
+    `with count_trips() as trips:` ... `trips()` is how many database requests this block has made so
+    far, including those from parallel() tasks it started (they share the count). For timing logs.
+    """
+    _install_counter()
+    box = [0]
+    token = _trips.set(box)
+    try:
+        yield lambda: box[0]
+    finally:
+        _trips.reset(token)
 
 
 _cache = {}
