@@ -482,8 +482,8 @@ def _roommate_rent(scope, get_summary, game_years=0.0):
                 .eq('player_id', holder).eq('is_active', True).limit(1).execute().data
             if not rental:
                 # The leaseholder moved out: the arrangement is over.
-                supabase.table('roommates').update({'status': 'ended', 'ended_at': datetime.now(timezone.utc).isoformat()}) \
-                    .eq('id', arr['id']).execute()
+                from app.game import roommates
+                roommates.lease_ended(arr)
                 continue
             rental = rental[0]
             place = (rental.get('rental_properties') or {}).get('name') or 'the flat'

@@ -187,3 +187,57 @@ def test_an_unanswered_message_doesnt_count(client, mentor_chat):
     res = _ask(client, mentor_chat)
     assert res.status_code == 503
     assert _player_messages(mentor_chat) == 0
+
+
+def test_a_crash_after_the_answer_still_doesnt_count(client, mentor_chat):
+    """The AI answered but saving the answer failed: the player never saw it."""
+    mentor_chat.state['answer'] = {'relationship_points': 5}            # no 'message': building the reply raises
+    assert _ask(client, mentor_chat).status_code == 500
+    assert _player_messages(mentor_chat) == 0
+
+
+def test_a_value_error_from_the_ai_doesnt_leave_the_message_behind(client, mentor_chat, monkeypatch):
+    from app.services.ai_service import AIService
+
+    def bad(**k):
+        raise ValueError('odd reply')
+    monkeypatch.setattr(AIService, 'chat_with_mentor', staticmethod(bad))
+    assert _ask(client, mentor_chat).status_code == 400
+    assert _player_messages(mentor_chat) == 0
+
+
+def test_no_database_transaction_is_open_while_the_ai_thinks(client, mentor_chat, monkeypatch):
+    from app import db
+    from app.services.ai_service import AIService
+    seen = []
+    monkeypatch.setattr(AIService, 'chat_with_mentor', staticmethod(
+        lambda **k: seen.append(db.session().in_transaction()) or mentor_chat.state['answer']))
+    assert _ask(client, mentor_chat).status_code == 200
+    assert seen == [False]
+
+
+# --- found on review ------------------------------------------------------------------------------
+
+def test_the_database_url_names_a_driver_thats_installed():
+    """SQLAlchemy 2.1 takes a plain postgresql:// to mean psycopg 3: with only psycopg2 the server didn't start."""
+    import os
+    import subprocess
+    import sys
+    for url in ('postgres://u:p@localhost:6543/postgres', 'postgresql://u:p@localhost:6543/postgres'):
+        out = subprocess.run([sys.executable, '-c', 'import run; print("engine", run.db and __import__("sqlalchemy").create_engine('
+                              'run.app.config["SQLALCHEMY_DATABASE_URI"]).driver)'],
+                             env={**os.environ, 'DATABASE_URL': url, 'FLASK_CONFIG': 'production'}, capture_output=True, text=True, timeout=60)
+        assert 'engine psycopg2' in out.stdout, out.stderr[-600:]
+
+
+def test_parallel_tasks_each_get_their_own_session(app):
+    from app import db
+    from app.utils.perf import parallel
+    here = id(db.session())
+    a, b = parallel(lambda: db.session(), lambda: db.session())
+    assert len({here, id(a), id(b)}) == 3
+
+
+def test_being_short_of_cash_isnt_called_our_fault():
+    from app.utils.errors import NOT_ENOUGH_MONEY, oops
+    assert oops(Exception('Insufficient funds')) == NOT_ENOUGH_MONEY

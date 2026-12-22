@@ -546,7 +546,7 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
 
     # New person, new relationships; any shared flat is left behind.
     from app.game import cast, roommates, story
-    roommates.end_all_for(uid)
+    roommates.end_all_for(uid, new_life=True)
     # A new life story: no partner, children, warnings or follow-ups. Who you are and who you're
     # into carries over (it's the player, not the character).
     identity = story.load(uid)[0].get('identity')

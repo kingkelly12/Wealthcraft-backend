@@ -11,6 +11,10 @@ class Config:
         database_url = database_url.strip()  # Remove leading/trailing whitespace
         if database_url.startswith('postgres://'):
             database_url = database_url.replace('postgres://', 'postgresql://', 1)
+        # Name the driver. SQLAlchemy 2.1 reads a plain postgresql:// as psycopg 3, which isn't
+        # installed: the server wouldn't start. (run.py's gevent patch is for psycopg2 too.)
+        if database_url.startswith('postgresql://'):
+            database_url = database_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
     
     SQLALCHEMY_DATABASE_URI = database_url or 'sqlite:///app.db'
     
@@ -45,8 +49,8 @@ class Config:
     # pre_ping drops connections the pooler closed instead of failing the first query on them.
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_size': 5,
-        'max_overflow': 5,
-        'pool_timeout': 10,
+        'max_overflow': 10,
+        'pool_timeout': 30,
         'pool_recycle': 300,
         'pool_pre_ping': True,
     } if SQLALCHEMY_DATABASE_URI.startswith('postgresql') else {}

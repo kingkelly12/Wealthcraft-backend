@@ -4,8 +4,9 @@ Fewer, faster trips to the database.
 * parallel(f1, f2, ...): run independent Supabase reads at the same time. Each trip from Cloud Run to
   Supabase takes ~40-60 ms, and most endpoints used to make 10-40 of them one after another.
   Under gunicorn's gevent worker the threads are greenlets, so this is cheap.
-  Only for Supabase (HTTP) calls: SQLAlchemy sessions (ProfileService, Profile.query) are shared
-  within a request and must not be used from two threads at once.
+  Each task gets its own Flask app context, so its own SQLAlchemy session: moving money recalculates
+  net worth through one, and a session can't be used by two tasks at once. Don't pass a loaded model
+  (a Profile) into a task; pass its id.
 
 * cached(name, loader): catalogs that rarely change (homes for sale, items, businesses, courses,
   life events) are kept in memory for CATALOG_CACHE_SECONDS (default 300). A catalog edited in the
@@ -18,6 +19,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from flask import current_app, has_app_context
+
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix='db')
 # parallel() called from inside a parallel() task (ending a week moves money in its after-week tasks, and
 # each move recalculates net worth with its own parallel reads) gets its own pool: a task waiting on the
@@ -29,7 +32,10 @@ _depth = contextvars.ContextVar('parallel_depth', default=0)
 
 def _at(depth, f):
     _depth.set(depth)
-    return f()
+    if not has_app_context():
+        return f()
+    with current_app._get_current_object().app_context():   # its own database session, closed when it ends
+        return f()
 
 
 def parallel(*fns):
@@ -38,7 +44,7 @@ def parallel(*fns):
     if len(fns) <= 1 or depth >= 2:
         return [f() for f in fns]
     pool = _pool if depth == 0 else _inner_pool
-    # Each call runs in a copy of this context, so Flask's app context (g, current_app) still works.
+    # Each call runs in a copy of this context, so current_app and the request still work inside it.
     futures = [pool.submit(contextvars.copy_context().run, _at, depth + 1, f) for f in fns]
     return [f.result() for f in futures]
 

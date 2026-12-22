@@ -33,6 +33,19 @@ def _upgrading():
     return jsonify({'success': False, 'error': 'MENTORS_UPGRADING', 'message': UPGRADING_MESSAGE}), 503
 
 
+def _take_back(message_id):
+    """Remove a player's message that got no answer, so it doesn't count towards their daily limit."""
+    db.session.rollback()
+    if message_id is None:
+        return
+    try:
+        PlayerMentorInteraction.query.filter_by(id=message_id).delete()
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        logger.exception('Could not remove an unanswered mentor message')
+
+
 @ai_bp.route('/mentor/chat/', methods=['POST'])
 @require_auth
 def mentor_chat(current_user_id: str):
@@ -46,7 +59,7 @@ def mentor_chat(current_user_id: str):
     Returns:
         The AI-generated mentor response with suggested actions.
     """
-    player_interaction = ai_response = None
+    unanswered = None   # the saved player message's id, until the mentor's answer is saved too
     try:
         data = request.get_json(silent=True) or {}
         mentor_id = data.get('mentor_id')
@@ -112,8 +125,14 @@ def mentor_chat(current_user_id: str):
         # Get conversation history
         conversation_history = AIService.get_conversation_history(current_user_id, mentor_id)
 
-        # 1. Save the player's message as an interaction
+        # Plain values, read now: after a commit, touching a model reads it again, which would open a
+        # new transaction (and hold its connection) for as long as the AI takes.
+        mentor_name, mentor_role, username = mentor.name, mentor.role, profile.username
+
+        # 1. Save the player's message, then count. Two messages sent at the same moment both count,
+        # so sending many at once can't get past the daily limit.
         player_interaction = PlayerMentorInteraction(
+            id=uuid.uuid4(),
             player_id=uuid.UUID(current_user_id),
             mentor_id=uuid.UUID(mentor_id),
             message_content=user_message,
@@ -121,24 +140,18 @@ def mentor_chat(current_user_id: str):
             is_player_message=True,
             player_data_snapshot=metrics,
         )
-        # Saved (committed) before asking the AI, then counted: two messages sent at the same moment
-        # both count, so sending many at once can't get past the daily limit. Committing also means no
-        # database transaction stays open while the AI thinks (up to 30 seconds).
+        unanswered = player_interaction.id
         db.session.add(player_interaction)
         db.session.commit()
+        over_limit = AIService.messages_today(current_user_id, mentor_id) > AIService.DAILY_MESSAGE_LIMIT
+        db.session.commit()   # ends the count's transaction: none stays open while the AI thinks (up to 30s)
 
-        def take_back():
-            """Remove the player's message: it wasn't answered, so it doesn't count."""
-            db.session.rollback()
-            PlayerMentorInteraction.query.filter_by(id=player_interaction.id).delete()
-            db.session.commit()
-
-        if AIService.messages_today(current_user_id, mentor_id) > AIService.DAILY_MESSAGE_LIMIT:
-            take_back()
+        if over_limit:
+            _take_back(unanswered)
             return jsonify({
                 'success': False,
                 'error': 'RATE_LIMITED',
-                'message': f'{mentor.name} needs to rest. Come back tomorrow!',
+                'message': f'{mentor_name} needs to rest. Come back tomorrow!',
                 'data': {
                     'remaining': 0,
                     'resets_at': rate_limit['resets_at'],
@@ -151,21 +164,21 @@ def mentor_chat(current_user_id: str):
             player_id=current_user_id,
             mentor_id=mentor_id,
             user_message=user_message,
-            mentor_role=mentor.role,
-            mentor_name=mentor.name,
-            username=profile.username,
+            mentor_role=mentor_role,
+            mentor_name=mentor_name,
+            username=username,
             metrics=metrics,
             conversation_history=conversation_history,
         )
 
         if not ai_response:
-            take_back()
+            _take_back(unanswered)
             if AIService.mentors_upgrading():
                 return _upgrading()
             return jsonify({
                 'success': False,
                 'error': 'AI_UNAVAILABLE',
-                'message': f"{mentor.name} can't reply right now. Your message wasn't sent and doesn't count towards today's limit. Try again later."
+                'message': f"{mentor_name} can't reply right now. Your message wasn't sent and doesn't count towards today's limit. Try again later."
             }), 503
 
         # 3. Save the mentor's AI response as an interaction
@@ -194,6 +207,7 @@ def mentor_chat(current_user_id: str):
             profile.experience_points = (profile.experience_points or 0) + points
 
         db.session.commit()
+        unanswered = None
 
         # 4. Updated rate limit info
         updated_rate = AIService.check_rate_limit(current_user_id, mentor_id)
@@ -221,7 +235,8 @@ def mentor_chat(current_user_id: str):
             }
         }), 200
 
-    except ValueError as e:
+    except ValueError:
+        _take_back(unanswered)
         return jsonify({
             'success': False,
             'error': 'INVALID_ID',
@@ -229,14 +244,7 @@ def mentor_chat(current_user_id: str):
         }), 400
     except Exception as e:
         logger.error(f"Mentor chat error: {str(e)}", exc_info=True)
-        db.session.rollback()
-        if player_interaction is not None and ai_response is None:
-            try:
-                PlayerMentorInteraction.query.filter_by(id=player_interaction.id).delete()
-                db.session.commit()
-            except Exception:
-                db.session.rollback()
-                logger.exception('Could not remove an unanswered mentor message')
+        _take_back(unanswered)
         return jsonify({
             'success': False,
             'error': 'CHAT_FAILED',

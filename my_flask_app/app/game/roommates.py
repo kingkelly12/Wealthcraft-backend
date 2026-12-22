@@ -3,14 +3,16 @@ Roommate co-op: a real friend moves into your rental.
 
 * The leaseholder (who rents the place) invites people they follow: one roommate per
   spare bedroom (bedrooms minus the leaseholder's own, at most MAX_ROOMMATES).
-* The invitee accepts only if they don't rent a place of their own.
+* The invitee accepts only if they don't rent a place of their own or live in a home they own.
+  Moving out of it keeps the invites they've received, so they can go back and accept.
 * The rent splits evenly between everyone who lives there (the leaseholder, their
   roommates, and a partner who moved in): each roommate's rent_share is 1/people,
   recalculated whenever someone moves in or out (_rebalance).
 * On each of the roommate's game months, they pay rent_share of the rent to
   the leaseholder (monthly_loan_deductions._roommate_rent). The leaseholder
   still pays the landlord the full rent.
-* Either side can leave; moving out or starting a new life ends it too.
+* Either side can leave; moving out or starting a new life ends it too. Whoever didn't make the
+  change is always told (_tell), and a message that fails never undoes or blocks the change.
 * Moving in with a partner (app/game/story.py): a roommate in someone else's place moves out; a
   leaseholder's roommates stay and the rent splits one more way, until the leaseholder asks them
   to leave (four weeks' notice, then the "Your Roommate Moves Out" event ends it). The partner
@@ -19,7 +21,10 @@ Roommate co-op: a real friend moves into your rental.
 import logging
 from datetime import datetime, timezone
 
+from flask import has_request_context
+
 from app import supabase
+from app.utils import background_task
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +39,10 @@ class RoommateError(Exception):
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def _is_duplicate(e):
+    return '23505' in str(e) or 'duplicate' in str(e).lower()
 
 
 def _active_rental(uid):
@@ -212,25 +221,19 @@ def invite(uid, target):
         raise RoommateError('HOUSE_FULL', f"Every spare bedroom is taken or promised ({rooms}). Wait for an answer, or cancel an invite.", 409)
 
     share = _share(uid, len(housemates(uid)) + 1)
-    row = supabase.table('roommates').insert({
-        'leaseholder_id': uid, 'roommate_id': target, 'rental_id': rental['id'], 'status': 'pending', 'rent_share': share,
-    }).execute().data[0]
+    try:
+        row = supabase.table('roommates').insert({
+            'leaseholder_id': uid, 'roommate_id': target, 'rental_id': rental['id'], 'status': 'pending', 'rent_share': share,
+        }).execute().data[0]
+    except Exception as e:  # unique index: a double tap sent it twice
+        if _is_duplicate(e):
+            raise RoommateError('ALREADY_INVITED', 'You already invited them.', 409)
+        raise
 
     me = _usernames([uid]).get(uid, {}).get('username', 'A friend')
     place = _rental_view(rental)
-    try:
-        from app.services.push_notification_service import ExpoPushService
-        ExpoPushService.send_notification_to_user(
-            supabase, target, f'🏠 {me} wants you as a roommate',
-            f"Move into {place['name']} and split the ${place['monthly_rent']:,.0f}/mo rent {_split_text(share)}.",
-            notification_type='social', data={'screen': '/(tabs)/squad'},
-        )
-    except Exception as e:
-        logger.warning(f'Roommate invite push failed: {e}')
-    supabase.table('notifications').insert({
-        'user_id': target, 'type': 'social', 'title': f'🏠 {me} wants you as a roommate',
-        'message': f"Move into {place['name']} and split the rent {_split_text(share)}. Answer in Squad.", 'read': False,
-    }).execute()
+    _tell(target, f'🏠 {me} wants you as a roommate',
+          f"Move into {place['name']} and split the ${place['monthly_rent']:,.0f}/mo rent {_split_text(share)}. Answer in Squad.", about=uid)
     return row
 
 
@@ -247,33 +250,61 @@ def accept(uid, arr_id):
     holder = str(arr['leaseholder_id'])
     if _active_rental(uid):
         raise RoommateError('MOVE_OUT_FIRST', 'You rent your own place. Move out first, then accept.', 409)
+    if supabase.table('player_homes').select('id').eq('player_id', uid).eq('is_active', True).eq('lives_in', True).limit(1).execute().data:
+        # They'd pay for both: their own home's bills and a share of this place.
+        raise RoommateError('MOVE_OUT_FIRST', 'You live in a home you own. Let it out first, then accept.', 409)
     if active_for(uid) or supabase.table('roommates').select('id').eq('roommate_id', holder).eq('status', 'active').limit(1).execute().data:
         raise RoommateError('TAKEN', 'One of you already lives with someone else.', 409)
     rental = _active_rental(holder)
     if not rental:
         supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()}).eq('id', arr_id).execute()
         raise RoommateError('PLACE_GONE', 'They moved out of that place.', 409)
-    if len(housemates(holder)) >= spare_rooms(rental) - _on_staybnb(holder):
+    rooms = spare_rooms(rental) - _on_staybnb(holder)
+    if len(housemates(holder)) >= rooms:
         supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}).eq('id', arr_id).execute()
         raise RoommateError('HOUSE_FULL', 'Every spare bedroom there is taken now.', 409)
     try:
         done = supabase.table('roommates').update({'status': 'active', 'accepted_at': _now()}) \
             .eq('id', arr_id).eq('status', 'pending').execute()
     except Exception as e:  # unique index: you moved in somewhere else first
-        if '23505' in str(e) or 'duplicate' in str(e).lower():
+        if _is_duplicate(e):
             raise RoommateError('TAKEN', 'You already live with someone else.', 409)
         raise
     if not done.data:
         raise RoommateError('NOT_FOUND', 'That invite is gone.', 404)
-    # Your other invites no longer make sense: you live somewhere now.
-    supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
-        .eq('roommate_id', uid).eq('status', 'pending').execute()
-    # The house is full: the rest of the leaseholder's invites lapse.
-    if len(housemates(holder)) >= spare_rooms(rental) - _on_staybnb(holder):
-        supabase.table('roommates').update({'status': 'declined', 'ended_at': _now()}) \
-            .eq('leaseholder_id', holder).eq('status', 'pending').execute()
-    _rebalance(holder)
+    if len(housemates(holder)) > rooms:
+        # Someone else took the last room between the check above and now: step back out, keep the invite.
+        supabase.table('roommates').update({'status': 'pending', 'accepted_at': None}).eq('id', arr_id).eq('status', 'active').execute()
+        raise RoommateError('JUST_TAKEN', 'Someone else was moving in at the same moment. Try again.', 409)
+    try:
+        _settle_in(uid, holder, rooms)
+    except Exception as e:  # you live there now: tidying up mustn't say otherwise
+        logger.exception(f'Tidying up after {uid} moved in with {holder} failed: {e}')
     return state(uid)
+
+
+def _settle_in(uid, holder, rooms):
+    """After someone moves in: invites that no longer make sense lapse, the rent re-splits, and everyone hears."""
+    me, host = _name(uid), _name(holder)
+    # Your other invites no longer make sense: you live somewhere now.
+    for r in _lapse('roommate_id', uid):
+        _tell(r['leaseholder_id'], f"🏠 {me} can't move in", f'{me} moved in with someone else.', about=uid, push=False)
+    mates = housemates(holder)
+    # The house is full: the rest of the leaseholder's invites lapse.
+    if len(mates) >= rooms:
+        for r in _lapse('leaseholder_id', holder):
+            _tell(r['roommate_id'], f"🏠 {host}'s place is full", 'Someone else took the last room, so your invite is off.', about=holder, push=False)
+    split = _split_text(_rebalance(holder) or 0.5)
+    _tell(holder, f'🔑 {me} moved in', f'You have a new roommate. The rent now splits {split}.', about=uid)
+    for r in mates:
+        if str(r['roommate_id']) != uid:
+            _tell(r['roommate_id'], f'🔑 {me} moved in', f'One more person at home: the rent now splits {split}.', about=uid, push=False)
+
+
+def _lapse(col, uid, status='declined'):
+    """Close every unanswered invite to ('roommate_id') or from ('leaseholder_id') a player. Returns them."""
+    return supabase.table('roommates').update({'status': status, 'ended_at': _now()}) \
+        .eq(col, str(uid)).eq('status', 'pending').execute().data or []
 
 
 def decline(uid, arr_id):
@@ -282,6 +313,11 @@ def decline(uid, arr_id):
         .eq('id', arr_id).eq('status', 'pending').or_(f'leaseholder_id.eq.{uid},roommate_id.eq.{uid}').execute()
     if not res.data:
         raise RoommateError('NOT_FOUND', 'That invite is gone.', 404)
+    arr, me = res.data[0], _name(uid)
+    if str(arr['leaseholder_id']) == uid:
+        _tell(arr['roommate_id'], f'🏠 {me} took back their invite', "You're not moving in after all.", about=uid, push=False)
+    else:
+        _tell(arr['leaseholder_id'], f'🏠 {me} said no thanks', "They won't be moving in. The room is free for someone else.", about=uid)
     return state(uid)
 
 
@@ -296,24 +332,77 @@ def leave(uid, arr_id=None):
         arr = active_for(uid)
     if not arr:
         raise RoommateError('NOT_FOUND', "You don't have a roommate.", 404)
-    end(arr['id'])
-    _rebalance(arr['leaseholder_id'])
+    _moved_out(arr, asked=str(arr['leaseholder_id']) == uid)
     return state(uid)
 
 
 def end(arr_id):
-    supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()}).eq('id', arr_id).eq('status', 'active').execute()
+    """True if this call ended it (False: it was already over, so whoever ended it did the telling)."""
+    return bool(supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()})
+                .eq('id', arr_id).eq('status', 'active').execute().data)
 
 
-def _tell(uid, title, message):
-    """A push and an entry in Notifications for the other side of an arrangement."""
+def _moved_out(arr, asked=False, why=''):
+    """
+    One roommate leaves a place that carries on: the rent re-splits between whoever is left, and
+    they hear about it. `asked`: the leaseholder asked them to go, so it's the roommate who's told.
+    """
+    if not end(arr['id']):
+        return
+    mate, holder = str(arr['roommate_id']), str(arr['leaseholder_id'])
+    who = _name(mate)
+    left, rent = [], ''
     try:
-        from app.services.push_notification_service import ExpoPushService
-        ExpoPushService.send_notification_to_user(supabase, str(uid), title, message, notification_type='social',
-                                                  data={'screen': '/(tabs)/squad'})
+        share = _rebalance(holder)
+        left = housemates(holder)
+        rent = f'The rent now splits {_split_text(share)}.' if share else 'The rent is all yours again.'
+    except Exception as e:  # they've moved out either way
+        logger.exception(f'Splitting the rent again at {holder} failed: {e}')
+    if asked:
+        _tell(mate, f'🏠 {_name(holder)} asked you to move out',
+              "You don't live there any more. Find a new home on the Rentals screen.", about=holder)
+    else:
+        _tell(holder, f'🏠 {who} moved out', f'{why} {rent}'.strip() or 'Their room is free.', about=mate)
+    for r in left:
+        _tell(r['roommate_id'], f'🏠 {who} moved out', f'One less person at home. {rent}', about=mate, push=False)
+
+
+def lease_ended(arr):
+    """The leaseholder gave up the place, so this roommate has nowhere to live: end it and tell them."""
+    if end(arr['id']):
+        holder = arr['leaseholder_id']
+        _tell(arr['roommate_id'], '🏠 You need a new place',
+              f'{_name(holder)} left the place you shared. Find a new home on the Rentals screen.', about=holder)
+
+
+def _tell(uid, title, message, about=None, push=True):
+    """
+    An entry in Notifications, and a push, for the other side of an arrangement. Never raises: what
+    happened is already saved. `about` is the player it's about (their face shows on the row).
+    """
+    try:
+        supabase.table('notifications').insert({
+            'user_id': str(uid), 'type': 'social', 'title': title, 'message': message,
+            'related_user_id': str(about) if about else None, 'read': False,
+        }).execute()
     except Exception as e:
-        logger.warning(f'Roommate push failed: {e}')
-    supabase.table('notifications').insert({'user_id': str(uid), 'type': 'social', 'title': title, 'message': message, 'read': False}).execute()
+        logger.error(f'Roommate notification for {uid} was not saved: {e}')
+    if not push:
+        return
+
+    def send():
+        try:
+            from app.services.push_notification_service import ExpoPushService
+            ExpoPushService.send_notification_to_user(supabase, str(uid), title, message, notification_type='social',
+                                                      data={'screen': '/(tabs)/squad'})
+        except Exception as e:
+            logger.warning(f'Roommate push failed: {e}')
+
+    # A player is waiting for the answer: push after it. Jobs send it now (their process may be about to end).
+    if has_request_context():
+        background_task.run_in_background(send)
+    else:
+        send()
 
 
 def _name(uid):
@@ -330,11 +419,8 @@ def partner_moves_in(uid, partner_name):
     uid = str(uid)
     arr = active_for(uid)
     if arr and str(arr['roommate_id']) == uid:
-        end(arr['id'])
         holder = arr['leaseholder_id']
-        left = _rebalance(holder)
-        _tell(holder, f'🏠 {_name(uid)} moved out', f'{_name(uid)} moved in with their partner. '
-              + (f'The rent now splits {_split_text(left)}.' if left else 'The rent is all yours again.'))
+        _moved_out(arr, why=f'{_name(uid)} moved in with their partner.')
         return [{'area': 'home', 'text': f"📦 You moved out of {_name(holder)}'s place", 'tone': 'neutral'}], False
     if arr:
         share = _rebalance(uid, partner=True)
@@ -382,8 +468,19 @@ def roommate_leaves(uid):
     return ', '.join(_name(r['roommate_id']) for r in rows)
 
 
-def end_all_for(uid):
-    """Used when starting a new life: every arrangement involving the player ends."""
+def end_all_for(uid, new_life=False):
+    """
+    The player left where they lived: whoever shared it with them is told, and the invites they sent
+    are off. Invites they've received stay (accept() asks them to move out first, then come back);
+    only a new life clears those too.
+    """
     uid = str(uid)
-    for col in ('leaseholder_id', 'roommate_id'):
-        supabase.table('roommates').update({'status': 'ended', 'ended_at': _now()}).eq(col, uid).in_('status', ['active', 'pending']).execute()
+    for arr in housemates(uid):
+        lease_ended(arr)
+    for arr in supabase.table('roommates').select('*').eq('roommate_id', uid).eq('status', 'active').execute().data or []:
+        _moved_out(arr)
+    for r in _lapse('leaseholder_id', uid, 'ended'):
+        _tell(r['roommate_id'], f"🏠 {_name(uid)}'s invite is off", 'They left the place they invited you to.', about=uid, push=False)
+    if new_life:
+        for r in _lapse('roommate_id', uid, 'ended'):
+            _tell(r['leaseholder_id'], f"🏠 {_name(uid)} can't move in", 'They started a new life.', about=uid, push=False)

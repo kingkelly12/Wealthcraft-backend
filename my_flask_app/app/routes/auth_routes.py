@@ -7,7 +7,9 @@ from app.utils import throttle
 # Older app versions sign in through here (the current app goes to Supabase directly).
 LOGIN_FAILS, LOGIN_WINDOW_S = 5, 15 * 60
 # Older app versions also sign up through here (the current app calls Supabase directly).
-SIGNUPS_PER_HOUR = 10       # from one address
+# From one address, and one address can be many people: a campus Wi-Fi, or a mobile network that puts
+# its customers behind one. A freshly installed APK signs up through here until its first update.
+SIGNUPS_PER_HOUR = 60
 
 auth_bp = Blueprint('auth', __name__)
 

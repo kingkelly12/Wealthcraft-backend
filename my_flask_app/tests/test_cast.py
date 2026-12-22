@@ -576,3 +576,146 @@ def test_one_roommate_per_spare_bedroom(player, fake_supabase, user_id, monkeypa
     st = roommates.state(user_id)
     assert [r['with']['username'] for r in st['roommates']] == ['ben']
     assert st['roommates'][0]['rent_share'] == 0.5 and st['can_invite']
+
+
+# --- roommates: nobody is left guessing -------------------------------------------------------
+
+@pytest.fixture
+def pushed_to(monkeypatch):
+    """Who got a push. Sent straight away here, not on a background thread."""
+    from app.services.push_notification_service import ExpoPushService
+    from app.utils import background_task
+    out = []
+    monkeypatch.setattr(ExpoPushService, 'send_notification_to_user', classmethod(lambda cls, sb, uid, *a, **k: out.append(uid) or True))
+    monkeypatch.setattr(background_task, 'run_in_background', lambda fn, *a, **k: fn(*a, **k))
+    return out
+
+
+def _invited(fake, holder, name='alex', **rent):
+    """A friend with an unanswered invite from `holder`. Returns (friend, invite id)."""
+    if not any(r['player_id'] == holder for r in fake.rows('player_rentals')):
+        _rent(fake, holder, **rent)
+    friend = _friend(fake, name)
+    _follow(fake, holder, friend)
+    return friend, roommates.invite(holder, friend)['id']
+
+
+def _status(fake, arr_id):
+    return next(r['status'] for r in fake.rows('roommates') if r['id'] == arr_id)
+
+
+def test_moving_out_to_accept_an_invite_keeps_the_invite(client, player, fake_supabase, user_id, pushed_to):
+    friend, arr = _invited(fake_supabase, user_id)
+    _rent(fake_supabase, friend, name='Own flat')
+    headers = {'Authorization': f'Bearer {make_token(friend)}'}
+    accept = lambda: client.post(f'/api/roommates/{arr}/accept/', headers=headers)
+    assert accept().get_json()['error'] == 'MOVE_OUT_FIRST'
+    assert client.post('/api/rentals/moveout/', json={}, headers=headers).status_code == 200
+    assert accept().status_code == 200
+    assert roommates.active_for(friend)['leaseholder_id'] == user_id
+
+
+def test_a_new_life_clears_received_invites_too(player, fake_supabase, user_id, pushed_to):
+    friend, arr = _invited(fake_supabase, user_id)
+    roommates.end_all_for(friend, new_life=True)
+    assert _status(fake_supabase, arr) == 'ended'
+    assert fake_supabase.rows('notifications')[-1]['user_id'] == user_id
+
+
+@pytest.mark.parametrize('what, told, pushed', [
+    ('accept', 'holder', True), ('decline', 'holder', True), ('cancel', 'friend', False), ('leave', 'holder', True),
+    ('asked', 'friend', True), ('gave up the place', 'friend', True), ('took back by moving', 'friend', False)])
+def test_the_other_person_always_hears(player, fake_supabase, user_id, pushed_to, what, told, pushed):
+    friend, arr = _invited(fake_supabase, user_id)
+    if what in ('leave', 'asked', 'gave up the place'):
+        roommates.accept(friend, arr)
+    fake_supabase.rows('notifications').clear()
+    pushed_to.clear()
+    {'accept': lambda: roommates.accept(friend, arr), 'decline': lambda: roommates.decline(friend, arr),
+     'cancel': lambda: roommates.decline(user_id, arr), 'leave': lambda: roommates.leave(friend, arr),
+     'asked': lambda: roommates.leave(user_id, arr), 'gave up the place': lambda: roommates.end_all_for(user_id),
+     'took back by moving': lambda: roommates.end_all_for(user_id)}[what]()
+    who = {'holder': user_id, 'friend': friend}[told]
+    assert [n['user_id'] for n in fake_supabase.rows('notifications')] == [who]
+    assert pushed_to == ([who] if pushed else [])
+
+
+def test_a_failed_notification_does_not_fail_the_invite(client, auth_headers, player, fake_supabase, user_id, pushed_to, monkeypatch):
+    friend = _friend(fake_supabase)
+    _rent(fake_supabase, user_id)
+    _follow(fake_supabase, user_id, friend)
+    real = fake_supabase.table
+
+    def table(name):
+        if name == 'notifications':
+            raise RuntimeError('db blip')
+        return real(name)
+    monkeypatch.setattr(roommates.supabase, 'table', table, raising=False)
+    res = client.post('/api/roommates/invite/', json={'user_id': friend}, headers=auth_headers)
+    assert res.status_code == 200 and len(res.get_json()['data']['invites_sent']) == 1
+    assert pushed_to == [friend]
+
+
+def test_a_homeowner_lets_their_home_out_before_moving_in(player, fake_supabase, user_id, pushed_to):
+    friend, arr = _invited(fake_supabase, user_id)
+    home = {'id': 'h1', 'player_id': friend, 'home_id': 'x', 'is_active': True, 'lives_in': True}
+    fake_supabase.rows('player_homes').append(home)
+    with pytest.raises(roommates.RoommateError) as e:
+        roommates.accept(friend, arr)
+    assert e.value.code == 'MOVE_OUT_FIRST' and _status(fake_supabase, arr) == 'pending'
+    home['lives_in'] = False
+    assert roommates.accept(friend, arr)['active']['role'] == 'roommate'
+
+
+def test_the_rent_re_splits_when_a_roommate_gets_their_own_place(player, fake_supabase, user_id, pushed_to):
+    ana, a = _invited(fake_supabase, user_id, 'ana', bedrooms=3)
+    ben, b = _invited(fake_supabase, user_id, 'ben')
+    roommates.accept(ana, a)
+    roommates.accept(ben, b)
+    fake_supabase.rows('notifications').clear()
+    roommates.end_all_for(ana)
+    assert [r['rent_share'] for r in roommates.housemates(user_id)] == [0.5]
+    assert {n['user_id'] for n in fake_supabase.rows('notifications')} == {user_id, ben}
+
+
+def test_two_people_cannot_take_the_last_room(player, fake_supabase, user_id, pushed_to, monkeypatch):
+    friend, arr = _invited(fake_supabase, user_id)
+    real, calls = roommates.housemates, []
+
+    def housemates(holder):
+        # Someone else gets in right after the check that there was room.
+        calls.append(1)
+        rows = real(holder)
+        return rows if len(calls) == 1 else rows + [{'id': 'other', 'roommate_id': 'x'}]
+    monkeypatch.setattr(roommates, 'housemates', housemates)
+    with pytest.raises(roommates.RoommateError) as e:
+        roommates.accept(friend, arr)
+    assert e.value.code == 'JUST_TAKEN' and _status(fake_supabase, arr) == 'pending'
+
+
+def test_a_double_tapped_invite_says_already_invited(player, fake_supabase, user_id, pushed_to, monkeypatch):
+    friend = _friend(fake_supabase)
+    _rent(fake_supabase, user_id)
+    _follow(fake_supabase, user_id, friend)
+    real = fake_supabase.table
+
+    def table(name):
+        q = real(name)
+        if name == 'roommates':
+            def insert(_row):
+                raise RuntimeError('duplicate key value violates unique constraint (23505)')
+            q.insert = insert
+        return q
+    monkeypatch.setattr(roommates.supabase, 'table', table, raising=False)
+    with pytest.raises(roommates.RoommateError) as e:
+        roommates.invite(user_id, friend)
+    assert e.value.code == 'ALREADY_INVITED'
+
+
+def test_payday_tells_a_roommate_whose_place_is_gone(player, fake_supabase, user_id, pushed_to, balance):
+    friend = _friend(fake_supabase)
+    _roommates_active(fake_supabase, friend, user_id)          # the friend holds the lease, but it's over
+    from jobs.monthly_loan_deductions import process_month_for_user
+    process_month_for_user(user_id)
+    assert roommates.active_for(user_id) is None
+    assert any(n['user_id'] == user_id and 'new place' in n['title'] for n in fake_supabase.rows('notifications'))
