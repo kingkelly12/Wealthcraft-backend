@@ -61,6 +61,8 @@ HOST_CANCEL_STARS = 2.5       # the automated review a host cancellation leaves
 DIY_SANITY, SOFA_DIY_SANITY, DIY_CAP = -2, -3, -6
 SOFA_RATING_CAP = 4.6
 RATING_REVIEWS, RATING_MIN = 20, 3
+REVIEW_MEMORY = 60            # review lines a listing won't repeat until its band runs out
+TEXT_MEMORY = 30              # guest texts a listing won't repeat
 
 HOSTING_FEE = Decimal('0.10')
 ASK_COOLDOWN = 13
@@ -503,11 +505,25 @@ def _guest(rng):
     return {'name': name, 'emoji': emoji, 'trip': rng.choice(L.TRIPS)}
 
 
-def _review_text(stars, rng):
-    for floor, texts in L.REVIEWS:
-        if stars >= floor:
-            return rng.choice(texts)
-    return L.REVIEWS[-1][1][0]
+def _review_text(stars, rng, recent=()):
+    """
+    A line from the stars' band that this listing hasn't shown lately (`recent`: its past review
+    texts, oldest first). Once the whole band has been used, the one used longest ago comes back.
+    """
+    band = next((texts for floor, texts in L.REVIEWS if stars >= floor), L.REVIEWS[-1][1])
+    recent = list(recent)
+    fresh = [t for t in band if t not in recent]
+    if fresh:
+        return rng.choice(fresh)
+    last = {t: i for i, t in enumerate(recent)}
+    return min(band, key=lambda t: last[t])
+
+
+def _recent_reviews(listing_id, week):
+    """The listing's last REVIEW_MEMORY review texts, oldest first."""
+    done = _stays(listing_id, from_week=week - 104, status=('completed',))
+    done.sort(key=lambda s: (int(s['start_week']), int(s.get('start_day') or 0), str(s.get('created_at') or '')))
+    return [s['review_text'] for s in done if s.get('review_text')][-REVIEW_MEMORY:]
 
 
 def _expire_texts(uid, before_week):
@@ -566,6 +582,7 @@ def settle_week(uid, week):
     revenue = cost = Decimal('0')
     nights = turnovers = 0
     reviews, sanity, late_rush = [], 0, False
+    recent = None                 # the listing's past review texts, fetched at the first checkout
     for s in _stays(listing['id'], from_week=week - 3, to_week=week):
         if s['status'] == 'cancelled_guest' and int(s['start_week']) == week and s.get('cancel_fee'):
             revenue += _money(s['cancel_fee'])
@@ -593,8 +610,12 @@ def settle_week(uid, week):
         stars = tier['review'] + (0.1 if listing['cleaning'] != 'diy' else 0) + float(eff.get('stars') or 0) + rng.uniform(-0.4, 0.4)
         stars = round(max(1.0, min(SOFA_RATING_CAP if listing['room_kind'] == 'sofa' else 5.0, stars)), 1)
         reviews.append(stars)
+        if recent is None:
+            recent = _recent_reviews(listing['id'], week)
+        said = _review_text(stars, rng, recent)
+        recent.append(said)
         supabase.table('staybnb_stays').update({
-            'status': 'completed', 'review_stars': stars, 'review_text': _review_text(stars, rng),
+            'status': 'completed', 'review_stars': stars, 'review_text': said,
         }).eq('id', s['id']).execute()
     revenue = max(Decimal('0'), revenue)
     fee = _money(revenue * PLATFORM_FEE)
@@ -713,7 +734,7 @@ def _send_texts(uid, listing, week, rng):
     for s in coming:
         if sent >= MAX_TEXTS or rng.random() >= TEXT_CHANCE:
             continue
-        options = [t for t in L.TEXTS if t[0] not in used[-12:]
+        options = [t for t in L.TEXTS if t[0] not in used[-TEXT_MEMORY:]
                    and ('nights_2' not in t[3] or int(s['nights']) >= 2)
                    and ('no_parties' not in t[3] or not listing.get('parties'))]
         if not options:
@@ -736,7 +757,7 @@ def _send_texts(uid, listing, week, rng):
         cast.send(uid, 'staybnb', f"{head}\n{body}", week=week, replies=opts,
                   push_due_at=datetime.now(timezone.utc) + cast.PUSH_DELAY)
     if sent:
-        _update(listing, texts_used=used[-24:])
+        _update(listing, texts_used=used[-TEXT_MEMORY - 10:])
 
 
 def _booking_news(uid, made, booked, week):

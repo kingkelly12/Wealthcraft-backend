@@ -68,8 +68,9 @@ def _stay(fake, listing, week, day=0, nights=2, price=None, status='upcoming', *
 
 # --- the lines -----------------------------------------------------------------------------
 
-def test_there_are_24_guest_texts_with_two_short_replies_each():
-    assert len(L.TEXTS) == 24 and len({t[0] for t in L.TEXTS}) == 24
+def test_there_are_60_guest_texts_with_two_short_replies_each():
+    assert len(L.TEXTS) == 60 and len({t[0] for t in L.TEXTS}) == 60
+    assert len({t[1] for t in L.TEXTS}) == 60
     for key, body, replies, when in L.TEXTS:
         assert body and len(replies) == 2, key
         # A reply either answers straight away or rolls a chance whose outcome speaks for itself.
@@ -78,6 +79,55 @@ def test_there_are_24_guest_texts_with_two_short_replies_each():
             if 'chance' in r['fx']:
                 assert r['fx']['chance']['yes']['say'] and r['fx']['chance']['no']['say'], key
         assert set(when) <= {'nights_2', 'no_parties', 'neighbour'}, key
+
+        # The co-host always sends reply A, so A is never the gamble that can lose the booking.
+        assert not ({'cancel', 'lose_stay'} & set(replies[0]['fx'])), key
+        assert not ({'cancel', 'lose_stay'} & set((replies[0]['fx'].get('chance') or {}).get('no', {}))), key
+
+
+def test_there_are_about_100_reviews_and_none_twice():
+    every = [line for floor, lines in L.REVIEWS for line in lines]
+    assert len(every) >= 100 and len(set(every)) == len(every)
+    floors = [floor for floor, lines in L.REVIEWS]
+    assert floors == sorted(floors, reverse=True) and floors[-1] == 0.0
+    # Most stays score 4.0 or more (the tiers start at 4.4), so those bands need the most lines.
+    assert all(len(lines) >= 20 for floor, lines in L.REVIEWS if floor >= 4.0)
+    assert all(len(lines) >= 12 for floor, lines in L.REVIEWS)
+
+
+def test_a_listing_repeats_a_review_only_after_using_the_whole_band():
+    rng = random.Random(1)
+    band = next(lines for floor, lines in L.REVIEWS if floor == 4.5)
+    recent = []
+    for _ in range(len(band)):
+        recent.append(staybnb._review_text(4.7, rng, recent))
+    assert sorted(recent) == sorted(band)                 # every line once before any comes back
+    again = staybnb._review_text(4.7, rng, recent)
+    assert again == recent[0]                             # then the one used longest ago
+    assert staybnb._review_text(-1, rng) in L.REVIEWS[-1][1]
+
+
+def test_settling_avoids_the_listing_s_past_reviews(player, fake_supabase, user_id, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    band = next(lines for floor, lines in L.REVIEWS if floor == 4.5)
+    monkeypatch.setattr(staybnb.random, 'uniform', lambda a, b: 0.0)   # every stay lands in the 4.5 band
+    for i, line in enumerate(band[:-1]):                  # all but one line already on the listing
+        _stay(fake_supabase, listing, 5, day=i % 7, status='completed').update(review_stars=4.6, review_text=line)
+    s = _stay(fake_supabase, listing, 10, day=0, nights=2)
+    staybnb.settle_week(user_id, 10)
+    assert s['status'] == 'completed' and s['review_text'] == band[-1]
+
+
+def test_guest_texts_dont_repeat_within_the_window(player, fake_supabase, user_id, monkeypatch):
+    monkeypatch.setattr(staybnb, 'TEXT_CHANCE', 1.0)
+    monkeypatch.setattr(staybnb, 'MAX_TEXTS', 2)
+    listing = _listed(fake_supabase, user_id)
+    for w in range(11, 11 + staybnb.TEXT_MEMORY // 2):
+        _stay(fake_supabase, listing, w, day=0, nights=2)
+        _stay(fake_supabase, listing, w, day=3, nights=2)
+        staybnb._send_texts(user_id, staybnb._listing(user_id), w - 1, random.Random(w))
+    used = staybnb._listing(user_id)['texts_used']
+    assert len(used) == staybnb.TEXT_MEMORY and len(set(used)) == len(used)
 
 
 # --- who can host --------------------------------------------------------------------------

@@ -203,3 +203,111 @@ def test_small_dividends_still_count():
     figures = economy.income_figures(0.004, 1, 0.97, 'stocks')
     assert figures['income_annual'] == 0.05
     assert economy.income_figures(0.004, 1000, 0.97, 'stocks')['income_monthly'] == 4.0
+
+
+# --- buying by the dollar, in fractions ------------------------------------------------------------
+
+def _trader(client, exchange, wallets, monkeypatch, cash='1000'):
+    uid, h = _player(exchange)
+    wallets[uid] = Decimal(cash)
+    from app.services.profile_service import ProfileService
+    monkeypatch.setattr(ProfileService, 'update_trading_profits', staticmethod(lambda *a, **k: None))
+    monkeypatch.setattr(ProfileService, 'recalculate_monthly_income', staticmethod(lambda *a, **k: 0))
+    buy = lambda **body: client.post('/api/assets/purchase/', json=body, headers=h).get_json()
+    sell = lambda hid, **body: client.post(f'/api/assets/sell/{hid}/', json=body, headers=h).get_json()
+    return uid, buy, sell
+
+
+def test_1000_dollars_buys_a_slice_of_bitcoin(client, exchange, wallets, monkeypatch):
+    """The player's ask: $1k of BTC, not "you can't afford one coin"."""
+    uid, buy, _ = _trader(client, exchange, wallets, monkeypatch)
+    res = buy(asset_id='a-btc', amount=1000)
+    assert res['success'], res
+    held = exchange.rows('user_assets')[0]
+    assert Decimal(str(held['quantity'])) == Decimal('0.01666666')        # 1000/60000, rounded down to 8 places
+    assert wallets[uid] == Decimal('0')                                   # exactly $1,000.00 at the cent, never more
+    assert res['message'] == 'Bought 0.01666666 Bitcoin for $1,000.00'
+
+
+def test_max_spends_what_you_have_and_a_second_buy_stacks(client, exchange, wallets, monkeypatch):
+    uid, buy, _ = _trader(client, exchange, wallets, monkeypatch, cash='600.55')
+    assert buy(asset_id='a-btc', max=True)['success']
+    assert Decimal('0') <= wallets[uid] < Decimal('0.01')                 # all of it, and not a cent over
+    wallets[uid] = Decimal('300')
+    assert buy(asset_id='a-btc', amount=300)['success']
+    held = exchange.rows('user_assets')
+    assert len(held) == 1 and Decimal(str(held[0]['quantity'])) == Decimal('0.01000916') + Decimal('0.005')
+
+
+def test_no_dust_buys_and_no_fractions_of_whole_things(client, exchange, wallets, monkeypatch):
+    uid, buy, _ = _trader(client, exchange, wallets, monkeypatch, cash='500000')
+    tiny = buy(asset_id='a-btc', amount=0.5)
+    assert not tiny['success'] and 'smallest buy is $1' in tiny['message']
+    assert not buy(asset_id='a-btc', quantity=0.00000001)['success']         # $0.0006 of BTC
+    exchange.rows('assets').append({'id': 'a-doge', 'name': 'DogeMoon', 'category': 'crypto', 'price': 0.2,
+                                    'annual_drift': 0.1, 'annual_volatility': 1.2})
+    assert buy(asset_id='a-doge', quantity=1)['success']                   # one whole $0.20 coin is fine (the Showroom buys 1)
+    half_house = buy(asset_id='a-duplex', quantity=0.5)
+    assert not half_house['success'] and 'bought whole' in half_house['message']
+    assert not buy(asset_id='a-duplex', amount=1000)['success']
+    assert buy(asset_id='a-duplex', quantity=1)['success']                 # a whole one still works
+    assert buy(asset_id='a-vti', quantity=2.5)['success']                  # shares come in fractions
+    broke = _trader(client, exchange, wallets, monkeypatch, cash='0.40')
+    assert 'at least $1' in broke[1](asset_id='a-btc', max=True)['message']
+
+
+def test_selling_a_quarter_keeps_the_rest_and_no_crumbs_are_left(client, exchange, wallets, monkeypatch):
+    uid, buy, sell = _trader(client, exchange, wallets, monkeypatch)
+    buy(asset_id='a-btc', amount=1000)
+    held = exchange.rows('user_assets')[0]
+    res = sell(held['id'], fraction=0.25)
+    assert res['success'] and res['message'].startswith('Sold 0.00416666 Bitcoin for $')
+    assert Decimal(str(exchange.rows('user_assets')[0]['quantity'])) == Decimal('0.0125')
+    assert not sell(held['id'], fraction=1.5)['success'] and not sell(held['id'], fraction=0)['success']
+    # A sale that would leave less than a cent behind takes it all.
+    left = Decimal(str(exchange.rows('user_assets')[0]['quantity']))
+    res = sell(held['id'], quantity=float(left - Decimal('0.00000001')))
+    assert res['success'] and res['message'].startswith('Sold all your Bitcoin')
+    assert not exchange.rows('user_assets')
+
+
+def test_bad_numbers_are_refused_not_crashed(client, exchange, wallets, monkeypatch):
+    """Infinity, NaN, words and true: a plain "invalid", never a crash, and nothing bought or sold."""
+    uid, h = _player(exchange)
+    wallets[uid] = Decimal('1000')
+    from app.services.profile_service import ProfileService
+    monkeypatch.setattr(ProfileService, 'update_trading_profits', staticmethod(lambda *a, **k: None))
+    monkeypatch.setattr(ProfileService, 'recalculate_monthly_income', staticmethod(lambda *a, **k: 0))
+    for raw in ('{"asset_id": "a-btc", "amount": Infinity}', '{"asset_id": "a-btc", "quantity": NaN}'):
+        res = client.post('/api/assets/purchase/', data=raw, content_type='application/json', headers=h)
+        assert res.status_code == 400, raw
+    assert wallets[uid] == Decimal('1000')
+    assert client.post('/api/assets/purchase/', json={'asset_id': 'a-btc', 'amount': 500}, headers=h).get_json()['success']
+    held = exchange.rows('user_assets')[0]
+    for bad in ({'quantity': 'abc'}, {'quantity': 'NaN'}, {'fraction': 'Infinity'}, {'fraction': True}):
+        res = client.post(f"/api/assets/sell/{held['id']}/", json=bad, headers=h).get_json()
+        assert res['success'] is False and res['error'] == 'VALIDATION_ERROR', bad
+    assert len(exchange.rows('user_assets')) == 1                         # nothing sold
+
+
+def test_cheap_coins_keep_an_exact_average_cost(client, exchange, wallets, monkeypatch):
+    uid, buy, _ = _trader(client, exchange, wallets, monkeypatch)
+    exchange.rows('assets').append({'id': 'a-doge', 'name': 'DogeMoon', 'category': 'crypto', 'price': 0.2,
+                                    'annual_drift': 0.1, 'annual_volatility': 1.2})
+    buy(asset_id='a-doge', amount=100)                                    # 500 at $0.20
+    exchange.rows('assets')[-1]['price'] = 0.25
+    buy(asset_id='a-doge', amount=100)                                    # 400 at $0.25
+    basis = exchange.rows('user_assets')[0]['purchase_price']
+    assert basis == pytest.approx(200 / 900, abs=1e-8)                    # $0.22222222, not $0.22
+
+
+def test_whole_things_are_sold_whole(client, exchange, wallets, monkeypatch):
+    uid, buy, sell = _trader(client, exchange, wallets, monkeypatch, cash='600000')
+    assert buy(asset_id='a-duplex', quantity=1)['success']
+    house = exchange.rows('user_assets')[0]
+    house['quantity'] = 2                                                  # two of them on one row
+    for half in ({'fraction': 0.25}, {'quantity': 0.5}):
+        res = sell(house['id'], **half)
+        assert not res['success'] and 'sold whole' in res['message'], half
+    assert sell(house['id'], fraction=0.5)['success']                      # one of the two: a whole one
+    assert exchange.rows('user_assets')[0]['quantity'] == 1

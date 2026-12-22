@@ -8,7 +8,7 @@ from app.utils.perf import parallel
 from app import supabase
 from app.utils.news import news
 from app.utils.mission_constraints import enforce_mission_constraints
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 import uuid
 from app.services.push_notification_service import ExpoPushService
 import logging
@@ -48,6 +48,57 @@ VOLATILE_TYPES = ('stocks', 'crypto', 'forex')
 # Buying more of a holding restarts the clock on all of it.
 LOCK_YEARS = {'private_capital': 3}
 
+# Bought by the dollar, in fractions (0.0167 BTC): coins, shares, currencies and everyday funds, as real
+# brokers sell them. Hedge funds and private capital stay whole "tickets" (that's their lesson), and
+# businesses and property are one each.
+FRACTIONAL = ('stocks', 'investments', 'crypto', 'forex', 'bonds', 'funds', 'mutual_funds', 'special_funds')
+QTY_STEP = Decimal('0.00000001')   # units are counted to 8 places, like satoshis
+MIN_BUY = Decimal('1.00')          # the smallest fractional buy, so nobody buys dust
+CENT = Decimal('0.01')
+
+
+def _finite(x):
+    """A finite Decimal from what the client sent, or None ('abc', NaN, Infinity, true)."""
+    if isinstance(x, bool):
+        return None
+    try:
+        d = Decimal(str(x))
+    except Exception:
+        return None
+    return d if d.is_finite() else None
+
+
+def fmt_qty(q):
+    """0.01666666 -> '0.01666666', 2.50000000 -> '2.5', 3 -> '3'."""
+    q = Decimal(str(q)).quantize(QTY_STEP).normalize()
+    return format(q, 'f')
+
+
+def _how_many(data, asset, unit_price, balance):
+    """(quantity, error message). A dollar amount (or max: all the cash) becomes units, rounded down so it
+    never costs more than asked; units are whole except where FRACTIONAL."""
+    fractional = (asset.get('category') or '') in FRACTIONAL
+    if data.max or data.amount is not None:
+        if not fractional:
+            return None, f"{asset.get('name')} is bought whole, one at a time."
+        if unit_price <= 0:
+            return None, 'This has no price right now.'
+        spend = (balance if data.max else Decimal(str(data.amount))).quantize(CENT, rounding=ROUND_DOWN)
+        if spend < MIN_BUY:
+            return None, (f"You need at least ${MIN_BUY:.0f} to buy." if data.max else f"The smallest buy is ${MIN_BUY:.0f}.")
+        qty = (spend / unit_price).quantize(QTY_STEP, rounding=ROUND_DOWN)
+        return (qty, None) if qty > 0 else (None, f"The smallest buy is ${MIN_BUY:.0f}.")
+    qty = Decimal(str(data.quantity if data.quantity is not None else 1))
+    if not fractional:
+        if qty != qty.to_integral_value():
+            return None, f"{asset.get('name')} is bought whole, one at a time."
+        return qty, None
+    qty = qty.quantize(QTY_STEP, rounding=ROUND_DOWN)
+    # The $1 floor is for slices: one whole coin is always fine, even a $0.20 one.
+    if qty <= 0 or (qty != qty.to_integral_value() and unit_price * qty < MIN_BUY):
+        return None, f"The smallest buy is ${MIN_BUY:.0f}."
+    return qty, None
+
 
 def _game_week(user_id) -> int:
     rows = supabase.table('player_game_clock').select('week').eq('user_id', str(user_id)).limit(1).execute().data
@@ -85,7 +136,6 @@ def purchase_asset(current_user_id: str):
     """
     try:
         data = AssetPurchase(**(request.get_json(silent=True) or {}))
-        quantity = Decimal(str(data.quantity))
 
         asset_response = supabase.table('assets').select('*').eq('id', data.asset_id).limit(1).execute()
         if not asset_response.data:
@@ -99,7 +149,11 @@ def purchase_asset(current_user_id: str):
         # Your market's price (it moves with your game weeks: app/game/market.py).
         from app.game import market as game_market
         unit_price = game_market.price_of(current_user_id, asset)
-        total_price = (unit_price * quantity).quantize(Decimal('0.01'))
+        balance_now = BalanceService.get_current_balance(current_user_id) if data.max else Decimal('0')
+        quantity, problem = _how_many(data, asset, unit_price, Decimal(str(balance_now)))
+        if problem:
+            return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': problem}), 400
+        total_price = (unit_price * quantity).quantize(CENT)
         if total_price <= 0:
             return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'Quantity too small'}), 400
 
@@ -113,7 +167,7 @@ def purchase_asset(current_user_id: str):
         balance_result = BalanceService.subtract_balance(
             user_id=current_user_id,
             amount=total_price,
-            reason=f'Purchased {quantity} {asset["name"]}',
+            reason=f'Purchased {fmt_qty(quantity)} {asset["name"]}',
             category='asset_purchase',
         )
 
@@ -135,7 +189,8 @@ def purchase_asset(current_user_id: str):
                     'quantity': float(new_quantity),
                     'value': float(new_quantity * unit_price),
                     # weighted-average cost basis per unit
-                    'purchase_price': float(((old_basis + total_price) / new_quantity).quantize(Decimal('0.01'))),
+                    # 8 places, not cents: a $0.20 coin rounded to $0.20 from $0.2037 would misstate the profit.
+                    'purchase_price': float(((old_basis + total_price) / new_quantity).quantize(QTY_STEP)),
                     'asset_id': asset['id'],
                     **lock,
                 }).eq('id', existing['id']).execute()
@@ -189,11 +244,12 @@ def purchase_asset(current_user_id: str):
 
         return jsonify({
             'success': True,
-            'message': f'Successfully purchased {quantity} {asset["name"]}',
+            'message': f'Bought {fmt_qty(quantity)} {asset["name"]} for ${total_price:,.2f}',
             'asset_id': result_asset_id,
             'new_balance': float(balance_result['new_balance']),
             'total_cost': float(total_price),
-            'quantity': float(new_quantity)
+            'quantity': float(new_quantity),
+            'bought': float(quantity),
         }), 200
 
     except ValidationError as e:
@@ -381,6 +437,7 @@ def sell_asset(current_user_id: str, asset_id: str = None):
 
     Body (all optional when asset_id is in the URL):
         { "asset_id": "<user_assets.id>", "quantity": <number> }   # omit quantity = sell everything
+        or { "fraction": 0.25 }                                      # a share of the holding (0 < f <= 1)
 
     The holding is claimed atomically (conditional delete/update on the quantity
     we read) BEFORE money is credited, so two concurrent sell requests can't
@@ -416,10 +473,19 @@ def sell_asset(current_user_id: str, asset_id: str = None):
 
         sell_qty = held_qty
         if body.get('quantity') is not None:
-            sell_qty = Decimal(str(body['quantity']))
-            if sell_qty <= 0:
+            sell_qty = _finite(body['quantity'])
+            if sell_qty is None or sell_qty <= 0:
                 return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'Quantity must be positive'}), 400
-            sell_qty = min(sell_qty, held_qty)
+            sell_qty = min(sell_qty.quantize(QTY_STEP, rounding=ROUND_DOWN), held_qty)
+            if sell_qty <= 0:
+                return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'That is too little to sell.'}), 400
+        elif body.get('fraction') is not None:
+            fraction = _finite(body['fraction'])
+            if fraction is None or not (Decimal('0') < fraction <= 1):
+                return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'Sell between 0% and 100% of it.'}), 400
+            sell_qty = held_qty if fraction == 1 else (held_qty * fraction).quantize(QTY_STEP, rounding=ROUND_DOWN)
+            if sell_qty <= 0:
+                return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'That is too little to sell.'}), 400
 
         # Unit sale price: live market price for volatile assets, appreciated value otherwise.
         if asset.get('asset_type') in VOLATILE_TYPES:
@@ -427,9 +493,18 @@ def sell_asset(current_user_id: str, asset_id: str = None):
             listing = supabase.table('assets').select('*').eq('id', asset['asset_id']).limit(1).execute() if asset.get('asset_id') \
                 else supabase.table('assets').select('*').eq('name', asset.get('name')).limit(1).execute()
             unit_price = game_market.price_of(current_user_id, listing.data[0]) if listing.data else cost_basis_unit
+            category = (listing.data[0].get('category') if listing.data else None) or ''
         else:
             unit_price = Decimal(str(asset.get('value') or 0)) / held_qty
+            category = ''
+        # Whole things are sold whole: no half a house, no slice of a hedge-fund ticket left behind.
+        if sell_qty < held_qty and category not in FRACTIONAL and sell_qty != sell_qty.to_integral_value():
+            return jsonify({'success': False, 'error': 'VALIDATION_ERROR',
+                            'message': f"{asset.get('name', 'This')} is sold whole, not in parts."}), 400
 
+        # Nothing too small to sell left behind: a crumb worth under a cent goes with the rest.
+        if sell_qty < held_qty and (held_qty - sell_qty) * unit_price < CENT:
+            sell_qty = held_qty
         sale_value = (unit_price * sell_qty).quantize(Decimal('0.01'))
         profit = ((unit_price - cost_basis_unit) * sell_qty).quantize(Decimal('0.01'))
 
@@ -454,7 +529,7 @@ def sell_asset(current_user_id: str, asset_id: str = None):
         balance_result = BalanceService.add_balance(
             user_id=current_user_id,
             amount=sale_value,
-            reason=f'Sold {sell_qty} {asset.get("name", "asset")}',
+            reason=f'Sold {fmt_qty(sell_qty)} {asset.get("name", "asset")}',
             category='asset_sale',
         ) if sale_value > 0 else {'new_balance': BalanceService.get_current_balance(current_user_id)}
 
@@ -494,7 +569,8 @@ def sell_asset(current_user_id: str, asset_id: str = None):
 
         return jsonify({
             'success': True,
-            'message': f'Successfully sold {asset.get("name", "asset")}',
+            'message': (f'Sold all your {asset.get("name", "asset")} for ${sale_value:,.2f}' if sell_qty >= held_qty
+                        else f'Sold {fmt_qty(sell_qty)} {asset.get("name", "asset")} for ${sale_value:,.2f}'),
             'sale_value': float(sale_value),
             'profit': float(profit),
             'quantity_sold': float(sell_qty),
