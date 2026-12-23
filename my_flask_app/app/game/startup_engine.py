@@ -43,6 +43,10 @@ PACE = {'lean': 0.5, 'normal': 1.0, 'blitz': 2.5}
 PRICE = {'low': (0.8, 1.25, 0.95), 'usual': (1.0, 1.0, 1.0), 'high': (1.2, 0.78, 1.08)}   # (revenue, sign-ups, churn)
 DEFAULT_PLAN = {'focus': 'talk', 'pace': 'normal', 'price': 'usual'}
 SIDE_SPEED = 0.4
+# How much of a normal week still goes into the product. Keep customers (fix) gives it a little more once there are
+# customers: fixing what makes them leave is product work, and it counts toward the next stage.
+PRODUCT_SHARE = {'build': 1.6, 'fix': .8}
+PRODUCT_SHARE_OTHER = .6
 # Before launch everything is quicker, so a first launch comes within days of play (11 to 17 weeks for a solo side
 # project, 8 to 12 full-time), and knowing your customers means building the right thing: talking first costs no time.
 EARLY = dict(speed=1.4, side=.7, talk=.9, learn=.8)
@@ -280,7 +284,9 @@ def default_alive(s, team, power, pace='normal', price='usual', years=5):
 def build_step(s, power, focus, speed):
     """How much better the product gets this week."""
     early = s['stage'] == 'build'
-    share = 1.6 if focus == 'build' else EARLY['talk'] if early and focus == 'talk' else .6
+    share = PRODUCT_SHARE.get(focus, PRODUCT_SHARE_OTHER)
+    if early and focus in ('talk', 'fix'):
+        share = EARLY['talk'] if focus == 'talk' else PRODUCT_SHARE_OTHER       # nobody to keep before launch
     boost = EARLY['speed'] * (1 + EARLY['learn'] * s.get('learning', 0) / 100) if early else 1
     return power['eng'] * 3 * share * speed * boost * (1.15 ** power['design']) * (1 - s['quality'] / 100)
 
@@ -295,9 +301,9 @@ def milestones_kept(s):
     return [k for k in s.get('milestones') or [] if k not in dict(MILESTONES) or s['quality'] >= need * dict(MILESTONES)[k]]
 
 
-def weeks_to_launch(s, power, focus, mode):
-    """Weeks until the product is ready to launch with this focus (None: launched, or more than a year away). Counts what
-    is already slowing the team: a round being raised, a pivot, a change of focus, low morale."""
+def weeks_to_launch(s, power, focus, mode, until=None):
+    """Weeks until the product is ready to launch with this focus (None: launched, or more than a year away), or until it
+    reaches `until` (a step on the way). Counts what is already slowing the team: a round being raised, a pivot, a change of focus, low morale."""
     if s['stage'] != 'build':
         return None
     rs, fx = s.get('raising'), s.get('next_fx') or {}
@@ -308,7 +314,7 @@ def weeks_to_launch(s, power, focus, mode):
     def queued(k, w):
         return float(fx[k][w]) if w < len(fx.get(k) or []) else 0.0
     for w in range(53):
-        if t['quality'] >= launch_quality(s['sector']):
+        if t['quality'] >= (until or launch_quality(s['sector'])):
             return max(1, w)
         speed = (1.0 if mode == 'full' else EARLY['side']) * (RAISING_SPEED if w < raising else 1)
         if w == 0 and s.get('last_focus') and focus not in (s['last_focus'], 'talk'):
@@ -399,7 +405,7 @@ def week(s, team, plan, ctx, rng):
     if focus == 'talk' and learned:
         causes.append({'key': 'talk', 'label': f'talking to customers: you understand them better (+{learned:.0f})', 'fact': True})
     if switched:
-        causes.append({'key': 'switch', 'label': 'switching focus slowed the team down', 'fact': True})
+        causes.append({'key': 'switch', 'label': 'changing plans slowed the team down', 'fact': True})
     if ctx.get('raising'):
         causes.append({'key': 'raising', 'label': 'fundraising took your time', 'fact': True})
     if s['stage'] != 'build' and rivals(s) >= .05:

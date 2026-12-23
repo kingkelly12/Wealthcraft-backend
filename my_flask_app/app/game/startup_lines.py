@@ -1136,9 +1136,9 @@ IDEA_TEXTS = {
 
 # The Talk to customers nudge (section 25.10): after 4 weeks without it, at most every 8 weeks.
 TALK_TIPS = [
-    "It's been {weeks} weeks since you talked to a customer. Founders who do it early pick better ideas and pivot better. Try a week of Talk to customers.",
+    "It's been {weeks} weeks since you talked to a customer. Founders who do it early pick better ideas and pivot better. Try a week of Learn from customers.",
     "{weeks} weeks without talking to customers. The numbers say what happened. Customers tell you why.",
-    "Building without talking to customers is guessing. One week of Talk to customers sharpens your signal and your next pivot.",
+    "Building without talking to customers is guessing. One week of Learn from customers shows you who'd stay, and sharpens your next pivot.",
 ]
 
 STAGE_SAY = {

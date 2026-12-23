@@ -567,7 +567,7 @@ def view(uid, deck=None):
     s = row['state']
     team = row.get('team') or []
     power = _power(row)
-    plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    plan = _plan(row)
     gross, parts = E.burn_parts(s, team, power, plan['pace'], plan['price'])
     runway = E.runway_months(s, team, power, plan['pace'], plan['price'])
     progress, gate = E.stage_progress(s, power, plan['price'])
@@ -612,6 +612,8 @@ def view(uid, deck=None):
                         'raising': s.get('raising') and {**s['raising'], 'label': E.ROUND_LABEL.get(s['raising']['round'])}, 'climate': cl, 'climate_line': CLIMATE_LINE[cl],
                         'hot_sector': E.SECTORS[hot]['label'], 'is_hot': hot == row['sector']},
             'offers': [_offer_view(row, o) for o in row.get('offers') or []],
+            'week': int(week), 'alerts': _alerts(row, week, plan)[1], 'runway_tone': _runway_tone(runway),
+            'path': _path(s), 'goal': _goal(row, power, plan, (last or {}).get('signal') or None),
             'road': _road(s), 'launch_weeks': _launch_weeks(row, power, plan), 'interview': _interview_view(uid, row, week, deck),
             'crunch': _crunch_view(s, team), 'two_year': _two_year(s),
             'team_buyout': None if closing else (lambda p: p and {'price': p, 'you_get': round(founder_take(row, p)[0], 2)})(E.team_buyout_price(s)),
@@ -621,6 +623,105 @@ def view(uid, deck=None):
         },
         'earnout': _earnout_view(uid),
     }
+
+
+def _plan(row):
+    """The week's plan. Before launch there's nobody to find or keep, so an old Sell or Fix plan builds
+    instead, and pace and price (which only touch marketing and sign-ups) wait."""
+    p = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    if row['state']['stage'] == 'build':
+        p.update(focus=_early_focus(p['focus']), pace=E.DEFAULT_PLAN['pace'], price=E.DEFAULT_PLAN['price'])
+    return p
+
+
+def _early_focus(focus):
+    return 'build' if focus in ('sell', 'fix') else focus
+
+
+def _path(s):
+    """The whole way in six steps, for the Startup screen: [{key, label, emoji, done}]."""
+    done, live = s.get('milestones') or [], s['stage'] != 'build'
+    return [{'key': 'idea', 'label': 'Idea', 'emoji': '💡', 'done': True},
+            {'key': 'prototype', 'label': 'Prototype', 'emoji': '🧪', 'done': live or 'prototype' in done},
+            {'key': 'tester', 'label': 'First tester', 'emoji': '👀', 'done': live or 'tester' in done},
+            {'key': 'launch', 'label': 'Launch', 'emoji': '🚀', 'done': live},
+            {'key': 'stay', 'label': 'Customers stay', 'emoji': '💚', 'done': s['stage'] in ('grow', 'scale', 'lead')},
+            {'key': 'grow', 'label': 'Grow', 'emoji': '📈', 'done': s['stage'] == 'lead'}]
+
+
+GOALS = (('prototype', 'A working prototype', 1 / 3), ('tester', 'A stranger tries it', 2 / 3), ('launch', 'Launch', 1))
+
+
+def _goal(row, power, plan, signal=None):
+    """The one next step, in plain words: {key, title, line, progress, weeks: {focus: weeks or None} or None}."""
+    s, sec = row['state'], E.SECTORS[row['sector']]
+    progress, gate = E.stage_progress(s, power, plan['price'])
+    u = unit(row['sector'])
+    out = {'line': None, 'progress': round(progress, 3), 'weeks': None}
+    if s['stage'] == 'build':
+        want, cash = E.production_need(row['sector']), max(0.0, float(s['cash']))
+        if E.production_short(s):
+            return {**out, 'key': 'production', 'title': 'Pay for your first production run', 'progress': round(min(1.0, cash / want), 3),
+                    'line': f"It needs {fmt(want)} in the bank. You have {fmt(cash)}. Put money in, or raise a round."}
+        need, at = E.launch_quality(row['sector']), float(s['quality']) / E.launch_quality(row['sector'])
+        passed = s.get('milestones') or []
+        start = 0.0
+        for key, title, share in GOALS:
+            if key not in passed:
+                break
+            start = share
+        launch = key == 'launch'
+        if launch and not s.get('built_paid', True) and cash < want:
+            out['line'] = f"The first production run will need {fmt(want)} in the bank. You have {fmt(cash)}."
+        return {**out, 'key': key, 'title': title, 'progress': round(max(0.0, min(1.0, (at - start) / (share - start))), 3),
+                'weeks': {f: _launch_weeks(row, power, {'focus': f}) if launch
+                          else E.weeks_to_launch(s, power, f, row['mode'], until=need * share) for f in ('build', 'talk')}}
+    if s['stage'] == 'fit':
+        if not s.get('licence', True) and s.get('fit_weeks', 0) >= E.FIT_WEEKS:
+            return {**out, 'key': 'licence', 'title': 'Get your licence', 'line': gate}
+        n, have, target = sec['fit_n'], round(float(s['customers'])), sec['target']
+        good = int(s.get('fit_weeks') or 0)
+        if have < n:
+            line = f"You have {have:,} of the {n:,} {u} you need."
+        elif good:
+            line = f"They're staying: {good} of {E.FIT_WEEKS} good weeks in a row."
+        elif signal:
+            line = f"~{signal['retention'] * 100:.0f}% stay a month. You need {target * 100:.0f}% for {E.FIT_WEEKS} weeks."
+        else:
+            line = f"{target * 100:.0f}% must stay each month, {E.FIT_WEEKS} weeks in a row."
+        return {**out, 'key': 'stay', 'title': 'Customers who stay', 'line': line}
+    target = {'grow': 1e6, 'scale': 10e6, 'lead': 50e6}[s['stage']]
+    return {**out, 'key': 'grow', 'title': f"${target / 1e6:.0f}M a year in revenue", 'line': f"You make {fmt(E.arr(s, plan['price']))} a year now."}
+
+
+DID = {'build': 'Last week you built', 'sell': 'Last week you looked for customers', 'fix': 'Last week you looked after customers',
+       'talk': 'Last week you learned from customers'}
+HAPPENED = {'fit': 'they really are staying 🎯', 'launch': 'and you launched 🚀', 'paying': 'and got your first paying customer 💵',
+            'tester': 'a stranger used it on their own 👀', 'prototype': 'the first prototype works 🧪'}
+EXPECTED = ('new', 'churn', 'build', 'talk', *HAPPENED)
+EVERYDAY = ('switch', 'raising', 'rivals')
+
+
+def _what_happened(row, last):
+    """Last week's choice and what came of it: {focus, line, also}. None in the first week."""
+    focus = ((last or {}).get('plan') or {}).get('focus')
+    if focus not in DID:
+        return None
+    u = lambda n: unit(row['sector'], n == 1)
+    new, left = round(float(last['new'])), round(float(last['churned']))
+    causes = [c for c in last.get('causes') or [] if c.get('fact')]
+    big = next((HAPPENED[k] for k in HAPPENED if k in (last.get('events') or [])), None)
+    said = big or {
+        'build': 'the product got better' if any(c['key'] == 'build' for c in causes) else 'small steps forward on the product',
+        'sell': f"{new:,} new {u(new)}" if new else 'nobody new this time',
+        'fix': f"you lost {left:,}" if left else 'you lost nobody',
+        'talk': 'you know better what they need',
+    }[focus]
+    up = lambda x: x[0].upper() + x[1:]
+    # The rest of the news, the serious first: rivals come up most weeks and mustn't hide that people were let go.
+    rest = sorted((c for c in causes if c['key'] not in EXPECTED), key=lambda c: (c['key'] in EVERYDAY, c['key'] != 'crunch'))
+    return {'focus': focus, 'line': f"{DID[focus]}{' ' if said.startswith('and ') else ': '}{said}",
+            'also': up(rest[0]['label']) if rest else None, 'reasons': [up(c['label']) for c in causes if c['key'] not in ('new', 'churn')]}
 
 
 def _road(s):
@@ -717,7 +818,7 @@ def _interviews_left(row, week, deck, iv=None):
     if s['stage'] not in ('build', 'fit') or s.get('closing'):
         return 0
     iv = iv or _talks(s, week)
-    talk = (row.get('plan') or {}).get('focus') == 'talk' and int(iv['done']) < 2 and deck is not None \
+    talk = _plan(row)['focus'] == 'talk' and int(iv['done']) < 2 and deck is not None \
         and (int(week) <= int(row['founded_week']) or deck.played)
     return max(0, (2 if talk else 1) - int(iv['done']))
 
@@ -743,7 +844,7 @@ def _interview_view(uid, row, week, deck=None):
            'person': None, 'token': None, 'questions': [], 'more': None}
     if not out['left']:
         again = int(iv['done']) == 1 and int(week) > int(row['founded_week']) and not deck.played
-        out['more'] = "Pick Talk to customers on this week's card, and one more person will talk to you." if again \
+        out['more'] = "Pick Learn from customers on this week's card, and one more person will talk to you." if again \
             else 'More people will talk to you next week.'
     if out['left']:
         name, picks, _ = _next_person(uid, row, week, iv)
@@ -793,14 +894,35 @@ def interview(uid, token, choice):
                                  'learned': round(learned, 1), 'capped': E.interview_learning(s, 'good') < .5}, **view(uid, deck)}
 
 
+def _since_talk(row, week=None):
+    """Weeks since the founder last talked to customers."""
+    s = row['state']
+    return int(week or s.get('week') or row['founded_week']) - int(s.get('last_talk') or row['founded_week'])
+
+
+def _focus_options(row):
+    """What you can do this week. Before launch only the two that help; each says what it does now."""
+    s, u = row['state'], unit(row['sector'])
+    build = {'key': 'build', 'label': 'Build', 'hint': 'a better product', 'emoji': '🔨', 'title': FOCUS_TITLE['build']}
+    talk = {'key': 'talk', 'label': 'Learn', 'hint': 'learn what they need', 'emoji': '🎤', 'title': FOCUS_TITLE['talk']}
+    if s['stage'] == 'build':
+        weeks = _launch_by_focus(row, _power(row))
+        away = lambda f: weeks[f] and f"Launch in about {weeks[f]} week{'' if weeks[f] == 1 else 's'}"
+        slower = weeks['build'] and weeks['talk'] and weeks['talk'] > weeks['build']
+        return [{**build, 'does': f"{away('build')}{', the fastest way' if slower else ''}" if away('build') else 'A better product, sooner'},
+                {**talk, 'does': f"{away('talk')}, built for them" if away('talk') else 'Find out what people want before you build it'}]
+    quiet = _since_talk(row) if s['stage'] == 'fit' else 0
+    talk_line = f"It's been {quiet} weeks. Ask why people stay" if quiet >= TIP_AFTER_WEEKS else 'Find out why people stay or leave'
+    return [{**build, 'does': 'More people join, fewer leave'},
+            {'key': 'sell', 'label': 'Find', 'hint': 'more customers', 'emoji': '📣', 'title': FOCUS_TITLE['sell'], 'does': f"More new {u} this week"},
+            {'key': 'fix', 'label': 'Keep', 'hint': 'fewer leave', 'emoji': '💚', 'title': FOCUS_TITLE['fix'],
+             'does': 'Fewer leave, and a slightly better product'},
+            {**talk, 'does': talk_line}]
+
+
 def settings_view(row):
-    side = row['mode'] != 'full'
-    out = [{'key': 'focus', 'label': 'Focus', 'options': [
-        {'key': 'build', 'label': 'Build', 'hint': 'a better product'},
-        {'key': 'sell', 'label': 'Sell', 'hint': 'more customers'},
-        {'key': 'fix', 'label': 'Fix', 'hint': 'fewer leave'},
-        {'key': 'talk', 'label': 'Talk to customers', 'hint': 'learn what they need'}]}]
-    if not side:
+    out = [{'key': 'focus', 'label': 'This week', 'options': _focus_options(row)}]
+    if row['mode'] == 'full' and row['state']['stage'] != 'build':     # nothing to sell yet: pace and price do nothing
         out += [{'key': 'pace', 'label': 'Pace', 'options': [
                     {'key': 'lean', 'label': 'Lean', 'hint': 'half the marketing'},
                     {'key': 'normal', 'label': 'Normal', 'hint': ''},
@@ -809,19 +931,68 @@ def settings_view(row):
                     {'key': 'low', 'label': '−20%', 'hint': 'more sign up'},
                     {'key': 'usual', 'label': 'As is', 'hint': ''},
                     {'key': 'high', 'label': '+20%', 'hint': 'fewer sign up'}]}]
-    plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    plan = _plan(row)
     for o in out:
         o['value'] = plan[o['key']]
+    for o in out[0]['options']:         # what the card says once you've picked it
+        o['say'] = _this_week(row, {**plan, 'focus': o['key']})
     return out
 
 
 # --- the weekly card ----------------------------------------------------------------------------------
 
+FOCUS_TITLE = {'build': 'Build the product', 'sell': 'Find customers', 'fix': 'Keep customers', 'talk': 'Learn from customers'}
+WEEK_OF = {'build': 'This week you build the product', 'sell': 'This week you look for customers', 'fix': 'This week you look after your customers',
+           'talk': 'This week you learn from customers'}
+
+
+def _this_week(row, plan):
+    return f"{WEEK_OF[plan['focus']]}. 🚀{_second_talk(row, plan)}"
+
+
 def _second_talk(row, plan):
     """What a Talk to customers week opens, for the card's outcome line."""
     s = row['state']
     ok = plan.get('focus') == 'talk' and s['stage'] in ('build', 'fit') and not s.get('closing')
-    return ' Two customers will talk to you this week, in the Startup app. 🎤' if ok else ''
+    return ' A customer is ready to talk to you. 🎤' if ok else ''       # (one or two: you may have met one already)
+
+
+def _runway_tone(runway):
+    return 'green' if runway is None or runway >= 6 else 'amber' if runway >= 3 else 'red'
+
+
+def _alerts(row, week, plan):
+    """What to know this week: (lines for older apps, warnings with the most urgent first). The Startup screen's data
+    has them too, so a card on screen drops a warning once it's dealt with."""
+    s = row['state']
+    notes, alerts = [], []
+
+    def note(rank, key, text, tone='amber', act=False):
+        """`notes` in this order for older apps; `alerts` by rank, so the card shows only the most urgent."""
+        notes.append(text)
+        alerts.append((rank, {'key': key, 'text': text, 'tone': tone, 'act': act}))
+    if s.get('raising'):
+        note(7, 'raising', f"Raising: investor meetings this week ({s['raising']['weeks_left']} weeks left in the round). The team works at 70%.")
+    if s.get('crunch'):
+        note(0, 'crunch', "⚠️ You can't make payroll. Decide in the Startup app, or it's decided for you at the end of the week.", 'red', True)
+    if _two_year(s):
+        note(2, 'two_year', f"{s['two_year'].get('years', 2)} years without {'a launch' if s['stage'] == 'build' else 'customers who stay'}. "
+             f"Decide in the Startup app: close, or one more year.", 'amber', True)
+    if s.get('closing'):
+        c = s['closing']
+        note(4, 'closing', f"📋 {c['buyer'][0].upper() + c['buyer'][1:]} is checking the company before the sale closes "
+             f"({max(1, int(c['ends']) - int(week) + 1)} weeks left). Keep the numbers steady.")
+    big = _big_view(s)
+    if big and big['warning']:
+        note(6, 'big', f"🏢 {big['name']} is {big['share'] * 100:.0f}% of your revenue.")
+    if [o for o in row.get('offers') or [] if o['kind'] != 'term_sheet']:
+        note(1, 'offer', '🤝 You have an offer for the company. See it in the Startup app.', 'green', True)
+    if [o for o in row.get('offers') or [] if o['kind'] == 'term_sheet']:
+        note(3, 'term_sheet', '🧾 An investor wants in: their offer is waiting in the Startup app.', 'green', True)
+    since_talk = _since_talk(row, s.get('week') or week)
+    if s['stage'] in ('build', 'fit') and since_talk >= TIP_AFTER_WEEKS and plan['focus'] != 'talk':
+        notes.append(f"💡 {since_talk} weeks since you talked to customers.")         # the new card says it on Learn from customers
+    return notes, [a for _, a in sorted(alerts, key=lambda x: x[0])]
 
 
 def run_card(uid, week):
@@ -833,48 +1004,26 @@ def run_card(uid, week):
     s = row['state']
     team = row.get('team') or []
     power = _power(row)
-    plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    plan = _plan(row)
     runway = E.runway_months(s, team, power, plan['pace'], plan['price'])
     progress, gate = E.stage_progress(s, power, plan['price'])
     weeks = _last_weeks(row['id'], 1)
     last = weeks[-1] if weeks else None
-    tone = 'green' if runway is None or runway >= 6 else 'amber' if runway >= 3 else 'red'
     teaser = ('⚠️ Payroll is due and the money is short' if s.get('crunch') else
               f"⏳ {runway:.0f} months of runway" if runway is not None else '💚 Making money')
-    notes = []
-    if s.get('raising'):
-        notes.append(f"Raising: investor meetings this week ({s['raising']['weeks_left']} weeks left in the round). The team works at 70%.")
-    if s.get('crunch'):
-        notes.append("You can't make payroll. Decide in the Startup app, or it's decided for you at the end of the week.")
-    if _two_year(s):
-        notes.append(f"{s['two_year'].get('years', 2)} years without {'a launch' if s['stage'] == 'build' else 'fit'}. "
-                     f"Decide in the Startup app: close, or one more year.")
-    if s.get('closing'):
-        c = s['closing']
-        notes.append(f"📋 {c['buyer'][0].upper() + c['buyer'][1:]} is checking the company before the sale closes "
-                     f"({max(1, int(c['ends']) - int(week) + 1)} weeks left). Keep the numbers steady.")
-    big = _big_view(s)
-    if big and big['warning']:
-        notes.append(f"🏢 {big['name']} is {big['share'] * 100:.0f}% of your revenue.")
-    if [o for o in row.get('offers') or [] if o['kind'] != 'term_sheet']:
-        notes.append('🤝 You have an offer for the company. See it in the Startup app.')
-    if [o for o in row.get('offers') or [] if o['kind'] == 'term_sheet']:
-        notes.append('🧾 A term sheet is waiting in the Startup app.')
-    since_talk = int(s.get('week') or week) - int(s.get('last_talk') or row['founded_week'])
-    if s['stage'] in ('build', 'fit') and since_talk >= TIP_AFTER_WEEKS and plan['focus'] != 'talk':
-        notes.append(f"💡 {since_talk} weeks since you talked to customers.")
+    notes, alerts = _alerts(row, week, plan)
     keep = {'cash': 0, 'sanity': 0, 'income': 0}
     return {
         'kind': 'startup', 'category': 'startup', 'icon': '🚀', 'character': None,
-        'title': f"Run {row['name']}", 'body': "Set this week's focus. Anything you don't touch runs like last week.",
+        'title': f"Run {row['name']}", 'body': 'What will you do this week?',
         'teaser': teaser,
         'choices': [
-            {'id': 'left', 'label': 'Same as last week', 'outcome': 'Same plan as last week. Back to work. 🚀' + _second_talk(row, plan), **keep},
+            {'id': 'left', 'label': 'Same as last week', 'outcome': _this_week(row, plan), **keep},
             {'id': 'right', 'label': 'Go with this plan', 'outcome': 'Plan set. Back to work. 🚀', **keep},
         ],
         'startup': {
             'id': row['id'], 'name': row['name'], 'emoji': E.SECTORS[row['sector']]['emoji'], 'stage': E.STAGE_LABEL[s['stage']],
-            'runway_months': None if runway is None else round(runway, 1), 'runway_tone': tone,
+            'runway_months': None if runway is None else round(runway, 1), 'runway_tone': _runway_tone(runway),
             'cash': round(float(s['cash']), 2), 'customers': round(float(s['customers'])), 'unit': unit(row['sector']),
             'last': last and {'new': round(float(last['new'])), 'churned': round(float(last['churned'])), 'revenue': float(last['revenue']),
                               'costs': float(last['costs']), 'causes': (last.get('causes') or [])[:3]},
@@ -884,6 +1033,8 @@ def run_card(uid, week):
             'interviews_left': _interviews_left(row, week, None), 'interviews_done': int(_talks(s, week)['done']),
             'side_project': row['mode'] != 'full', 'last_focus': s.get('last_focus'),
             'default_alive': (_alive_view(s, team, power, plan) or {}).get('line'),
+            'goal': _goal(row, power, plan, (last or {}).get('signal') or None), 'happened': _what_happened(row, last),
+            'alerts': alerts, 'week': int(week),
         },
     }
 
@@ -892,24 +1043,27 @@ def apply_plan(uid, plan):
     """The card's plan {focus, pace, price}. A side project only sets its focus. Returns the card's outcome line."""
     row = current(uid)
     if not row or not isinstance(plan, dict):
-        return 'Same plan as last week. Back to work. 🚀'
+        return 'Back to work. 🚀'
     allowed = {'focus': set(E.FOCUS), 'pace': set(E.PACE), 'price': set(E.PRICE)}
-    if row['mode'] != 'full':
+    if row['mode'] != 'full' or row['state']['stage'] == 'build':
         allowed = {'focus': allowed['focus']}
-    cur = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
-    said = []
+    cur = _plan(row)
+    said, changed = [], False
     for k, v in plan.items():
+        if k == 'focus' and row['state']['stage'] == 'build':
+            v = _early_focus(v)
         if k in allowed and v in allowed[k] and cur.get(k) != v:
             cur[k] = v
-            said.append({'build': 'build', 'sell': 'sell', 'fix': 'fix what makes people leave', 'talk': 'talk to customers',
-                         'lean': 'lean', 'normal': 'normal pace', 'blitz': 'blitz', 'low': 'price −20%', 'usual': 'price as is',
-                         'high': 'price +20%'}[v])
-    if not said:
-        return 'Same plan as last week. Back to work. 🚀' + _second_talk(row, cur)
+            changed = True
+            if k != 'focus':
+                said.append({'lean': 'at a lean pace', 'normal': 'at a normal pace', 'blitz': 'at a blitz pace', 'low': 'with prices down 20%',
+                             'usual': 'at the usual price', 'high': 'with prices up 20%'}[v])
+    if not changed:
+        return _this_week(row, cur)
     _save(row, plan=cur)
-    warn = ' Switching focus slows the team down this week.' if 'focus' in plan and plan['focus'] != row['state'].get('last_focus') \
-        and plan['focus'] != 'talk' and row['state'].get('last_focus') else ''
-    return f"Plan set: {', '.join(said)}.{warn} 🚀{_second_talk(row, cur)}"
+    warn = ' Changing plans slows the team down this week.' if 'focus' in plan and cur['focus'] != row['state'].get('last_focus') \
+        and cur['focus'] != 'talk' and row['state'].get('last_focus') else ''
+    return f"{', '.join([WEEK_OF[cur['focus']], *said])}.{warn} 🚀{_second_talk(row, cur)}"
 
 
 # --- the week ---------------------------------------------------------------------------------------
@@ -1004,7 +1158,9 @@ def _settle_held(uid, week, row):
     s['week'] = week
     s['age_weeks'] = week - int(row['founded_week'])
     team = row.get('team') or []
-    plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    plan = _plan(row)
+    if plan != {**E.DEFAULT_PLAN, **(row.get('plan') or {})}:
+        row['_new_plan'] = plan         # saved with the week, or an old Sell or Blitz would wake up at launch
     cl = climate(uid, week)
     hot = hot_sector(uid, week) == row['sector']
     ctx = {'climate': cl, 'mode': row['mode'], 'raising': bool(s.get('raising')), 'cofounder': row.get('cofounder'),
@@ -1196,7 +1352,7 @@ def _save_week(row, s, offers, base):
     any customer interview are kept. (Only if the hold ran out: see _start_settling.)"""
     s.pop('settling', None)
     try:
-        _save(row, state=s, stage=s['stage'], offers=offers)
+        _save(row, state=s, stage=s['stage'], offers=offers, **({'plan': row['_new_plan']} if row.get('_new_plan') else {}))
     except StartupError:
         now = (supabase.table('startups').select('state').eq('id', row['id']).limit(1).execute().data or [{}])[0].get('state')
         if base and now:
@@ -1446,7 +1602,7 @@ def _causes(row, r):
 def _line(row, wk):
     s = row['state']
     team = row.get('team') or []
-    plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    plan = _plan(row)
     runway = E.runway_months(s, team, _power(row), plan['pace'], plan['price'])
     u = unit(row['sector'])
     bits = []
@@ -1945,7 +2101,7 @@ def set_mode(uid, mode):
     s = row['state']
     if mode == 'side' and any(h.get('kind') == 'preferred' for h in row.get('holders') or []):
         s['conf'] = max(0, _level(s, 'conf') - 15)
-    plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
+    plan = _plan(row)
     if mode == 'side':
         plan.update(pace='normal', price='usual')
     said, offers = "Full-time. No salary, all in." if mode == 'full' else 'Back to a side project.', list(row.get('offers') or [])

@@ -970,6 +970,9 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
     }
     if card['kind'] == 'startup':
         result['focus'] = focus         # the played card says who'll still talk to you (two in a Talk week)
+        from app.game import startup
+        if focus in startup.FOCUS_TITLE:
+            result['label'] = startup.FOCUS_TITLE[focus]       # "Learn from customers", not "Same as last week"
     card['result'] = result
     # Usually nobody touched the deck since the claim: save on top of it, and only re-read on a conflict.
     if _save_cards(claimed, [dict(c, result=result) if c['id'] == card_id else c for c in claimed.get('cards') or cards]) is None:
@@ -1165,7 +1168,7 @@ def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz
         lines.append({
             'title': c['title'], 'icon': c.get('icon'), 'event_type': c.get('event_type'),
             'category': c.get('category'), 'character': c.get('character'),
-            'choice': choice.get('label'), 'cash': r.get('cash', 0), 'sanity': r.get('sanity', 0), 'income': r.get('income', 0),
+            'choice': r.get('label') or choice.get('label'), 'cash': r.get('cash', 0), 'sanity': r.get('sanity', 0), 'income': r.get('income', 0),
             **({'consequences': r['consequences']} if r.get('consequences') else {}),
         })
     card_cash = sum(Decimal(str(l['cash'])) for l in lines)

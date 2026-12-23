@@ -1572,10 +1572,175 @@ def test_the_card_counts_the_interviews_you_did(fake_supabase, player, monkeypat
     assert card()['startup']['interviews_done'] == 2
 
 
-def test_playing_the_card_says_two_customers_will_talk(fake_supabase, player):
+def test_playing_the_card_says_a_customer_will_talk(fake_supabase, player):
     _found(player)
-    assert 'Two customers' in S.run_card(player, 11)['choices'][0]['outcome']
-    assert 'Two customers' not in S.apply_plan(player, {'focus': 'build'})
-    assert 'Two customers' in S.apply_plan(player, {'focus': 'talk'})
+    assert 'A customer is ready' in S.run_card(player, 11)['choices'][0]['outcome']
+    assert 'A customer is ready' not in S.apply_plan(player, {'focus': 'build'})
+    assert 'A customer is ready' in S.apply_plan(player, {'focus': 'talk'})
     _row(fake_supabase, player)['state']['stage'] = 'grow'
-    assert 'Two customers' not in S.run_card(player, 11)['choices'][0]['outcome']
+    assert 'A customer is ready' not in S.run_card(player, 11)['choices'][0]['outcome']
+
+
+# --- the simpler card: one goal, useful choices, what last week did ------------------------------------
+
+def _opts(card, key='focus'):
+    return [o['key'] for x in card['startup']['settings'] if x['key'] == key for o in x['options']]
+
+
+def test_before_launch_the_card_offers_only_what_helps(fake_supabase, player):
+    _found(player, mode='full')
+    row = _row(fake_supabase, player)
+    card = S.run_card(player, 11)
+    assert _opts(card) == ['build', 'talk'] and [x['key'] for x in card['startup']['settings']] == ['focus']
+    assert all(o['title'] and o['emoji'] and o['does'] for o in card['startup']['settings'][0]['options'])
+    row['state']['stage'] = 'fit'
+    card = S.run_card(player, 11)
+    assert _opts(card) == ['build', 'sell', 'fix', 'talk'] and _opts(card, 'pace') and _opts(card, 'price')
+
+
+def test_an_old_sell_or_blitz_plan_before_launch_builds_at_a_normal_pace(fake_supabase, player):
+    _found(player, mode='full')
+    row = _row(fake_supabase, player)
+    row['plan'] = {'focus': 'sell', 'pace': 'blitz', 'price': 'high'}
+    assert S.run_card(player, 11)['startup']['settings'][0]['value'] == 'build'
+    S.settle_week(player, 11)
+    assert fake_supabase.rows('startup_weeks')[-1]['plan'] == {'focus': 'build', 'pace': 'normal', 'price': 'usual'}
+    assert 'build the product' in S.apply_plan(player, {'focus': 'fix'})        # an older app's Fix
+    assert _row(fake_supabase, player)['plan'] == {'focus': 'build', 'pace': 'normal', 'price': 'usual'}
+
+
+def test_the_goal_is_the_next_step_and_its_countdown_is_right(fake_supabase, player):
+    _found(player)
+    S.apply_plan(player, {'focus': 'build'})
+    goal = S.run_card(player, 11)['startup']['goal']
+    assert goal['key'] == 'prototype' and goal['weeks']['build'] <= goal['weeks']['talk']
+    seen, w = [], 10
+    while 'prototype' not in seen:
+        w += 1
+        seen += S.settle_week(player, w)['events']
+    assert abs(w - 10 - goal['weeks']['build']) <= 1
+    after = S.view(player)['startup']
+    assert after['goal']['key'] == 'tester' and after['goal']['progress'] < .6
+    assert [p['key'] for p in after['path'] if p['done']] == ['idea', 'prototype']
+
+
+@pytest.mark.parametrize('change, key, says', [
+    ({'stage': 'fit', 'customers': 12}, 'stay', 'You have 12 of the 50 teams'),
+    ({'stage': 'fit', 'customers': 80, 'fit_weeks': 3}, 'stay', '3 of 8 good weeks'),
+    ({'stage': 'fit', 'customers': 80, 'fit_weeks': 0}, 'stay', '85%'),
+    ({'stage': 'grow', 'customers': 200}, 'grow', 'a year now'),
+])
+def test_the_goal_after_launch_says_what_is_missing(fake_supabase, player, change, key, says):
+    _found(player)
+    _row(fake_supabase, player)['state'].update(change)
+    goal = S.run_card(player, 11)['startup']['goal']
+    says = says.replace('teams', S.unit('software'))
+    assert goal['key'] == key and says in goal['line'] and 0 <= goal['progress'] <= 1
+
+
+def test_hardware_waiting_for_money_has_money_as_its_goal(fake_supabase, player):
+    _found(player, sector='hardware')
+    s = _row(fake_supabase, player)['state']
+    s.update(quality=45.0, milestones=['prototype', 'tester'])
+    goal = S.run_card(player, 11)['startup']['goal']
+    assert goal['key'] == 'production' and goal['weeks'] is None and '$72k' in goal['line']
+
+
+def test_the_card_opens_with_what_last_weeks_choice_did(fake_supabase, player):
+    _found(player)
+    assert S.run_card(player, 11)['startup']['happened'] is None
+    S.apply_plan(player, {'focus': 'build'})
+    S.settle_week(player, 11)
+    h = S.run_card(player, 12)['startup']['happened']
+    assert h['focus'] == 'build' and h['line'] == 'Last week you built: the product got better' and h['also'] is None
+    last = {'plan': {'focus': 'fix'}, 'new': 3, 'churned': 1, 'events': [], 'causes': [{'key': 'switch', 'label': 'changing plans slowed the team down', 'fact': True}]}
+    h = S._what_happened(_row(fake_supabase, player), last)
+    assert h['line'].endswith('you lost 1') and h['also'] == 'Changing plans slowed the team down'
+    assert S._what_happened(_row(fake_supabase, player), {**last, 'events': ['launch']})['line'] == 'Last week you looked after customers and you launched 🚀'
+
+
+def test_the_most_urgent_warning_comes_first(fake_supabase, player):
+    _found(player)
+    row = _row(fake_supabase, player)
+    row['state'].update(cash=-900.0, crunch={'week': 10, 'short': 900}, raising={'round': 'pre-seed', 'weeks_left': 3, 'size': 'standard'})
+    c = S.run_card(player, 11)['startup']
+    assert [a['key'] for a in c['alerts']] == ['crunch', 'raising'] and c['alerts'][0]['act'] and len(c['notes']) == 2
+
+
+def test_keeping_customers_also_makes_the_product_a_bit_better():
+    base = {'stage': 'fit', 'quality': 40.0, 'learning': 0}
+    power = E.team_power([])
+    step = {f: E.build_step(base, power, f, 1) for f in E.FOCUS}
+    assert step['sell'] == step['talk'] < step['fix'] < step['build'] * .6
+    early = {f: E.build_step({**base, 'stage': 'build'}, power, f, 1) for f in E.FOCUS}
+    assert early['fix'] == early['sell'] < early['talk'] < early['build']
+
+
+def test_learn_from_customers_says_when_its_been_a_while(fake_supabase, player):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s.update(stage='fit', week=20, last_talk=14)
+    c = S.run_card(player, 21)['startup']
+    learn = next(o for o in c['settings'][0]['options'] if o['key'] == 'talk')
+    assert learn['does'].startswith("It's been 6 weeks") and c['alerts'] == []
+
+
+def test_an_old_blitz_plan_doesnt_wake_up_at_launch(fake_supabase, player):
+    _found(player, mode='full')
+    row = _row(fake_supabase, player)
+    row['plan'] = {'focus': 'sell', 'pace': 'blitz', 'price': 'high'}
+    row['state']['quality'] = 29.5
+    S.settle_week(player, 11)
+    row = _row(fake_supabase, player)
+    assert row['stage'] == 'fit'
+    assert [x['value'] for x in S.run_card(player, 12)['startup']['settings']] == ['build', 'normal', 'usual']
+
+
+def test_a_plan_after_launch_is_left_alone(fake_supabase, player):
+    _found(player, mode='full')
+    row = _row(fake_supabase, player)
+    row['plan'] = {'focus': 'sell', 'pace': 'blitz', 'price': 'high'}
+    row['state'].update(stage='fit', customers=60, cash=90000)
+    S.settle_week(player, 11)
+    assert _row(fake_supabase, player)['plan'] == {'focus': 'sell', 'pace': 'blitz', 'price': 'high'}
+
+
+def test_the_live_company_drops_a_warning_once_its_dealt_with(fake_supabase, player):
+    _found(player)
+    _week(fake_supabase, player, 11)
+    _row(fake_supabase, player)['state'].update(cash=-900.0, crunch={'week': 10, 'short': 900})
+    card, live = S.run_card(player, 11)['startup'], S.view(player)['startup']
+    assert card['alerts'] == live['alerts'] and live['alerts'][0]['key'] == 'crunch' and card['week'] == live['week'] == 11
+    assert S.crunch_action(player, 'money', amount=2000)['startup']['alerts'] == []
+
+
+def test_serious_news_beats_rivals_and_every_reason_is_kept(fake_supabase, player):
+    _found(player)
+    fact = lambda k, l: {'key': k, 'label': l, 'fact': True}
+    last = {'plan': {'focus': 'sell'}, 'new': 4, 'churned': 2, 'events': [], 'causes': [
+        fact('new', '+4'), fact('rivals', 'rivals took some'), fact('salary', 'you skipped your salary'), fact('crunch', '3 people were let go')]}
+    h = S._what_happened(_row(fake_supabase, player), last)
+    assert h['also'] == '3 people were let go' and h['reasons'] == ['Rivals took some', 'You skipped your salary', '3 people were let go']
+
+
+def test_the_card_names_what_you_chose(fake_supabase, player):
+    _found(player)
+    card = S.run_card(player, 11)
+    assert card['choices'][0]['outcome'].startswith('This week you learn from customers.')
+    for o in card['startup']['settings'][0]['options']:
+        assert o['say'].split('.')[0] in S.apply_plan(player, {'focus': o['key']})
+    row = _row(fake_supabase, player)
+    row['mode'], row['state']['stage'] = 'full', 'fit'
+    assert 'at a blitz pace, with prices up 20%.' in S.apply_plan(player, {'pace': 'blitz', 'price': 'high'})
+
+
+def test_the_result_and_the_receipt_name_the_choice(fake_supabase, player, balance):
+    _found(player)
+    _week(fake_supabase, player, 11)
+    cards = week_service.state(player)['deck']['cards']
+    for c in cards:
+        out = week_service.choose(player, c['id'], 'left')['result']
+        if c['kind'] == 'startup':
+            assert out['label'] == 'Learn from customers' and out['focus'] == 'talk'
+    receipt = week_service.complete_week(player)['receipt']
+    assert 'Learn from customers' in [c['choice'] for c in receipt['cards']]

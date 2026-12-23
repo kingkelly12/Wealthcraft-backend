@@ -703,6 +703,16 @@ hires (+3 points of margin each, up to 3) are its lever.
 - A solo founder's median take from a ~$100M exit is about $41M (they keep about 40%). With a co-founder it's
   about half. Target: $30–45M for a solo founder.
 
+**Keep customers (fix) after launch.** It also puts 0.8 of a normal week into the product (sell and talk: 0.6, build: 1.6),
+so it counts toward the next stage. 150 founders per sector per policy on the same seeds, 0.6 → 0.8: good play shuts
+down 56.5% → 53.7% (just under the target band) and exits at $100M+ 13.3% → 14.8%; average play shuts down 46.5% → 46.9%;
+random 77.5% → 77.6%.
+
+**The card (what the player sees).** One goal, one question, one button. Before launch it offers only Build the product
+and Learn from customers: sell and fix do nothing without customers, and pace and price only touch marketing and
+sign-ups, so an old plan with any of them builds at a normal pace. After launch: Build, Find customers (sell), Keep
+customers (fix), Learn (talk). It opens with what last week's choice did, and shows the most urgent warning only.
+
 **The automated test** (tests/test_startup_balance.py) runs simulated founders (tests/startup_policies.py) on
 the real engine, so the tuned numbers are the numbers that play. It asserts the good-play targets, plus:
 - good play gets at least 1.8× the $100M+ exits of average play, and average beats random;

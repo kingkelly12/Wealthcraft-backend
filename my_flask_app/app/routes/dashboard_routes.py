@@ -68,6 +68,24 @@ def _homes_value(uid):
         return 0.0
 
 
+def _land_value(uid):
+    from app.game import land
+    try:
+        return float(land.total_value(uid))
+    except Exception as e:
+        logger.warning(f"Land value failed for {uid}: {e}")
+        return 0.0
+
+
+def _startup_value(uid):
+    from app.game import startup
+    try:
+        return float(startup.paper_value_of(uid))
+    except Exception as e:
+        logger.warning(f"Startup value failed for {uid}: {e}")
+        return 0.0
+
+
 @dashboard_bp.route('/consolidated/', methods=['GET'])
 @require_auth
 def get_consolidated_dashboard(current_user_id: str):
@@ -110,7 +128,8 @@ def get_consolidated_dashboard(current_user_id: str):
 
         # Every read below is independent: make them all at once (was 15 trips one after another).
         (profile_res, balance_res, assets_res, liabilities_res, loans_res, jobs_res, rental_res,
-         mission_progress_res, completed_missions_res, top_players, news_res, homes_value) = parallel(
+         mission_progress_res, completed_missions_res, top_players, news_res, homes_value,
+         land_value, startup_value) = parallel(
             lambda: supabase.table('profiles').select('*').in_('user_id', user_ids).execute(),
             lambda: supabase.table('user_balances').select('current_balance').in_('user_id', user_ids).execute(),
             lambda: supabase.table('user_assets').select('*').in_('user_id', user_ids).execute(),
@@ -125,6 +144,8 @@ def get_consolidated_dashboard(current_user_id: str):
             q(leaderboard),
             q(lambda: news(limit=10, columns='id, headline, body, analyst_tip, category, created_at, sentiment')),
             lambda: _homes_value(current_user_id),
+            lambda: _land_value(current_user_id),
+            lambda: _startup_value(current_user_id),
         )
 
         if not profile_res.data:
@@ -175,6 +196,9 @@ def get_consolidated_dashboard(current_user_id: str):
                 'portfolio': assets,
                 # Homes you own, at today's value (they count towards net worth).
                 'homes_value': homes_value,
+                # Plots, and a founder's shares: also in net worth (ProfileService.recalculate_net_worth).
+                'land_value': land_value,
+                'startup_value': startup_value,
                 'liabilities': all_liabilities,
                 'jobs': jobs,
                 'rental': rental,
