@@ -151,11 +151,12 @@ def _waiting(uid, character):
         .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute().data or []
 
 
-def send(uid, character, body, week=None, replies=None, from_player=False, push_due_at=None, keep=False):
+def send(uid, character, body, week=None, replies=None, from_player=False, push_due_at=None, keep=False, hold=True):
     """
     A text. A question (one with replies) waits its turn: if this person already has a question you
     haven't answered, it's held and arrives when you answer (release_next). Returns None when it was
     skipped (MAX_HELD already waiting). keep=True: never skipped (Jordan's matchmaking question).
+    hold=False: arrives now, whatever else is waiting (Staybnb guests are different people).
     """
     row = {
         'user_id': str(uid), 'character': character, 'week': week, 'body': body,
@@ -163,7 +164,7 @@ def send(uid, character, body, week=None, replies=None, from_player=False, push_
         'read_at': datetime.now(timezone.utc).isoformat() if from_player else None,
         'created_at': datetime.now(timezone.utc).isoformat(),
     }
-    if replies and not from_player:
+    if replies and not from_player and hold:
         waiting = _waiting(uid, character)
         if waiting:
             if sum(1 for w in waiting if w.get('held')) >= MAX_HELD and not keep:

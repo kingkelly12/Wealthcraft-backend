@@ -32,7 +32,8 @@ def _run(fn, *args, **kwargs):
 
 
 def _body():
-    return request.get_json(silent=True) or {}
+    b = request.get_json(silent=True)
+    return b if isinstance(b, dict) else {}
 
 
 @staybnb_bp.route('/', methods=['GET'])

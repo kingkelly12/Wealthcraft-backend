@@ -408,6 +408,7 @@ def test_running_out_of_cash_brings_a_crunch_and_an_undecided_one_cuts_the_team(
 def test_shutting_down_gives_a_post_mortem_and_founder_experience(fake_supabase, player):
     _found(player)
     _hire(fake_supabase, player, 4)
+    _row(fake_supabase, player)['state']['age_weeks'] = 40
     out = S.close(player, 'shutdown')
     assert out['startup'] is None and out['outcome']['lessons']
     assert any('hired 4 people' in x for x in out['outcome']['lessons'])
@@ -975,3 +976,606 @@ def test_a_late_renewal_answer_says_they_have_gone(fake_supabase, player):
     S.apply_reply(player, {'id': 'm1', 'week': 70}, {'id': 'a', 'fx': {'startup': row['id'], 'big_renew': 'discount', 'client': 'An airline'}})
     assert fake_supabase.rows('cast_messages')[-1]['body'] == '🏢 Too late: an airline already went with a rival.'
     assert s.get('big') is None
+
+
+# --- the first review: what could go wrong before anyone had played it ------------------------------------
+
+def _in_crunch(fake, uid, short, team):
+    _found(uid, money=1000)
+    _hire(fake, uid, team)
+    row = _row(fake, uid)
+    row['state'].update(cash=-float(short), crunch={'week': 11, 'short': short, 'bridge': None, 'acquihire': None, 'team_was': team})
+    return row
+
+
+def _last(fake, uid):
+    return [r for r in fake.rows('startups') if r['founder_id'] == uid][-1]
+
+
+@pytest.mark.parametrize('team', [0, 5])
+def test_a_round_signed_in_a_crunch_ends_it(fake_supabase, player, team):
+    row = _in_crunch(fake_supabase, player, 3000, team)
+    row['offers'] = [{'id': 'o1', 'kind': 'term_sheet', 'round': 'pre-seed', 'round_label': 'Pre-seed', 'investor': 'X', 'expires_week': 14,
+                      'terms': {'post': 1.5e6, 'pre': 1.35e6, 'dil': .1, 'amount': 150000, 'pref_multiple': 1}, 'perk': 'n', 'perk_fx': [None, 0]}]
+    assert S.respond(player, 'o1', 'sign')['startup']['crunch'] is None
+    S.settle_week(player, 12)
+    assert _last(fake_supabase, player)['status'] == 'running' and len(_last(fake_supabase, player)['team']) == team
+
+
+def test_money_that_arrived_any_other_way_ends_the_crunch_at_the_weeks_end(fake_supabase, player):
+    _in_crunch(fake_supabase, player, 500, 0)['state']['cash'] = 9000.0
+    S.settle_week(player, 12)
+    assert _last(fake_supabase, player)['status'] == 'running'
+
+
+def test_cutting_the_team_yourself_is_never_worse_than_ignoring_the_crunch(fake_supabase, player):
+    _in_crunch(fake_supabase, player, 900, 5)
+    assert S.view(player)['startup']['crunch']['cut_needed'] == 3 and S.view(player)['startup']['crunch']['if_ignored'] == 'cut'
+    out = S.crunch_action(player, 'cut', people=['p0'])
+    assert out['startup']['crunch']['cut_needed'] == 2 and '2 more' in out['said']         # one isn't enough
+    S.fire(player, 'p1')                                                                  # "Let go" on the team list counts too
+    out = S.crunch_action(player, 'cut', people=['p2'])
+    assert out['startup']['crunch'] is None and len(out['startup']['team']) == 2
+    S.settle_week(player, 12)
+    assert _last(fake_supabase, player)['status'] == 'running' and len(_last(fake_supabase, player)['team']) == 2
+
+
+def test_letting_the_whole_team_go_keeps_the_company(fake_supabase, player):
+    _in_crunch(fake_supabase, player, 900, 2)
+    S.crunch_action(player, 'cut', people=['p0', 'p1'])
+    S.settle_week(player, 12)
+    assert _last(fake_supabase, player)['status'] == 'running'
+
+
+def test_a_hole_too_deep_for_a_cut_says_the_company_will_close(fake_supabase, player):
+    _in_crunch(fake_supabase, player, 50000, 2)
+    c = S.view(player)['startup']['crunch']
+    assert c['if_ignored'] == 'close' and c['cut_needed'] is None
+    assert 'too much for a cut' in S.crunch_action(player, 'cut', people=['p0'])['said']
+
+
+def test_a_sale_that_cannot_be_paid_is_tried_again(fake_supabase, player, balance, monkeypatch):
+    _found(player)
+    _closing(fake_supabase, player, ends=12)
+    _fix(monkeypatch, .99)
+    real, before = S._pay_founder, balance['amount']
+    monkeypatch.setattr(S, '_pay_founder', lambda *a: (_ for _ in ()).throw(RuntimeError('db blip')))
+    S.settle_week(player, 12)
+    assert _row(fake_supabase, player)['state']['closing'] and balance['amount'] == before
+    monkeypatch.setattr(S, '_pay_founder', real)
+    assert 'sold' in S.settle_week(player, 13)['events']
+    assert balance['amount'] > before and _last(fake_supabase, player)['outcome']['you_got'] > 0
+
+
+def test_two_requests_at_once_never_lose_money(fake_supabase, player, balance, monkeypatch):
+    import copy
+    balance['amount'] = Decimal('50000')
+    _found(player)
+    mine, theirs = balance['amount'], _row(fake_supabase, player)['state']['cash']
+    current, take, hit = S.current, S._take_from_founder, []
+    monkeypatch.setattr(S, 'current', lambda u: copy.deepcopy(current(u)))
+
+    def slow(*a):
+        if not hit:
+            hit.append(1)
+            S.money_in(player, 5000)            # the other request lands in between
+        return take(*a)
+    monkeypatch.setattr(S, '_take_from_founder', slow)
+    with pytest.raises(S.StartupError) as e:
+        S.money_in(player, 5000)
+    assert e.value.code == 'BUSY'
+    assert mine - balance['amount'] == 5000 and _row(fake_supabase, player)['state']['cash'] - theirs == 5000
+
+
+def test_a_renewal_waiting_behind_another_text_doesnt_run_out(fake_supabase, player, monkeypatch):
+    _found(player)
+    row = _row(fake_supabase, player)
+    s = row['state']
+    s.update(stage='grow', customers=1000, big={'name': 'An airline', 'week_rev': 1000.0, 'since': 10, 'renewal': 60})
+    S._text(player, 'an older question', 59, replies=[{'id': 'a', 'label': 'x'}])
+    S._big_after(player, row, s, _Dice(.99), 60)
+    ask = fake_supabase.rows('cast_messages')[-1]
+    assert ask['held'] and s['big']['renew_asked'] == 60
+    S._big_before(player, row, s, _Dice(.99), 70, [])
+    assert s['big']                                                  # they can't leave over a question you never got
+    ask.update(held=False, week=70)
+    S._big_before(player, row, s, _Dice(.99), 73, [])
+    assert s['big']
+    S._big_before(player, row, s, _Dice(.99), 74, [])
+    assert s['big'] is None
+
+
+def test_a_renewal_that_could_not_be_sent_is_asked_again(fake_supabase, player, monkeypatch):
+    _found(player)
+    row = _row(fake_supabase, player)
+    row['state'].update(stage='grow', customers=1000, big={'name': 'An airline', 'week_rev': 1000.0, 'since': 10, 'renewal': 60})
+    monkeypatch.setattr(S, '_text', lambda *a, **k: None)
+    S._big_after(player, row, row['state'], _Dice(.99), 60)
+    assert not row['state']['big'].get('renew_asked')
+
+
+def test_hardware_short_of_its_production_run_is_told(fake_supabase, player, balance):
+    balance['amount'] = Decimal('100000')
+    _found(player, sector='hardware', money=30000)
+    _row(fake_supabase, player)['state']['quality'] = 60.0
+    for w in range(11, 24):
+        S.settle_week(player, w)
+    told = [m for m in fake_supabase.rows('cast_messages') if 'production run' in m['body']]
+    assert len(told) == 1 and '$72,000' in told[0]['body']
+    v = S.view(player)['startup']
+    assert '$72,000 in the bank' in v['gate'] and v['progress'] < 1
+    S.money_in(player, 60000)
+    S.settle_week(player, 24)
+    assert _row(fake_supabase, player)['state']['stage'] == 'fit'
+
+
+def test_the_two_year_question_goes_once_its_answered_by_the_company(fake_supabase, player):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s.update(two_year={'week': 100, 'years': 2, 'stage': 'fit'}, stage='grow', customers=500.0)
+    assert S.view(player)['startup']['two_year'] is None
+    assert not [n for n in S.run_card(player, 200)['startup']['notes'] if 'years without' in n]
+    s.update(stage='fit')
+    assert S.view(player)['startup']['two_year']
+    S.pivot(player, S.pivot_ideas(player)[0][0]['index'])
+    assert S.view(player)['startup']['two_year'] is None
+
+
+def test_zero_morale_is_zero_not_a_fresh_start(fake_supabase, player):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s.update(morale=0, conf=0, brand=0)
+    v = S.view(player)['startup']
+    assert v['morale'] == 0 and v['brand'] == 0
+    S.settle_week(player, 11)
+    s = _row(fake_supabase, player)['state']
+    assert s['morale'] == pytest.approx(3.5) and s['conf'] == 0
+
+
+def test_founder_experience_takes_a_quarter_of_running_a_company(fake_supabase, player, balance):
+    out = (_found(player), S.close(player, 'shutdown'))[1]
+    assert 'in its first week' in out['said'] and fake_supabase.rows('player_founder')[0]['experience'] == 0
+    assert 'too soon' in fake_supabase.rows('cast_messages')[-1]['body']
+    _found(player, name='Second')
+    _row(fake_supabase, player)['state']['age_weeks'] = 13
+    assert 'after 13 weeks' in S.close(player, 'shutdown')['said'] and fake_supabase.rows('player_founder')[0]['experience'] == 1
+
+
+def test_the_licence_shows_its_own_progress_and_fee():
+    s = dict(sector='fintech', stage='fit', fit_weeks=15, customers=80, quality=70, licence=False, licence_weeks=7)
+    share, line = E.stage_progress(s, E.team_power([]))
+    assert 'week 7 of 13' in line and '$40,000' in line and share < 1
+    assert '$40,000' in L.STAGE_SAY['licence_applied'] and '$40,000' in L.STAGE_SAY['licence_failed']
+
+
+def test_the_round_being_raised_has_a_name_and_series_c_says_what_it_needs(fake_supabase, player):
+    _found(player)
+    assert S.start_raise(player)['startup']['funding']['raising']['label'] == 'Pre-seed'
+    s = {'sector': 'software', 'stage': 'lead', 'customers': 10000.0, 'rounds_done': ['A', 'B'], 'week': 300}
+    assert '$50M' in E.can_raise(s, 'full')[1]
+
+
+def test_an_old_companys_texts_dont_count_against_the_next_one(fake_supabase, player):
+    _found(player)
+    old = _row(fake_supabase, player)['id']
+    S._text(player, 'Q', 10, replies=[{'id': 'a', 'label': 'x', 'fx': {'startup': old}}])
+    S.close(player, 'shutdown')
+    q = next(m for m in fake_supabase.rows('cast_messages') if m['body'] == 'Q')
+    assert q['replied_with'] == '_none'
+    q.update(replied_with=None, read_at='x')          # one left over from before this was cleaned up
+    _found(player, name='Second')
+    S._expire_texts(player, 20)
+    assert not _row(fake_supabase, player)['state'].get('ignored') and q['replied_with'] == '_none'
+
+
+# --- the road to launch and customer interviews (section 28) ----------------------------------------------
+
+def _weeks_until(uid, fake, stage='fit', focus=None, limit=60):
+    """Play weeks until the company reaches a stage. Returns how many, and the receipts' events in order."""
+    seen = []
+    for w in range(11, 11 + limit):
+        _week(fake, uid, w)
+        if focus:
+            S.apply_plan(uid, {'focus': focus})
+        seen += S.settle_week(uid, w)['events']
+        if _row(fake, uid)['state']['stage'] == stage:
+            return w - 10, seen
+    return None, seen
+
+
+@pytest.mark.parametrize('focus, most', [('build', 13), ('talk', 18)])
+def test_a_solo_side_project_launches_within_days_with_steps_on_the_way(fake_supabase, player, focus, most):
+    _found(player)
+    weeks, events = _weeks_until(player, fake_supabase, focus=focus)
+    assert 6 <= weeks <= most
+    assert events == ['prototype', 'tester', 'launch']
+
+
+def test_the_first_paying_customer_comes_after_launch_and_once(fake_supabase, player):
+    _found(player)
+    weeks, _ = _weeks_until(player, fake_supabase, focus='build')
+    events = [e for w in range(11 + weeks, 17 + weeks) for e in S.settle_week(player, w)['events']]
+    assert events.count('paying') == 1
+    assert 'paying' in [c['key'] for c in S.view(player)['startup']['celebrate']]
+
+
+def test_the_card_and_screen_say_how_far_launch_is(fake_supabase, player):
+    _found(player)
+    S.apply_plan(player, {'focus': 'build'})
+    v = S.view(player)['startup']
+    assert [r['key'] for r in v['road'] if r['done']] == ['idea']
+    weeks, _ = _weeks_until(player, fake_supabase)
+    assert abs(weeks - v['launch_weeks']) <= 1
+    v = S.view(player)['startup']
+    assert v['road'] is None and v['launch_weeks'] is None
+    assert S.run_card(player, 60)['startup']['interviews_left'] == 1
+
+
+def _ask(uid, grade):
+    """Ask this week's question of one kind. Returns the reply."""
+    iv = S.view(uid)['startup']['interview']
+    bank = {'good': L.ASK_GOOD, 'ok': L.ASK_OK, 'bad': L.ASK_BAD}[grade]
+    q = next(q for q in iv['questions'] if q['text'] in [b[1] for b in bank])
+    return S.interview(uid, iv['token'], q['id'])
+
+
+def test_every_interview_question_has_its_answers_and_a_why():
+    keys = [q[0] for q in L.ASK_GOOD + L.ASK_OK + L.ASK_BAD]
+    assert len(keys) == len(set(keys))
+    for q in L.ASK_GOOD:
+        assert all(set(by) == {'any', 'biz', 'solo', 'home'} for by in q[2].values())
+        assert set(q[2]) == {'yes', 'maybe', 'no'} and q[3]
+        assert all(len(L.answers_for(q[2][h], k)) >= 3 for h in q[2] for k in ('biz', 'solo', 'home'))
+    every = [a for q in L.ASK_GOOD for by in q[2].values() for lines in by.values() for a in lines] + [a for q in L.ASK_OK + L.ASK_BAD for a in q[2]]
+    assert len(every) == len(set(every))
+    ideas = {i[0] for bank in (L.IDEAS, L.PROVEN_IDEAS_BY_SECTOR) for deal in bank.values() for i in deal}
+    assert L.HOME_IDEAS | L.SOLO_IDEAS <= ideas and not L.HOME_IDEAS & L.SOLO_IDEAS
+    assert all(len(q[2]) >= 2 and q[3] for q in L.ASK_OK + L.ASK_BAD)
+
+
+def _card(fake, uid, week, chosen='left'):
+    fake.rows('player_weeks').append({'id': f'w{week}', 'user_id': uid, 'week': week, 'version': 1, 'status': 'open',
+                                      'cards': [{'id': 'c1', 'kind': 'startup', 'chosen': chosen, 'startup': {}}]})
+
+
+def test_the_questions_dont_give_away_which_is_good(fake_supabase, player):
+    _found(player)
+    iv = S.view(player)['startup']['interview']
+    assert iv['left'] == 2 and len(iv['questions']) == 3 and iv['person']        # a new company starts on Talk to customers
+    assert all(set(q) == {'id', 'text'} for q in iv['questions'])
+    assert S.view(player)['startup']['interview'] == iv                          # looking again changes nothing
+
+
+def test_a_good_question_teaches_more_and_a_bad_one_gets_a_polite_yes(fake_supabase, player):
+    _found(player)
+    good = _ask(player, 'good')['interview_result']
+    bad = _ask(player, 'bad')['interview_result']
+    assert good['learned'] > 5 * bad['learned'] and good['heard'] in ('yes', 'maybe', 'no') and bad['heard'] is None and bad['why']
+    iv = S.view(player)['startup']['interview']
+    assert iv['left'] == 0 and iv['questions'] == [] and sum(iv['heard'].values()) == 1 and len(iv['notes']) == 2
+    with pytest.raises(S.StartupError) as e:
+        S.interview(player, '10:2', 'a')
+    assert e.value.code == 'NO_INTERVIEW'
+    _week(fake_supabase, player, 11)
+    assert S.view(player)['startup']['interview']['left'] == 1                   # last week's focus doesn't count
+    _card(fake_supabase, player, 11)
+    assert S.view(player)['startup']['interview']['left'] == 2
+
+
+def test_a_double_tap_asks_one_question(fake_supabase, player):
+    _found(player)
+    token = S.view(player)['startup']['interview']['token']
+    S.interview(player, token, 'a')
+    with pytest.raises(S.StartupError) as e:
+        S.interview(player, token, 'a')
+    assert e.value.code == 'MOVED_ON' and len(_row(fake_supabase, player)['state']['interview']['notes']) == 1
+
+
+@pytest.mark.parametrize('pmf, truth', [(.95, 'yes'), (.02, 'no')])
+def test_good_questions_mostly_tell_the_truth_about_the_idea(fake_supabase, player, pmf, truth):
+    _found(player)
+    _row(fake_supabase, player)['state']['pmf'] = pmf
+    for w in range(11, 41):
+        _week(fake_supabase, player, w)
+        _ask(player, 'good')
+    heard = S.view(player)['startup']['interview']['heard']
+    assert heard[truth] >= 18 and heard[{'yes': 'no', 'no': 'yes'}[truth]] == 0
+    assert _row(fake_supabase, player)['state']['learning'] <= E.INTERVIEW_CAP      # chatting only goes so far
+
+
+def test_interviews_count_as_talking_and_stop_after_fit(fake_supabase, player):
+    _found(player)
+    S.apply_plan(player, {'focus': 'build'})
+    _week(fake_supabase, player, 11)
+    _ask(player, 'good')
+    S.settle_week(player, 11)
+    s = _row(fake_supabase, player)['state']
+    assert s['talk_weeks'] == 1 and s['last_talk'] == 11
+    s.update(stage='grow', customers=100.0)
+    assert S.view(player)['startup']['interview'] is None and S.run_card(player, 12)['startup']['interviews_left'] == 0
+
+
+def test_a_pivot_forgets_what_people_said_about_the_old_idea(fake_supabase, player):
+    _found(player)
+    _ask(player, 'good')
+    S.pivot(player, S.pivot_ideas(player)[0][0]['index'])
+    iv = S.view(player)['startup']['interview']
+    assert sum(iv['heard'].values()) == 0 and iv['notes'] == [] and iv['left'] == 1
+
+
+def test_the_interview_route(client, auth_headers, fake_supabase, player):
+    _found(player)
+    iv = client.get('/api/startup/', headers=auth_headers).get_json()['data']['startup']['interview']
+    res = client.post('/api/startup/interview/', json={'token': iv['token'], 'choice': 'b'}, headers=auth_headers)
+    assert res.status_code == 200 and res.get_json()['data']['interview_result']['answer']
+    assert client.post('/api/startup/interview/', json={}, headers=auth_headers).status_code == 409
+
+
+def test_a_later_round_ends_when_you_go_part_time(fake_supabase, player):
+    _found(player, mode='full')
+    row = _row(fake_supabase, player)
+    row['state'].update(stage='fit', customers=50.0, raising={'round': 'seed', 'weeks_left': 8, 'size': 'standard'})
+    row['offers'] = [{'id': 'o1', 'kind': 'term_sheet', 'round': 'seed', 'round_label': 'Seed', 'investor': 'X', 'expires_week': 14,
+                      'terms': {'post': 9e6, 'pre': 7.5e6, 'dil': .17, 'amount': 1.5e6, 'pref_multiple': 1}, 'perk': 'n', 'perk_fx': [None, 0]}]
+    sheet = dict(row['offers'][0])
+    out = S.set_mode(player, 'side')
+    assert 'Seed round is off' in out['said'] and out['startup']['offers'] == [] and out['startup']['funding']['raising'] is None
+    row = _row(fake_supabase, player)
+    row['offers'] = [sheet]                          # one that was already there from before
+    with pytest.raises(S.StartupError) as e:
+        S.respond(player, 'o1', 'sign')
+    assert e.value.code == 'FULL_TIME_ONLY'
+    row['state']['raising'], row['mode'] = {'round': 'pre-seed', 'weeks_left': 8, 'size': 'standard'}, 'full'
+    assert S.set_mode(player, 'side')['startup']['funding']['raising']['round'] == 'pre-seed'     # a pre-seed goes on
+
+
+def test_a_hardware_company_gets_no_launch_date_until_it_can_pay_for_production(fake_supabase, player):
+    _found(player, sector='hardware')
+    assert S.view(player)['startup']['launch_weeks'] is None
+    _row(fake_supabase, player)['state']['cash'] = E.production_need('hardware')
+    assert S.view(player)['startup']['launch_weeks'] > 0
+
+
+# --- what the second look found -------------------------------------------------------------------------
+
+@pytest.mark.parametrize('sector', ['software', 'consumer', 'fintech', 'logistics'])
+def test_a_pivot_right_after_launch_only_delays_the_first_paying_customer(fake_supabase, player, sector):
+    _found(player, sector=sector)
+    weeks, _ = _weeks_until(player, fake_supabase, focus='build')
+    S.pivot(player, S.pivot_ideas(player)[0][0]['index'])
+    s = _row(fake_supabase, player)['state']
+    s.update(cash=50000.0, customers=.01)
+    first = S.settle_week(player, 11 + weeks)['events']
+    assert ('paying' in first) == (_row(fake_supabase, player)['state']['customers'] >= 1)      # (a lucky week can bring one)
+    _row(fake_supabase, player)['state']['customers'] = 6.0
+    events = first + [e for w in range(12 + weeks, 16 + weeks) for e in S.settle_week(player, w)['events']]
+    assert events.count('paying') == 1
+
+
+def test_a_company_from_before_milestones_gets_no_late_first_customer(fake_supabase, player):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s.pop('milestones', None)
+    s.update(stage='fit', customers=30.0, weeks_in_stage=20)
+    assert S.settle_week(player, 11)['events'] == []
+
+
+def test_a_pivot_before_launch_takes_back_the_steps_the_product_no_longer_reaches(fake_supabase, player):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s.update(quality=22.0, milestones=['prototype', 'tester'])
+    S.pivot(player, S.pivot_ideas(player)[0][0]['index'])
+    assert [r['key'] for r in S.view(player)['startup']['road'] if r['done']] == ['idea', 'prototype']
+
+
+def test_the_card_has_a_countdown_for_every_focus(fake_supabase, player):
+    _found(player)
+    c = S.run_card(player, 11)['startup']
+    assert set(c['launch_by_focus']) == set(E.FOCUS) and c['launch_by_focus']['build'] < c['launch_by_focus']['talk'] < c['launch_by_focus']['sell']
+    assert c['launch_by_focus']['talk'] == c['launch_weeks']
+    _row(fake_supabase, player)['state']['stage'] = 'fit'
+    assert S.run_card(player, 11)['startup']['launch_by_focus'] is None
+
+
+def test_interviews_repeat_an_answer_only_after_the_others(fake_supabase, player):
+    _found(player)
+    _row(fake_supabase, player)['state'].update(stage='fit', pmf=.02)
+    said = []
+    for w in range(11, 63):
+        _week(fake_supabase, player, w)
+        said.append(_ask(player, 'good')['interview_result']['answer'])
+    assert max(said.count(a) for a in said) <= 4 and len(set(said)) >= 20
+    assert all(a not in said[max(0, i - 6):i] for i, a in enumerate(said))
+
+
+def test_answers_suit_the_customer():
+    assert L.customer_kind('consumer', 'voice_notes') == 'home' and L.customer_kind('logistics', 'food_delivery') == 'home'
+    assert L.customer_kind('software', 'salon_book') == 'biz'
+    assert L.customer_kind('fintech', 'boda_loans') == 'solo' and L.customer_kind('logistics', 'milk_route') == 'solo'
+    solo = ' '.join(a for q in L.ASK_GOOD for by in q[2].values() for a in L.answers_for(by, 'solo')).lower()
+    assert not any(w in solo for w in ('accountant', 'assistant', 'my team', 'invoice', 'electricity', 'spreadsheet'))
+    cost = next(q for q in L.ASK_GOOD if q[0] == 'cost')[2]['yes']
+    assert not any('customer' in a for a in L.answers_for(cost, 'home')) and any('customer' in a for a in L.answers_for(cost, 'biz'))
+
+
+def test_talk_weeks_count_the_founding_week_once_and_never_a_pivot(fake_supabase, player):
+    _found(player)                                      # founded in week 10
+    _ask(player, 'good')
+    _ask(player, 'ok')
+    state = lambda: _row(fake_supabase, player)['state']
+    assert state()['talk_weeks'] == 1
+    _week(fake_supabase, player, 11)
+    S.apply_plan(player, {'focus': 'build'})
+    S.pivot(player, S.pivot_ideas(player)[0][0]['index'])
+    S.settle_week(player, 11)
+    assert state()['talk_weeks'] == 1
+    _week(fake_supabase, player, 12)
+    S.apply_plan(player, {'focus': 'talk'})
+    _ask(player, 'good')
+    S.settle_week(player, 12)
+    assert state()['talk_weeks'] == 2                   # the interview and the focus are the same week
+
+
+def test_a_second_person_talks_only_once_this_weeks_card_says_talk(fake_supabase, player):
+    _found(player)
+    _week(fake_supabase, player, 11)
+    _ask(player, 'good')
+    iv = S.view(player)['startup']['interview']
+    assert iv['left'] == 0 and "this week's card" in iv['more']
+    _card(fake_supabase, player, 11)
+    assert S.view(player)['startup']['interview']['left'] == 1
+    S.apply_plan(player, {'focus': 'build'})
+    iv = S.view(player)['startup']['interview']
+    assert iv['left'] == 0 and iv['more'] == 'More people will talk to you next week.'
+
+
+# --- nothing changes the company while its week is worked out -------------------------------------------
+
+SHEET = {'id': 'o1', 'kind': 'term_sheet', 'round': 'seed', 'round_label': 'Seed', 'investor': 'X', 'expires_week': 14,
+         'terms': {'post': 9e6, 'pre': 7.5e6, 'dil': .17, 'amount': 1.5e6, 'pref_multiple': 1}, 'perk': 'n', 'perk_fx': [None, 0]}
+
+
+def _meanwhile(monkeypatch, act):
+    """Run `act` in the middle of the settlement, each request with its own copy of the company, as in Postgres."""
+    import copy
+    now, real, got = S.current, E.week, []
+
+    def week(*a):
+        if not got:
+            try:
+                got.append(act())
+            except S.StartupError as e:
+                got.append(e.code)
+        return real(*a)
+    monkeypatch.setattr(S, 'current', lambda uid: copy.deepcopy(now(uid)))
+    monkeypatch.setattr(E, 'week', week)
+    return got
+
+
+@pytest.mark.parametrize('name, act', [
+    ('sign', lambda u: S.respond(u, 'o1', 'sign')), ('pivot', lambda u: S.pivot(u, S.pivot_ideas(u)[0][0]['index'])),
+    ('money', lambda u: S.money_in(u, 1000)), ('interview', lambda u: _ask(u, 'good')), ('shutdown', lambda u: S.close(u)),
+    ('mode', lambda u: S.set_mode(u, 'side')), ('raise', lambda u: S.start_raise(u))])
+def test_anything_done_during_the_settlement_is_refused_and_works_once_after(fake_supabase, player, balance, monkeypatch, name, act):
+    _found(player, mode='full')
+    _week(fake_supabase, player, 11)
+    row = _row(fake_supabase, player)
+    row['state'].update(stage='fit', customers=50.0)
+    if name == 'sign':
+        row['state']['raising'] = {'round': 'seed', 'weeks_left': 8, 'size': 'standard'}
+        row['offers'] = [dict(SHEET, terms=dict(SHEET['terms']))]
+    before, log = balance['amount'], len(balance['log'])
+    got = _meanwhile(monkeypatch, lambda: act(player))
+    assert S.settle_week(player, 11)
+    row = _row(fake_supabase, player)
+    assert got == ['BUSY'] and balance['amount'] == before and len(balance['log']) == log        # no money moved, not even back
+    assert row['state']['week'] == 11 and 'settling' not in row['state'] and not row['state'].get('pivots')
+    act(player)
+    if name == 'sign':
+        with pytest.raises(S.StartupError):
+            act(player)
+        row = _row(fake_supabase, player)
+        assert len(row['rounds']) == 1 and 1.4e6 < row['state']['cash'] < 1.6e6
+
+
+def test_a_week_that_fails_lets_go_of_the_company(fake_supabase, player, monkeypatch):
+    _found(player)
+    _week(fake_supabase, player, 11)
+    with monkeypatch.context() as m:
+        m.setattr(E, 'week', lambda *a: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            S.settle_week(player, 11)
+    assert 'settling' not in _row(fake_supabase, player)['state']
+    assert _ask(player, 'good')['interview_result']
+
+
+def test_a_hold_left_by_a_crash_runs_out_and_never_blocks_the_next_week_or_a_new_life(fake_supabase, player):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s['settling'] = S._now()
+    with pytest.raises(S.StartupError) as e:
+        S.money_in(player, 1000)
+    assert e.value.code == 'BUSY' and 'worked out' in e.value.message
+    assert S.settle_week(player, 11) and 'settling' not in _row(fake_supabase, player)['state']
+    _row(fake_supabase, player)['state']['settling'] = '2020-01-01T00:00:00+00:00'
+    assert S.money_in(player, 1000)['said']
+    _row(fake_supabase, player)['state']['settling'] = S._now()
+    S.reset_for_new_life(player)
+    assert S.current(player) is None
+
+
+def test_a_change_just_before_the_settlement_is_in_it(fake_supabase, player, monkeypatch):
+    """The settlement holds the newest company, even when something was saved between its read and its hold."""
+    import copy
+    _found(player)
+    _week(fake_supabase, player, 11)
+    now, real, hit = S.current, S._start_settling, []
+    monkeypatch.setattr(S, 'current', lambda uid: copy.deepcopy(now(uid)))
+
+    def late(uid, row):
+        if not hit:
+            hit.append(1)
+            S.money_in(uid, 1000)
+        return real(uid, row)
+    monkeypatch.setattr(S, '_start_settling', late)
+    before = float(now(player)['state']['put_in'])
+    S.settle_week(player, 11)
+    assert _row(fake_supabase, player)['state']['put_in'] == before + 1000
+
+
+def test_a_text_answered_during_the_settlement_waits_and_counts(fake_supabase, player, monkeypatch):
+    import copy
+    _found(player)
+    now = S.current
+    monkeypatch.setattr(S, 'current', lambda uid: copy.deepcopy(now(uid)))
+    s = _row(fake_supabase, player)['state']
+    s['settling'], waits = S._now(), []
+
+    def sleep(t):
+        waits.append(t)
+        _row(fake_supabase, player)['state'].pop('settling', None)
+    monkeypatch.setattr(S.time, 'sleep', sleep)
+    S.apply_reply(player, {'id': 'm', 'week': 10}, {'id': 'a', 'fx': {'startup': _row(fake_supabase, player)['id'], 'brand': 5}})
+    assert len(waits) == 1 and _row(fake_supabase, player)['state']['brand'] == 55
+
+
+@pytest.mark.parametrize('case', ['plain', 'pivot', 'raising', 'tired', 'switch'])
+@pytest.mark.parametrize('focus', ['build', 'talk'])
+def test_the_countdown_counts_what_slows_the_team(fake_supabase, player, case, focus):
+    _found(player)
+    s = _row(fake_supabase, player)['state']
+    s['cash'] = 200000.0
+    if case == 'pivot':
+        s['quality'] = 22.0
+        S.pivot(player, S.pivot_ideas(player)[0][0]['index'])
+    s = _row(fake_supabase, player)['state']
+    s.update({'raising': {'raising': {'round': 'pre-seed', 'weeks_left': 3, 'size': 'standard'}}, 'tired': {'morale': 20},
+              'switch': {'last_focus': 'sell'}}.get(case, {}))
+    said = S.run_card(player, 11)['startup']['launch_by_focus'][focus]
+    weeks, _ = _weeks_until(player, fake_supabase, focus=focus)
+    assert abs(weeks - said) <= 1
+
+
+def test_the_card_counts_the_interviews_you_did(fake_supabase, player, monkeypatch):
+    _found(player)
+    assert S.run_card(player, 11)['startup']['interviews_done'] == 0
+    _week(fake_supabase, player, 11)
+    _card(fake_supabase, player, 11)
+    reads, real = [], S._Deck.row.fget
+    monkeypatch.setattr(S._Deck, 'row', property(lambda d: (reads.append(1) if d._row is None else None, real(d))[1]))
+    card = lambda: fake_supabase.rows('player_weeks')[-1]['cards'][0]
+    iv = S.view(player)['startup']['interview']
+    assert len(reads) == 1
+    S.interview(player, iv['token'], 'a')
+    assert len(reads) == 2 and card()['startup']['interviews_done'] == 1 and card()['chosen'] == 'left'
+    _ask(player, 'ok')
+    assert card()['startup']['interviews_done'] == 2
+
+
+def test_playing_the_card_says_two_customers_will_talk(fake_supabase, player):
+    _found(player)
+    assert 'Two customers' in S.run_card(player, 11)['choices'][0]['outcome']
+    assert 'Two customers' not in S.apply_plan(player, {'focus': 'build'})
+    assert 'Two customers' in S.apply_plan(player, {'focus': 'talk'})
+    _row(fake_supabase, player)['state']['stage'] = 'grow'
+    assert 'Two customers' not in S.run_card(player, 11)['choices'][0]['outcome']

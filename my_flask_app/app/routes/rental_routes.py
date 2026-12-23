@@ -235,6 +235,7 @@ def rent_property(current_user_id: str):
         homes.stop_living_in_owned(current_user_id)
         # Your own place means you no longer share someone else's.
         roommates.end_all_for(current_user_id)
+        staybnb.after_move(current_user_id)     # a listing at the home you just left closes
 
         # 6. Notify followers of rental in background
         # (User gets immediate toast feedback from API response)
@@ -324,8 +325,9 @@ def move_out(current_user_id: str, rental_id: str = None):
         }).eq('id', rental_id).eq('player_id', current_user_id).execute()
 
         # Nobody is left to share the place: any roommate arrangement (and invite) ends with the lease.
-        from app.game import roommates
+        from app.game import roommates, staybnb
         roommates.end_all_for(current_user_id)
+        staybnb.after_move(current_user_id)     # so does a room on Staybnb there
 
         # Notify followers of move-out in background
         # (User gets immediate toast feedback from API response)

@@ -94,7 +94,7 @@ The listing has a `permission` state:
 
 - **Approved:** permission becomes `approved`. Rent rises by a **hosting fee of 10%** of the monthly rent, effective next game month and stored in `permission_rent_uplift`. The fee is shown in the monthly statement and in the Homes screen's rent figure.
 - **Refused:** the player may ask again after **13 weeks**.
-- Moving to a new rental resets permission to `none`.
+- Moving to a new rental resets permission to `none`. Closing the listing doesn't: the same landlord remembers their answer, the 13 weeks and any strike.
 - **The lesson:** the landlord takes a cut and some say no. Read the lease before you build a business on it.
 
 **Hosting without permission** is allowed, and it is risky. The game won't stop the player. It
@@ -129,6 +129,10 @@ Each discovery adds a strike to the listing.
   - Credit score −40, recorded as "Eviction record".
   - For **26 weeks**, renting a place with rent above the cheapest 30% of listings is refused: "Landlords want references".
   - The listing closes, and the furniture is resold at 30% of what it cost.
+
+**Moving out during the 4 weeks** counts as the eviction: same credit score drop, same references rule. A new life clears it. The app warns a host before anything that moves them out.
+
+**A warning belongs to its listing.** It closes with the listing and can't touch the next one. Asking after the landlord has already said yes changes nothing.
 
 Owners can't be evicted. Their risk shows up as neighbour complaints in guest events, which hurt the rating.
 
@@ -246,10 +250,13 @@ the stay, so the calendar fills gradually. That gives the player something to an
 
 ### 6.3 Cancellations
 
-- **Guest cancellations:** at each week end, each upcoming stay has a 6% chance the guest cancels.
+- **Guest cancellations:** at each week end, each upcoming stay may be cancelled by the guest: 3% within a week of the stay, 1.5% earlier (`LATE_CANCEL`, `EARLY_CANCEL`).
   - More than a week before the stay, it's free.
   - Within a week of the stay, the host keeps 50% of the first night.
   - A cancelled guest gets a line in the next receipt: "Wanjiru cancelled (you keep $27)".
+  - Extra nights they had added go too.
+  - A guest who added nights is already in the room: they only send texts that suit that (`STAYING_ON`).
+- **Closing or moving:** nights already hosted and cancellation fees still owed are paid, and a text says how many guests were cancelled and what the furniture sold for.
 - **Host cancellations** (closing the listing, freezing it, or a "cancel this stay" reply): −0.3 rating each, capped at −1.0 per week, and Superhost is lost.
 
 ### 6.4 The player doesn't play
@@ -274,6 +281,10 @@ sanity   = DIY turnovers × −2 (sofa −3), at most −6 · plus guest-text ef
 
 - Money moves through `BalanceService`. Credit `net`, or debit it when negative, with category `staybnb`.
 - One row goes to `staybnb_weeks`, unique per (listing, week), so settling twice does nothing.
+- The row is saved before the money moves. A payment that fails shows "payout delayed" and is retried with the next weeks (up to 4), after checking the transactions ledger so it's never paid twice. A week that couldn't be settled at all is settled with the next one.
+- An unpaid week is still retried after its listing has closed. Until it arrives, the app and the statement say it's on its way.
+- Closing looks everything up before it changes anything. If the money can't be sent, the listing opens again.
+- A loss takes only what the player has, and the receipt shows that amount.
 - **The week receipt** gains a Staybnb line: "🛏️ Staybnb: 5 nights · +$212 (2 guests, ⭐ 4.8)". It's included in `totals.cash` and `totals.sanity`.
 - **A dead week** says so honestly: "🛏️ Staybnb: no guests this week (rainy season)".
 
@@ -293,6 +304,7 @@ A roommate would have paid you: $500
 ```
 
 - **Tax:** no tax line. Tax on side income differs by country, so the game doesn't estimate it.
+- **Profit in the app** during the month takes off the hosting fee in weekly shares, so it ends on the statement's figure.
 - **Hosting fee:** charged with the rent, as part of the rent (`monthly_rent + uplift`). It is shown separately here so the cost of permission is visible.
 
 ## 8. Reviews and rating

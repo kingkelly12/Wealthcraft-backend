@@ -43,12 +43,25 @@ PACE = {'lean': 0.5, 'normal': 1.0, 'blitz': 2.5}
 PRICE = {'low': (0.8, 1.25, 0.95), 'usual': (1.0, 1.0, 1.0), 'high': (1.2, 0.78, 1.08)}   # (revenue, sign-ups, churn)
 DEFAULT_PLAN = {'focus': 'talk', 'pace': 'normal', 'price': 'usual'}
 SIDE_SPEED = 0.4
+# Before launch everything is quicker, so a first launch comes within days of play (11 to 17 weeks for a solo side
+# project, 8 to 12 full-time), and knowing your customers means building the right thing: talking first costs no time.
+EARLY = dict(speed=1.4, side=.7, talk=.9, learn=.8)
+# On the way there: (key, share of the product needed to launch).
+MILESTONES = (('prototype', 1 / 3), ('tester', 2 / 3))
+MILESTONE_MORALE = 3
+# Learning from one customer interview, by the question asked. It stops at the cap: chatting gets you started, and going
+# deeper takes a Talk to customers week. (Without the cap, an average founder stops failing: see spec section 20.)
+INTERVIEW_GAIN = {'good': 5, 'ok': 2, 'bad': .5}
+INTERVIEW_CAP = 25
 RAISING_SPEED = 0.7
 SWITCH_SPEED = 0.75
 RUNWAY_WEEKS_FOR_BUDGET = 78        # marketing is sized as if aiming for 18 months of runway
 FIT_WEEKS = 8
 GIVE_UP_WEEKS = 104                 # two years in Find fit (a pivot counts as 26)
 LAUNCH_CUSTOMERS = 3
+PRODUCTION_CUSHION = 1.2            # a production run needs this many times its cost in the bank
+LICENCE_WEEKS = 13
+LICENCE_FEE = 40_000                # paid with each application's answer, yes or no
 
 # Rounds: (opened by reaching this stage, the story's base post-money, dilution range).
 ROUNDS = {
@@ -264,6 +277,62 @@ def default_alive(s, team, power, pace='normal', price='usual', years=5):
     return {'alive': False, 'months_to_profit': to_profit, 'months_short': short}
 
 
+def build_step(s, power, focus, speed):
+    """How much better the product gets this week."""
+    early = s['stage'] == 'build'
+    share = 1.6 if focus == 'build' else EARLY['talk'] if early and focus == 'talk' else .6
+    boost = EARLY['speed'] * (1 + EARLY['learn'] * s.get('learning', 0) / 100) if early else 1
+    return power['eng'] * 3 * share * speed * boost * (1.15 ** power['design']) * (1 - s['quality'] / 100)
+
+
+def launch_quality(sector):
+    return 50 if SECTORS[sector]['build_cost'] else 30
+
+
+def milestones_kept(s):
+    """After a pivot in Build: the steps the product is still good enough for. The others are earned again."""
+    need = launch_quality(s['sector'])
+    return [k for k in s.get('milestones') or [] if k not in dict(MILESTONES) or s['quality'] >= need * dict(MILESTONES)[k]]
+
+
+def weeks_to_launch(s, power, focus, mode):
+    """Weeks until the product is ready to launch with this focus (None: launched, or more than a year away). Counts what
+    is already slowing the team: a round being raised, a pivot, a change of focus, low morale."""
+    if s['stage'] != 'build':
+        return None
+    rs, fx = s.get('raising'), s.get('next_fx') or {}
+    raising = max(1, int(rs.get('weeks_left') or 0)) if rs else 0
+    morale = float(70 if s.get('morale') is None else s['morale'])
+    t = {'stage': 'build', 'quality': float(s['quality']), 'learning': float(s.get('learning') or 0)}
+
+    def queued(k, w):
+        return float(fx[k][w]) if w < len(fx.get(k) or []) else 0.0
+    for w in range(53):
+        if t['quality'] >= launch_quality(s['sector']):
+            return max(1, w)
+        speed = (1.0 if mode == 'full' else EARLY['side']) * (RAISING_SPEED if w < raising else 1)
+        if w == 0 and s.get('last_focus') and focus not in (s['last_focus'], 'talk'):
+            speed *= SWITCH_SPEED
+        speed *= (.8 if morale < 40 else 1) * max(.2, 1 + queued('speed', w))
+        if focus == 'talk':
+            t['learning'] += 8 * (1 - t['learning'] / 100) * (1 + .05 * float(s.get('experience') or 0))
+        t['quality'] += build_step(t, power, focus, speed) + queued('quality', w)
+        morale += (70 - morale) * .05
+    return None
+
+
+def interview_learning(s, grade):
+    return INTERVIEW_GAIN[grade] * max(0.0, 1 - s.get('learning', 0) / INTERVIEW_CAP)
+
+
+def wanted(s):
+    """How badly customers want this, against what the sector needs for fit with a decent product: 'yes', 'maybe' or 'no'."""
+    sec = SECTORS[s['sector']]
+    need = 1 - min(1.0, (1 - sec['target'] ** (1 / WPM)) / (sec['churn'] * .6)) ** (2 / 3)
+    fit = fit_of(s)
+    return 'yes' if fit >= need - .08 else 'maybe' if fit >= need - .25 else 'no'
+
+
 # --- one week ---------------------------------------------------------------------------------------
 
 def week(s, team, plan, ctx, rng):
@@ -280,7 +349,8 @@ def week(s, team, plan, ctx, rng):
     power = team_power(team, ctx.get('cofounder'))
     fx = pop_fx(s)
 
-    speed = (1.0 if ctx.get('mode') == 'full' else SIDE_SPEED) * (RAISING_SPEED if ctx.get('raising') else 1)
+    early = s['stage'] == 'build'
+    speed = (1.0 if ctx.get('mode') == 'full' else EARLY['side'] if early else SIDE_SPEED) * (RAISING_SPEED if ctx.get('raising') else 1)
     switched = bool(s.get('last_focus')) and focus != s['last_focus'] and focus != 'talk'
     if switched:
         speed *= SWITCH_SPEED
@@ -296,8 +366,7 @@ def week(s, team, plan, ctx, rng):
         s['learning'] = min(100.0, s.get('learning', 0) + learned)
         s['last_talk'] = s.get('week', 0)
     q0 = s['quality']
-    build = power['eng'] * 3 * (1.6 if focus == 'build' else .6) * speed * (1.15 ** power['design'])
-    s['quality'] = min(100.0, s['quality'] + build * (1 - s['quality'] / 100) + fx.get('quality', 0))
+    s['quality'] = min(100.0, s['quality'] + build_step(s, power, focus, speed) + fx.get('quality', 0))
 
     new = churned = 0.0
     sources = {}
@@ -370,6 +439,18 @@ def queue_fx(s, key, values):
     s['next_fx'] = q
 
 
+def production_need(sector):
+    """What must be in the bank before a hardware company pays for its first production run."""
+    return SECTORS[sector]['build_cost'] * PRODUCTION_CUSHION
+
+
+def production_short(s):
+    """How much money the first production run is waiting for (0: it isn't waiting)."""
+    if s['stage'] != 'build' or s.get('built_paid') or s['quality'] < 40:
+        return 0.0
+    return max(0.0, production_need(s['sector']) - float(s['cash']))
+
+
 # --- stages -------------------------------------------------------------------------------------------
 
 def gates(s, team, power, rng, price='usual'):
@@ -378,16 +459,30 @@ def gates(s, team, power, rng, price='usual'):
     events = []
     s['weeks_in_stage'] = s.get('weeks_in_stage', 0) + 1
     if s['stage'] == 'build':
-        if not s.get('built_paid') and s['quality'] >= 40 and s['cash'] > sec['build_cost'] * 1.2:
+        if not s.get('built_paid') and s['quality'] >= 40 and s['cash'] >= production_need(s['sector']):
             s['cash'] -= sec['build_cost']
             s['built_paid'] = True
             events.append('production_paid')
-        need = 50 if sec['build_cost'] else 30
+        need = launch_quality(s['sector'])
+        passed = list(s.get('milestones') or [])
+        for key, share in MILESTONES:
+            if key not in passed and s['quality'] >= need * share:
+                passed.append(key)
+                events.append(key)
+        s['milestones'] = passed
         if s['quality'] >= need and s.get('built_paid', True):
+            events = [e for e in events if e not in dict(MILESTONES)]       # launched: that's the news
             s['stage'], s['weeks_in_stage'] = 'fit', 0
             s['customers'] = max(s['customers'], LAUNCH_CUSTOMERS)
             events.append('launch')
     elif s['stage'] == 'fit':
+        # The first money from a customer, the week after launch at the earliest. A pivot right after launch can leave
+        # nobody to pay for a while: it still comes, with the first customer who does.
+        if 'milestones' not in s:                   # launched before milestones existed: it had its first customer long ago
+            s['milestones'] = ['paying']
+        if 'paying' not in s['milestones'] and s['customers'] >= 1:
+            s['milestones'] = [*s['milestones'], 'paying']
+            events.append('paying')
         ok = retention_month(s, power, price=price) >= sec['target'] and s['customers'] >= sec['fit_n']
         s['fit_weeks'] = s.get('fit_weeks', 0) + 1 if ok else 0
         if s['fit_weeks'] >= FIT_WEEKS:
@@ -398,8 +493,8 @@ def gates(s, team, power, rng, price='usual'):
                 s['licence_weeks'] = s.get('licence_weeks', 0) + 1
                 if s['licence_weeks'] == 1:
                     events.append('licence_applied')
-                if s['licence_weeks'] >= 13:
-                    s['cash'] -= 40_000
+                if s['licence_weeks'] >= LICENCE_WEEKS:
+                    s['cash'] -= LICENCE_FEE
                     if rng.random() < .7 + s['quality'] / 500 + .1 * min(1, power['ops']):
                         s['licence'] = True
                         events.append('licence')
@@ -433,13 +528,19 @@ def stage_progress(s, power, price='usual'):
     """(0-1, a line) toward the next stage."""
     sec = SECTORS[s['sector']]
     if s['stage'] == 'build':
-        need = 50 if sec['build_cost'] else 30
+        need = launch_quality(s['sector'])
         line = f"Launch at product {need}: you're at {s['quality']:.0f}"
         if sec['build_cost'] and not s.get('built_paid'):
-            line += f" · then a ${sec['build_cost']:,.0f} production run"
+            want, cash = production_need(s['sector']), max(0.0, float(s['cash']))
+            line += f" · the ${sec['build_cost']:,.0f} production run needs ${want:,.0f} in the bank: you have ${cash:,.0f}"
+            return min(1.0, s['quality'] / need) * .7 + min(1.0, cash / want) * .3, line
         return min(1.0, s['quality'] / need), line
     if s['stage'] == 'fit':
         n = sec['fit_n']
+        if not s.get('licence', True) and s.get('fit_weeks', 0) >= FIT_WEEKS:
+            w = min(LICENCE_WEEKS, s.get('licence_weeks', 0))
+            return .8 + .2 * w / LICENCE_WEEKS, (f"They're sticking! Now the licence: week {w} of {LICENCE_WEEKS}, "
+                                                 f"then a ${LICENCE_FEE:,.0f} fee")
         return (min(1.0, s.get('fit_weeks', 0) / FIT_WEEKS) * .6 + min(1.0, s['customers'] / n) * .4,
                 f"{int(sec['target'] * 100)}% retention for {FIT_WEEKS} weeks with {n:,} {sec['unit']}: "
                 f"{s.get('fit_weeks', 0)} of {FIT_WEEKS} weeks")
@@ -470,6 +571,8 @@ def can_raise(s, mode):
     if r is None:
         if 'C' in (s.get('rounds_done') or []):
             return None, "You've raised every round. From here it's growth, and offers to buy the company."
+        if 'B' in (s.get('rounds_done') or []):
+            return None, 'Series C opens at $50M a year in revenue.'
         return None, 'Reach the next stage to open your next round.'
     if s.get('raising'):
         return None, "You're already raising."
@@ -548,7 +651,7 @@ def sign_round(s, holders, r, terms, investor, week_no):
     s['rounds_done'] = list(s.get('rounds_done') or []) + [r]
     s['last_round_week'] = week_no
     s['raising'] = None
-    s['conf'] = max(float(s.get('conf') or 60), 60.0)
+    s['conf'] = max(float(s.get('conf', 60)), 60.0)
     return holders
 
 

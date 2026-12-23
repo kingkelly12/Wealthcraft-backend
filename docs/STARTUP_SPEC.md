@@ -173,11 +173,12 @@ week, so replaying a request can't re-roll it.
 ### 7.2 One week
 
 ```
-speed        = (full-time ? 1 : 0.4) × (raising ? 0.7 : 1) × (focus changed ? 0.75 : 1)
+speed        = (full-time ? 1 : 0.4; side project before launch 0.7) × (raising ? 0.7 : 1) × (focus changed ? 0.75 : 1)
 engineers    = 0.6 (the founder) + hires × engineering share
 sellers      = 0.4 (the founder) + hires × sales share
 build_power  = engineers × 3 × (focus == Build ? 1.6 : 0.6) × speed
 quality     += build_power × (1 − quality/100)                       # diminishing returns
+               (before launch: × 1.4 × (1 + 0.8 × learning/100), and a Talk week builds at 0.9 instead of 0.6)
 
 cac_rise     = 1 + 3 × customers / market                             # the easy customers go first
 reach        = marketing_spend / (sector.cost_per_prospect × cac_rise)
@@ -1030,3 +1031,39 @@ In Grow or Scale, about once a year (4% a week, at most one ask a year), a large
   leave). No answer in 4 weeks: they leave.
 - When they leave: that revenue is gone that week, morale −10, and a text says how big a share it was.
 - The Startup app shows "🏢 {name}: 38% of your revenue" while it's 25% or more. It's also a diligence check (27.1).
+
+## 28. The road to launch, and customer interviews
+
+**Why.** A solo side project took 31 to 83 weeks to launch (8 to 21 real days) with little happening on the way. It now
+takes 11 to 17 weeks (3 to 4 real days), or 8 to 12 full-time (2 to 3 real days), with something to do every week.
+Hardware is the exception: it still needs the money for its production run first.
+
+**The road.** Idea → 🧪 prototype (a third of the product needed to launch) → 👀 first tester (two thirds) → 🚀 launch →
+💵 first paying customer (the week after, or later if a
+pivot leaves nobody to pay). A pivot before launch halves the product and takes back the steps it no longer reaches. Each step sends a text, shows on the receipt and gives +3 morale. The first
+paying customer also gets a full-screen moment. The card and the app say how many weeks launch is away at this focus.
+
+**Interviews.** In Build and Find fit, one customer a week will talk (two in a Talk to customers week,
+once that week's card has been played). The founder picks
+one of three questions:
+- **Good** (what they really did: "Tell me about the last time this went wrong"): +5 learning. The answer shows how badly
+  they want it, against what the sector needs for fit. One in five answers is a step off, because people differ.
+- **OK** (opinions: "What features would you want?"): +2, and nothing about the need.
+- **Bad** (fishing for a yes: "Would you use something that does this?"): +0.5, and a polite yes whatever the truth is.
+
+Then the game says why. The app keeps a tally of the useful answers, which is how a founder decides to go on or pivot.
+Answers suit the customer (someone with a business and staff, someone who works alone, or anyone else), and none comes back until the others have been
+heard. Learning from interviews stops at 25: chatting starts it, and going deeper takes a Talk week.
+
+**Balance.** Shutdowns with the cap at 25, 750 founders per row (good play's target is 50 to 68%):
+
+| | No interviews | A mix of questions | Always a good question |
+|---|---|---|---|
+| Good play | 56% | 57% | 54% |
+| Average play | 45% | 44% | 37% |
+
+Without the cap, the average founder's shutdowns fell from 47% to 22%.
+
+**While the week is worked out.** The settlement first marks the company as held (`state.settling`), so anything else that
+would change it is refused with "try again in a moment", before any money moves. Without that, a term sheet signed at that
+moment could be signed again. The hold ends when the week is saved or fails, or after 60 seconds if the server died.

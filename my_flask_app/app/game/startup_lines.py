@@ -71,7 +71,7 @@ SECTOR_PITCH = {
     'consumer': "Boom or bust. Word of mouth can explode or vanish. Most users pay nothing.",
     'fintech': "A slow start, a licence to win, and the biggest exits when it works.",
     'logistics': "The hardest one. Thin margins and hungry for cash. Operations people matter.",
-    'hardware': "A big build before any sale. Then lumpy sales, and it rarely gets huge.",
+    'hardware': "A big build before any sale: $72,000 in the bank to launch. Then lumpy sales, and it rarely gets huge.",
 }
 
 HINT_LABEL = {'small': 'Small market', 'medium': 'Medium market', 'large': 'Large market'}
@@ -1142,15 +1142,210 @@ TALK_TIPS = [
 ]
 
 STAGE_SAY = {
+    'prototype': "🧪 {co} has a first prototype. It's ugly and it crashes if you look at it wrong, but it does the one thing it's for.",
+    'tester': "👀 Someone who isn't your friend just used {co} on their own. They got stuck twice and said nothing. Those two spots are your to-do list.",
+    'paying': "💵 Somebody paid for {co}. A stranger, with their own money. It isn't much, but nobody pays to be polite.",
     'launch': "🚀 {co} is live. Your first {unit} are trying it.",
     'fit': "🎯 You found fit. Your {unit} are sticking. Investors will want to talk now.{round}",
     'scale': "📈 $1M a year in revenue.{round}",
     'lead': "🏔️ $10M a year in revenue. You're one of the big ones now.{round}",
-    'licence_applied': "📝 You applied for a licence. The regulator takes about 13 weeks.",
+    'licence_applied': "📝 You applied for a licence. The regulator takes about 13 weeks and charges $40,000, yes or no. Have it in the bank.",
     'licence': "✅ Licence granted. You can grow.",
-    'licence_failed': "❌ The licence was refused. You can apply again: it takes another 13 weeks.",
+    'licence_failed': "❌ The licence was refused. You've applied again: another 13 weeks, and another $40,000.",
     'production_paid': "🏭 You paid for the first production run.",
 }
+
+
+# --- Customer interviews (section 28) -------------------------------------------------------------------
+# Three questions are offered, one of each kind. Good ones ask about what people really did; the answer depends on how
+# badly they want it (yes / maybe / no) and on who they are: 'any' lines suit everyone, 'biz' people running a business
+# with staff, 'solo' people who work for themselves (riders, farmers, stallholders), 'home' everyone else. OK ones get opinions. Bad ones fish for a yes, and get a polite one whatever the truth is.
+# (key, question, answers, why)
+
+# Ideas whose customers aren't running a business (every consumer idea is one too).
+HOME_IDEAS = {'chama_app', 'remit_home', 'rent_now', 'payroll_advance', 'sms_money', 'pay_later', 'phone_bank', 'free_trading',
+              'school_vans', 'parcel_lockers', 'moto_hail', 'food_delivery', 'quick_grocery',
+              'solar_cooker', 'clean_stove', 'paygo_solar', 'fit_band', 'cheap_phone', 'door_cam'}
+
+
+# Ideas for people who work for themselves: no team, no office, no accountant.
+SOLO_IDEAS = {'trader_books', 'shop_builder', 'boda_loans', 'stall_credit', 'pay_links', 'farm_insure', 'cold_store', 'truck_share',
+              'milk_route', 'feed_drop', 'grain_dry', 'one_click_courier', 'egg_incubator', 'bike_battery', 'soil_tester', 'cold_box',
+              'swap_moto'}
+
+
+def customer_kind(sector, idea_key):
+    return 'home' if sector == 'consumer' or idea_key in HOME_IDEAS else 'solo' if idea_key in SOLO_IDEAS else 'biz'
+
+
+def answers_for(answers, kind):
+    return answers['any'] + answers[kind]
+
+
+ASK_GOOD = [
+    ('today', "How do you deal with this today?", {
+        'yes': {'any': ["Badly. I've got my own system, and the system is panic.",
+                        "With a lot of swearing. It eats my whole Sunday."],
+                'biz': ["A notebook, two group chats and a cousin who's good with numbers. It takes all evening."],
+                'home': ["I start fresh every Monday. By Thursday I've given up and I'm annoyed with myself."],
+                'solo': ["I do it at night, by torchlight, when I should be asleep."]},
+        'maybe': {'any': ["I've got a way of doing it. It's annoying, but most weeks it does the job.",
+                          "I put it off until I can't, then it takes me half an hour."],
+                  'biz': ["There's a spreadsheet. Nobody loves the spreadsheet, but it works."],
+                  'home': ["I use whatever's lying around the house. It's fine. Not great. Fine."],
+                'solo': ["My sister remembers half and I remember the other half. We argue about the middle."]},
+        'no': {'any': ["Honestly? I don't, really. It sorts itself out.",
+                       "Deal with what, sorry? Oh, that. I don't think about it."],
+               'biz': ["Someone on my team does it. I've never heard them complain."],
+               'home': ["I just don't bother, and nothing bad has happened yet."],
+                'solo': ["I sort it out while I'm waiting for work."]}},
+     "You asked what they do now. What people already put up with tells you how much it hurts."),
+    ('last_time', "Tell me about the last time this went wrong.", {
+        'yes': {'any': ["Yesterday! And last Thursday. Do you want them in order?",
+                        "This morning. I'm still a bit angry, so excuse my face."],
+                'biz': ["Friday. I had to call three people to say sorry."],
+                'home': ["Last night. I complained about it for an hour, and my sister has asked me to stop."],
+                'solo': ["Tuesday. I lost half a day's work, and nobody pays me for half days."]},
+        'maybe': {'any': ["Hmm. A month ago, maybe? It was a nuisance. We got over it.",
+                          "Some time before the holidays. I remember sighing."],
+                  'biz': ["Last quarter, I think. We lost a morning to it."],
+                  'home': ["A few weeks back. I grumbled, then I made tea."],
+                'solo': ["In the rains, I think. It slowed me down a bit."]},
+        'no': {'any': ["I'm trying to think... no, nothing comes to mind.",
+                       "Has it ever? I'd have to ask someone."],
+               'biz': ["It hasn't, not since I've been running this place."],
+               'home': ["I don't think it's the kind of thing that goes wrong for me."],
+                'solo': ["Not this season. Ask me about my back instead."]}},
+     "A real story with a date beats any opinion. If they can't remember one, it doesn't hurt enough."),
+    ('tried', "What have you already tried to fix it?", {
+        'yes': {'any': ["Everything. Three different things this year. I'm on the fourth.",
+                        "I made my own. It's held together with tape and hope, and I use it daily."],
+                'biz': ["I paid my nephew to build something. It broke in a week, and I'd still do it again."],
+                'home': ["Every trick my friends told me about. The silliest one lasted longest."],
+                'solo': ["I borrowed money for something that promised to fix it. I'm still paying for it."]},
+        'maybe': {'any': ["I looked around once. Nothing fit, so I left it.",
+                          "A friend showed me something. I meant to try it."],
+                  'biz': ["We tested one tool for a week. Then it got busy and we forgot about it."],
+                  'home': ["I bought something for it once. I think it's still in a drawer."],
+                'solo': ["My neighbour lent me something once. I gave it back."]},
+        'no': {'any': ["Oh, I've never looked. Should I?",
+                       "Nothing. I didn't know it needed fixing."],
+               'biz': ["It's never made it onto the list, and it's a long list."],
+               'home': ["No, I just live with it. It's not really a thing I'd fix."],
+                'solo': ["No. My father did it this way, and it's fine."]}},
+     "People who really have a problem have already gone looking for an answer."),
+    ('cost', "What does it cost you when it goes wrong?", {
+        'yes': {'any': ["Money, sleep and my good mood. In that order.",
+                        "Last month? More than my rent. I worked it out, and then I wished I hadn't."],
+                'biz': ["Real money. I lost a good customer over it last month, and I still think about it."],
+                'home': ["A whole weekend, last time. And a fight with someone I like."],
+                'solo': ["Half a day's money. I feel it at dinner."]},
+        'maybe': {'any': ["An hour here and there. Nobody's crying about it.",
+                          "A bit of time. I've never added it up."],
+                  'biz': ["Some overtime. It's annoying, but it's in the budget."],
+                  'home': ["The price of a lunch, maybe. I complain, then I forget."],
+                'solo': ["A little. I just work an hour longer."]},
+        'no': {'any': ["Nothing much. It's more of a shrug.",
+                       "I can't think of anything. Is it meant to cost me something?"],
+               'biz': ["Nothing I'd ever notice in the accounts."],
+               'home': ["Five minutes? I'd have wasted them anyway."],
+                'solo': ["Nothing. I lose more when it rains."]}},
+     "The cost of the problem is the most they'd ever pay you to solve it."),
+    ('paid', "Have you ever paid for something to help with this?", {
+        'yes': {'any': ["I pay for two things right now, and I hate both of them.",
+                        "Yes, and I'd pay again tomorrow if it actually worked."],
+                'biz': ["Every month. It's the one invoice I argue about and still pay."],
+                'home': ["Yes, and I hid it from my family because of the price."],
+                'solo': ["Yes, out of the school fees jar. That's how bad it was."]},
+        'maybe': {'any': ["I tried a free one. I stopped before the trial ended.",
+                          "Once, a small amount. I didn't renew it."],
+                  'biz': ["We bought something cheap last year. I couldn't tell you who uses it."],
+                  'home': ["I nearly did. I had the money in my hand and everything."],
+                'solo': ["I paid a neighbour to help once. It went all right."]},
+        'no': {'any': ["Pay? For this? No.",
+                       "Never. I'd rather spend it on lunch."],
+               'biz': ["No, and I'd struggle to explain it to my accountant."],
+               'home': ["No. If it isn't free, I can do without it."],
+                'solo': ["No. If I have spare money, I fix the roof."]}},
+     "Money already spent is the strongest sign there is. Words are free."),
+    ('walk', "Walk me through how you did it last week.", {
+        'yes': {'any': ["Okay, get comfortable. There are eleven steps, and I do four of them twice.",
+                        "First I sigh. Then I start three things at once, and one of them goes wrong."],
+                'biz': ["I write it down, my assistant types it, then I check what they typed. Every day."],
+                'home': ["I asked four people, got five answers, and then did it the hard way."],
+                'solo': ["I'm up at five, and it's the first thing I do and the last. Everything in between is late because of it."]},
+        'maybe': {'any': ["It's three steps. The middle one's a bit slow.",
+                          "I did it on Tuesday. There was one annoying bit, and then lunch."],
+                  'biz': ["We do it on Mondays. It drags a little, then it's done."],
+                  'home': ["I did it while watching something. I had to go back once."],
+                'solo': ["I did it before lunch, on my own. It was a bit slow."]},
+        'no': {'any': ["There's not much to walk through. It takes a minute.",
+                       "Last week? I don't think I did it at all."],
+               'biz': ["It runs by itself, mostly. I sign something at the end."],
+               'home': ["I got up, did it, and sat down again. That was it."],
+                'solo': ["I did it between two other jobs. I hardly noticed."]}},
+     "Watching the steps shows you where it hurts, which they'd never think to mention."),
+    ('often', "How often did this come up in the last month?", {
+        'yes': {'any': ["Every single day. Twice on Saturdays.",
+                        "I stopped counting at twenty."],
+                'biz': ["Every time we open the doors. So, thirty times?"],
+                'home': ["Most evenings. It's practically a hobby now."],
+                'solo': ["Every day I work. So, every day."]},
+        'maybe': {'any': ["Two or three times?",
+                          "Once a week, about. More if it's a bad week."],
+                  'biz': ["At month end, mostly. Then we forget about it again."],
+                  'home': ["On a couple of weekends. Not every one."],
+                'solo': ["On the busy days. Four, maybe five."]},
+        'no': {'any': ["It didn't, now that you ask.",
+                       "Once? No, that was the month before."],
+               'biz': ["I'd have to check with the team, which probably tells you something."],
+               'home': ["Zero times, and it was a long month."],
+                'solo': ["Not once. It was a quiet month."]}},
+     "You asked about a real month, not about how they feel. Often and painful is what you're looking for."),
+]
+ASK_OK = [
+    ('features', "What features would you want?",
+     ["Oh! A calendar. And a map. And dark mode. And could it make coffee?", "Reports, I suppose? People like reports.",
+      "Something with a big green button. I don't mind what it does."],
+     "You got a wish list. Customers know their problems well, and are guessing about the solution. Ask about the problem."),
+    ('price', "How much would you pay for it?",
+     ["Ten dollars? Twenty? I'm making this up as I go.", "It depends. What does it cost?",
+      "What did the last person say? I'll say that."],
+     "It's a guess about a purchase that isn't happening. Ask what they've paid for already."),
+    ('change', "If you had a magic wand, what would you change?",
+     ["I'd make it faster. And cheaper. And someone else's job.", "Everything? Can I change my landlord too?",
+      "I'd wish for more wands. Sorry. Um, make it simpler?"],
+     "It's fun, and it gives you a direction, but not how badly they need it."),
+    ('others', "Do other people have this problem too?",
+     ["I'm sure they do. My cousin probably? You should ask my cousin.", "Everyone, I'd think. I haven't asked them.",
+      "My neighbour might. My neighbour has every problem."],
+     "They can only speak for themselves. Use it to get introduced to the next person."),
+]
+ASK_BAD = [
+    ('would_use', "Would you use something that does this?",
+     ["Oh yes, definitely! Sounds great. Send me the link!", "For sure! I love trying new things.",
+      "Absolutely. Every day. Sorry, what does it do again?"],
+     "Everybody says yes to a maybe. It costs them nothing, so it tells you nothing."),
+    ('like_it', "Do you like my idea?",
+     ["I love it! You're so clever. Your parents must be proud.", "It's brilliant. Really. Well done, you.",
+      "Yes! Very... idea. A very good idea."],
+     "You asked for a compliment and got one. Keep your idea out of it, and ask about their life."),
+    ('hate', "Don't you hate doing it the old way?",
+     ["Ha, yes, I suppose I do now that you say it!", "Oh, the worst. The absolute worst. Sorry, what are we talking about?",
+      "Terrible! I'd never noticed before, but terrible!"],
+     "You put the answer in the question. They were just being agreeable."),
+    ('free', "If it was free, would you try it?",
+     ["Free? Of course! I'll take two.", "Why not? I try everything once.", "For free I'd try your cooking."],
+     "Free gets a yes to anything. It doesn't show that they need it."),
+    ('save_time', "This would save you hours every week, right?",
+     ["Hours! Yes! Probably! I'd have to check.", "I'm sure it would. You seem very sure, anyway.",
+      "Right! Yes! Hours. What would I do with hours?"],
+     "That was a sales pitch with a question mark on it. When you're selling, you aren't listening."),
+    ('friends', "Would your friends love this?",
+     ["They'd go crazy for it. I'll tell everyone!", "Oh, totally. I have so many friends.",
+      "They love everything. They're lovely. Do you want to meet them?"],
+     "A guess about other people's future. The two things people are worst at guessing."),
+]
 
 
 # --- Section 27: due diligence, earn-outs, default alive, one big customer ----------------------------

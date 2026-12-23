@@ -10,6 +10,7 @@ A guest text is (key, body, [reply A, reply B], when). Each reply:
               extra         money the guest pays you, settled with the stay
               cost          money you spend on it, settled with the stay
               refund        nights refunded
+              discount      dollars off every night of the stay
               noise         a noisy night: a renter without permission is likelier to be found out
               lose_stay     the guest vanishes (the off-app payment scam): no money from the stay
               extend        {'nights': n, 'pct': share of the price}: they stay longer
@@ -191,7 +192,7 @@ TEXTS = [
           'no': {'stars': -0.3, 'say': "still nothing. I'm sitting on my suitcase like a sad statue"}})], ()),
     ('discount_haggle',
      "I love the place but can you do $10 less a night? times are tough 🙏",
-     [_r('Sure, $10 off', "you're a real one. see you Friday", refund=1,
+     [_r('Sure, $10 off', "you're a real one. see you soon", discount=10,
          lesson="A discount for one guest is fine. Do it often and you've lowered your price without meaning to."),
       _r("Price is fair, sorry", None, chance={
           'p': 0.6,
@@ -452,6 +453,14 @@ REVIEWS = [
 ]
 HOST_CANCELLED = "The host cancelled this reservation."
 
+# Texts that suit a guest already in the room who added nights (the rest are about arriving, or are said only once).
+STAYING_ON = {
+    'extra_guest', 'cold_shower', 'party', 'local_food', 'late_checkout', 'wifi_down', 'neighbour_gate', 'broken_glass', 'heatwave',
+    'drummer', 'emergency', 'smell', 'towels', 'proposal', 'parcel', 'yoghurt', 'power_out', 'work_call', 'birthday', 'mosquito',
+    'photo_shoot', 'washing_machine', 'marathon', 'noise_complaint_guest', 'broken_tv', 'cooking_smell', 'door_jam', 'neighbour_parking',
+    'neighbour_music', 'weekend_friends', 'rain_leak', 'delivery_food', 'broken_fridge', 'quiet_hours', 'thank_you_gift',
+}
+
 LANDLORD = {
     'approved': "Hi. I've read your request about short stays. Fine by me, as long as it's done properly. "
                 "From next month I'll add a 10% hosting fee to the rent (${fee}/mo).",
@@ -461,6 +470,8 @@ LANDLORD = {
     'warning_stop': "Thank you. Let's leave it there.",
     'warning_ask': "Send me the details and I'll think about it. Until then, no more guests please.",
     'warning_quiet': "...",
+    'again': "Sorry, the line dropped and I missed that. What did you decide?",
+    'already_yes': "We've already agreed on this, haven't we? You have my permission. Carry on.",
     'eviction': "This is formal notice. You kept running short stays after my warning, so your lease ends in 4 weeks. "
                 "Please be out by week {week}.",
     'keys': "The 4 weeks are up. I'll need the keys today. Good luck with the next place.",

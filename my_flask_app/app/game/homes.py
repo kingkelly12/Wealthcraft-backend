@@ -279,9 +279,10 @@ def move_into(uid, player_home_id) -> None:
     _mine_or_404(uid, player_home_id)
     supabase.table('player_homes').update({'lives_in': False}).eq('player_id', uid).eq('is_active', True).eq('lives_in', True).execute()
     supabase.table('player_rentals').update({'is_active': False, 'ended_at': _now()}).eq('player_id', uid).eq('is_active', True).execute()
-    from app.game import roommates
+    from app.game import roommates, staybnb
     roommates.end_all_for(uid)
     supabase.table('player_homes').update({'lives_in': True}).eq('id', str(player_home_id)).execute()
+    staybnb.after_move(uid)     # a room on Staybnb at the old place closes
 
 
 def stop_living_in_owned(uid) -> None:
@@ -292,6 +293,8 @@ def stop_living_in_owned(uid) -> None:
 def move_out(uid, player_home_id) -> None:
     _mine_or_404(uid, player_home_id)
     supabase.table('player_homes').update({'lives_in': False}).eq('id', str(player_home_id)).execute()
+    from app.game import staybnb
+    staybnb.after_move(uid)
 
 
 def sell(uid, player_home_id) -> dict:
@@ -318,6 +321,8 @@ def sell(uid, player_home_id) -> dict:
         BalanceService.add_balance(user_id=uid, amount=net, reason=f"Sold {name}", category='home_sale')
     elif net < 0:
         BalanceService.subtract_balance(user_id=uid, amount=-net, reason=f"Sold {name}: covered the mortgage", category='home_sale')
+    from app.game import staybnb
+    staybnb.after_move(uid)
     _recalc(uid)
     return {'name': name, 'proceeds': float(net), 'fees': float(value - sale), 'mortgage_paid': float(owed),
             'gain': float(sale - economy.money(row.get('purchase_price')))}
@@ -347,6 +352,8 @@ def repossess(uid, player_home_id, summ=None) -> dict:
     name = (_listings([str(row['home_id'])]).get(str(row['home_id'])) or {}).get('name', 'your home')
     if surplus > 0:
         BalanceService.add_balance(user_id=uid, amount=surplus, reason=f"Repossessed {name}: what was left after the mortgage", category='home_sale')
+    from app.game import staybnb
+    staybnb.after_move(uid)
     _recalc(uid)
     if summ is not None:
         summ.missed(Decimal('0'), f"Repossessed: {name}", f"🏚️ The bank repossessed {name}",

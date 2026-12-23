@@ -280,6 +280,8 @@ def accept(uid, arr_id):
         _settle_in(uid, holder, rooms)
     except Exception as e:  # you live there now: tidying up mustn't say otherwise
         logger.exception(f'Tidying up after {uid} moved in with {holder} failed: {e}')
+    from app.game import staybnb
+    staybnb.after_move(uid)
     return state(uid)
 
 

@@ -939,6 +939,7 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
         before = new_sanity = _sanity_of(uid)
 
     outcome = choice['outcome']
+    focus = next((x.get('value') for x in (card.get('startup') or {}).get('settings') or [] if x.get('key') == 'focus'), None)
     if card['kind'] == 'business' and choice_id == 'right':
         try:
             from app.game import business
@@ -950,6 +951,7 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
         try:
             from app.game import startup
             outcome = startup.apply_plan(uid, plan)
+            focus = (startup.current(uid) or {}).get('plan', {}).get('focus') or focus
         except Exception as e:
             logger.error(f"Startup plan failed for {uid} card {card_id}: {e}", exc_info=True)
             outcome = "Couldn't save the new plan, so last week's runs again. 🚀"
@@ -966,6 +968,8 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
         'new_balance': float(new_balance),
         'game_over': new_sanity <= 0 < before,
     }
+    if card['kind'] == 'startup':
+        result['focus'] = focus         # the played card says who'll still talk to you (two in a Talk week)
     card['result'] = result
     # Usually nobody touched the deck since the claim: save on top of it, and only re-read on a conflict.
     if _save_cards(claimed, [dict(c, result=result) if c['id'] == card_id else c for c in claimed.get('cards') or cards]) is None:

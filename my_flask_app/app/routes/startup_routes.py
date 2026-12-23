@@ -16,6 +16,7 @@ POST /api/startup/offers/<id>/       {"action": sign | ask | walk | accept | acc
 POST /api/startup/crunch/            {"action": bridge | cut | money | acquihire | shutdown, "amount"?, "people"?}
 POST /api/startup/keep-going/        one more year without fit
 GET  /api/startup/pivot/             three new ideas; POST {"idea"} to pivot
+POST /api/startup/interview/        {"token", "choice": "a" | "b" | "c"}: ask a customer one of this week's questions
 POST /api/startup/sell-to-team/      from year 5, while profitable
 POST /api/startup/shutdown/
 POST /api/startup/seen/              the celebrations were shown
@@ -144,6 +145,13 @@ def pivot(current_user_id: str):
     if request.method == 'GET':
         return _run(lambda: {'ideas': startup.pivot_ideas(current_user_id)[0]})
     return _run(startup.pivot, current_user_id, _body().get('idea'))
+
+
+@startup_bp.route('/interview/', methods=['POST'])
+@require_auth
+def interview(current_user_id: str):
+    b = _body()
+    return _run(startup.interview, current_user_id, b.get('token'), b.get('choice'))
 
 
 @startup_bp.route('/sell-to-team/', methods=['POST'])

@@ -21,12 +21,13 @@ Tables: staybnb_listings, staybnb_stays, staybnb_weeks.
 import logging
 import math
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app import supabase
 from app.game import staybnb_lines as L
 from app.services.balance_service import BalanceService
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +77,10 @@ FURNITURE_RESALE = Decimal('0.30')
 OPEN = ('listed', 'paused', 'frozen')      # a listing that holds a room
 LIVE = ('upcoming', 'staying')             # stays still to happen (or happening)
 
+CATCH_UP_WEEKS = 4                         # a week that couldn't be settled or paid is put right for this long
+PAY_GRACE = timedelta(minutes=2)           # a payment this recent may still be going through: leave it alone
+SOLD_REASON = 'Staybnb: sold the furniture'
+
 
 class StaybnbError(Exception):
     def __init__(self, code, message, status=400, data=None):
@@ -89,6 +94,22 @@ def _now():
 
 def _money(x):
     return Decimal(str(x)).quantize(Decimal('0.01'))
+
+
+def _time(value):
+    try:
+        t = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _is_duplicate(e):
+    return '23505' in str(e) or 'duplicate' in str(e).lower()
+
+
+def _plural(n, word):
+    return f"{n} {word}{'s' if n != 1 else ''}"
 
 
 def _clock_week(uid):
@@ -171,13 +192,50 @@ def current(uid):
     listing = _listing(uid)
     place, _ = place_of(uid)
     if listing and not _matches(listing, place):
-        close(uid, listing, reason='moved')
+        try:
+            close(uid, listing, reason='moved')
+        except Exception as e:      # it stays open and the next look closes it; what you were doing goes on
+            logger.error(f'Closing the old Staybnb listing of {uid} failed: {e}', exc_info=True)
         listing = None
     return listing, place
 
 
-def _update(listing, **fields):
-    supabase.table('staybnb_listings').update(fields).eq('id', listing['id']).execute()
+def after_move(uid):
+    """You moved out, bought, sold or moved in with someone: a listing at the old place closes now. Never raises."""
+    try:
+        current(uid)
+    except Exception as e:
+        logger.error(f'Staybnb check after {uid} moved failed: {e}', exc_info=True)
+
+
+def _record(uid, place):
+    """
+    What the landlord of this rental remembers from a listing you closed: strikes, their answer and when you
+    asked. Closing and listing again doesn't wipe it; only moving does. {} for owners and first-timers.
+    """
+    if not place or place['kind'] != 'rental':
+        return {}
+    rows = supabase.table('staybnb_listings').select('*').eq('user_id', str(uid)).eq('player_rental_id', place['id']) \
+        .eq('status', 'closed').order('closed_at', desc=True).limit(1).execute().data
+    if not rows:
+        return {}
+    past = {k: rows[0].get(k) for k in ('permission', 'permission_asked_week', 'ask_halved', 'strikes', 'quiet_doubling')}
+    if past['permission'] == 'pending':     # nobody was left to answer it
+        past.update(permission='none', permission_asked_week=None)
+    past['permission_rent_uplift'] = rows[0].get('permission_rent_uplift') or 0 if past['permission'] == 'approved' else 0
+    return {k: v for k, v in past.items() if v is not None}
+
+
+def _update(listing, only=None, **fields):
+    """
+    Change an open listing. `only` = {column: allowed values}: it goes through only while they still hold, so two
+    requests at once can't both do it. Returns the listing, or None if nothing was changed (a closed one never is).
+    """
+    q = supabase.table('staybnb_listings').update(fields).eq('id', listing['id']).neq('status', 'closed')
+    for col, allowed in (only or {}).items():
+        q = q.in_(col, list(allowed))
+    if not q.execute().data:
+        return None
     listing.update(fields)
     return listing
 
@@ -285,7 +343,7 @@ def forecast(ctx, week):
 
 # --- setup and changes ---------------------------------------------------------------------
 
-def _blank(uid, place, week):
+def _blank(uid, place, week, past=None):
     return {
         'user_id': str(uid),
         'player_rental_id': place['id'] if place['kind'] == 'rental' else None,
@@ -295,8 +353,15 @@ def _blank(uid, place, week):
         'permission': 'owner' if place['kind'] == 'home' else 'none', 'permission_asked_week': None,
         'permission_rent_uplift': 0, 'ask_halved': False, 'strikes': 0, 'quiet_doubling': False,
         'eviction_week': None, 'references_until_week': None, 'listed_week': week, 'boost_until_week': None,
-        'texts_used': [], 'created_at': _now(), 'closed_at': None,
+        'texts_used': [], 'created_at': _now(), 'closed_at': None, **(past or {}),
     }
+
+
+def _min_nights(value):
+    try:
+        return max(1, min(3, int(value)))
+    except (TypeError, ValueError, OverflowError):
+        raise StaybnbError('INVALID_MIN_NIGHTS', 'Pick a minimum stay of 1, 2 or 3 nights.', 400)
 
 
 def setup(uid, tier='cosy', price=None, cleaning='cleaner', parties=False, min_nights=1, without_permission=False):
@@ -309,11 +374,13 @@ def setup(uid, tier='cosy', price=None, cleaning='cleaner', parties=False, min_n
         raise StaybnbError('NOT_ELIGIBLE', why[1], 409, {'reason': why[0]})
     if _free_rooms(uid, place) < 1:
         raise StaybnbError('NO_FREE_ROOM', 'Every spare room is taken or promised to a roommate.', 409)
-    if tier not in TIERS or (place['room_kind'] == 'sofa' and tier != 'basic'):
+    if not isinstance(tier, str) or tier not in TIERS or (place['room_kind'] == 'sofa' and tier != 'basic'):
         raise StaybnbError('INVALID_TIER', 'A sofa bed can only be furnished Basic.' if place['room_kind'] == 'sofa' else 'Pick a furnishing.', 400)
     if cleaning not in ('diy', 'cleaner', 'cohost'):
         raise StaybnbError('INVALID_CLEANING', 'Pick who cleans.', 400)
-    permission = listing['permission'] if listing else ('owner' if place['kind'] == 'home' else 'none')
+    min_nights = _min_nights(min_nights or 1)
+    past = {} if listing else _record(uid, place)
+    permission = listing['permission'] if listing else ('owner' if place['kind'] == 'home' else past.get('permission') or 'none')
     if place['kind'] == 'rental' and permission != 'approved' and not without_permission:
         raise StaybnbError('NEEDS_CONFIRM', "Your lease doesn't allow short stays. If your landlord finds out, you could be evicted.", 409)
     market = market_price(place, tier)
@@ -323,19 +390,28 @@ def setup(uid, tier='cosy', price=None, cleaning='cleaner', parties=False, min_n
     if have < cost:
         raise StaybnbError('INSUFFICIENT_FUNDS', f"Furnishing costs ${cost:,.0f}. You're ${cost - have:,.0f} short.", 400,
                            {'short': float(cost - have)})
-    BalanceService.subtract_balance(uid, cost, f"Staybnb: furnishing the room ({TIERS[tier]['label']})", category='staybnb')
+    if not BalanceService.try_subtract(uid, cost, f"Staybnb: furnishing the room ({TIERS[tier]['label']})", category='staybnb'):
+        raise StaybnbError('INSUFFICIENT_FUNDS', f"Furnishing costs ${cost:,.0f}, and you don't have that any more.", 400)
     week = _clock_week(uid)
     fields = {'tier': tier, 'furnish_cost': float(cost), 'price': price, 'cleaning': cleaning, 'parties': bool(parties),
-              'min_nights': max(1, min(3, int(min_nights or 1))), 'status': 'listed', 'listed_week': week,
+              'min_nights': min_nights, 'status': 'listed', 'listed_week': week,
               'room_kind': place['room_kind']}
     try:
         if listing:
-            _update(listing, **fields)
+            listed = _update(listing, only={'status': ('draft',)}, **fields)
         else:
-            supabase.table('staybnb_listings').insert({**_blank(uid, place, week), **fields}).execute()
-    except Exception:
+            listed = supabase.table('staybnb_listings').insert({**_blank(uid, place, week, past), **fields}).execute().data
+    except Exception as e:
         BalanceService.add_balance(uid, cost, 'Staybnb: furnishing refunded', category='staybnb')
+        if _is_duplicate(e):
+            open_one = _listing(uid)
+            if open_one and not _matches(open_one, place):
+                raise StaybnbError('STILL_CLOSING', 'The listing at your old place is still closing. Try again in a minute.', 409)
+            raise StaybnbError('ALREADY_LISTED', 'Your room is already on Staybnb.', 409)
         raise
+    if not listed:      # the same tap twice: the other one listed it, so this one's money comes back
+        BalanceService.add_balance(uid, cost, 'Staybnb: furnishing refunded', category='staybnb')
+        raise StaybnbError('ALREADY_LISTED', 'Your room is already on Staybnb.', 409)
     _tell_followers(uid, place['room_kind'])
     return state(uid)
 
@@ -399,11 +475,11 @@ def change(uid, **fields):
     if fields.get('parties') is not None:
         upd['parties'] = bool(fields['parties'])
     if fields.get('min_nights') is not None:
-        upd['min_nights'] = max(1, min(3, int(fields['min_nights'])))
+        upd['min_nights'] = _min_nights(fields['min_nights'])
     if fields.get('status') in ('listed', 'paused'):
         upd['status'] = fields['status']
-    if upd:
-        _update(listing, **upd)
+    if upd and not _update(listing, only={'status': ('listed', 'paused')}, **upd):
+        raise StaybnbError('NO_LISTING', "Your room isn't on Staybnb any more.", 409)
     return state(uid)
 
 
@@ -413,9 +489,9 @@ def ask_permission(uid):
     if not place or place['kind'] != 'rental':
         raise StaybnbError('NOT_RENTER', 'You own your home: no landlord to ask.', 400)
     week = _clock_week(uid)
-    if listing is None:
-        supabase.table('staybnb_listings').insert(_blank(uid, place, week)).execute()
-        listing = _listing(uid)
+    fresh = listing is None
+    if fresh:
+        listing = _blank(uid, place, week, _record(uid, place))
     if listing['status'] == 'frozen':
         raise StaybnbError('FROZEN', "Your landlord has given you notice. It's too late to ask.", 409)
     if listing['permission'] in ('pending', 'approved'):
@@ -426,35 +502,129 @@ def ask_permission(uid):
         left = ASK_COOLDOWN - (week - int(asked))
         raise StaybnbError('ASKED_RECENTLY', f'Your landlord said no recently. Ask again in {left} week{"s" if left != 1 else ""}.', 409,
                            {'weeks_left': left})
-    _update(listing, permission='pending', permission_asked_week=week)
+    already = StaybnbError('ALREADY_ASKED', 'Your landlord already has your request.', 409)
+    asking = {'permission': 'pending', 'permission_asked_week': week}
+    if fresh:
+        try:
+            supabase.table('staybnb_listings').insert({**listing, **asking}).execute()
+        except Exception as e:
+            raise already if _is_duplicate(e) else e
+    elif not _update(listing, only={'permission': ('none', 'refused')}, **asking):
+        raise already
     return state(uid)
 
 
 def close(uid, listing=None, reason='closed', week=None):
     """
-    End a listing: upcoming stays are cancelled and the furniture is sold at 30%.
+    End a listing, once: nights already hosted but not paid yet are paid, upcoming stays are cancelled and the
+    furniture is sold at 30%. Returns what the furniture brought, or None if it was already closed.
     reason: 'closed' (you did it), 'moved' (you no longer live there), 'evicted', 'new_life'.
+    Moving out under notice is an eviction too: leaving early doesn't clear it.
     """
     uid = str(uid)
     listing = listing or _listing(uid)
     if not listing or listing['status'] == 'closed':
         return None
-    for s in _stays(listing['id'], status=LIVE):
-        supabase.table('staybnb_stays').update({'status': 'cancelled_host'}).eq('id', s['id']).execute()
-    _drop_guest_questions(uid)
-    resale = _money(Decimal(str(listing.get('furnish_cost') or 0)) * FURNITURE_RESALE)
-    if resale > 0 and reason != 'new_life':
-        BalanceService.add_balance(uid, resale, 'Staybnb: sold the furniture', category='staybnb')
+    before = {k: listing.get(k) for k in ('status', 'closed_at', 'references_until_week')}
+    now_week = _clock_week(uid)
+    left_early = False
+    if reason == 'moved' and before['status'] == 'frozen':
+        # Under notice. Once moving day has passed it's the eviction itself, finished late (a blip on the day).
+        reason = 'evicted'
+        left_early = now_week <= int(listing.get('eviction_week') or now_week)
     fields = {'status': 'closed', 'closed_at': _now()}
     if reason == 'evicted':
-        fields['references_until_week'] = int(week or _clock_week(uid)) + REFERENCES_WEEKS
-    _update(listing, **fields)
+        fields['references_until_week'] = int(week or now_week) + REFERENCES_WEEKS
+    # Everything that has to be looked up, before anything changes: if this fails, nothing has happened yet.
+    pays = reason != 'new_life'
+    fees = sum((_money(s.get('cancel_fee') or 0) for s in _stays(listing['id'], from_week=now_week, status=('cancelled_guest',))),
+               Decimal('0')) if pays else Decimal('0')
+    resale = _money(Decimal(str(listing.get('furnish_cost') or 0)) * FURNITURE_RESALE) if pays else Decimal('0')
+    # Claim it first: of several requests closing it at once, only one sells the furniture.
+    if not _update(listing, **fields):
+        return None
+    late = _nothing_late()
+    if pays and before['status'] != 'draft':
+        try:
+            _catch_up(uid, listing, now_week, late)
+        except Exception:
+            _reopen(uid, listing, before)
+            raise
+    if resale + fees > 0:
+        paid = _pay(uid, resale + fees, SOLD_REASON + (' and kept the cancellation fees' if fees else ''), fields['closed_at'])
+        if paid is None:        # opening it again could sell the furniture twice
+            logger.error(f'Listing {listing["id"]} of {uid} closed, but ${resale + fees} may not have arrived')
+            resale = fees = Decimal('0')
+        elif not paid:
+            _reopen(uid, listing, before)
+            raise RuntimeError(f'the furniture money of listing {listing["id"]} was not paid')
+    gone = 0
+    try:
+        gone = _guests(supabase.table('staybnb_stays').update({'status': 'cancelled_host'}).eq('listing_id', listing['id'])
+                       .in_('status', list(LIVE)).execute().data or [])
+        _drop_questions(uid)
+    except Exception as e:      # the listing is closed and paid: leftovers there do nothing
+        logger.error(f'Tidying up the closed Staybnb listing of {uid} failed: {e}', exc_info=True)
+    if reason == 'evicted':
+        _eviction_on_record(uid)
+    if pays and before['status'] != 'draft':
+        _tell_closed(uid, reason, left_early, gone, resale, late['paid'] + fees, late['waiting'], now_week)
     return float(resale)
 
 
-def _drop_guest_questions(uid):
-    """Guest questions still open when the listing ends: held ones go, shown ones are closed unanswered."""
-    rows = supabase.table('cast_messages').select('id, held').eq('user_id', str(uid)).eq('character', 'staybnb') \
+def _reopen(uid, listing, before):
+    """Closing didn't go through: open it again, so it can be tried again."""
+    try:
+        supabase.table('staybnb_listings').update(before).eq('id', listing['id']).execute()
+        listing.update(before)
+    except Exception as e:
+        logger.error(f'Staybnb listing {listing["id"]} of {uid} is closed without its money: {e}', exc_info=True)
+
+
+def _guests(stays):
+    """How many guests these stays are: extra nights somebody added are the same guest."""
+    ids = {s['id'] for s in stays}
+    return sum(1 for s in stays if (s.get('text_effects') or {}).get('extends') not in ids)
+
+
+def _tell_closed(uid, reason, left_early, gone, resale, owed, waiting, week):
+    """What ending the listing did, in the Staybnb thread: guests and furniture never just disappear."""
+    from app.game import cast
+    record = f"Credit score {EVICTION_CREDIT}, and landlords will want references for {REFERENCES_WEEKS} weeks."
+    parts = [f'📦 You moved out under notice, so it still counts as an eviction. {record}' if left_early
+             else f"📦 You've been evicted. You're back at your parents' for now. {record}" if reason == 'evicted'
+             else '📦 You moved, so your old Staybnb listing closed.' if reason == 'moved'
+             else '📦 Your Staybnb listing is closed.']
+    if gone:
+        parts.append(f"{_plural(gone, 'guest')} {'was' if gone == 1 else 'were'} cancelled.")
+    if resale > 0:
+        parts.append(f'The furniture sold for ${resale:,.0f}.')
+    if owed > 0:
+        parts.append(f'You were also paid ${owed:,.2f} still owed to you.')
+    if waiting:
+        parts.append('A late payout is still on its way.')
+    try:
+        cast.send(uid, 'staybnb', ' '.join(parts), week=week)
+        if reason == 'evicted' and not left_early:
+            _landlord_say(uid, L.LANDLORD['keys'], week=week)
+    except Exception as e:
+        logger.warning(f'Staybnb closing text for {uid} failed: {e}')
+
+
+def _eviction_on_record(uid):
+    try:
+        prof = supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data
+        if prof:
+            score = max(300, min(850, int(prof[0].get('credit_score') or 650) + EVICTION_CREDIT))
+            supabase.table('profiles').update({'credit_score': score}).eq('user_id', uid).execute()
+    except Exception as e:
+        logger.error(f'Eviction credit score for {uid} failed: {e}', exc_info=True)
+
+
+def _drop_questions(uid):
+    """Questions from guests and the landlord still open when the listing ends: held ones go, shown ones are closed
+    unanswered. An old warning can't touch the next listing."""
+    rows = supabase.table('cast_messages').select('id, held').eq('user_id', str(uid)).in_('character', ['staybnb', 'landlord']) \
         .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute().data or []
     for m in rows:
         if m.get('held'):
@@ -483,6 +653,7 @@ def clear_for_new_life(uid):
 def rent_blocked(uid, monthly_rent):
     """After an eviction, landlords want references for a while: the dearer rentals say no. A message, or None."""
     uid = str(uid)
+    after_move(uid)     # just left a place under notice? That goes on your record before the next landlord looks
     rows = supabase.table('staybnb_listings').select('references_until_week').eq('user_id', uid) \
         .not_.is_('references_until_week', 'null').execute().data or []
     until = max((int(r['references_until_week']) for r in rows), default=0)
@@ -541,7 +712,7 @@ def _expire_texts(uid, before_week):
         supabase.table('cast_messages').update({'replied_with': '_none'}).eq('id', m['id']).execute()
         fx = ((m.get('replies') or [{}])[0].get('fx') or {})
         if m['character'] == 'landlord':
-            _landlord_choice(uid, 'quiet')
+            _landlord_choice(uid, 'quiet', fx.get('listing'), m.get('created_at'))
         elif fx.get('stay') and m.get('read_at'):   # opened and left unanswered; one never seen just lapses
             _add_effects(fx['stay'], {'stars': NO_REPLY_STARS})
             cast.send(uid, 'staybnb', f"⏰ No reply in time. {fx.get('guest') or 'Your guest'} noticed (−0.3★ on that stay).", week=m.get('week'))
@@ -563,27 +734,187 @@ def _add_effects(stay_id, fx):
     supabase.table('staybnb_stays').update({'text_effects': eff}).eq('id', stay_id).execute()
 
 
+# Money that must arrive exactly once. adjust_balance moves it and writes its transactions row in one step, so the
+# ledger says whether a payment that failed on our side went through after all.
+
+def _ledger(uid, since):
+    return supabase.table('transactions').select('description, created_at').eq('user_id', uid).eq('category', 'staybnb') \
+        .gte('created_at', since.isoformat()).limit(1000).execute().data or []
+
+
+def _pay(uid, amount, reason, since):
+    """Pay it. True if it arrived (even if the answer got lost on the way), False if it didn't,
+    None if there's no telling right now."""
+    try:
+        BalanceService.add_balance(uid, amount, reason, category='staybnb')
+        return True
+    except Exception as e:
+        logger.error(f'Staybnb payment to {uid} failed ({reason}): {e}', exc_info=True)
+    try:
+        since = (_time(since) or datetime.now(timezone.utc)) - timedelta(minutes=1)    # (our clock and the database's differ a little)
+        return any(t.get('description') == reason for t in _ledger(uid, since))
+    except Exception as e:
+        logger.error(f'Could not check the ledger of {uid} for "{reason}": {e}')
+        return None
+
+
+def _week_reason(week):
+    return f'Staybnb: week {week}'
+
+
+def _nothing_late():
+    """What a catch-up did. Filled in as it goes, so money that moved is counted even if a later step fails."""
+    return {'paid': Decimal('0'), 'weeks': [], 'sanity': 0, 'waiting': False}
+
+
+def _unpaid(uid, rows, grace=PAY_GRACE):
+    """The settled weeks among `rows` whose money never arrived, by the ledger."""
+    now = datetime.now(timezone.utc)
+    due = [(r, _time(r.get('created_at'))) for r in rows if float(r.get('net') or 0) > 0]
+    due = [(r, t) for r, t in due if t and now - t >= grace]
+    if not due:
+        return []
+    ledger = [(t.get('description'), _time(t.get('created_at'))) for t in _ledger(uid, min(t for _, t in due) - timedelta(minutes=1))]
+
+    def arrived(r, at):
+        # 'Staybnb: this week' is how weeks settled before late payments existed were labelled.
+        return any(when and when >= at - timedelta(minutes=1)
+                   and (what == _week_reason(r['week']) or (what == 'Staybnb: this week' and when <= at + timedelta(minutes=10)))
+                   for what, when in ledger)
+    return [r for r, at in due if not arrived(r, at)]
+
+
+def _pay_owed(uid, rows, late):
+    """Settled weeks whose money never arrived are paid now."""
+    for r in _unpaid(uid, rows):
+        if _pay(uid, _money(r['net']), _week_reason(r['week']), r['created_at']):
+            late['paid'] += _money(r['net'])
+            late['weeks'].append(int(r['week']))
+        else:
+            late['waiting'] = True
+
+
+def _week_rows(uid, week):
+    """Your settled weeks from CATCH_UP_WEEKS back, up to and including `week`: closed listings too."""
+    return supabase.table('staybnb_weeks').select('*').eq('user_id', uid) \
+        .gte('week', week - CATCH_UP_WEEKS).lte('week', week).execute().data or []
+
+
+def _catch_up(uid, listing, week, late, rows=None, stays=None):
+    """Put right the listing's last few weeks before `week`: ones never settled are settled, ones never paid are paid."""
+    first = max(int(listing.get('listed_week') or week), week - CATCH_UP_WEEKS)
+    if first >= week:
+        return
+    rows = [r for r in (_week_rows(uid, week) if rows is None else rows)
+            if str(r['listing_id']) == str(listing['id']) and first <= int(r['week']) < week]
+    _pay_owed(uid, rows, late)
+    have = {int(r['week']) for r in rows}
+    for w in range(first, week):
+        if w not in have:
+            row, moved, arrived = _settle_one(uid, listing, w)
+            late['waiting'] = late['waiting'] or not arrived
+            if row:
+                late['sanity'] += int(row['sanity'])
+            if moved:
+                late['paid'] += moved
+                late['weeks'].append(w)
+    # Paid stays whose checkout didn't get saved: their review still counts.
+    if stays is None or len(have) < week - first:      # (a week settled just now changed them)
+        stays = _stays(listing['id'], from_week=first - 3, to_week=week - 1)
+    for s in stays:
+        if s['status'] in LIVE and max(_nights(s)) < week * 7:
+            _check_out(listing, s, _stars(listing, s), _recent_reviews(listing['id'], week))
+
+
 def settle_week(uid, week):
     """
     The week you just played: pay its nights, charge cleaning and supplies, review checkouts.
     Returns the receipt line {'label', 'detail', 'amount', 'sanity', 'nights', ...} or None (no listing).
+    A week that can't be settled or paid now says so, and is put right with a later one.
     """
     uid, week = str(uid), int(week)
-    listing, place = current(uid)
-    if not listing or listing['status'] == 'draft':
-        return None
-    done = supabase.table('staybnb_weeks').select('*').eq('listing_id', listing['id']).eq('week', week).limit(1).execute().data
+
+    def settled():
+        try:
+            return _week_rows(uid, week)
+        except Exception as e:
+            logger.error(f'Reading the Staybnb weeks of {uid} failed: {e}', exc_info=True)
+            return None
+    (listing, _), rows = parallel(lambda: current(uid), settled)      # at once: most players host nothing
+    late = _nothing_late()
+    hosting_now = bool(listing) and listing['status'] != 'draft'
+    here = [r for r in rows or [] if hosting_now and str(r['listing_id']) == str(listing['id'])]
+    done = next((r for r in here if int(r['week']) == week), None)
     if done:
-        return _line(done[0], listing)
-    _expire_texts(uid, week)
+        return _line(done, listing)
+    try:        # a payout that was still on its way when its listing closed
+        _pay_owed(uid, [r for r in rows or [] if r not in here], late)
+    except Exception as e:
+        logger.error(f'Late Staybnb payouts of {uid} failed: {e}', exc_info=True)
+    line = {'label': '🛏️ Staybnb', 'detail': '', 'amount': 0.0, 'sanity': 0, 'nights': 0, 'revenue': 0.0}
+    if not hosting_now:
+        return _with_late(line, late, Decimal('0'), True) if late['paid'] else None
+    row, moved, arrived = None, Decimal('0'), False
+    try:
+        if rows is None:
+            raise RuntimeError('no telling which weeks are settled')
+        _expire_texts(uid, week)
+        stays = _stays(listing['id'], from_week=week - CATCH_UP_WEEKS - 3, to_week=week)
+        try:
+            _catch_up(uid, listing, week, late, here, stays)
+        except Exception as e:
+            logger.error(f'Staybnb catch-up for {uid} at week {week} failed: {e}', exc_info=True)
+        row, moved, arrived = _settle_one(uid, listing, week, stays)
+        if row is None:         # another request settled this very week: show what it did
+            row = next((r for r in _week_rows(uid, week) if str(r['listing_id']) == str(listing['id']) and int(r['week']) == week), None)
+            moved = _money(row['net']) if row else moved
+    except Exception as e:
+        logger.error(f'Staybnb week {week} for {uid} failed: {e}', exc_info=True)
+    return _with_late(_line(row, listing) if row else line, late, moved, arrived)
+
+
+def _with_late(line, late, moved, arrived):
+    """The receipt line with what really moved: this week's money, late money, and what is still on its way."""
+    parts = [line['detail']]
+    if not arrived:
+        parts.append('payout delayed, it comes with a later week')
+    if late['weeks']:
+        weeks = sorted(set(late['weeks']))
+        parts.append(f"{'+' if late['paid'] >= 0 else '−'}${abs(late['paid']):,.2f} late from week{'s' if len(weeks) > 1 else ''} "
+                     f"{', '.join(str(w) for w in weeks)}")
+    if late['waiting'] and arrived:
+        parts.append('an older payout is still on its way')
+    return {**line, 'detail': ' · '.join(p for p in parts if p), 'amount': float(moved + late['paid']),
+            'sanity': line['sanity'] + late['sanity']}
+
+
+def _stars(listing, stay):
+    """A stay's stars. Seeded by the stay, so working it out again gives the same review."""
+    rng = random.Random(f"{stay['id']}:stars:staybnb")
+    stars = (TIERS[listing['tier']]['review'] + (0.1 if listing['cleaning'] != 'diy' else 0)
+             + float((stay.get('text_effects') or {}).get('stars') or 0) + rng.uniform(-0.4, 0.4))
+    return round(max(1.0, min(SOFA_RATING_CAP if listing['room_kind'] == 'sofa' else 5.0, stars)), 1)
+
+
+def _check_out(listing, stay, stars, recent):
+    said = _review_text(stars, random.Random(f"{stay['id']}:review:staybnb"), recent)
+    recent.append(said)
+    supabase.table('staybnb_stays').update({'status': 'completed', 'review_stars': stars, 'review_text': said}) \
+        .eq('id', stay['id']).in_('status', list(LIVE)).execute()
+
+
+def _settle_one(uid, listing, week, stays=None):
+    """
+    One week's nights. Everything is worked out first; saving the week's row claims it (one per listing and week), and
+    only then does money move, so it can't be paid twice. Returns (row, money that moved, did it arrive).
+    """
     tier = TIERS[listing['tier']]
     lo, hi = week * 7, week * 7 + 7
-    rng = random.Random(f'{uid}:{week}:settle:staybnb')
     revenue = cost = Decimal('0')
     nights = turnovers = 0
-    reviews, sanity, late_rush = [], 0, False
-    recent = None                 # the listing's past review texts, fetched at the first checkout
-    for s in _stays(listing['id'], from_week=week - 3, to_week=week):
+    late_rush = False
+    staying, leaving = [], []     # guests still here next week; checkouts with their stars
+    for s in (_stays(listing['id'], from_week=week - 3, to_week=week) if stays is None else stays):
         if s['status'] == 'cancelled_guest' and int(s['start_week']) == week and s.get('cancel_fee'):
             revenue += _money(s['cancel_fee'])
         if s['status'] not in LIVE:
@@ -595,9 +926,8 @@ def settle_week(uid, week):
         price = _money(s['price'])
         nights += len(here)
         revenue += price * len(here)
-        last = max(_nights(s))
-        if last >= hi:   # still here next week
-            supabase.table('staybnb_stays').update({'status': 'staying'}).eq('id', s['id']).execute()
+        if max(_nights(s)) >= hi:
+            staying.append(s['id'])
             continue
         # Checkout this week: settle the texts' money, clean, review.
         turnovers += 1
@@ -605,24 +935,20 @@ def settle_week(uid, week):
         refund = eff.get('refund')
         if refund == 'rest':
             refund = max(0, int(s['nights']) - 1)
-        revenue += _money(eff.get('extra') or 0) - price * int(refund or 0)
+        off = min(price, _money(eff.get('discount') or 0)) * max(0, int(s['nights']) - int(refund or 0))
+        revenue += _money(eff.get('extra') or 0) - price * int(refund or 0) - off
         cost += _money(eff.get('cost') or 0)
-        stars = tier['review'] + (0.1 if listing['cleaning'] != 'diy' else 0) + float(eff.get('stars') or 0) + rng.uniform(-0.4, 0.4)
-        stars = round(max(1.0, min(SOFA_RATING_CAP if listing['room_kind'] == 'sofa' else 5.0, stars)), 1)
-        reviews.append(stars)
-        if recent is None:
-            recent = _recent_reviews(listing['id'], week)
-        said = _review_text(stars, rng, recent)
-        recent.append(said)
-        supabase.table('staybnb_stays').update({
-            'status': 'completed', 'review_stars': stars, 'review_text': said,
-        }).eq('id', s['id']).execute()
+        leaving.append((s, _stars(listing, s)))
+    reviews = [stars for _, stars in leaving]
     revenue = max(Decimal('0'), revenue)
     fee = _money(revenue * PLATFORM_FEE)
     cohost = _money(revenue * COHOST_CUT) if listing['cleaning'] == 'cohost' else Decimal('0')
     cleaning = _money(turnovers * tier['cleaner']) if listing['cleaning'] == 'cleaner' else Decimal('0')
     supplies = _money(nights * tier['supplies'])
     net = _money(revenue - fee - cohost - cleaning - supplies - cost)
+    if net < 0:      # you can't pay more than you have: the week records what really leaves your account
+        net = -min(-net, max(Decimal('0'), _money(BalanceService.get_current_balance(uid))))
+    sanity = 0
     if listing['cleaning'] == 'diy' and turnovers:
         per = SOFA_DIY_SANITY if listing['room_kind'] == 'sofa' else DIY_SANITY
         sanity += max(DIY_CAP, per * turnovers - (1 if late_rush else 0))
@@ -630,20 +956,37 @@ def settle_week(uid, week):
 
     row = {'listing_id': listing['id'], 'user_id': uid, 'week': week, 'nights': nights, 'revenue': float(revenue),
            'fee': float(fee), 'cohost': float(cohost), 'cleaning': float(cleaning + cost), 'supplies': float(supplies),
-           'damage': 0, 'net': float(net), 'sanity': sanity, 'reviews': reviews}
-    supabase.table('staybnb_weeks').insert(row).execute()
+           'damage': 0, 'net': float(net), 'sanity': sanity, 'reviews': reviews, 'created_at': _now()}
+    try:
+        supabase.table('staybnb_weeks').insert(row).execute()
+    except Exception as e:
+        if _is_duplicate(e):      # another request is settling this very week: the money is its job
+            return None, Decimal('0'), True
+        raise
+    arrived = True
     if net > 0:
-        BalanceService.add_balance(uid, net, 'Staybnb: this week', category='staybnb')
+        arrived = bool(_pay(uid, net, _week_reason(week), row['created_at']))     # unknown: the ledger settles it next week
     elif net < 0:
-        take = min(-net, BalanceService.get_current_balance(uid))
-        if take > 0:
-            BalanceService.subtract_balance(uid, take, 'Staybnb: this week', category='staybnb')
-    if sanity:
         try:
-            supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': int(sanity)}).execute()
+            taken = BalanceService.try_subtract(uid, -net, _week_reason(week), category='staybnb')
         except Exception as e:
-            logger.warning(f'Staybnb sanity for {uid} failed: {e}')
-    return _line(row, listing)
+            logger.error(f'Staybnb costs of {uid} for week {week} failed: {e}', exc_info=True)
+            taken = False
+        if not taken:             # spent in the meantime: let off
+            row['net'], net = 0.0, Decimal('0')
+            supabase.table('staybnb_weeks').update({'net': 0}).eq('listing_id', listing['id']).eq('week', week).execute()
+    try:
+        if staying:
+            supabase.table('staybnb_stays').update({'status': 'staying'}).in_('id', staying).execute()
+        if leaving:
+            recent = _recent_reviews(listing['id'], week)     # the listing's past review texts
+            for s, stars in leaving:
+                _check_out(listing, s, stars, recent)
+        if sanity:
+            supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': int(sanity)}).execute()
+    except Exception as e:        # the week is paid; _catch_up finishes the checkouts next time
+        logger.error(f'Staybnb checkouts of {uid} for week {week} failed: {e}', exc_info=True)
+    return row, (net if arrived else Decimal('0')), arrived
 
 
 def _line(row, listing):
@@ -665,7 +1008,7 @@ def _line(row, listing):
 def after_week(uid, week):
     """
     After the week's receipt: the landlord, cancellations, new bookings for the next three weeks and
-    this week's guest texts. Returns {'bookings', 'booked', 'event'} for the receipt, or None.
+    this week's guest texts. Returns {'bookings', 'booked', 'event', 'cancelled'} for the receipt, or None.
     """
     uid, week = str(uid), int(week)
     listing, place = current(uid)
@@ -693,11 +1036,18 @@ def after_week(uid, week):
         return {'bookings': 0, 'booked': 0, 'event': event}
 
     # Guests cancel: within a week you keep half the first night; earlier it's free.
+    cancelled, gone = [], set()
     for s in _stays(listing['id'], from_week=week + 1, to_week=week + 3, status=('upcoming',)):
+        if (s.get('text_effects') or {}).get('extends') in gone:     # went with the stay it was added to
+            continue
         late = int(s['start_week']) == week + 1
         if rng.random() < (LATE_CANCEL if late else EARLY_CANCEL):
             fee = float(_money(Decimal(str(s['price'])) * Decimal('0.5'))) if late else 0
             supabase.table('staybnb_stays').update({'status': 'cancelled_guest', 'cancel_fee': fee}).eq('id', s['id']).execute()
+            _cancel_extra_nights(listing['id'], s['id'])
+            gone.add(s['id'])
+            extra = (s.get('text_effects') or {}).get('extends')
+            cancelled.append(f"{(s.get('guest') or {}).get('name') or 'A guest'} {'cancelled the extra nights' if extra else 'cancelled'}" + (f' (you keep ${fee:,.0f})' if fee else ''))
 
     # New bookings.
     live = _stays(listing['id'], from_week=week - 6, status=LIVE)
@@ -712,20 +1062,26 @@ def after_week(uid, week):
             'text_effects': {}, 'cancel_fee': 0, 'review_stars': None, 'review_text': None, 'created_at': _now(),
         }).execute().data[0])
     booked = sum(float(s['price']) * int(s['nights']) for s in made)
-    _send_texts(uid, listing, week, rng)
+    _send_texts(uid, listing, week, rng, taken)
     if made:
         _booking_news(uid, made, booked, week)
-    return {'bookings': len(made), 'booked': round(booked, 2), 'event': event}
+    return {'bookings': len(made), 'booked': round(booked, 2), 'event': event, 'cancelled': cancelled}
 
 
 def _when(stay):
     d = L.DAYS[int(stay['start_day'])]
     n = int(stay['nights'])
+    if (stay.get('text_effects') or {}).get('extends'):      # already in the room
+        return f"staying on from {d}, {_plural(n, 'more night')}"
     return f"arrives {d}, {n} night{'s' if n != 1 else ''}"
 
 
-def _send_texts(uid, listing, week, rng):
-    """Up to two guest texts about next week's guests (the co-host answers them for you)."""
+def _asks_to_stay(replies):
+    return any('extend' in r['fx'] or 'extend' in ((r['fx'].get('chance') or {}).get('yes') or {}) for r in replies)
+
+
+def _send_texts(uid, listing, week, rng, taken=()):
+    """Up to two guest texts about next week's guests (the co-host answers them for you). `taken`: booked nights."""
     from app.game import cast
     coming = [s for s in _stays(listing['id'], from_week=week + 1, to_week=week + 1, status=('upcoming',))]
     rng.shuffle(coming)
@@ -736,7 +1092,11 @@ def _send_texts(uid, listing, week, rng):
             continue
         options = [t for t in L.TEXTS if t[0] not in used[-TEXT_MEMORY:]
                    and ('nights_2' not in t[3] or int(s['nights']) >= 2)
-                   and ('no_parties' not in t[3] or not listing.get('parties'))]
+                   and ('no_parties' not in t[3] or not listing.get('parties'))
+                   # Someone already staying doesn't ask where the key is.
+                   and (t[0] in L.STAYING_ON or not (s.get('text_effects') or {}).get('extends'))
+                   # Nobody asks to stay on when the very next night is already someone else's.
+                   and not (_asks_to_stay(t[2]) and max(_nights(s)) + 1 in taken)]
         if not options:
             continue
         key, body, replies, when = rng.choice(options)
@@ -749,12 +1109,14 @@ def _send_texts(uid, listing, week, rng):
             head = f"{g.get('emoji', '🧳')} {g.get('name', 'Your guest')} · {_when(s)}"
         if listing['cleaning'] == 'cohost':
             a = replies[0]
-            apply_reply(uid, {'week': week}, dict(a, fx=dict(a['fx'], stay=s['id'], guest=g.get('name'))), auto=True)
-            cast.send(uid, 'staybnb', f"🤝 Your co-host handled it.\n{head}: \"{body}\"\nCo-host: \"{a['label']}\"", week=week)
+            note = apply_reply(uid, {'week': week}, dict(a, fx=dict(a['fx'], stay=s['id'], guest=g.get('name'))), auto=True)
+            cast.send(uid, 'staybnb', f"🤝 Your co-host handled it.\n{head}: \"{body}\"\nCo-host: \"{a['label']}\""
+                      + (f'\n{note}' if note else ''), week=week)
             continue
         opts = [{'id': 'ab'[i], 'label': r['label'], 'response': r['response'], 'rel': 0, 'sanity': r['sanity'], 'cash': 0,
                  'fx': dict(r['fx'], stay=s['id'], guest=g.get('name'))} for i, r in enumerate(replies)]
-        cast.send(uid, 'staybnb', f"{head}\n{body}", week=week, replies=opts,
+        # Two guests are two people: the second doesn't wait for the first one's answer (it used to expire unseen).
+        cast.send(uid, 'staybnb', f"{head}\n{body}", week=week, replies=opts, hold=False,
                   push_due_at=datetime.now(timezone.utc) + cast.PUSH_DELAY)
     if sent:
         _update(listing, texts_used=used[-TEXT_MEMORY - 10:])
@@ -773,12 +1135,18 @@ def _booking_news(uid, made, booked, week):
 # --- texts back -----------------------------------------------------------------------------
 
 def apply_reply(uid, msg, option, auto=False):
-    """A reply to a Staybnb guest or the landlord (cast.reply calls this). Returns nothing."""
+    """A reply to a Staybnb guest or the landlord (cast.reply calls this). With auto (the co-host answered)
+    nothing is sent: a note worth passing on is returned instead."""
     from app.game import cast
     uid = str(uid)
     fx = dict(option.get('fx') or {})
     if 'landlord' in fx:
-        _landlord_choice(uid, fx['landlord'])
+        try:
+            _landlord_choice(uid, fx['landlord'], fx.get('listing'), msg.get('created_at'))
+        except Exception as e:      # nothing happened: ask again, with a week more to answer
+            logger.error(f'Landlord answer {fx["landlord"]} of {uid} failed: {e}', exc_info=True)
+            _landlord_say(uid, L.LANDLORD['again'])
+            supabase.table('cast_messages').update({'replied_with': None, 'week': _clock_week(uid)}).eq('id', msg.get('id')).execute()
         return
     stay_id = fx.pop('stay', None)
     guest = fx.pop('guest', None) or 'Your guest'
@@ -798,44 +1166,60 @@ def apply_reply(uid, msg, option, auto=False):
     stay = rows[0]
     if fx.pop('lose_stay', False) or fx.pop('cancel', False):
         supabase.table('staybnb_stays').update({'status': 'cancelled_guest', 'cancel_fee': 0}).eq('id', stay_id).execute()
+        _cancel_extra_nights(stay['listing_id'], stay_id)
     extend = fx.pop('extend', None)
+    note = None
     if extend:
-        _extend(uid, stay, int(extend['nights']), float(extend['pct']))
+        want = int(extend['nights'])
+        got = _extend(uid, stay, want, float(extend['pct']))
+        note = (f"📅 {guest} booked {_plural(got, 'more night')}." if got >= want
+                else f"📅 Only {got} of those {want} nights {'was' if got == 1 else 'were'} free, so {guest} booked {_plural(got, 'more night')}."
+                if got else f"📅 The next night is already booked, so {guest} couldn't stay longer.")
     if fx.pop('boost', False):
         listing = _listing(uid)
         if listing:
-            _update(listing, boost_until_week=_clock_week(uid) + 2)
-    effects = {k: v for k, v in fx.items() if k in ('stars', 'extra', 'cost', 'refund', 'noise', 'late_out')}
+            _update(listing, boost_until_week=max(int(listing.get('boost_until_week') or 0), _clock_week(uid) + 2))
+    effects = {k: v for k, v in fx.items() if k in ('stars', 'extra', 'cost', 'refund', 'discount', 'noise', 'late_out')}
     if effects:
         if effects.get('refund') == 'rest':
             effects['refund'] = max(0, int(stay['nights']) - 1)
         _add_effects(stay_id, effects)
     if auto:
-        return
+        return note
     if say:
         cast.send(uid, 'staybnb', f"{guest}: {say}", week=msg.get('week'))
+    if note:
+        cast.send(uid, 'staybnb', note, week=msg.get('week'))
     if lesson:
         cast.send(uid, 'staybnb', f"💡 Staybnb tip: {lesson}", week=msg.get('week'))
 
 
 def _extend(uid, stay, nights, pct):
-    """The guest stays longer: a new stay straight after this one, as far as the calendar is free."""
+    """The guest stays longer: a new stay straight after this one, as far as the calendar is free. Returns its nights."""
     listing = _listing(uid)
-    if not listing:
-        return
+    if not listing or listing['id'] != stay['listing_id']:
+        return 0
     start = max(_nights(stay)) + 1
     taken = {n for s in _stays(listing['id'], from_week=int(stay['start_week']) - 1, status=LIVE) for n in _nights(s)}
     fit = 0
     while fit < nights and (start + fit) not in taken:
         fit += 1
     if not fit:
-        return
+        return 0
     supabase.table('staybnb_stays').insert({
         'listing_id': listing['id'], 'user_id': str(uid), 'guest': stay.get('guest'), 'start_week': start // 7,
         'start_day': start % 7, 'nights': fit, 'price': float(_money(Decimal(str(stay['price'])) * Decimal(str(pct)))),
-        'booked_week': _clock_week(uid), 'status': 'upcoming', 'text_effects': {}, 'cancel_fee': 0,
+        'booked_week': _clock_week(uid), 'status': 'upcoming', 'text_effects': {'extends': stay['id']}, 'cancel_fee': 0,
         'review_stars': None, 'review_text': None, 'created_at': _now(),
     }).execute()
+    return fit
+
+
+def _cancel_extra_nights(listing_id, stay_id):
+    """A guest who isn't coming doesn't stay longer either."""
+    for s in _stays(listing_id, status=('upcoming',)):
+        if (s.get('text_effects') or {}).get('extends') == stay_id:
+            supabase.table('staybnb_stays').update({'status': 'cancelled_guest'}).eq('id', s['id']).execute()
 
 
 # --- the landlord ---------------------------------------------------------------------------
@@ -851,7 +1235,7 @@ def _landlord_answers(uid, listing, place, rng):
     if rng.random() < odds:
         fee = _money(Decimal(str(place['monthly'])) * HOSTING_FEE)
         _update(listing, permission='approved', permission_rent_uplift=float(fee), ask_halved=False,
-                **({'status': 'listed'} if listing['status'] == 'paused' and listing.get('strikes') else {}))
+                **({'status': 'listed'} if listing['status'] == 'paused' and listing.get('ask_halved') else {}))
         _landlord_say(uid, L.LANDLORD['approved'].format(fee=f'{fee:,.0f}'), week=week)
         return 'approved'
     _update(listing, permission='refused', ask_halved=False)
@@ -865,7 +1249,7 @@ def _strike(uid, listing, week):
     if strikes == 1:
         _update(listing, strikes=1)
         opts = [{'id': 'abc'[i], 'label': r['label'], 'response': None, 'rel': 0, 'sanity': r['sanity'], 'cash': 0,
-                 'fx': dict(r['fx'])} for i, r in enumerate(L.LANDLORD_WARNING_REPLIES)]
+                 'fx': dict(r['fx'], listing=listing['id'])} for i, r in enumerate(L.LANDLORD_WARNING_REPLIES)]
         _landlord_say(uid, L.LANDLORD['warning'], week=week, replies=opts)
         return 'warning'
     moving = week + EVICTION_WEEKS
@@ -875,40 +1259,46 @@ def _strike(uid, listing, week):
                                                     'review_text': L.HOST_CANCELLED}).eq('id', s['id']).execute()
     _update(listing, strikes=2, status='frozen', eviction_week=moving)
     _landlord_say(uid, L.LANDLORD['eviction'].format(week=moving), week=week)
-    cast.send(uid, 'staybnb', '🧊 Your listing is frozen: your landlord has given you notice. Upcoming guests were cancelled.', week=week)
+    cast.send(uid, 'staybnb', '🧊 Your listing is frozen: your landlord has given you notice. Upcoming guests were cancelled. '
+                              'Moving out early still counts as an eviction.', week=week)
     return 'eviction'
 
 
-def _landlord_choice(uid, choice):
-    """Your answer to the landlord's warning (or no answer, which counts as 'quiet')."""
+def _landlord_choice(uid, choice, listing_id=None, sent_at=None):
+    """
+    Your answer to the landlord's warning (or no answer, which counts as 'quiet'). It only touches the listing the
+    warning was about (`listing_id`; older warnings don't name one, so then it must be newer than the listing).
+    """
     listing = _listing(uid)
     if not listing or listing['status'] in ('frozen', 'closed'):
+        return
+    sent, made = _time(sent_at), _time(listing.get('created_at'))
+    if (str(listing_id) != str(listing['id'])) if listing_id else (sent and made and sent < made):
+        return
+    if choice != 'stop' and listing['permission'] in ('approved', 'owner'):    # settled since: nothing to ask or hide
+        if choice == 'ask':
+            _landlord_say(uid, L.LANDLORD['already_yes'])
         return
     if choice == 'stop':
         close(uid, listing)
         _landlord_say(uid, L.LANDLORD['warning_stop'])
     elif choice == 'ask':
-        _update(listing, permission='pending', permission_asked_week=_clock_week(uid), ask_halved=True, status='paused')
+        # (a request that's already in keeps its place)
+        _update(listing, status='paused', ask_halved=True,
+                **({} if listing['permission'] == 'pending' else {'permission': 'pending', 'permission_asked_week': _clock_week(uid)}))
         _landlord_say(uid, L.LANDLORD['warning_ask'])
     else:
         _update(listing, quiet_doubling=True)
 
 
 def _evict(uid, listing, week):
-    """Moving day: the lease ends, roommates leave, and the eviction goes on your record."""
-    from app.game import cast, roommates
+    """Moving day: the lease ends, roommates leave, and the eviction goes on your record (close does that part)."""
+    from app.game import roommates
     if listing.get('player_rental_id'):
         supabase.table('player_rentals').update({'is_active': False, 'ended_at': _now()}) \
             .eq('id', listing['player_rental_id']).eq('player_id', uid).execute()
     roommates.end_all_for(uid)
     close(uid, listing, reason='evicted', week=week)
-    prof = supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data
-    if prof:
-        score = max(300, min(850, int(prof[0].get('credit_score') or 650) + EVICTION_CREDIT))
-        supabase.table('profiles').update({'credit_score': score}).eq('user_id', uid).execute()
-    _landlord_say(uid, L.LANDLORD['keys'], week=week)
-    cast.send(uid, 'staybnb', "📦 You've been evicted. You're back at your parents' for now. "
-                              f"Credit score {EVICTION_CREDIT}, and landlords will want references for {REFERENCES_WEEKS} weeks.", week=week)
 
 
 # --- payday ---------------------------------------------------------------------------------
@@ -917,10 +1307,12 @@ def month(uid, summ, week):
     """Payday: the landlord's hosting fee and the month's statement (notes on the month receipt)."""
     uid, week = str(uid), int(week)
     listing, place = current(uid)
+    charged = Decimal('0')
     if listing and listing['permission'] == 'approved' and place and place['kind'] == 'rental' and listing['status'] in OPEN:
         fee = _money(listing.get('permission_rent_uplift') or 0)
         if fee > 0:
             if BalanceService.try_subtract(uid, fee, 'Staybnb hosting fee (landlord)', category='rent'):
+                charged = fee
                 summ.debit(fee, 'Staybnb hosting fee', note='10% of the rent, for hosting')
             else:
                 summ.missed(fee, 'Missed Staybnb hosting fee', f'⚠️ Missed the Staybnb hosting fee (${fee:,.2f})')
@@ -932,12 +1324,22 @@ def month(uid, summ, week):
         return
     nights = sum(int(r['nights']) for r in rows)
     revenue = sum(Decimal(str(r['revenue'])) for r in rows)
-    profit = sum(Decimal(str(r['net'])) for r in rows) - (_money(listing.get('permission_rent_uplift') or 0)
-                                                        if listing['permission'] == 'approved' else 0)
+    profit = sum(Decimal(str(r['net'])) for r in rows) - charged
     occ = round(nights / (7 * len(rows)) * 100)
     roommate = place['room_value'] if place else 0
+    waiting = _on_the_way(uid, rows)
     summ.note('🛏️ Staybnb this month', f"{nights} nights · {occ}% booked · ${revenue:,.0f} in · ${profit:,.0f} profit "
-                                       f"(a roommate would pay ~${roommate:,.0f})")
+                                       f"(a roommate would pay ~${roommate:,.0f})"
+                                       + (f' · ${sum(waiting.values()):,.0f} still on its way' if waiting else ''))
+
+
+def _on_the_way(uid, rows):
+    """{week: amount} settled but not arrived yet. {} when there's no telling."""
+    try:
+        return {int(r['week']): float(r['net']) for r in _unpaid(uid, rows, grace=timedelta(0))}
+    except Exception as e:
+        logger.warning(f'Could not check the Staybnb payouts of {uid}: {e}')
+        return {}
 
 
 # --- what the app shows ---------------------------------------------------------------------
@@ -965,12 +1367,12 @@ def state(uid):
         if free < 1:
             out.update(reason='Every spare room is taken or promised to a roommate.', reason_code='NO_FREE_ROOM')
     if place and place['kind'] == 'rental':
-        l = listing or {}
+        l = listing or _record(uid, place)
         asked = l.get('permission_asked_week')
         wait = max(0, ASK_COOLDOWN - (week - int(asked))) if l.get('permission') == 'refused' and asked is not None else 0
         out['permission'] = {
             'state': l.get('permission') or 'none', 'weeks_until_ask': wait,
-            'can_ask': (l.get('permission') or 'none') in ('none', 'refused') and wait == 0,
+            'can_ask': (l.get('permission') or 'none') in ('none', 'refused') and wait == 0 and l.get('status') != 'frozen',
             'fee_monthly': float(_money(Decimal(str(place['monthly'])) * HOSTING_FEE)),
             'strikes': int(l.get('strikes') or 0), 'eviction_week': l.get('eviction_week'),
         }
@@ -1001,6 +1403,12 @@ def state(uid):
     this_month = [r for r in rows if int(r['week']) >= month_start]
     reviews = sorted([s for s in _stays(listing['id'], from_week=week - 30) if s.get('review_stars') is not None],
                      key=lambda s: (int(s['start_week']), int(s['start_day'])), reverse=True)[:5]
+    # The landlord's hosting fee is charged on payday: spread over the weeks hosted this month, so profit already counts it.
+    uplift = float(listing.get('permission_rent_uplift') or 0) if listing['permission'] == 'approved' and place['kind'] == 'rental' else 0.0
+    hosted = max(1, month_start + 4 - max(month_start, int(listing.get('listed_week') or month_start)))
+    fee_so_far = round(uplift * min(1.0, len(this_month) / hosted), 2)
+    waiting = _on_the_way(uid, rows)
+    live = [s for s in _stays(listing['id'], status=LIVE) if max(_nights(s)) >= week * 7]
     last = max(rows, key=lambda r: int(r['week'])) if rows else None
     out['listing'] = {
         'id': listing['id'], 'status': listing['status'], 'tier': listing['tier'], 'tier_label': TIERS[listing['tier']]['label'],
@@ -1012,10 +1420,18 @@ def state(uid):
         'rating': stars, 'reviews': count, 'is_new': week - int(listing.get('listed_week') or week) < NEW_WEEKS,
         'permission': listing['permission'], 'strikes': int(listing.get('strikes') or 0), 'eviction_week': listing.get('eviction_week'),
         'calendar': calendar,
+        # What moving out would do, for the warning before it.
+        'leaving': {'guests': _guests(live), 'furniture': float(_money(Decimal(str(listing.get('furnish_cost') or 0)) * FURNITURE_RESALE)),
+                    'eviction': {'credit': -EVICTION_CREDIT, 'weeks': REFERENCES_WEEKS} if listing['status'] == 'frozen' else None},
         'month': {'nights': sum(int(r['nights']) for r in this_month), 'revenue': sum(float(r['revenue']) for r in this_month),
-                  'profit': round(sum(float(r['net']) for r in this_month), 2), 'weeks': len(this_month),
+                  'profit': round(sum(float(r['net']) for r in this_month) - fee_so_far, 2), 'fee': fee_so_far,
+                  'on_the_way': round(sum(waiting.values()), 2), 'weeks': len(this_month),
                   'occupancy': round(sum(int(r['nights']) for r in this_month) / (7 * len(this_month)) * 100) if this_month else None},
-        'last_week': ({k: last[k] for k in ('week', 'nights', 'revenue', 'fee', 'cohost', 'cleaning', 'supplies', 'net', 'sanity')}
+        # let_off: costs you couldn't cover, so the lines add up to what you kept.
+        'last_week': ({**{k: last[k] for k in ('week', 'nights', 'revenue', 'fee', 'cohost', 'cleaning', 'supplies', 'net', 'sanity')},
+                       'delayed': int(last['week']) in waiting,
+                       'let_off': round(max(0.0, float(last['net']) - (float(last['revenue']) - sum(
+                           float(last[k] or 0) for k in ('fee', 'cohost', 'cleaning', 'supplies')))), 2)}
                       if last else None),
         'recent_reviews': [{'stars': float(s['review_stars']), 'text': s.get('review_text'), 'guest': (s.get('guest') or {}).get('name')}
                            for s in reviews],

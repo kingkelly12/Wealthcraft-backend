@@ -652,3 +652,555 @@ def test_life_events_can_find_hosts_and_boost_their_bookings(fake_supabase, play
     out = story.apply_choice(user_id, [{'act': 'staybnb_boost', 'w': 3}], 10, {'staybnb': True})
     assert staybnb._listing(user_id)['boost_until_week'] == 13
     assert out['chips'][0]['text'] == '🛏️ More Staybnb bookings'
+
+
+# --- the audit's fixes: money once, warnings that stay with their listing, nothing silent ------
+
+@pytest.fixture
+def ledger(player, fake_supabase, user_id, balance, monkeypatch):
+    """Payments also write their transactions row, and can fail before ('down') or after ('lost') the money moved."""
+    from datetime import datetime, timezone
+    from app.services.balance_service import BalanceService
+    plain, mode = BalanceService.add_balance, {'fail': None}
+
+    def add(uid, amount, reason, category='x'):
+        if mode['fail'] == 'down':
+            raise RuntimeError('timeout')
+        plain(uid, amount, reason, category=category)
+        fake_supabase.rows('transactions').append({'user_id': user_id, 'category': category, 'description': reason,
+                                                   'created_at': datetime.now(timezone.utc).isoformat()})
+        if mode['fail'] == 'lost':
+            raise RuntimeError('timeout')
+    monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(add))
+    return mode
+
+
+@pytest.fixture
+def copied(monkeypatch):
+    """Requests hold their own copy of the listing, as with a real database."""
+    import copy
+    real = staybnb._listing
+    monkeypatch.setattr(staybnb, '_listing', lambda uid: copy.deepcopy(real(uid)))
+
+
+def _said(fake, who='staybnb'):
+    return [m['body'] for m in fake.rows('cast_messages') if m['character'] == who]
+
+
+def _age(fake, minutes=10):
+    from datetime import datetime, timedelta, timezone
+    for r in fake.rows('staybnb_weeks') + fake.rows('transactions'):
+        r['created_at'] = (datetime.fromisoformat(r['created_at']) - timedelta(minutes=minutes)).astimezone(timezone.utc).isoformat()
+
+
+def test_two_closes_at_once_sell_the_furniture_once(player, fake_supabase, user_id, balance, copied):
+    _listed(fake_supabase, user_id, tier='boutique')
+    before = balance['amount']
+    a, b = staybnb._listing(user_id), staybnb._listing(user_id)
+    assert staybnb.close(user_id, a) == 900 and staybnb.close(user_id, b) is None
+    assert balance['amount'] == before + 900
+    assert len([m for m in _said(fake_supabase) if 'listing is closed' in m]) == 1
+
+
+def test_listing_an_approved_draft_twice_at_once_charges_once(player, fake_supabase, user_id, balance, copied, monkeypatch):
+    _rent(fake_supabase, user_id)
+    staybnb.ask_permission(user_id)
+    fake_supabase.rows('staybnb_listings')[0]['permission'] = 'approved'
+    before, real, hit = balance['amount'], staybnb._check_price, []
+
+    def slow(*a):
+        if not hit:
+            hit.append(1)
+            staybnb.setup(user_id)
+        return real(*a)
+    monkeypatch.setattr(staybnb, '_check_price', slow)
+    with pytest.raises(StaybnbError) as e:
+        staybnb.setup(user_id)
+    assert e.value.code == 'ALREADY_LISTED' and balance['amount'] == before - 1200
+
+
+def test_a_payout_that_fails_says_so_and_arrives_later_once(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    before = balance['amount']
+    ledger['fail'] = 'down'
+    line = staybnb.settle_week(user_id, 10)
+    assert line['amount'] == 0 and 'payout delayed' in line['detail'] and balance['amount'] == before
+    ledger['fail'] = None
+    _age(fake_supabase)
+    line = staybnb.settle_week(user_id, 11)
+    owed = Decimal(str(fake_supabase.rows('staybnb_weeks')[0]['net']))
+    assert owed > 0 and line['amount'] == float(owed) and 'late from week 10' in line['detail']
+    assert balance['amount'] == before + owed
+    _age(fake_supabase)
+    staybnb.settle_week(user_id, 12)
+    assert balance['amount'] == before + owed                  # not again
+
+
+def test_a_payout_whose_answer_got_lost_isnt_paid_twice(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    before = balance['amount']
+    ledger['fail'] = 'lost'
+    line = staybnb.settle_week(user_id, 10)
+    assert line['amount'] > 0 and 'delayed' not in line['detail']
+    ledger['fail'] = None
+    _age(fake_supabase)
+    staybnb.settle_week(user_id, 11)
+    assert balance['amount'] == before + Decimal(str(line['amount']))
+
+
+def test_weeks_paid_before_late_payments_existed_arent_paid_again(player, fake_supabase, user_id, balance, ledger):
+    from datetime import datetime, timedelta, timezone
+    listing = _listed(fake_supabase, user_id)
+    at = datetime.now(timezone.utc) - timedelta(hours=3)
+    fake_supabase.rows('staybnb_weeks').append({'listing_id': listing['id'], 'user_id': user_id, 'week': 10, 'nights': 2, 'revenue': 100,
+                                                'net': 80, 'created_at': at.isoformat()})
+    fake_supabase.rows('transactions').append({'user_id': user_id, 'category': 'staybnb', 'description': 'Staybnb: this week',
+                                               'created_at': (at + timedelta(seconds=1)).isoformat()})
+    before = balance['amount']
+    assert staybnb.settle_week(user_id, 11)['amount'] == 0 and balance['amount'] == before
+
+
+def test_a_week_that_couldnt_be_settled_is_settled_with_the_next(player, fake_supabase, user_id, balance, ledger, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 10, nights=3)
+    before = balance['amount']
+    with monkeypatch.context() as m:
+        m.setattr(staybnb, '_settle_one', lambda *a, **k: 1 / 0)
+        line = staybnb.settle_week(user_id, 10)
+    assert line['amount'] == 0 and 'payout delayed' in line['detail']
+    line = staybnb.settle_week(user_id, 11)
+    assert s['status'] == 'completed' and line['amount'] > 0 and 'late from week 10' in line['detail']
+    assert balance['amount'] == before + Decimal(str(line['amount']))
+    assert sorted(w['week'] for w in fake_supabase.rows('staybnb_weeks')) == [10, 11]
+
+
+def test_a_checkout_that_wasnt_saved_is_finished_later(player, fake_supabase, user_id, balance, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 10, nights=2)
+    with monkeypatch.context() as m:
+        m.setattr(staybnb, '_check_out', lambda *a: 1 / 0)
+        assert staybnb.settle_week(user_id, 10)['amount'] > 0
+    paid = balance['amount']
+    assert s['status'] == 'upcoming'
+    staybnb.settle_week(user_id, 11)
+    assert s['status'] == 'completed' and balance['amount'] == paid
+    assert s['review_stars'] == fake_supabase.rows('staybnb_weeks')[0]['reviews'][0]
+
+
+def test_furniture_money_that_fails_leaves_the_listing_open(player, fake_supabase, user_id, balance, ledger):
+    _listed(fake_supabase, user_id)
+    before = balance['amount']
+    ledger['fail'] = 'down'
+    with pytest.raises(RuntimeError):
+        staybnb.close_listing(user_id)
+    assert staybnb._listing(user_id)['status'] == 'listed'
+    ledger['fail'] = None
+    staybnb.close_listing(user_id)
+    assert balance['amount'] == before + 360
+
+
+def test_closing_pays_what_was_still_owed(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _clock(fake_supabase, user_id, 11)                          # week 10 was played, but never settled
+    s = _stay(fake_supabase, listing, 10, day=5, nights=5)      # two nights slept, three to come
+    c = _stay(fake_supabase, listing, 11, status='cancelled_guest')
+    c['cancel_fee'] = 33
+    before = balance['amount']
+    staybnb.close_listing(user_id)
+    net = Decimal(str(fake_supabase.rows('staybnb_weeks')[0]['net']))
+    assert fake_supabase.rows('staybnb_weeks')[0]['nights'] == 2
+    assert s['status'] == 'cancelled_host' and balance['amount'] == before + 360 + 33 + net
+    assert any('1 guest was cancelled' in m and 'still owed to you' in m for m in _said(fake_supabase))
+
+
+def test_ten_dollars_off_is_ten_dollars_a_night(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 10, nights=2, price=66)
+    sure = next(t for t in L.TEXTS if t[0] == 'discount_haggle')[2][0]
+    staybnb.apply_reply(user_id, {'week': 10}, dict(sure, fx=dict(sure['fx'], stay=s['id'])))
+    assert staybnb.settle_week(user_id, 10)['revenue'] == 112
+    cheap = _stay(fake_supabase, listing, 11, nights=1, price=6, discount=10)
+    assert staybnb.settle_week(user_id, 11)['revenue'] == 0 and cheap['status'] == 'completed'
+
+
+def test_a_loss_shows_what_really_left_your_account(player, fake_supabase, user_id, balance):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=1, price=26, refund=1, cost=40)
+    balance['amount'] = Decimal('5')
+    assert staybnb.settle_week(user_id, 10)['amount'] == -5 and balance['amount'] == 0
+    _clock(fake_supabase, user_id, 11)
+    last = staybnb.state(user_id)['listing']['last_week']
+    costs = last['fee'] + last['cohost'] + last['cleaning'] + last['supplies']
+    assert last['net'] == -5 and last['revenue'] - costs + last['let_off'] == pytest.approx(-5)
+
+
+def test_the_apps_profit_counts_the_hosting_fee_like_the_statement(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    listing.update(permission='approved', permission_rent_uplift=120, listed_week=9)
+    for w in (9, 10, 11):
+        fake_supabase.rows('staybnb_weeks').append({'listing_id': listing['id'], 'user_id': user_id, 'week': w, 'nights': 4, 'revenue': 200,
+                                                    'net': 150, 'fee': 0, 'cohost': 0, 'cleaning': 0, 'supplies': 50, 'sanity': 0})
+    _clock(fake_supabase, user_id, 12)
+    month = staybnb.state(user_id)['listing']['month']
+    assert month['fee'] == 90 and month['profit'] == 360        # three of the four weeks' share
+    fake_supabase.rows('staybnb_weeks').append(dict(fake_supabase.rows('staybnb_weeks')[0], week=12))
+    assert staybnb.state(user_id)['listing']['month']['profit'] == 480
+    summ = Summary()
+    staybnb.month(user_id, summ, 12)
+    assert '$480 profit' in summ.notes[0][1]
+
+
+def test_an_old_warning_leaves_the_next_listing_alone(player, fake_supabase, user_id, copied):
+    old = _listed(fake_supabase, user_id)
+    staybnb._strike(user_id, old, 10)
+    warn = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'landlord')
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False
+    _listed(fake_supabase, user_id)
+    assert warn['replied_with'] == '_none'                      # closed with its listing
+    new = staybnb._listing(user_id)
+    for choice in ('stop', 'ask', 'quiet'):
+        staybnb.apply_reply(user_id, warn, {'fx': {'landlord': choice, 'listing': old['id']}})
+        staybnb.apply_reply(user_id, dict(warn, created_at='2020-01-01T00:00:00+00:00'), {'fx': {'landlord': choice}})   # one sent before this fix
+    assert staybnb._listing(user_id) == new and new['status'] == 'listed' and not new['quiet_doubling']
+
+
+def test_asking_after_a_yes_keeps_the_yes(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    staybnb._strike(user_id, listing, 10)
+    listing['permission'] = 'approved'
+    warn = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'landlord')
+    cast.reply(user_id, warn['id'], 'b')
+    assert (listing['permission'], listing['status']) == ('approved', 'listed')
+    assert L.LANDLORD['already_yes'] in _said(fake_supabase, 'landlord')
+
+
+def test_closing_doesnt_wipe_your_record_with_the_landlord(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    listing.update(strikes=1, quiet_doubling=True, permission='refused', permission_asked_week=8)
+    staybnb.close_listing(user_id)
+    p = staybnb.state(user_id)['permission']
+    assert (p['state'], p['weeks_until_ask'], p['can_ask'], p['strikes']) == ('refused', 11, False, 1)
+    with pytest.raises(StaybnbError) as e:
+        staybnb.ask_permission(user_id)
+    assert e.value.code == 'ASKED_RECENTLY' and staybnb._listing(user_id) is None
+    staybnb.setup(user_id, without_permission=True)
+    again = staybnb._listing(user_id)
+    assert again['strikes'] == 1 and again['quiet_doubling'] and again['permission_asked_week'] == 8
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False      # a new landlord knows nothing
+    _listed(fake_supabase, user_id)
+    assert staybnb._listing(user_id)['strikes'] == 0
+
+
+@pytest.mark.parametrize('how', ['looked at later', 'renting straight away'])
+def test_moving_out_under_notice_is_still_an_eviction_once(player, fake_supabase, user_id, balance, how):
+    listing = _listed(fake_supabase, user_id)
+    listing['strikes'] = 1
+    staybnb._strike(user_id, listing, 10)
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False
+    fake_supabase.rows('rental_properties').extend({'monthly_rent': r} for r in (500, 900, 1500, 2500, 4000))
+    if how == 'looked at later':
+        staybnb.after_move(user_id)
+    assert 'references' in staybnb.rent_blocked(user_id, 4000)
+    staybnb.after_move(user_id)
+    assert player['credit_score'] == 660
+    assert sum('counts as an eviction.' in m and 'You moved out under notice' in m for m in _said(fake_supabase)) == 1
+
+
+def test_a_new_life_under_notice_has_no_eviction(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    listing.update(status='frozen', eviction_week=14)
+    staybnb.clear_for_new_life(user_id)
+    assert player['credit_score'] == 700 and listing['references_until_week'] is None
+
+
+def test_staying_longer_says_how_many_nights_fitted(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 11, day=0, nights=2)
+    _stay(fake_supabase, listing, 11, day=3, nights=2)
+    more = {'label': 'x', 'fx': {'stay': s['id'], 'guest': 'Kip', 'extend': {'nights': 7, 'pct': 1.0}}}
+    staybnb.apply_reply(user_id, {'week': 10}, more)
+    assert _said(fake_supabase)[-1] == '📅 Only 1 of those 7 nights was free, so Kip booked 1 more night.'
+    staybnb.apply_reply(user_id, {'week': 10}, more)
+    assert "couldn't stay longer" in _said(fake_supabase)[-1]
+
+
+def test_guests_ask_to_stay_on_only_when_the_next_night_is_free(player, fake_supabase, user_id, chatty, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 11, nights=2)
+    monkeypatch.setattr(L, 'TEXTS', [t for t in L.TEXTS if staybnb._asks_to_stay(t[2])])
+    assert len(L.TEXTS) >= 2
+    staybnb._send_texts(user_id, listing, 10, random.Random(1), {max(staybnb._nights(s)) + 1})
+    assert not _said(fake_supabase)
+    staybnb._send_texts(user_id, listing, 10, random.Random(1), set())
+    assert len(_said(fake_supabase)) == 1
+
+
+def test_a_cancelled_guest_is_on_the_receipt_and_takes_their_extra_nights(player, fake_supabase, user_id, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 11, nights=2)
+    staybnb._extend(user_id, s, 3, 1.0)
+    monkeypatch.setattr(staybnb, 'LATE_CANCEL', 1.0)
+    monkeypatch.setattr(staybnb, 'book', lambda *a, **k: [])
+    assert staybnb.after_week(user_id, 10)['cancelled'] == ['Wanjiru cancelled (you keep $33)']
+    assert all(x['status'] == 'cancelled_guest' for x in fake_supabase.rows('staybnb_stays'))
+
+
+def test_moving_says_what_happened_to_the_listing(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 12)
+    _stay(fake_supabase, listing, 13)
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False
+    staybnb.after_move(user_id)
+    assert _said(fake_supabase)[-1] == '📦 You moved, so your old Staybnb listing closed. 2 guests were cancelled. The furniture sold for $360.'
+
+
+def test_a_viral_post_never_shortens_a_boost(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    staybnb.boost(user_id, 4)
+    s = _stay(fake_supabase, listing, 11)
+    staybnb.apply_reply(user_id, {'week': 10}, {'label': 'x', 'fx': {'stay': s['id'], 'boost': True}})
+    assert listing['boost_until_week'] == 14
+
+
+def test_two_guests_questions_both_arrive(player, fake_supabase, user_id, chatty):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 11, nights=2)
+    _stay(fake_supabase, listing, 11, day=3, nights=2)
+    staybnb.after_week(user_id, 10)
+    asked = [m for m in fake_supabase.rows('cast_messages') if m.get('replies')]
+    assert len(asked) == 2 and not any(m.get('held') for m in asked)
+
+
+def test_bad_values_and_double_requests_get_an_answer(client, auth_headers, player, fake_supabase, user_id, copied, monkeypatch):
+    _rent(fake_supabase, user_id)
+    for body in ({'min_nights': 'lots'}, {'tier': ['cosy']}):
+        res = client.post('/api/staybnb/setup/', json={'without_permission': True, **body}, headers=auth_headers)
+        assert res.status_code == 400, res.get_json()
+    assert client.post('/api/staybnb/setup/', json=[1], headers=auth_headers).status_code == 409
+    real = fake_supabase.table
+
+    def taken(name):
+        q = real(name)
+        if name == 'staybnb_listings':
+            q.insert = lambda *_: (_ for _ in ()).throw(RuntimeError('duplicate key value violates unique constraint 23505'))
+        return q
+    with monkeypatch.context() as m:
+        m.setattr(fake_supabase, 'table', taken)
+        res = client.post('/api/staybnb/permission/', headers=auth_headers)
+        assert res.status_code == 409 and res.get_json()['error'] == 'ALREADY_ASKED'
+        before = staybnb.BalanceService.get_current_balance(user_id)
+        res = client.post('/api/staybnb/setup/', json={'without_permission': True}, headers=auth_headers)
+        assert res.status_code == 409 and res.get_json()['error'] == 'ALREADY_LISTED'
+        assert staybnb.BalanceService.get_current_balance(user_id) == before
+    staybnb.setup(user_id, without_permission=True)
+    stale = staybnb._listing(user_id)
+    staybnb.close_listing(user_id)
+    monkeypatch.setattr(staybnb, 'current', lambda uid: (stale, staybnb.place_of(uid)[0]))
+    with pytest.raises(StaybnbError):
+        staybnb.change(user_id, status='listed')                # a late change can't reopen a closed listing
+    assert staybnb._listing(user_id) is None
+
+
+# --- second look at those fixes ------------------------------------------------------------------
+
+def _blip(*a, **k):
+    raise RuntimeError('db blip')
+
+
+def test_a_blip_while_closing_leaves_everything_to_try_again(player, fake_supabase, user_id, balance, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 12)
+    _clock(fake_supabase, user_id, 11)                          # (week 10 still has to be settled on the way)
+    before = balance['amount']
+    for broken in ('_stays', '_catch_up'):
+        with monkeypatch.context() as m:
+            m.setattr(staybnb, broken, _blip)
+            with pytest.raises(RuntimeError):
+                staybnb.close_listing(user_id)
+        assert listing['status'] == 'listed' and s['status'] == 'upcoming' and balance['amount'] == before
+    staybnb.close_listing(user_id)
+    assert balance['amount'] == before + 360 and s['status'] == 'cancelled_host'
+
+
+@pytest.mark.parametrize('how', ['closed at once', 'fails again while closing', 'moved and hosting again'])
+def test_a_delayed_payout_outlives_its_listing(player, fake_supabase, user_id, balance, ledger, monkeypatch, how):
+    listing = _listed(fake_supabase, user_id)
+    listing['furnish_cost'] = 0
+    _stay(fake_supabase, listing, 10, nights=3)
+    ledger['fail'] = 'down'
+    staybnb.settle_week(user_id, 10)
+    owed = fake_supabase.rows('staybnb_weeks')[0]['net']
+    _clock(fake_supabase, user_id, 11)
+    if how == 'fails again while closing':
+        _age(fake_supabase)
+        staybnb.close_listing(user_id)
+        assert 'still on its way' in _said(fake_supabase)[-1]
+        ledger['fail'] = None
+    else:
+        ledger['fail'] = None
+        staybnb.close_listing(user_id)
+        _age(fake_supabase)
+    if how == 'moved and hosting again':
+        fake_supabase.rows('player_rentals')[0]['is_active'] = False
+        _listed(fake_supabase, user_id)
+    before = balance['amount']
+    line = staybnb.settle_week(user_id, 11)
+    assert line['amount'] == owed > 0 and 'late from week 10' in line['detail']
+    assert balance['amount'] == before + Decimal(str(owed))
+    _age(fake_supabase)
+    again = staybnb.settle_week(user_id, 12)
+    assert (again or {'amount': 0})['amount'] == 0 and balance['amount'] == before + Decimal(str(owed))
+
+
+def test_players_who_never_hosted_get_no_line(player, fake_supabase, user_id):
+    assert staybnb.settle_week(user_id, 10) is None
+    _rent(fake_supabase, user_id)
+    staybnb.ask_permission(user_id)
+    assert staybnb.settle_week(user_id, 10) is None
+
+
+def test_every_late_dollar_is_on_the_receipt(player, fake_supabase, user_id, balance, ledger, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    c = _stay(fake_supabase, listing, 10, status='cancelled_guest')
+    c['cancel_fee'] = 33
+    before = balance['amount']
+    line = staybnb.settle_week(user_id, 11)                     # week 10 was missed: only a cancellation fee in it
+    assert line['amount'] == pytest.approx(32.01) and balance['amount'] == before + Decimal('32.01')
+    # A late payout arrives, then settling another missed week fails.
+    _stay(fake_supabase, listing, 12, nights=3)
+    ledger['fail'] = 'down'
+    staybnb.settle_week(user_id, 12)
+    ledger['fail'] = None
+    _age(fake_supabase)
+    fake_supabase.rows('staybnb_weeks')[:] = [w for w in fake_supabase.rows('staybnb_weeks') if w['week'] != 11]
+    real, before = staybnb._settle_one, balance['amount']
+    monkeypatch.setattr(staybnb, '_settle_one', lambda u, l, w, *a: _blip() if w == 11 else real(u, l, w, *a))
+    line = staybnb.settle_week(user_id, 13)
+    assert line['amount'] > 0 and Decimal(str(line['amount'])) == balance['amount'] - before
+
+
+def test_a_payout_that_fails_twice_doesnt_claim_zero_dollars_arrived(player, fake_supabase, user_id, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    ledger['fail'] = 'down'
+    line = staybnb.settle_week(user_id, 11)
+    assert line['amount'] == 0 and '$0.00' not in line['detail'] and 'still on its way' in line['detail']
+
+
+def test_the_app_and_statement_say_a_payout_is_on_its_way(player, fake_supabase, user_id, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    _stay(fake_supabase, listing, 11, nights=3)
+    ledger['fail'] = 'down'
+    staybnb.settle_week(user_id, 10)
+    owed = fake_supabase.rows('staybnb_weeks')[0]['net']
+    _clock(fake_supabase, user_id, 11)
+    out = staybnb.state(user_id)['listing']
+    assert out['last_week']['delayed'] and out['month']['on_the_way'] == owed
+    summ = Summary()
+    staybnb.month(user_id, summ, 12)
+    assert 'still on its way' in summ.notes[0][1]
+    ledger['fail'] = None
+    staybnb.settle_week(user_id, 11)
+    _clock(fake_supabase, user_id, 12)
+    assert not staybnb.state(user_id)['listing']['last_week']['delayed']
+
+
+def test_a_guest_already_staying_isnt_treated_as_an_arrival(player, fake_supabase, user_id, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 11, nights=2)
+    staybnb._extend(user_id, s, 7, 1.0)
+    extra = fake_supabase.rows('staybnb_stays')[-1]
+    extra['start_week'] = 12
+    keys = {t[1]: t[0] for t in L.TEXTS}
+    assert L.STAYING_ON <= set(keys.values()) and not L.STAYING_ON & {'lost_keys', 'lockbox', 'early_checkin', 'cant_find_it', 'long_stay'}
+    seen = set()
+    for seed in range(150):
+        fake_supabase.rows('cast_messages').clear()
+        listing['texts_used'] = []
+        staybnb._send_texts(user_id, listing, 11, random.Random(seed), set())
+        for body in _said(fake_supabase):
+            head, text = body.split('\n', 1)
+            seen.add(keys[text])
+            assert 'arrives' not in head and ('staying on from' in head or 'neighbour' in head)
+    assert len(seen) > 15 and seen <= L.STAYING_ON
+    monkeypatch.setattr(staybnb, 'LATE_CANCEL', 1.0)
+    monkeypatch.setattr(staybnb, 'book', lambda *a, **k: [])
+    assert staybnb.after_week(user_id, 11)['cancelled'] == ['Wanjiru cancelled the extra nights (you keep $33)']
+
+
+def test_ill_stop_hosting_can_be_said_again_if_it_didnt_work(player, fake_supabase, user_id, ledger):
+    listing = _listed(fake_supabase, user_id)
+    staybnb._strike(user_id, listing, 10)
+    warn = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'landlord')
+    _clock(fake_supabase, user_id, 11)
+    ledger['fail'] = 'down'
+    cast.reply(user_id, warn['id'], 'a')
+    assert listing['status'] == 'listed' and warn['replied_with'] is None and warn['week'] == 11
+    assert _said(fake_supabase, 'landlord')[-1] == L.LANDLORD['again']
+    ledger['fail'] = None
+    cast.reply(user_id, warn['id'], 'a')
+    assert listing['status'] == 'closed' and warn['replied_with'] == 'a'
+    assert _said(fake_supabase, 'landlord')[-1] == L.LANDLORD['warning_stop']
+
+
+def test_a_blip_on_moving_day_still_tells_the_right_story(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    listing.update(status='frozen', strikes=2, eviction_week=10)
+    ledger['fail'] = 'down'
+    with pytest.raises(RuntimeError):
+        staybnb.after_week(user_id, 10)
+    _clock(fake_supabase, user_id, 11)
+    staybnb.after_move(user_id)                                 # still down
+    assert not _said(fake_supabase) and player['credit_score'] == 700
+    ledger['fail'] = None
+    staybnb.after_move(user_id)
+    assert _said(fake_supabase)[-1].startswith("📦 You've been evicted.") and player['credit_score'] == 660
+    assert _said(fake_supabase, 'landlord') == [L.LANDLORD['keys']]
+
+
+def test_moving_says_how_many_people_were_cancelled_not_stays(player, fake_supabase, user_id):
+    listing = _listed(fake_supabase, user_id)
+    s = _stay(fake_supabase, listing, 11, nights=2)
+    staybnb._extend(user_id, s, 2, 1.0)
+    assert staybnb.state(user_id)['listing']['leaving'] == {'guests': 1, 'furniture': 360.0, 'eviction': None}
+    listing['status'] = 'frozen'
+    assert staybnb.state(user_id)['listing']['leaving']['eviction'] == {'credit': 40, 'weeks': 26}
+    listing['status'] = 'listed'
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False
+    staybnb.after_move(user_id)
+    assert '1 guest was cancelled.' in _said(fake_supabase)[-1]
+
+
+def test_a_week_settled_by_another_request_still_shows_its_line(player, fake_supabase, user_id, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    real = staybnb._settle_one
+
+    def beaten(*a, **k):
+        real(*a, **k)
+        return None, Decimal('0'), True
+    monkeypatch.setattr(staybnb, '_settle_one', beaten)
+    line = staybnb.settle_week(user_id, 10)
+    assert line['nights'] == 3 and line['detail'] and line['amount'] == fake_supabase.rows('staybnb_weeks')[0]['net']
+
+
+def test_an_old_listing_still_closing_is_explained(player, fake_supabase, user_id, balance, ledger, monkeypatch):
+    old = _listed(fake_supabase, user_id)
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False
+    _rent(fake_supabase, user_id)
+    real = fake_supabase.table
+
+    def one_open(name):
+        q = real(name)
+        if name == 'staybnb_listings':
+            q.insert = lambda *_: (_ for _ in ()).throw(RuntimeError('duplicate key 23505'))
+        return q
+    monkeypatch.setattr(staybnb, 'close', _blip)
+    monkeypatch.setattr(fake_supabase, 'table', one_open)
+    before = balance['amount']
+    with pytest.raises(StaybnbError) as e:
+        staybnb.setup(user_id, without_permission=True)
+    assert e.value.code == 'STILL_CLOSING' and balance['amount'] == before and old['status'] == 'listed'

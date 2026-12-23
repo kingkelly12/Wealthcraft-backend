@@ -13,6 +13,7 @@ import logging
 import random
 import copy
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -77,11 +78,97 @@ def current(uid):
     return rows[0] if rows else None
 
 
-def _save(row, **fields):
+LEVELS = {'morale': 70, 'conf': 60, 'brand': 50}      # where each starts
+
+
+def _level(s, key):
+    """Morale, investor confidence or brand. 0 is a real value: only a missing one gets the starting level."""
+    v = s.get(key)
+    return float(LEVELS[key] if v is None else v)
+
+
+SETTLING_SECONDS = 60       # a settlement that died stops holding the company after this
+
+
+def _settling(row):
+    """Is this company's week being worked out right now (by someone else)? Nothing else may change it meanwhile."""
+    at = (row.get('state') or {}).get('settling')
+    if not at or row.get('_mine'):
+        return False
+    return (datetime.now(timezone.utc) - datetime.fromisoformat(at)).total_seconds() < SETTLING_SECONDS
+
+
+def _busy(row):
+    return StartupError('BUSY', "This week is still being worked out. Try again in a moment." if _settling(row) else
+                        'The company changed while you were doing that. Take a look and try again.', 409)
+
+
+def _start_settling(uid, row):
+    """Hold the company while its week is worked out: from here every other change gets BUSY (and its money back), so none
+    is overwritten when the week is saved. Returns the newest company, or None if it's gone."""
+    for _ in range(5):
+        if not row:
+            return None
+        row = {**row, '_mine': True}
+        try:
+            return _save(row, state={**row['state'], 'settling': _now()})
+        except StartupError:            # something changed it just now: hold that version instead
+            row = current(uid)
+    raise _busy(row or {})
+
+
+def _stop_settling(uid):
+    """The week couldn't be saved: let go of the company."""
+    try:
+        row = current(uid)
+        if row and row['state'].get('settling'):
+            _save({**row, '_mine': True}, state={k: v for k, v in row['state'].items() if k != 'settling'})
+    except Exception as e:              # it lets go by itself after SETTLING_SECONDS
+        logger.warning(f'Startup of {uid} is still held after its week failed: {e}')
+
+
+def _save(row, lock=True, **fields):
+    """
+    Write to the company. The whole state is written at once, so with `lock` this only goes through if nothing
+    else changed the company since `row` was read: two requests at once can't undo each other (the second gets BUSY).
+    """
+    if lock and _settling(row):
+        raise _busy(row)
+    seen = row.get('updated_at')
     fields['updated_at'] = _now()
-    supabase.table('startups').update(fields).eq('id', row['id']).execute()
+    q = supabase.table('startups').update(fields).eq('id', row['id'])
+    if lock and seen:
+        q = q.eq('updated_at', seen)
+    if not q.execute().data and lock and seen:
+        raise _busy({})
     row.update(fields)
     return row
+
+
+def _put_in(uid, row, amount, **more):
+    """The founder's money goes into the company (and comes back if that can't be saved). Ends a crunch it covers."""
+    if _settling(row):              # (before the money moves, so there's nothing to refund)
+        raise _busy(row)
+    s = row['state']
+    amt = _take_from_founder(uid, amount, f"Into {row['name']}")
+    s['cash'] = float(s['cash']) + float(amt)
+    s['put_in'] = float(s.get('put_in') or 0) + float(amt)
+    _crunch_over(s)
+    try:
+        _save(row, state=s, **more)
+    except Exception:
+        BalanceService.add_balance(str(uid), amt, f"Into {row['name']} failed: refunded", category='startup')
+        raise
+    return amt
+
+
+def _crunch_over(s):
+    """Payroll is covered, wherever the money came from (your own, a round, a bridge): the crunch is over."""
+    c = s.get('crunch')
+    if c and float(s['cash']) >= 0:
+        s['crunch'] = None
+    elif c:
+        c['short'] = round(-float(s['cash']), 2)
 
 
 def _founder(uid):
@@ -468,7 +555,7 @@ def _big_view(s):
             'renewal_week': b.get('renewal'), 'warning': share >= .25}
 
 
-def view(uid):
+def view(uid, deck=None):
     """The Startup app screen: the company, or the founding screen's data."""
     uid = str(uid)
     row = current(uid)
@@ -506,8 +593,8 @@ def view(uid):
             'runway_months': None if runway is None else round(runway, 1),
             'burn': {k: round(v * E.WPM, 2) for k, v in parts.items()}, 'gross_month': round(gross * E.WPM, 2),
             'customers': round(float(s['customers'])), 'unit': unit(row['sector']), 'arr': round(E.arr(s, plan['price']), 2),
-            'quality': round(float(s['quality'])), 'brand': round(float(s.get('brand') or 50)),
-            'morale': round(float(s.get('morale') or 70)), 'learning': round(float(s.get('learning') or 0)),
+            'quality': round(float(s['quality'])), 'brand': round(_level(s, 'brand')),
+            'morale': round(_level(s, 'morale')), 'learning': round(float(s.get('learning') or 0)),
             'signal': (last or {}).get('signal') or None, 'fit_target': E.SECTORS[row['sector']]['target'],
             'chart': [{'week': w['week'], 'customers': float(w['customers']), 'revenue': float(w['revenue']),
                        'cash': float(w['cash_after'])} for w in weeks],
@@ -520,12 +607,13 @@ def view(uid):
             'cofounder': row.get('cofounder'),
             'founder_salary': float(s.get('founder_salary') or 0), 'salary_normal': SALARY_NORMAL[s['stage']],
             'topup_month': float(s.get('topup_month') or 0),
-            'investor_confidence': round(float(s.get('conf') or 60)) if len(holders) > 1 and any(h.get('kind') == 'preferred' for h in holders) else None,
+            'investor_confidence': round(_level(s, 'conf')) if len(holders) > 1 and any(h.get('kind') == 'preferred' for h in holders) else None,
             'funding': {'rounds': row.get('rounds') or [], 'next': r and E.ROUND_LABEL[r], 'next_key': r, 'why_not': why_not,
-                        'raising': s.get('raising'), 'climate': cl, 'climate_line': CLIMATE_LINE[cl],
+                        'raising': s.get('raising') and {**s['raising'], 'label': E.ROUND_LABEL.get(s['raising']['round'])}, 'climate': cl, 'climate_line': CLIMATE_LINE[cl],
                         'hot_sector': E.SECTORS[hot]['label'], 'is_hot': hot == row['sector']},
             'offers': [_offer_view(row, o) for o in row.get('offers') or []],
-            'crunch': s.get('crunch'), 'two_year': s.get('two_year'),
+            'road': _road(s), 'launch_weeks': _launch_weeks(row, power, plan), 'interview': _interview_view(uid, row, week, deck),
+            'crunch': _crunch_view(s, team), 'two_year': _two_year(s),
             'team_buyout': None if closing else (lambda p: p and {'price': p, 'you_get': round(founder_take(row, p)[0], 2)})(E.team_buyout_price(s)),
             'can_pivot': pivot_ok, 'pivots': int(s.get('pivots') or 0),
             'celebrate': s.get('celebrate') or [],
@@ -533,6 +621,176 @@ def view(uid):
         },
         'earnout': _earnout_view(uid),
     }
+
+
+def _road(s):
+    """The way to launch, while it's still ahead: [{key, label, emoji, done}]."""
+    if s['stage'] != 'build':
+        return None
+    done = s.get('milestones') or []
+    return [{'key': 'idea', 'label': 'Idea', 'emoji': '💡', 'done': True},
+            {'key': 'prototype', 'label': 'Prototype', 'emoji': '🧪', 'done': 'prototype' in done},
+            {'key': 'tester', 'label': 'First tester', 'emoji': '👀', 'done': 'tester' in done},
+            {'key': 'launch', 'label': 'Launch', 'emoji': '🚀', 'done': False}]
+
+
+def _launch_weeks(row, power, plan):
+    """Weeks to launch at this focus, or None (launched, more than a year away, or waiting for money, which the gate says)."""
+    s = row['state']
+    if not s.get('built_paid', True) and float(s['cash']) < E.production_need(row['sector']):
+        return None
+    return E.weeks_to_launch(s, power, plan['focus'], row['mode'])
+
+
+def _launch_by_focus(row, power):
+    """The countdown for each focus, so the card can follow the one you tap. None once launched."""
+    if row['state']['stage'] != 'build':
+        return None
+    return {f: _launch_weeks(row, power, {'focus': f}) for f in E.FOCUS}
+
+
+# --- customer interviews (docs/STARTUP_SPEC.md section 28) ----------------------------------------------
+
+def _talks(s, week):
+    """The interviews so far, with this week's count started again when the week is new."""
+    iv = {'asked': [], 'said': [], 'notes': [], 'heard': {}, **(s.get('interview') or {})}
+    if int(iv.get('week') or -1) != int(week):
+        iv.update(week=int(week), done=0)
+    return iv
+
+
+def _next_person(uid, row, week, iv):
+    """Who's waiting to talk, and the three questions you could ask (one of each kind, in any order). The same until
+    you ask one."""
+    rng = _rng(uid, row['id'], week, iv['done'], 'interview')
+    asked = iv['asked'][-8:]
+    picks = []
+    for grade, bank in (('good', L.ASK_GOOD), ('ok', L.ASK_OK), ('bad', L.ASK_BAD)):
+        # Not one you asked lately: with a small bank, at least the last one of its kind is left out.
+        keys = [q[0] for q in bank]
+        lately = [k for k in asked if k in keys][-(len(bank) - 2):]
+        picks.append((grade, rng.choice([q for q in bank if q[0] not in lately])))
+    rng.shuffle(picks)
+    return rng.choice(L.FIRST_NAMES), picks, rng
+
+
+class _Deck:
+    """This week's cards, read once at most and only if someone asks."""
+    def __init__(self, uid, week):
+        self.uid, self.week, self._row = uid, int(week), None
+
+    @property
+    def row(self):
+        if self._row is None:
+            self._row = (supabase.table('player_weeks').select('*').eq('user_id', self.uid).eq('week', self.week)
+                         .limit(1).execute().data or [{}])[0]
+        return self._row
+
+    @property
+    def card(self):
+        return next((c for c in self.row.get('cards') or [] if c.get('kind') == 'startup'), None)
+
+    @property
+    def played(self):
+        """Has the Run your startup card been played? Until then the plan on the company is last week's."""
+        return bool(self.card and self.card.get('chosen'))
+
+    def note_interviews(self, done):
+        """The card shows how many you've done, so its link never promises a customer who isn't there."""
+        try:
+            card = self.card
+            if not card:
+                return
+            from app.game import week_service
+            noted = {**(card.get('startup') or {}), 'interviews_done': done}
+            cards = [{**c, 'startup': noted} if c is card else c for c in self.row['cards']]
+            if week_service._save_cards(self.row, cards) is None:       # a card was played at the same moment
+                week_service._update_card(self.uid, self.week, card['id'], lambda c: c['startup'].update(interviews_done=done))
+        except Exception as e:          # only a label on a card: never costs the interview
+            logger.warning(f'Interview count on the card for {self.uid} failed: {e}')
+
+
+def _interviews_left(row, week, deck, iv=None):
+    """One a week, two in a Talk to customers week, until the company has found fit. It's a Talk week once this week's
+    card says so (or in the founding week, which has no card). deck None: the card is only being dealt now."""
+    s = row['state']
+    if s['stage'] not in ('build', 'fit') or s.get('closing'):
+        return 0
+    iv = iv or _talks(s, week)
+    talk = (row.get('plan') or {}).get('focus') == 'talk' and int(iv['done']) < 2 and deck is not None \
+        and (int(week) <= int(row['founded_week']) or deck.played)
+    return max(0, (2 if talk else 1) - int(iv['done']))
+
+
+def _say(answers, tag, iv, rng):
+    """One of these answers: one never heard, or the one heard longest ago. Remembers it in iv."""
+    said = list(iv['said'])
+    ids = [f'{tag}:{i}' for i in range(len(answers))]
+    new = [i for i in ids if i not in said]
+    pick = rng.choice(new) if new else min(ids, key=lambda i: len(said) - 1 - said[::-1].index(i))
+    iv['said'] = ([x for x in said if x != pick] + [pick])[-90:]
+    return answers[ids.index(pick)]
+
+
+def _interview_view(uid, row, week, deck=None):
+    s = row['state']
+    deck = deck or _Deck(uid, week)
+    if s['stage'] not in ('build', 'fit') or s.get('closing'):
+        return None
+    iv = _talks(s, week)
+    out = {'left': _interviews_left(row, week, deck, iv), 'who': (row.get('idea') or {}).get('customer') or 'Your customers',
+           'heard': {k: int(iv['heard'].get(k) or 0) for k in ('yes', 'maybe', 'no')}, 'notes': iv['notes'][-3:],
+           'person': None, 'token': None, 'questions': [], 'more': None}
+    if not out['left']:
+        again = int(iv['done']) == 1 and int(week) > int(row['founded_week']) and not deck.played
+        out['more'] = "Pick Talk to customers on this week's card, and one more person will talk to you." if again \
+            else 'More people will talk to you next week.'
+    if out['left']:
+        name, picks, _ = _next_person(uid, row, week, iv)
+        out.update(person=name, token=f"{week}:{iv['done']}", questions=[{'id': 'abc'[i], 'text': q[1]} for i, (_, q) in enumerate(picks)])
+    return out
+
+
+def interview(uid, token, choice):
+    """Ask one of the three questions. A good one gets the truth (mostly); a bad one gets a polite yes."""
+    uid = str(uid)
+    row = _need(uid)
+    s = row['state']
+    week = _clock_week(uid)
+    iv = _talks(s, week)
+    deck = _Deck(uid, week)
+    if not _interviews_left(row, week, deck, iv):
+        raise StartupError('NO_INTERVIEW', 'Nobody else is free this week. More people next week.', 409)
+    if token != f"{week}:{iv['done']}":
+        raise StartupError('MOVED_ON', 'That conversation is over. Someone new is waiting.', 409)
+    if choice not in ('a', 'b', 'c'):
+        raise StartupError('BAD_QUESTION', 'Pick one of the questions.')
+    name, picks, rng = _next_person(uid, row, week, iv)
+    grade, (key, question, answers, why) = picks['abc'.index(choice)]
+    heard = None
+    if grade == 'good':
+        heard = E.wanted(s)
+        if rng.random() < .2:           # people differ: one answer isn't proof
+            heard = {'yes': 'maybe', 'maybe': rng.choice(['yes', 'no']), 'no': 'maybe'}[heard]
+        kind = L.customer_kind(row['sector'], (row.get('idea') or {}).get('key'))
+        answer = _say(L.answers_for(answers[heard], kind), f'{key}:{heard}:{kind}', iv, rng)
+        iv['heard'] = {**iv['heard'], heard: int(iv['heard'].get(heard) or 0) + 1}
+    else:
+        answer = _say(answers, key, iv, rng)
+    learned = E.interview_learning(s, grade)
+    s['learning'] = min(100.0, float(s.get('learning') or 0) + learned)
+    s['last_talk'] = week
+    if not int(iv['done']):             # a week with an interview is a week spent talking (the settlement won't count it again)
+        s['talk_weeks'] = int(s.get('talk_weeks') or 0) + 1
+    iv['done'] = int(iv['done']) + 1
+    iv['asked'] = (list(iv['asked']) + [key])[-20:]
+    iv['notes'] = (list(iv['notes']) + [{'name': name, 'question': question, 'answer': answer, 'grade': grade, 'heard': heard, 'week': week}])[-6:]
+    s['interview'] = iv
+    _save(row, state=s)
+    if week > int(row['founded_week']):
+        deck.note_interviews(iv['done'])
+    return {'interview_result': {'name': name, 'question': question, 'answer': answer, 'grade': grade, 'heard': heard, 'why': why,
+                                 'learned': round(learned, 1), 'capped': E.interview_learning(s, 'good') < .5}, **view(uid, deck)}
 
 
 def settings_view(row):
@@ -559,6 +817,13 @@ def settings_view(row):
 
 # --- the weekly card ----------------------------------------------------------------------------------
 
+def _second_talk(row, plan):
+    """What a Talk to customers week opens, for the card's outcome line."""
+    s = row['state']
+    ok = plan.get('focus') == 'talk' and s['stage'] in ('build', 'fit') and not s.get('closing')
+    return ' Two customers will talk to you this week, in the Startup app. 🎤' if ok else ''
+
+
 def run_card(uid, week):
     """The "Run your startup" card for this week's deck, or None (no startup, or founded during this week)."""
     uid = str(uid)
@@ -581,7 +846,7 @@ def run_card(uid, week):
         notes.append(f"Raising: investor meetings this week ({s['raising']['weeks_left']} weeks left in the round). The team works at 70%.")
     if s.get('crunch'):
         notes.append("You can't make payroll. Decide in the Startup app, or it's decided for you at the end of the week.")
-    if s.get('two_year'):
+    if _two_year(s):
         notes.append(f"{s['two_year'].get('years', 2)} years without {'a launch' if s['stage'] == 'build' else 'fit'}. "
                      f"Decide in the Startup app: close, or one more year.")
     if s.get('closing'):
@@ -604,7 +869,7 @@ def run_card(uid, week):
         'title': f"Run {row['name']}", 'body': "Set this week's focus. Anything you don't touch runs like last week.",
         'teaser': teaser,
         'choices': [
-            {'id': 'left', 'label': 'Same as last week', 'outcome': 'Same plan as last week. Back to work. 🚀', **keep},
+            {'id': 'left', 'label': 'Same as last week', 'outcome': 'Same plan as last week. Back to work. 🚀' + _second_talk(row, plan), **keep},
             {'id': 'right', 'label': 'Go with this plan', 'outcome': 'Plan set. Back to work. 🚀', **keep},
         ],
         'startup': {
@@ -615,6 +880,8 @@ def run_card(uid, week):
                               'costs': float(last['costs']), 'causes': (last.get('causes') or [])[:3]},
             'signal': (last or {}).get('signal') or None, 'fit_target': E.SECTORS[row['sector']]['target'],
             'progress': round(progress, 3), 'gate': gate, 'settings': settings_view(row), 'notes': notes,
+            'road': _road(s), 'launch_weeks': _launch_weeks(row, power, plan), 'launch_by_focus': _launch_by_focus(row, power),
+            'interviews_left': _interviews_left(row, week, None), 'interviews_done': int(_talks(s, week)['done']),
             'side_project': row['mode'] != 'full', 'last_focus': s.get('last_focus'),
             'default_alive': (_alive_view(s, team, power, plan) or {}).get('line'),
         },
@@ -638,11 +905,11 @@ def apply_plan(uid, plan):
                          'lean': 'lean', 'normal': 'normal pace', 'blitz': 'blitz', 'low': 'price −20%', 'usual': 'price as is',
                          'high': 'price +20%'}[v])
     if not said:
-        return 'Same plan as last week. Back to work. 🚀'
+        return 'Same plan as last week. Back to work. 🚀' + _second_talk(row, cur)
     _save(row, plan=cur)
     warn = ' Switching focus slows the team down this week.' if 'focus' in plan and plan['focus'] != row['state'].get('last_focus') \
         and plan['focus'] != 'talk' and row['state'].get('last_focus') else ''
-    return f"Plan set: {', '.join(said)}.{warn} 🚀"
+    return f"Plan set: {', '.join(said)}.{warn} 🚀{_second_talk(row, cur)}"
 
 
 # --- the week ---------------------------------------------------------------------------------------
@@ -722,7 +989,17 @@ def _settle_company(uid, week):
     if done:
         return _line(row, done[0])
     _expire_texts(uid, week)
-    row = current(uid) or row        # (a lapsed text may have changed morale)
+    row = _start_settling(uid, current(uid))        # (a lapsed text may have changed morale)
+    if not row:
+        return None
+    try:
+        return _settle_held(uid, week, row)
+    finally:
+        if not row.get('_saved'):
+            _stop_settling(uid)
+
+
+def _settle_held(uid, week, row):
     s = row['state']
     s['week'] = week
     s['age_weeks'] = week - int(row['founded_week'])
@@ -737,7 +1014,10 @@ def _settle_company(uid, week):
     events = []
     personal = Decimal('0')
 
-    # Last week's crunch, still open: decided for you.
+    ctx['base'] = {'cash': float(s['cash']), 'put_in': float(s.get('put_in') or 0), 'learning': float(s.get('learning') or 0),
+                   'talk_weeks': int(s.get('talk_weeks') or 0), 'interview': s.get('interview')}
+    # Last week's crunch, still open: decided for you (unless the money has come in since).
+    _crunch_over(s)
     if s.get('crunch'):
         facts.append(_auto_crunch(uid, row, week))
         if row['status'] != 'running':
@@ -765,20 +1045,24 @@ def _settle_company(uid, week):
         raise
 
 
+STEPS = {'prototype': '🧪 the first prototype works', 'tester': '👀 a stranger tested it', 'paying': '💵 your first paying customer'}
+
+
 def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, personal):
 
     brng = _rng(uid, row['id'], week, 'big')          # its own dice: the rest of the week rolls as before
     _big_before(uid, row, s, brng, week, facts)
     r = E.week(s, team, plan, ctx, rng)
     power = r['power']
-    if plan['focus'] == 'talk':
+    iv = s.get('interview') or {}
+    if plan['focus'] == 'talk' and not (int(iv.get('week') or -1) == week and int(iv.get('done') or 0)):
         s['talk_weeks'] = int(s.get('talk_weeks') or 0) + 1
     if s['stage'] in ('build', 'fit'):
         s['max_team_before_fit'] = max(int(s.get('max_team_before_fit') or 0), len(team))
     # Morale and brand drift back; blitz wears the team down.
-    s['morale'] = max(0, min(100, float(s.get('morale') or 70) + (70 - float(s.get('morale') or 70)) * .05
+    s['morale'] = max(0, min(100, _level(s, 'morale') + (70 - _level(s, 'morale')) * .05
                              + {'blitz': -2, 'lean': .5}.get(r['pace'], 0)))
-    s['brand'] = max(0, min(100, float(s.get('brand') or 50) + (50 - float(s.get('brand') or 50)) * .02))
+    s['brand'] = max(0, min(100, _level(s, 'brand') + (50 - _level(s, 'brand')) * .02))
 
     # The founder's salary, if the company can pay it (paid once the week is saved, below).
     salary = _money(float(s.get('founder_salary') or 0) / E.WPM)
@@ -797,7 +1081,12 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
         say = line and line.format(co=row['name'], unit=unit(row['sector']),
                                    round=f" Your {E.ROUND_LABEL[nxt]} round is open." if nxt else '')
         if say:
-            _text(uid, say, week, push=ev in ('launch', 'fit', 'scale', 'lead'))
+            _text(uid, say, week, push=ev in ('paying', 'launch', 'fit', 'scale', 'lead'))
+        if ev in STEPS:             # a step on the way: the team feels it, and the receipt says so
+            s['morale'] = min(100, _level(s, 'morale') + E.MILESTONE_MORALE)
+            facts.append({'key': ev, 'label': STEPS[ev], 'fact': True})
+        if ev == 'paying':
+            _celebrate(s, ev, 'Your first paying customer', say, week)
         if ev in ('launch', 'fit', 'scale', 'lead'):
             s['morale'] = min(100, float(s['morale']) + 5)
             _celebrate(s, ev, {'launch': f"{row['name']} is live", 'fit': 'You found product-market fit',
@@ -808,7 +1097,7 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
     # Investor confidence moves once a month with growth.
     if any(h.get('kind') == 'preferred' for h in row.get('holders') or []) and week % 4 == 0:
         g = E.growth_13(s)
-        s['conf'] = max(0, min(100, float(s.get('conf') or 60) + (5 if g > .15 else -8 if g < 0 else 0)
+        s['conf'] = max(0, min(100, _level(s, 'conf') + (5 if g > .15 else -8 if g < 0 else 0)
                                - (5 if float(s.get('founder_salary') or 0) > SALARY_NORMAL[s['stage']] else 0)))
 
     offers = [o for o in row.get('offers') or [] if int(o.get('expires_week') or 0) >= week]
@@ -818,7 +1107,17 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
     _raise_week(uid, row, s, power, ctx, rng, offers, week)
     _offers_week(uid, row, s, team, ctx, rng, offers, week)
 
+    # A finished product waiting for its production run: say what's missing, at most every 13 weeks.
+    short = E.production_short(s)
+    if short and week - int(s.get('production_tip') or -99) >= 13:
+        s['production_tip'] = week
+        cost = E.SECTORS[row['sector']]['build_cost']
+        _text(uid, f"🏭 {row['name']}'s product is ready for its first production run: ${cost:,.0f}, and you need "
+                   f"${E.production_need(row['sector']):,.0f} in the bank so there's money left to sell it. You're {fmt(short)} short. "
+                   f"Put money in, or raise a round.", week, push=True)
+
     # Two years without fit: ask once at 2 years and again at 3.
+    s['two_year'] = _two_year(s)
     used = E.fit_years_used(s)
     if s['stage'] in ('build', 'fit') and not s.get('two_year') and used >= E.give_up_weeks(s):
         s['two_year'] = {'week': week, 'years': round(used / 52), 'stage': s['stage']}
@@ -871,7 +1170,7 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
             again = supabase.table('startup_weeks').select('*').eq('startup_id', row['id']).eq('week', week).limit(1).execute().data
             return _line(row, again[0]) if again else None
         raise
-    _save(row, state=s, stage=s['stage'], offers=offers)
+    _save_week(row, s, offers, ctx.get('base'))
     if salary > 0:
         _pay_founder(uid, salary, f"Salary from {row['name']}")
     try:
@@ -890,6 +1189,26 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
         line['amount'] += float(sold.get('you_got') or 0)
         line['facts'] = list(line['facts']) + [sold['headline']]
     return line
+
+
+def _save_week(row, s, offers, base):
+    """The week is played either way. If something changed the company meanwhile, the money it brought in and
+    any customer interview are kept. (Only if the hold ran out: see _start_settling.)"""
+    s.pop('settling', None)
+    try:
+        _save(row, state=s, stage=s['stage'], offers=offers)
+    except StartupError:
+        now = (supabase.table('startups').select('state').eq('id', row['id']).limit(1).execute().data or [{}])[0].get('state')
+        if base and now:
+            s['cash'] = float(s['cash']) + float(now['cash']) - base['cash']
+            s['put_in'] = float(s.get('put_in') or 0) + float(now.get('put_in') or 0) - base['put_in']
+            if now.get('interview') != base['interview']:
+                s['interview'], s['last_talk'] = now['interview'], now.get('last_talk')
+                s['learning'] = min(100.0, float(s.get('learning') or 0) + float(now.get('learning') or 0) - base['learning'])
+                s['talk_weeks'] = int(s.get('talk_weeks') or 0) + int(now.get('talk_weeks') or 0) - base['talk_weeks']
+            _crunch_over(s)
+        _save(row, lock=False, state=s, stage=s['stage'], offers=offers)
+    row['_saved'] = True
 
 
 # --- closing a sale (section 27.1) ----------------------------------------------------------------
@@ -920,7 +1239,7 @@ def _closing_week(uid, row, s, week):
     tip = L.DILIGENCE[failed[0]][2] if failed else None
     if roll < risk * .35:
         s['closing'] = None
-        s['morale'] = max(0, float(s.get('morale') or 70) - 10)
+        s['morale'] = max(0, _level(s, 'morale') - 10)
         _save(row, state=s)
         _text(uid, (L.DILIGENCE_WALK.format(buyer=buyer, found=found, co=row['name']) if failed
                     else L.DILIGENCE_WALK_CLEAN.format(buyer=buyer, co=row['name'])), week, push=True)
@@ -952,10 +1271,24 @@ def _big_leave(uid, row, s, week, facts, why=''):
     share = E.big_share(s)
     month = float(b['week_rev']) * E.WPM
     s['big'] = None
-    s['morale'] = max(0, float(s.get('morale') or 70) - 10)
+    s['morale'] = max(0, _level(s, 'morale') - 10)
     facts.append({'key': 'big', 'label': f"{b['name']} left: −{fmt(month)} a month", 'fact': True})
     _text(uid, L.BIG_LEFT.format(client=b['name'], why=why, month=fmt(month), pct=round(share * 100), co=row['name']), week, push=True)
     _text(uid, f"💡 Founder tip: {L.BIG_LEFT_TIP}", week)
+
+
+def _renewal_seen(uid, b):
+    """The week their renewal question reached you. It can wait behind another unanswered text: that time doesn't count."""
+    try:
+        rows = supabase.table('cast_messages').select('week, held, replies').eq('user_id', str(uid)).eq('character', 'startup') \
+            .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute().data or []
+    except Exception as e:      # never lose a customer over a failed lookup
+        logger.warning(f'Renewal lookup for {uid} failed: {e}')
+        return 10 ** 6
+    for m in rows:
+        if any((o.get('fx') or {}).get('big_renew') for o in m['replies'] or []):
+            return 10 ** 6 if m.get('held') else max(int(m.get('week') or 0), int(b['renew_asked']))
+    return int(b['renew_asked'])
 
 
 def _big_before(uid, row, s, rng, week, facts):
@@ -963,10 +1296,10 @@ def _big_before(uid, row, s, rng, week, facts):
     b = s.get('big')
     if not b:
         return
-    if b.get('renew_asked') and week >= int(b['renew_asked']) + BIG['answer_weeks']:
+    if b.get('renew_asked') and week >= _renewal_seen(uid, b) + BIG['answer_weeks']:
         _big_leave(uid, row, s, week, facts, " (you didn't answer their renewal, so they went with a rival)")
         return
-    leave = .01 + (.015 if float(s['quality']) < 60 else 0) + (.01 if float(s.get('morale') or 70) < 40 else 0)
+    leave = .01 + (.015 if float(s['quality']) < 60 else 0) + (.01 if _level(s, 'morale') < 40 else 0)
     if rng.random() < leave:
         _big_leave(uid, row, s, week, facts)
 
@@ -976,12 +1309,13 @@ def _big_after(uid, row, s, rng, week):
     b = s.get('big')
     if b:
         if not b.get('renew_asked') and week >= int(b['renewal']):
-            b['renew_asked'] = week
             fx = {'startup': row['id'], 'client': b['name']}
             opts = [{'id': 'a', 'label': 'Give them 20% off', 'response': None, 'rel': 0, 'sanity': 0, 'cash': 0, 'fx': {**fx, 'big_renew': 'discount'}},
                     {'id': 'b', 'label': 'Hold the price', 'response': None, 'rel': 0, 'sanity': 0, 'cash': 0, 'fx': {**fx, 'big_renew': 'hold'}}]
-            _text(uid, L.BIG_RENEW.format(client=b['name'], month=fmt(float(b['week_rev']) * BIG['discount'] * E.WPM),
-                                          was=fmt(float(b['week_rev']) * E.WPM), pct=round(E.big_share(s) * 100)), week, replies=opts)
+            sent = _text(uid, L.BIG_RENEW.format(client=b['name'], month=fmt(float(b['week_rev']) * BIG['discount'] * E.WPM),
+                                                 was=fmt(float(b['week_rev']) * E.WPM), pct=round(E.big_share(s) * 100)), week, replies=opts)
+            if sent:            # (not sent, with too many texts waiting: asked again next week)
+                b['renew_asked'] = week
         return
     if s['stage'] not in ('grow', 'scale') or week - int(s.get('big_asked') or -999) < BIG['every'] or rng.random() >= BIG['ask']:
         return
@@ -1155,7 +1489,7 @@ def _raise_week(uid, row, s, power, ctx, rng, offers, week):
     rs['weeks_left'] = int(rs['weeks_left']) - 1
     if rs['weeks_left'] <= 0 and not any(o['kind'] == 'term_sheet' for o in offers):
         s['raising'] = None
-        s['conf'] = max(0, float(s.get('conf') or 60) - 10)
+        s['conf'] = max(0, _level(s, 'conf') - 10)
         s['rounds_failed'] = int(s.get('rounds_failed') or 0) + 1
         why = "Investors want to see 3 more months of growth." if s['stage'] != 'build' else \
             "Investors want to see a product, or proof you know your customers."
@@ -1197,11 +1531,12 @@ def _sign(uid, row, o):
     rounds = list(row.get('rounds') or []) + [{'round': o['round'], 'label': o['round_label'], 'investor': o['investor'],
                                                'amount': o['terms']['amount'], 'post': o['terms']['post'], 'dil': o['terms']['dil'],
                                                'pref_multiple': o['terms'].get('pref_multiple', 1), 'week': _clock_week(uid)}]
+    _crunch_over(s)
     prev = [x for x in row.get('rounds') or [] if x.get('post')]
     down = bool(prev) and float(o['terms']['post']) < float(prev[-1]['post'])
     if down:
-        s['morale'] = max(0, float(s.get('morale') or 70) - 15)
-        s['brand'] = max(0, float(s.get('brand') or 50) - 5)
+        s['morale'] = max(0, _level(s, 'morale') - 15)
+        s['brand'] = max(0, _level(s, 'brand') - 5)
     offers = [x for x in row.get('offers') or [] if x['kind'] != 'term_sheet']
     _celebrate(s, f"round_{o['round']}", f"{o['round_label']} closed", f"{fmt(o['terms']['amount'])} from {o['investor']}. "
                f"{row['name']} is valued at {fmt(o['terms']['post'])}. You own {E.founder_share(holders) * 100:.1f}%.", _clock_week(uid))
@@ -1256,6 +1591,8 @@ def respond(uid, offer_id, action):
     rng = _rng(uid, row['id'], offer_id, action)
     if o['kind'] == 'term_sheet':
         if action == 'sign':
+            if row['mode'] != 'full' and o['round'] != 'pre-seed':
+                raise StartupError('FULL_TIME_ONLY', 'This round is for full-time founders. Go full-time to sign it.')
             _sign(uid, row, o)
             return {'said': f"Signed. {fmt(o['terms']['amount'])} is in the company's account.", **view(uid)}
         if action == 'ask' and not o.get('asked'):
@@ -1335,14 +1672,41 @@ def _crunch(uid, row, s, team, rng, week):
     gross, parts = E.burn_parts(s, team, power)
     burn = sum(parts.values())
     has_investors = any(h.get('kind') == 'preferred' for h in row.get('holders') or [])
-    bridge = has_investors and float(s.get('conf') or 0) >= 40 and float(s.get('debt') or 0) < 3 * burn * E.WPM * 2
+    bridge = has_investors and _level(s, 'conf') >= 40 and float(s.get('debt') or 0) < 3 * burn * E.WPM * 2
     acq = E.acquihire_possible(s, team)
     return {
-        'week': week, 'short': round(-float(s['cash']), 2),
+        'week': week, 'short': round(-float(s['cash']), 2), 'team_was': len(team),
         'bridge': round(3 * E.WPM * max(0.0, burn - gross) + -float(s['cash']), -2) if bridge else None,
         'acquihire': {'price': E.acquihire_price(team, rng), 'buyer': rng.choice(L.BUYERS)} if acq else None,
         'offer': next((o['id'] for o in row.get('offers') or [] if o['kind'] in ('acquisition', 'steady')), None),
     }
+
+
+CUT_KEEPS = .4              # a cut that makes payroll leaves this much of the team...
+CUT_DEBT = 2000             # ...and only works while the company is less than this much short per person
+
+
+def _cut_plan(s, team):
+    """(people who can stay if the cut is to make payroll, whether a cut can do it at all). Counted from the team the
+    crunch started with, so cutting in two goes is the same as in one."""
+    was = max(int((s.get('crunch') or {}).get('team_was') or 0), len(team))
+    return int(was * CUT_KEEPS), was > 0 and float(s['cash']) > -CUT_DEBT * was
+
+
+def _crunch_view(s, team):
+    """The crunch for the screen, with how many must go for a cut to settle it, and what happens if it's ignored."""
+    c = s.get('crunch')
+    if not c:
+        return None
+    keep, works = _cut_plan(s, team)
+    return {**c, 'cut_needed': max(1, len(team) - keep) if team and works else None,
+            'if_ignored': 'bridge' if c.get('bridge') else 'cut' if team and works else 'close'}
+
+
+def _two_year(s):
+    """The two-years question, while it's still true: launching or finding fit answers it."""
+    q = s.get('two_year')
+    return q if q and s['stage'] in ('build', 'fit') and s['stage'] == (q.get('stage') or s['stage']) else None
 
 
 def crunch_action(uid, action, amount=None, people=None):
@@ -1354,12 +1718,13 @@ def crunch_action(uid, action, amount=None, people=None):
     if not c:
         raise StartupError('NO_CRUNCH', "There's no crunch to deal with.")
     week = _clock_week(uid)
+    gone_n = 0
     if action == 'bridge':
         if not c.get('bridge'):
             raise StartupError('NO_BRIDGE', "Your investors won't bridge you.")
         s['debt'] = float(s.get('debt') or 0) + c['bridge']
         s['cash'] += c['bridge']
-        s['conf'] = float(s.get('conf') or 60) - 10
+        s['conf'] = _level(s, 'conf') - 10
         said = f"Your investors sent a {fmt(c['bridge'])} bridge. It turns into shares, at a discount, at your next round."
     elif action == 'cut':
         ids = set(people or [])
@@ -1367,16 +1732,23 @@ def crunch_action(uid, action, amount=None, people=None):
         gone = [p for p in team if p['id'] in ids]
         if not gone:
             raise StartupError('PICK_PEOPLE', 'Pick who leaves.')
+        c['team_was'] = max(int(c.get('team_was') or 0), len(team))
         row['team'] = [p for p in team if p['id'] not in ids]
-        _layoff_costs(uid, s, len(gone))
-        said = f"{', '.join(p['name'] for p in gone)} {'is' if len(gone) == 1 else 'are'} leaving. It's quiet in the office."
+        keep, works = _cut_plan(s, row['team'])
+        said = f"{', '.join(p['name'] for p in gone)} {'is' if len(gone) == 1 else 'are'} leaving. "
+        if works and len(row['team']) <= keep:
+            s['crunch'] = None              # deep enough: the same cut the week's end would have made
+            said += "Payroll is met. It's quiet in the office."
+        elif works:
+            said += f"It's not enough yet: {len(row['team']) - keep} more, or find {fmt(-s['cash'])}."
+        else:
+            said += f"The company is still {fmt(-s['cash'])} short, too much for a cut to cover."
+        gone_n = len(gone)
     elif action == 'money':
         if _amount(amount) <= 0:
             raise StartupError('BAD_AMOUNT', 'Pick how much to put in.')
-        amt = _take_from_founder(uid, amount, f"Into {row['name']}")
-        s['cash'] += float(amt)
-        s['put_in'] = float(s.get('put_in') or 0) + float(amt)
-        said = f"You put in {fmt(amt)}."
+        amt = _put_in(uid, row, amount)
+        return {'said': f"You put in {fmt(amt)}." + (f" Still {fmt(s['crunch']['short'])} short." if s.get('crunch') else ''), **view(uid)}
     elif action == 'acquihire':
         if not c.get('acquihire'):
             raise StartupError('NO_ACQUIHIRE', 'Nobody wants to acqui-hire you right now.')
@@ -1385,12 +1757,12 @@ def crunch_action(uid, action, amount=None, people=None):
         return close(uid, 'shutdown')
     else:
         raise StartupError('BAD_ACTION', 'Bridge, cut, put money in, sell, or shut down.')
-    if s['cash'] >= 0:
-        s['crunch'] = None
-    else:
-        c['short'] = round(-s['cash'], 2)
-        s['crunch'] = c
+    _crunch_over(s)
+    if gone_n:
+        _layoff_mood(s)
     _save(row, state=s, team=row.get('team') or [])
+    if gone_n:
+        _layoff_sanity(uid, gone_n)
     return {'said': said, **view(uid)}
 
 
@@ -1401,25 +1773,33 @@ def _auto_crunch(uid, row, week):
     if c.get('bridge'):
         s['debt'] = float(s.get('debt') or 0) + c['bridge']
         s['cash'] += c['bridge']
-        s['conf'] = float(s.get('conf') or 60) - 10
+        s['conf'] = _level(s, 'conf') - 10
         s['crunch'] = None
         return {'key': 'crunch', 'label': f"your investors bridged you {fmt(c['bridge'])}", 'fact': True}
     team = row.get('team') or []
-    if team and s['cash'] > -2000 * max(1, len(team)):
-        keep = int(len(team) * .4)
+    keep, works = _cut_plan(s, team)
+    if team and works:
         gone = team[keep:]
         row['team'] = team[:keep]
         _layoff_costs(uid, s, len(gone))
         s['crunch'] = None
-        _save(row, team=row['team'])
-        return {'key': 'crunch', 'label': f"{len(gone)} people were let go to make payroll", 'fact': True}
+        _save(row, lock=False, team=row['team'])
+        return {'key': 'crunch', 'label': f"{len(gone)} {'person was' if len(gone) == 1 else 'people were'} let go to make payroll", 'fact': True}
     close(uid, 'shutdown', row=row, week=week)
     return {'key': 'crunch', 'label': 'the company ran out of money', 'fact': True}
 
 
 def _layoff_costs(uid, s, n):
-    s['morale'] = max(0, float(s.get('morale') or 70) - 10)
-    s['brand'] = max(0, float(s.get('brand') or 50) - 5)
+    _layoff_mood(s)
+    _layoff_sanity(uid, n)
+
+
+def _layoff_mood(s):
+    s['morale'] = max(0, _level(s, 'morale') - 10)
+    s['brand'] = max(0, _level(s, 'brand') - 5)
+
+
+def _layoff_sanity(uid, n):
     try:
         supabase.rpc('adjust_sanity', {'p_user_id': str(uid), 'p_delta': -min(8, 3 * n)}).execute()
     except Exception as e:
@@ -1511,10 +1891,16 @@ def fire(uid, person_id):
     p = next((x for x in team if x['id'] == person_id), None)
     if not p:
         raise StartupError('NOT_FOUND', "That person doesn't work for you.", 404)
-    team.remove(p)
     s = row['state']
-    _layoff_costs(uid, s, 1)
+    if s.get('crunch'):                 # letting people go here counts toward making payroll, like the crunch's own cut
+        s['crunch']['team_was'] = max(int(s['crunch'].get('team_was') or 0), len(team))
+    team.remove(p)
+    keep, works = _cut_plan(s, team)
+    if s.get('crunch') and works and len(team) <= keep:
+        s['crunch'] = None
+    _layoff_mood(s)
     _save(row, team=team, state=s)
+    _layoff_sanity(uid, 1)
     return {'said': f"{p['name']} is leaving. The team is shaken.", **view(uid)}
 
 
@@ -1525,13 +1911,7 @@ def money_in(uid, amount):
     row = _need(uid)
     if _amount(amount) <= 0:
         raise StartupError('BAD_AMOUNT', 'Pick how much to put in.')
-    amt = _take_from_founder(uid, amount, f"Into {row['name']}")
-    s = row['state']
-    s['cash'] += float(amt)
-    s['put_in'] = float(s.get('put_in') or 0) + float(amt)
-    if s.get('crunch') and s['cash'] >= 0:
-        s['crunch'] = None
-    _save(row, state=s)
+    amt = _put_in(uid, row, amount)
     return {'said': f"You put {fmt(amt)} in. It belongs to the company now.", **view(uid)}
 
 
@@ -1564,12 +1944,19 @@ def set_mode(uid, mode):
         raise StartupError('HAS_JOB', 'Quit your job first (in Jobs). Going full-time means no salary.')
     s = row['state']
     if mode == 'side' and any(h.get('kind') == 'preferred' for h in row.get('holders') or []):
-        s['conf'] = max(0, float(s.get('conf') or 60) - 15)
+        s['conf'] = max(0, _level(s, 'conf') - 15)
     plan = {**E.DEFAULT_PLAN, **(row.get('plan') or {})}
     if mode == 'side':
         plan.update(pace='normal', price='usual')
-    _save(row, mode=mode, state=s, plan=plan)
-    return {'said': "Full-time. No salary, all in." if mode == 'full' else 'Back to a side project.', **view(uid)}
+    said, offers = "Full-time. No salary, all in." if mode == 'full' else 'Back to a side project.', list(row.get('offers') or [])
+    raising = (s.get('raising') or {}).get('round')
+    if mode == 'side' and raising and raising != 'pre-seed':
+        # Investors in every later round back full-time founders, so this one is over.
+        s['raising'] = None
+        offers = [o for o in offers if o['kind'] != 'term_sheet']
+        said += f" Your {E.ROUND_LABEL[raising]} round is off: those investors only back full-time founders."
+    _save(row, mode=mode, state=s, plan=plan, offers=offers)
+    return {'said': said, **view(uid)}
 
 
 def seen(uid):
@@ -1577,7 +1964,10 @@ def seen(uid):
     if row and (row.get('state') or {}).get('celebrate'):
         s = row['state']
         s['celebrate'] = []
-        _save(row, state=s)
+        try:
+            _save(row, state=s)
+        except StartupError:        # something newer was saved: the moments are cleared next time
+            pass
     return {'ok': True}
 
 
@@ -1614,13 +2004,31 @@ def pivot(uid, idea_index):
     s['quality'] = float(s['quality']) * .5
     s['customers'] = float(s['customers']) * .1
     s['weeks_in_stage'] = -4
+    if s.get('milestones') and s['stage'] == 'build':
+        s['milestones'] = E.milestones_kept(s)
     s['fit_weeks'] = 0
+    s['interview'] = {**_talks(s, _clock_week(uid)), 'heard': {}, 'notes': []}      # what you heard was about the old idea
+    s['two_year'] = None                # a new idea is an answer to the two-years question
     E.queue_fx(s, 'speed', [-.5] * 4)
     _save(row, state=s, idea=_public_idea(idea))
     return {'said': f"Pivoted to: {idea['pitch']}. What you learned from customers comes with you.", **view(uid)}
 
 
 # --- endings ----------------------------------------------------------------------------------------
+
+LESSON_WEEKS = 13           # a company closed sooner than this teaches nothing: no founder experience
+
+
+def _taught(row):
+    return int(row['state'].get('age_weeks') or 0) >= LESSON_WEEKS
+
+
+def _lived(row):
+    weeks = int(row['state'].get('age_weeks') or 0)
+    if weeks < 1:
+        return 'in its first week'
+    return f"after {weeks} week{'' if weeks == 1 else 's'}" if weeks < 52 else f"after {round(weeks / 52, 1):g} year{'' if weeks == 52 else 's'}"
+
 
 def _record(uid, row, outcome):
     f = _founder(uid)
@@ -1629,20 +2037,47 @@ def _record(uid, row, outcome):
                                             'price': outcome.get('price'), 'you_got': outcome.get('you_got'),
                                             'week': outcome.get('week'), 'life': row.get('life_number')}]
     upd = {'history': hist[-20:]}
-    if outcome['kind'] == 'shutdown':
+    if outcome['kind'] == 'shutdown' and _taught(row):
         upd['experience'] = min(MAX_EXPERIENCE, int(f.get('experience') or 0) + 1)
     if float(outcome.get('price') or 0) > float(f.get('best_exit') or 0) and outcome['kind'] != 'shutdown':
         upd['best_exit'] = float(outcome['price'])
     _update_founder(uid, **upd)
 
 
-def _claim(row, status, week):
-    """Move a running company to sold/closed. Only one request can: the others get NOT_RUNNING."""
-    res = supabase.table('startups').update({'status': status, 'closed_week': week, 'updated_at': _now()}) \
-        .eq('id', row['id']).eq('status', 'running').execute()
-    if not res.data:
+def _claim(row, status, week, lock=True):
+    """Move a running company to sold/closed. Only one request can: the others get NOT_RUNNING. With `lock`, only the company
+    as it was read (never one whose week is being worked out), so what's paid out is right."""
+    if lock and _settling(row):
+        raise _busy(row)
+    q = supabase.table('startups').update({'status': status, 'closed_week': week, 'updated_at': _now()}) \
+        .eq('id', row['id']).eq('status', 'running')
+    if lock and row.get('updated_at'):
+        q = q.eq('updated_at', row['updated_at'])
+    if not q.execute().data:
+        now = supabase.table('startups').select('status').eq('id', row['id']).limit(1).execute().data
+        if lock and now and now[0]['status'] == 'running':
+            raise _busy({})
         raise StartupError('NOT_RUNNING', 'That company has already been sold or closed.', 409)
     row.update(status=status, closed_week=week)
+
+
+def _pay_ending(uid, row, amount, reason):
+    """The founder's money from a claimed ending. If it can't be paid, the company runs on, so it can be tried again."""
+    try:
+        return _pay_founder(uid, amount, reason)
+    except Exception:
+        logger.error(f"Paying {uid} for the end of {row['id']} failed: the company is running again", exc_info=True)
+        _save(row, lock=False, status='running', closed_week=None)
+        raise
+
+
+def _drop_questions(uid):
+    """The company is gone, and so are its unanswered texts: they mustn't wait on (or count against) the next one."""
+    try:
+        supabase.table('cast_messages').update({'replied_with': '_none'}).eq('user_id', str(uid)).eq('character', 'startup') \
+            .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute()
+    except Exception as e:
+        logger.warning(f'Dropping old startup texts for {uid} failed: {e}')
 
 
 def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=True):
@@ -1656,7 +2091,8 @@ def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=
     paid_now = float(earnout['now']) if earnout else float(price)
     mine, pay = founder_take(row, paid_now)
     later = _earnout_split(row, earnout)[1] if earnout else 0.0
-    you_got = _pay_founder(uid, mine, f"Sale of {row['name']}")
+    you_got = _pay_ending(uid, row, mine, f"Sale of {row['name']}")
+    _drop_questions(uid)
     invested = sum(float(h.get('invested') or 0) for h in row.get('holders') or [])
     tax = _money(you_got * TAX_RATE)
     label = {'acquihire': 'acqui-hired', 'team': 'sold to your team'}.get(kind, 'sold')
@@ -1669,11 +2105,12 @@ def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=
                'earnout': earnout and {**earnout, 'you_get_later': round(later, 2)}}
     s = row['state']
     s['closing'] = None
+    s.pop('settling', None)
     s['celebrate'] = [{'key': 'exit', 'week': week, 'title': 'You sold your startup',
                        'body': f"{head} Set aside for tax ~{fmt(tax)}."}] if moment else []
     if kind != 'acquihire':
         _badge(uid, 'exit', row['name'], week)
-    _save(row, status='sold', closed_week=week, outcome=outcome, state=s, offers=[])
+    _save(row, lock=False, status='sold', closed_week=week, outcome=outcome, state=s, offers=[])
     _record(uid, row, outcome)
     if kind == 'acquihire':
         _acquihire_job(uid, buyer)
@@ -1742,7 +2179,8 @@ def post_mortem(row):
     if team_n >= 3 and s['stage'] in ('build', 'fit'):
         lines.append(f"You hired {team_n} people before you had {sec['fit_n']} {u} who stayed. Your burn was {fmt(burn)} a month.")
     if int(s.get('talk_weeks') or 0) <= 2 and s['stage'] in ('build', 'fit'):
-        lines.append(f"You spent {int(s.get('talk_weeks') or 0)} weeks talking to customers. The founders who make it usually spend far more.")
+        n = int(s.get('talk_weeks') or 0)
+        lines.append(f"You spent {n} week{'' if n == 1 else 's'} talking to customers. The founders who make it usually spend far more.")
     if s['stage'] == 'fit':
         ret = E.retention_month(s, _power(row))
         lines.append(f"{u.capitalize()} didn't stick: about {ret * 100:.0f}% stayed each month, against {sec['target'] * 100:.0f}% needed.")
@@ -1770,23 +2208,27 @@ def close(uid, reason='shutdown', row=None, week=None):
     row = row or _need(uid)
     week = week or _clock_week(uid)
     s = row['state']
-    _claim(row, 'closed', week)
+    _claim(row, 'closed', week, lock=reason != 'new_life')
     left = max(0.0, float(s.get('cash') or 0)) if reason == 'shutdown' else 0.0
     mine = E.waterfall(left, row.get('holders') or [], float(s.get('debt') or 0), _vested(row)).get('founder', 0) if left else 0
-    you_got = _pay_founder(uid, mine, f"What was left of {row['name']}") if mine else Decimal('0')
+    you_got = _pay_ending(uid, row, mine, f"What was left of {row['name']}") if mine else Decimal('0')
+    _drop_questions(uid)
     lessons = post_mortem(row) if reason == 'shutdown' else []
     outcome = {'kind': 'shutdown' if reason == 'shutdown' else reason, 'price': 0, 'you_got': float(you_got), 'week': week,
                'put_in': float(s.get('put_in') or 0), 'lessons': lessons,
-               'headline': f"{row['name']} closed after {round(int(s.get('age_weeks') or 0) / 52, 1)} years."}
+               'headline': f"{row['name']} closed {_lived(row)}."}
     s['crunch'] = None
-    _save(row, status='closed', closed_week=week, outcome=outcome, state=s, offers=[])
+    s.pop('settling', None)
+    _save(row, lock=False, status='closed', closed_week=week, outcome=outcome, state=s, offers=[])
     if reason == 'shutdown':
         before = int(_founder(uid).get('experience') or 0)
         _record(uid, row, outcome)
         investors = any(h.get('kind') == 'preferred' for h in row.get('holders') or [])
         msg = f"🕯️ {outcome['headline']}" + (" Your investors got a note: \"Here's what we learned.\"" if investors else " What you learned:") + "\n"
         msg += '\n'.join(f'• {x}' for x in lessons)
-        if before < MAX_EXPERIENCE:
+        if not _taught(row):
+            msg += f"\nIt closed too soon to count as founder experience: that takes {LESSON_WEEKS} weeks of running a company."
+        elif before < MAX_EXPERIENCE:
             msg += "\nFounder experience +1: on your next startup, rounds come easier and you'll have one more idea to pick from."
         _text(uid, msg, week, push=True)
     _net_worth(uid)
@@ -1904,12 +2346,27 @@ def after_week(uid, week):
         if _text(uid, f"📊 {lead}: Can you send the monthly update? (Honestly: you're {how}.)", week, replies=opts):
             sent += 1
     s['texts_used'] = used[-40:]
-    _save(row, state=s)
+    try:
+        _save(row, state=s)
+    except StartupError:            # you did something meanwhile: add only the list of texts to the newer state
+        row = current(uid)
+        if row:
+            _save(row, state={**row['state'], 'texts_used': used[-40:]})
     return sent
 
 
 def apply_reply(uid, msg, option):
     """A reply to a startup text (cast.reply calls this after the reply's own sanity)."""
+    for wait in (.4, .8, 1.6, 3.2, None):
+        try:
+            return _apply_reply(uid, msg, option)
+        except StartupError as e:   # the company changed at the same moment, or its week is being worked out: on top of that
+            if e.code != 'BUSY' or wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _apply_reply(uid, msg, option):
     uid = str(uid)
     fx = dict(option.get('fx') or {})
     sid = fx.pop('startup', None)
@@ -1931,17 +2388,17 @@ def apply_reply(uid, msg, option):
     if 'update' in fx:
         g = float(fx.get('growth') or 0)
         if fx['update'] == 'honest':
-            s['conf'] = max(0, min(100, float(s.get('conf') or 60) + (5 if g > .05 else -3 if g < -.05 else 1) + 2 * int(s.get('spin_debt') or 0)))
+            s['conf'] = max(0, min(100, _level(s, 'conf') + (5 if g > .05 else -3 if g < -.05 else 1) + 2 * int(s.get('spin_debt') or 0)))
             s['spin_debt'] = 0
             say = 'Thanks for the straight numbers. We appreciate it.'
         else:
             caught = int(s.get('spin_debt') or 0) and g < 0
             if caught:
-                s['conf'] = max(0, float(s.get('conf') or 60) - 8 * int(s['spin_debt']))
+                s['conf'] = max(0, _level(s, 'conf') - 8 * int(s['spin_debt']))
                 s['spin_debt'] = 0
                 say = "We compared your last updates with the numbers. We'd rather hear the truth."
             else:
-                s['conf'] = min(100, float(s.get('conf') or 60) + 4)
+                s['conf'] = min(100, _level(s, 'conf') + 4)
                 s['spin_debt'] = int(s.get('spin_debt') or 0) + 1
                 say = 'Sounds great! Keep it up.'
         _save(row, state=s)
@@ -1968,12 +2425,14 @@ def apply_reply(uid, msg, option):
 def _apply_fx(row, s, fx):
     for k in ('quality', 'learning', 'brand', 'morale', 'conf'):
         if fx.get(k):
-            s[k] = max(0.0, min(100.0, float(s.get(k) or 0) + float(fx[k])))
+            now = _level(s, k) if k in LEVELS else float(s.get(k) or 0)
+            s[k] = max(0.0, min(100.0, now + float(fx[k])))
     if fx.get('customers'):
         s['customers'] = max(0.0, float(s['customers']) * (1 + float(fx['customers'])))
     if fx.get('burn'):
         _, parts = E.burn_parts(s, row.get('team') or [], _power(row))
         s['cash'] = float(s['cash']) + float(fx['burn']) * max(200.0, sum(parts.values()))
+    _crunch_over(s)
     for k in ('speed', 'demand', 'churn'):
         if fx.get(k):
             E.queue_fx(s, k, fx[k])
@@ -1993,10 +2452,16 @@ def _expire_texts(uid, before_week):
     for m in rows:
         supabase.table('cast_messages').update({'replied_with': '_none'}).eq('id', m['id']).execute()
         row = current(uid)
-        if row:
+        about = {(o.get('fx') or {}).get('startup') for o in m.get('replies') or []} - {None}
+        for _ in range(3):
+            if not row or (about and row['id'] not in about):       # (a question about an earlier company isn't this one's fault)
+                break
             st = row['state']
-            st['ignored'] = (list(st.get('ignored') or []) + [int(m.get('week') or before_week)])[-20:]
-            if m.get('read_at'):
-                st['morale'] = max(0, float(st.get('morale') or 70) + NO_REPLY_MORALE)
-            _save(row, state=st)
+            ignored = (list(st.get('ignored') or []) + [int(m.get('week') or before_week)])[-20:]
+            morale = {'morale': max(0, _level(st, 'morale') + NO_REPLY_MORALE)} if m.get('read_at') else {}
+            try:
+                _save({**row, '_mine': True}, state={**st, 'ignored': ignored, **morale})
+                break
+            except StartupError:        # changed just now: on top of that
+                row = current(uid)
         cast.release_next(uid, 'startup', week=int(before_week) - 1)

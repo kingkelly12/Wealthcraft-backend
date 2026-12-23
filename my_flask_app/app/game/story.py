@@ -591,6 +591,8 @@ def _end_rental(uid):
         supabase.table('player_rentals').update({'is_active': False, 'ended_at': datetime.now(timezone.utc).isoformat()}) \
             .eq('id', r['id']).execute()
     roommates.end_all_for(uid)
+    from app.game import staybnb
+    staybnb.after_move(uid)
     return bool(rows)
 
 
