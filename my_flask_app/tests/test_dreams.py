@@ -143,7 +143,7 @@ def test_your_own_dream_is_nudged_before_a_closer_milestone(monkeypatch):
     facts = {'cash': Decimal('0'), 'sanity': 70, 'costs': Decimal('1000'), 'owed': Decimal('0'), 'invested': False,
              'owns_home': False, 'deposit': Decimal('10000'), 'mom_started': True, 'mom_retired': False,
              'mom_coverage': 0.72, 'age': 25}
-    facts['cash'] = Decimal('2850')    # emergency fund 95% of the way, Mom's Freedom 72%
+    facts['cash'] = Decimal('2850')    # emergency fund 95% of the way, Mum's Freedom 72%
     monkeypatch.setattr(milestones, 'facts', lambda *a: facts)
     monkeypatch.setattr(milestones, 'variant', lambda u: 'nudge')
     monkeypatch.setattr(milestones, '_replied', lambda ids: {})
@@ -234,7 +234,7 @@ def _week_one_deck(fake_supabase, user_id, picked, monkeypatch):
     events = [
         {'id': 'ev_home', 'title': 'Her First Flat at 26', 'description': 'x', 'event_type': 'opportunity',
          'conditions': ['dream:own_home'], 'is_active': True},
-        {'id': 'ev_mom', 'title': 'Mom Called From the Night Shift', 'description': 'x', 'event_type': 'neutral',
+        {'id': 'ev_mom', 'title': 'Mum Called From the Night Shift', 'description': 'x', 'event_type': 'neutral',
          'conditions': ['dream:retire_mom'], 'is_active': True},
     ]
     choices = {e['id']: [{'id': f"{e['id']}_{s}", 'choice_label': s, 'outcome_description': '', 'cost': 0, 'benefit': 0,
@@ -251,7 +251,7 @@ def _week_one_deck(fake_supabase, user_id, picked, monkeypatch):
 def _mom_deck(fake_supabase, user_id, picked, monkeypatch, week=40, last=None, stage_fits=True):
     from datetime import datetime, timedelta, timezone
     from app.game import week_service
-    events = [{'id': 'ev_uniform', 'title': 'Mom Fell Asleep in Her Uniform', 'description': 'x', 'event_type': 'neutral',
+    events = [{'id': 'ev_uniform', 'title': 'Mum Fell Asleep in Her Uniform', 'description': 'x', 'event_type': 'neutral',
                'conditions': [], 'is_active': True}]
     choices = {'ev_uniform': [{'id': f'u_{s}', 'choice_label': s, 'outcome_description': '', 'cost': 0, 'benefit': 0,
                                'impact_sanity': 0, 'impact_income': 0, 'effects': []} for s in ('a', 'b')]}

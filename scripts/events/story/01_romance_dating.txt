@@ -15,7 +15,7 @@ Jordan has "the perfect person" for you. "Trust me. Have I ever been wrong?" Jor
 # The Wedding Guest | opportunity | Sparkles | single |
 At your cousin's wedding, the person at the next seat keeps laughing at your commentary on the speeches.
 - Ask for their number | 0 | 0 | 4 | 0 | You ask between the cake and the dancing.
-> 55%: meet, then "The First Date" in 1w, say "They type it in your phone themselves, with a heart. You stop pretending to watch the first dance." | else: say "They're seeing someone. They say it kindly. You dance with your auntie instead."
+> 55%: meet, then "The First Date" in 1w, say "They type it on your phone themselves, with a heart. You stop pretending to watch the first dance." | else: say "They're seeing someone. They say it kindly. You dance with your auntie instead."
 - Just enjoy the wedding | 0 | 0 | 2 | 0 | You keep it fun and leave it at that. Some nights are just good nights.
 
 # The Coffee Shop Regular | neutral | Coffee | single |
@@ -146,7 +146,7 @@ Three weeks in and {partner} says "I've never felt like this", has planned your 
 
 # Too Soon to Say It? | neutral | Heart | stage:committed |
 You're about to say "I love you" for the first time. {partner} is talking about a podcast.
-- Say it | 0 | 0 | 6 | 0 | Mid-podcast summary, you say it.
+- Say it | 0 | 0 | 6 | 0 | Halfway through {his} podcast summary, you say it.
 > 75%: partner +15, say "{He} stops, laughs and says it back. The podcast was about crocodiles. You'll remember it forever." | else: partner -5, say "{He} says 'thank you'. THANK YOU. {He} says it back a month later, which helps a bit."
 - Wait for a better moment | 0 | 0 | 0 | 0 | The moment passes. It'll come again. It always does.
 
@@ -165,7 +165,7 @@ You're not feeling it with {partner} anymore. {He} just sent "dinner Friday? ðŸ˜
 > breakup; friends -5; say "Three of your friends know {his} friends. You are now 'the one who ghosted'."
 
 # The Second Phone | emergency | Smartphone | stage:dating+ |
-You spot a second phone in {partner}'s bag. {He} says it's "for work". {He} doesn't have a job.
+You spot a second phone in {partner}'s bag. {He} says it's "for work". {He} has never mentioned needing one.
 - Ask {him} directly | 0 | 0 | -2 | 0 | You ask. {He} pauses for too long.
 > 55%: breakup, say "There's someone else. There's been someone else the whole time." | else: partner -10, say "It really is for a side business. Selling phones. {He} was embarrassed. Awkward, but okay."
 - Pretend you didn't see | 0 | 0 | -5 | 0 | You say nothing and think about it every day.

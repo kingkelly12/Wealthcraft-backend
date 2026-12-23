@@ -143,7 +143,7 @@ Your planned picnic gets rained on, the restaurant is closed, and your phone die
 {partner} chews very loudly. You can't stop hearing it.
 - Let it go | 0 | 0 | -1 | 0 | You put on music during meals.
 - Mention it gently | 0 | 0 | 1 | 0 | You mention it, kindly.
-> 50%: partner +1, say "{He} laughs. 'My mom says the same.'" | else: partner -4, say "{He} is embarrassed. Dinner is quiet."
+> 50%: partner +1, say "{He} laughs. 'My mum says the same.'" | else: partner -4, say "{He} is embarrassed. Dinner is quiet."
 
 # The First Fight | challenge | MessageCircle | stage:dating |
 Your first real argument. It started about who was meant to book the restaurant.
@@ -241,7 +241,7 @@ You and {partner} do a Sunday reset: clean, cook for the week, plan.
 Both families want you for the holidays. Both have already bought food.
 - Split the day between both | 0 | 0 | -1 | 0 | Lunch at one, dinner at the other. A lot of driving, a lot of food.
 > partner +3; mom +2
-- Alternate years | 0 | 0 | 1 | 0 | This year it's {his} family. Your mom is quiet on the phone.
+- Alternate years | 0 | 0 | 1 | 0 | This year it's {his} family. Your mum is quiet on the phone.
 > partner +4; mom -2
 
 # {His} Friends | challenge | Users | stage:committed+ |
@@ -340,8 +340,8 @@ You haven't seen {partner} in a month. A bus ticket is $45.
 > partner -2
 
 # The First Year of Marriage | neutral | Heart | stage:married |
-You've been married for a year. Some days it's magic. Some days it's laundry.
-- Write {him} a letter | 0 | 0 | 4 | 0 | A letter about the year. {He} keeps it in a drawer.
+The first year of marriage. Some days it's magic. Some days it's laundry.
+- Write {him} a letter | 0 | 0 | 4 | 0 | A letter about the year so far. {He} keeps it in a drawer.
 > partner +6
 - Celebrate with dinner | 50 | 0 | 4 | 0 | A nice dinner and a toast.
 > partner +4
@@ -410,11 +410,11 @@ You realise you've stopped saying "I love you". It's just assumed.
 
 # {Ex} Has a New Partner | neutral | HeartCrack | ex |
 {ex} posted a photo with someone new. They look happy.
-- Mute and move on | 0 | 0 | 2 | 0 | You mute them. It stings less every day.
-- Look at every photo | 0 | 0 | -4 | 0 | You look at every photo. Then their partner's profile. Then their partner's cousin's.
+- Mute and move on | 0 | 0 | 2 | 0 | You mute {ex_him}. It stings less every day.
+- Look at every photo | 0 | 0 | -4 | 0 | You look at every photo. Then the new partner's profile. Then the new partner's cousin's.
 
-# {Ex}'s Mom Still Texts | neutral | Phone | ex |
-{ex}'s mom still sends you good-morning messages with flowers.
+# {Ex}'s Mum Still Texts | neutral | Phone | ex |
+{ex}'s mum still sends you good-morning messages with flowers.
 - Reply kindly | 0 | 0 | 2 | 0 | You reply. She's lovely. It's a bit sad.
 - Gently stop replying | 0 | 0 | 0 | 0 | You let it fade.
 
@@ -441,13 +441,13 @@ Since the breakup, mutual friends are picking sides.
 {ex} wants to meet for coffee and "talk about everything".
 - Go | 5 | 0 | 2 | 0 | You talk. It's sad and kind. You both say sorry.
 > ex +8
-- Say no | 0 | 0 | 1 | 0 | You don't need closure from them.
+- Say no | 0 | 0 | 1 | 0 | You don't need closure from {ex_him}.
 
 # {Ex} at the Supermarket | neutral | ShoppingBag | ex |
 You see {ex} at the supermarket. You're in pyjama bottoms, holding six packets of biscuits.
 - Say hi with confidence | 0 | 0 | 2 | 0 | "Hi!" It's fine. You hold the biscuits proudly.
 > ex +2
-- Hide behind the cereal | 0 | 0 | -1 | 0 | You hide. They saw you.
+- Hide behind the cereal | 0 | 0 | -1 | 0 | You hide. {Ex_he} saw you.
 
 # The Wedding Invite From {Ex} | neutral | Mail | ex |
 {ex} is getting married and sent you an invite.
@@ -463,7 +463,7 @@ You realise you haven't thought about {ex} in weeks.
 - Enjoy it quietly | 0 | 0 | 4 | 0 | You smile to yourself on the bus.
 
 # Blocking {Ex} | neutral | Lock | ex, flag:heartbreak |
-Every time {ex} posts, you spiral. Jordan says block them.
+Every time {ex} posts, you spiral. Jordan says block {ex_him}.
 - Block them | 0 | 0 | 4 | 0 | Blocked. Your feed is peaceful.
 > unflag heartbreak
 - You can handle it | 0 | 0 | -3 | 0 | You can't handle it.
@@ -521,127 +521,127 @@ You and {partner} try cooking together. There's one knife and two opinions.
 - Take over | 0 | 0 | 0 | 0 | You take over. {He} sits on the sofa, sulking.
 > partner -2
 
-# Mom Discovers Voice Notes | neutral | Mic | mom>=0 |
-Mom just discovered voice notes. She sent you nine this morning. One is four minutes of her walking.
+# Mum Discovers Voice Notes | neutral | Mic | mom>=0 |
+Mum just discovered voice notes. She sent you nine this morning. One is four minutes of her walking.
 - Listen to them all | 0 | 0 | 3 | 0 | There's a lot of walking. There's also a lot of love.
 > mom +4
 - Reply with a thumbs up | 0 | 0 | 0 | 0 | She sends a voice note asking what the thumb means.
 > mom -1
 
-# Mom's Birthday | challenge | Cake | mom>=0 |
-Mom's birthday is Sunday. She says she doesn't want anything.
+# Mum's Birthday | challenge | Cake | mom>=0 |
+Mum's birthday is Sunday. She says she doesn't want anything.
 - Take her out for lunch | 40 | 0 | 4 | 0 | She orders the cheapest thing, then steals your chips. Perfect day.
 > mom +7
 - Send flowers | 25 | 0 | 2 | 0 | She sends a photo of them to everyone she knows.
 > mom +4
 
-# Mom Calls in a Meeting | neutral | Phone | mom>=0, employed |
-Mom calls in the middle of a meeting at {company}. Then again. Then again.
+# Mum Calls in a Meeting | neutral | Phone | mom>=0, employed |
+Mum calls in the middle of a meeting at {company}. Then again. Then again.
 - Step out and answer | 0 | 0 | 0 | 0 | "Did you eat?" That was it. That was the emergency.
 > mom +3; boss -1
 - Text that you'll call later | 0 | 0 | 1 | 0 | You call her at lunch. She just wanted to hear your voice.
 > mom +1
 
-# Mom Inspects Your Place | challenge | Home | mom>=0, !no_rental |
-Mom is visiting your place for the first time. She will open the fridge.
+# Mum Inspects Your Place | challenge | Home | mom>=0, !no_rental |
+Mum is visiting your place for the first time. She will open the fridge.
 - Clean everything for two days | 0 | 0 | -2 | 0 | Spotless. She still finds dust on the top of the door.
 > mom +5
 - Let her see the real you | 0 | 0 | 1 | 0 | She sees the real you. She starts cleaning immediately.
 > mom +2
 
 # Mrs Otieno's Daughter | neutral | Frown | mom>=0 |
-Mom tells you, again, that her friend's daughter just bought a house and a car.
-- Laugh and change the subject | 0 | 0 | 1 | 0 | "Good for her!" Mom sighs.
-- Tell Mom it hurts a bit | 0 | 0 | 2 | 0 | Mom goes quiet. "I'm proud of you. I should say it more."
+Mum tells you, again, that her friend's daughter just bought a house and a car.
+- Laugh and change the subject | 0 | 0 | 1 | 0 | "Good for her!" Mum sighs.
+- Tell Mum it hurts a bit | 0 | 0 | 2 | 0 | Mum goes quiet. "I'm proud of you. I should say it more."
 > mom +5
 
-# Mom's Lonely Sundays | neutral | Heart | mom>=0 |
-You realise Mom spends most Sundays alone.
+# Mum's Lonely Sundays | neutral | Heart | mom>=0 |
+You realise Mum spends most Sundays alone.
 - Start a weekly Sunday call | 0 | 0 | 3 | 0 | Every Sunday at 4. She starts saving up stories for it.
 > mom +7
 - Visit when you can | 0 | 0 | 1 | 0 | You'll visit when you can. It's not often.
 
-# Mom's Secret Recipe | opportunity | ChefHat | mom>=0 |
-Mom offers to teach you her famous stew. She's never written it down.
+# Mum's Secret Recipe | opportunity | ChefHat | mom>=0 |
+Mum offers to teach you her famous stew. She's never written it down.
 - Spend the day cooking with her | 0 | 0 | 5 | 0 | "A little bit of this." You write it all down anyway.
 > mom +6
-- Ask her to write it down | 0 | 0 | 0 | 0 | She writes "salt, onions, love". Thanks, Mom.
+- Ask her to write it down | 0 | 0 | 0 | 0 | She writes "salt, onions, love". Thanks, Mum.
 
-# Mom's Photo Albums | neutral | Camera | mom>=0 |
-Mom brings out the old photo albums. You had a very unfortunate haircut at nine.
-- Scan them all | 0 | 0 | 4 | 0 | You scan them and make a family album online. Mom shares it everywhere.
+# Mum's Photo Albums | neutral | Camera | mom>=0 |
+Mum brings out the old photo albums. You had a very unfortunate haircut at nine.
+- Scan them all | 0 | 0 | 4 | 0 | You scan them and make a family album online. Mum shares it everywhere.
 > mom +5
 - Hide the haircut photos | 0 | 0 | 2 | 0 | They mysteriously go missing.
 
-# Telling Mom You're Not Okay | neutral | MessageCircle | mom>=0 |
-It's been a hard month. Mom asks how you are.
+# Telling Mum You're Not Okay | neutral | MessageCircle | mom>=0 |
+It's been a hard month. Mum asks how you are.
 - Tell her the truth | 0 | 0 | 4 | 0 | She listens. She doesn't fix it. She just listens.
 > mom +6
 - Say "fine" | 0 | 0 | -2 | 0 | "Fine." She knows it isn't.
 
-# Mom Posts About You | neutral | Smartphone | mom>=0 |
-Mom posted your baby photos online with the caption "my baby is all grown up".
+# Mum Posts About You | neutral | Smartphone | mom>=0 |
+Mum posted your baby photos online with the caption "my baby is all grown up".
 - Like it and comment a heart | 0 | 0 | 2 | 0 | Your friends find it adorable. You find it fine.
 > mom +3
 - Ask her to take it down | 0 | 0 | 0 | 0 | She takes it down and posts a different baby photo.
 > mom -1
 
-# Mom Got a Scam Text | emergency | ShieldAlert | mom>=0 |
-Mom calls. She sent $80 to "the bank" after a text said her account was blocked.
+# Mum Got a Scam Text | emergency | ShieldAlert | mom>=0 |
+Mum calls. She sent $80 to "the bank" after a text said her account was blocked.
 - Cover it and set up her phone | 80 | 0 | 1 | 0 | You send her $80 and block unknown numbers on her phone.
 > mom +5
 - Teach her what to look for | 0 | 0 | 1 | 0 | A long call about scams. She writes notes.
 > mom +3
 
-# Mom's Knee | challenge | Stethoscope | mom>=0 |
-Mom's knee is bad. She's been putting off the doctor because of the cost.
+# Mum's Knee | challenge | Stethoscope | mom>=0 |
+Mum's knee is bad. She's been putting off the doctor because of the cost.
 - Pay for the appointment | 60 | 0 | 2 | 0 | She goes. It's treatable. She cries with relief.
 > mom +6
 - Push her to go | 0 | 0 | 0 | 0 | You push. She says she'll go "next month".
 > mom -1
 
-# Mom's Group Trip | neutral | Bus | mom>=0 |
-Mom's women's group is going on a trip to the coast. She's $80 short.
+# Mum's Group Trip | neutral | Bus | mom>=0 |
+Mum's women's group is going on a trip to the coast. She's $80 short.
 - Send the $80 | 80 | 0 | 3 | 0 | She sends 40 photos of the sea.
 > mom +6
 - Send $30 | 30 | 0 | 1 | 0 | She finds the rest. She's grateful.
 > mom +2
 
-# Mom Was Right Again | neutral | Star | mom>=0 |
-Mom warned you about something months ago. She was right.
+# Mum Was Right Again | neutral | Star | mom>=0 |
+Mum warned you about something months ago. She was right.
 - Call and tell her | 0 | 0 | 2 | 0 | "I told you." She's thrilled.
 > mom +4
 - Never mention it | 0 | 0 | 0 | 0 | She'll never know. She knows.
 
-# Mom's New Phone | neutral | Smartphone | mom>=0 |
-Mom has a new phone. Her font size is "huge" and the volume is "full".
+# Mum's New Phone | neutral | Smartphone | mom>=0 |
+Mum has a new phone. Her font size is "huge" and the volume is "full".
 - Spend an afternoon setting it up | 0 | 0 | 2 | 0 | She can video call now. She calls you that evening. And the next morning.
 > mom +5
 - Send her a video guide | 0 | 0 | 0 | 0 | She calls to ask how to open the video.
 
 # The Bag of Food | neutral | Gift | mom>=0 |
-After a visit, Mom hands you a heavy bag: chapatis, stew, fruit and a whole cabbage.
+After a visit, Mum hands you a heavy bag: chapatis, stew, fruit and a whole cabbage.
 - Take it gratefully | 0 | 0 | 4 | 0 | Your week's meals, sorted. With love.
 > mom +3; cash 25
 - Say you're fine for food | 0 | 0 | 0 | 0 | She puts it in your bag anyway.
 > cash 25
 
-# Mom Met Someone | neutral | Heart | mom>=0 |
-Mom mentions a "friend" from church. She mentions him a lot. She giggles.
-- Be happy for her | 0 | 0 | 3 | 0 | "Mom, are you dating?" She denies it, smiling.
+# Mum Met Someone | neutral | Heart | mom>=0 |
+Mum mentions a "friend" from church. She mentions him a lot. She giggles.
+- Be happy for her | 0 | 0 | 3 | 0 | "Mum, are you dating?" She denies it, smiling.
 > mom +5
-- Ask a hundred questions | 0 | 0 | 1 | 0 | You ask his job, age and intentions. Mom laughs at you.
+- Ask a hundred questions | 0 | 0 | 1 | 0 | You ask his job, age and intentions. Mum laughs at you.
 > mom +2
 
-# Who's Mom's Favourite? | neutral | Trophy | mom>=0 |
-Your sibling jokes that they're Mom's favourite. Mom doesn't deny it.
-- Make a joke of it | 0 | 0 | 2 | 0 | You start a family vote. Mom refuses to vote.
+# Who's Mum's Favourite? | neutral | Trophy | mom>=0 |
+Your sibling jokes that they're Mum's favourite. Mum doesn't deny it.
+- Make a joke of it | 0 | 0 | 2 | 0 | You start a family vote. Mum refuses to vote.
 > mom +2
-- Ask Mom seriously | 0 | 0 | 0 | 0 | "You're all my favourite." Diplomatic.
+- Ask Mum seriously | 0 | 0 | 0 | 0 | "You're all my favourite." Diplomatic.
 
-# Mom's Garden | neutral | Flower | mom>=0 |
-Mom wants help planting a vegetable garden.
-- Spend Saturday digging | 0 | 0 | 4 | 0 | Sore back, happy Mom. Tomatoes by summer.
+# Mum's Garden | neutral | Flower | mom>=0 |
+Mum wants help planting a vegetable garden.
+- Spend Saturday digging | 0 | 0 | 4 | 0 | Sore back, happy Mum. Tomatoes by summer.
 > mom +5
 - Send her seeds | 8 | 0 | 1 | 0 | She sends photos of every seedling.
 > mom +2
@@ -662,7 +662,7 @@ Your sibling has been "borrowing" your clothes for a year. Your favourite jacket
 A huge family reunion. Relatives you've never met know your whole life story.
 - Go and enjoy it | 20 | 0 | 3 | 0 | You eat well, get pinched on the cheek, and learn you have 40 cousins.
 > mom +4
-- Make an excuse | 0 | 0 | 1 | 0 | You "have work". Mom knows.
+- Make an excuse | 0 | 0 | 1 | 0 | You "have work". Mum knows.
 > mom -3
 
 # Grandma Turns 90 | neutral | Cake | |
@@ -702,7 +702,7 @@ An argument about politics has started in the family group chat. It's getting he
 
 # The Family Secret | neutral | Lock | mom>=0 |
 An aunt lets slip a family secret you never knew: you had a great-uncle who was a famous dancer.
-- Ask Mom about it | 0 | 0 | 2 | 0 | Mom tells you the whole story. You laugh for an hour.
+- Ask Mum about it | 0 | 0 | 2 | 0 | Mum tells you the whole story. You laugh for an hour.
 > mom +4
 - Keep it to yourself | 0 | 0 | 1 | 0 | You keep it. You sometimes dance in his honour.
 
@@ -722,7 +722,7 @@ The family wants a road trip. Your car is the biggest.
 # Your Sibling Got the Credit | neutral | Award | |
 At a family dinner, your sibling is praised for organising Grandma's party. You did most of it.
 - Let them have it | 0 | 0 | 0 | 0 | It's Grandma's day.
-- Mention you helped | 0 | 0 | 1 | 0 | "We did it together!" Mom gives you a knowing look.
+- Mention you helped | 0 | 0 | 1 | 0 | "We did it together!" Mum gives you a knowing look.
 > mom +2
 
 # The Cousin From Abroad | neutral | Plane | |
@@ -845,7 +845,7 @@ Potty training. It's going... messily.
 {kid} wants to build a volcano for the science fair. It needs $15 of supplies and a lot of baking soda.
 - Build it together | 15 | 0 | 4 | 0 | It erupts. On the carpet. {Kid} wins second place.
 > kids +6
-- Let {kid_him} do it alone | 5 | 0 | 1 | 0 | It's lopsided. It's {kid_his}.
+- Let {kid_him} do it alone | 5 | 0 | 1 | 0 | It's lopsided. {Kid_he} made it all {kid_himself}.
 > kids +2
 
 # The First Heartbreak | neutral | HeartCrack | kid_age:13-17, kids_home |
@@ -1068,7 +1068,7 @@ A friend asks if it's okay that they're dating {ex}.
 - Say it's okay | 0 | 0 | -1 | 0 | You say yes. You mostly mean it.
 > friends +4
 - Say it hurts | 0 | 0 | 1 | 0 | You're honest. They decide whether to keep seeing {ex_him}.
-> 50%: friends +2, say "They stop seeing them, for you." | else: friends -5, say "They keep dating. You see them less."
+> 50%: friends +2, say "They stop seeing {ex_him}, for you." | else: friends -5, say "They keep dating. You see them less."
 
 # The One-Sided Friendship | neutral | Scale | |
 You realise you're always the one who calls, plans and remembers birthdays.

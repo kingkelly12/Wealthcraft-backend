@@ -67,7 +67,7 @@ def test_replying_applies_effects_once(client, auth_headers, player, fake_supaba
     assert res.get_json()['data']['relationship']['score'] == 53
     thread = client.get('/api/texts/mom/', headers=auth_headers).get_json()['data']
     bodies = [(m['from_player'], m['body']) for m in thread['messages']]
-    assert (True, 'Yes mom ❤️') in bodies and (False, 'good. eat a vegetable too') in bodies
+    assert (True, 'Yes mum ❤️') in bodies and (False, 'good. eat a vegetable too') in bodies
     again = client.post(f"/api/texts/messages/{msg['id']}/reply/", json={'reply_id': 'b'}, headers=auth_headers)
     assert again.status_code == 409
     assert cast.relationships(user_id)['mom'] == 53
@@ -79,7 +79,7 @@ def test_week_texts_react_to_what_happened(player, fake_supabase, user_id):
     assert cast.react_to_week(user_id, receipt) == cast.MAX_TEXTS_PER_WEEK
     sent = fake_supabase.rows('cast_messages')
     assert {m['character'] for m in sent} == {'mom', 'bestie'}
-    # Whichever birthday line was picked, Mom's comes first.
+    # Whichever birthday line was picked, Mum's comes first.
     assert sent[0]['character'] == 'mom'
     assert sent[0]['body'] in [body.replace('{age}', '19') for body, _ in LINES[('mom', 'birthday')]]
 
@@ -248,7 +248,7 @@ def test_event_tease_on_payday_comes_from_mom(player, fake_supabase, user_id, mo
     from jobs import week_ready_nudge as job
     sent, _ = _tease_setup(job, player, fake_supabase, user_id, monkeypatch, week=8)
     job.run_week_ready_nudge()
-    assert sent[0]['title'].endswith('Mom') and 'payday' in sent[0]['body']
+    assert sent[0]['title'].endswith('Mum') and 'payday' in sent[0]['body']
     assert sent[0]['data']['screen'] == '/(tabs)?card=w8c2&from=mom'
 
 
@@ -307,7 +307,7 @@ def test_moving_out_survives_a_rental_whose_property_is_gone(client, auth_header
 def test_unread_badge_ignores_texts_from_people_no_longer_in_your_life(player, fake_supabase, user_id):
     cast.send(user_id, 'roommate', 'band practice friday?')           # Sam, but you don't rent
     cast.send(user_id, 'mom', 'call me')
-    assert cast.unread_count(user_id) == 1                            # only Mom's thread can be opened
+    assert cast.unread_count(user_id) == 1                            # only Mum's thread can be opened
 
 
 def test_a_failed_payment_leaves_the_reply_open(client, auth_headers, player, fake_supabase, user_id, balance, monkeypatch):
@@ -366,7 +366,7 @@ def pushes(monkeypatch):
 
 
 def _birthday_texts(uid):
-    """Mom and Jordan text; returns a moment after their pushes fall due."""
+    """Mum and Jordan text; returns a moment after their pushes fall due."""
     from app.game import story
     story.set_identity(uid, 'guy', 'girls')   # already answered Jordan: no matchmaking text in the way
     assert cast.react_to_week(uid, {'week': 52, 'birthday': 19, 'totals': {}, 'cards': []}) == 2
@@ -378,7 +378,7 @@ def test_texts_push_hours_later_not_at_once(player, fake_supabase, user_id, push
     assert cast_pushes.run_cast_pushes()['queued'] == 0 and pushes == []          # not due yet
     assert cast_pushes.run_cast_pushes(now=later)['queued'] == 2
     assert sorted(n['data']['screen'] for n in pushes) == ['/texts/bestie', '/texts/mom']
-    assert any(n['title'].endswith('Mom') for n in pushes) and all(n['user_id'] == user_id for n in pushes)
+    assert any(n['title'].endswith('Mum') for n in pushes) and all(n['user_id'] == user_id for n in pushes)
     assert cast_pushes.run_cast_pushes(now=later)['queued'] == 0 and len(pushes) == 2   # once only
 
 
@@ -523,7 +523,7 @@ def test_a_second_question_waits_until_the_first_is_answered(client, auth_header
     bodies = [m['body'] for m in client.get('/api/texts/bestie/', headers=auth_headers).get_json()['data']['messages']]
     assert bodies == ['first question?', 'Yes', 'cool', 'second question?']
     # Someone else isn't held up by Jordan's question.
-    assert not _q(user_id, 'mom', 'mom here?').get('held')
+    assert not _q(user_id, 'mom', 'mum here?').get('held')
 
 
 def test_held_texts_are_not_pushed(player, fake_supabase, user_id, pushes):

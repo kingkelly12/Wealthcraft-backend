@@ -17,7 +17,7 @@ A $400 phone, "4 easy payments of $100, no interest!" You have $150.
 - Split it in four | 100 | 0 | 4 | 0 | New phone today. Three more payments.
 > debt 300 0% 3m "Pay later: phone"; 30%: credit -20, say "You miss the second payment. A late fee and a note on your credit file."
 
-# The Stacked Pay-Later Plans | emergency | Layers | |
+# The Stacked Pay-Later Plans | emergency | Layers | debt |
 You have four pay-later plans running: shoes, a phone, a speaker and a jacket. $180 a month total.
 - Pay them off one by one, no new ones | 0 | 0 | 2 | 0 | You list them, smallest first. Three months later, they're gone.
 > credit +10
@@ -32,7 +32,7 @@ You have four pay-later plans running: shoes, a phone, a speaker and a jacket. $
 
 # The Loan App Spiral | emergency | RefreshCw | flag:loan_app |
 Your first loan app wants $130 tomorrow. A second app offers $150 today.
-- Borrow from family and repay the app | 0 | 0 | -2 | 0 | Mom lends you $130. You pay the app and delete it. You pay Mom back next month.
+- Borrow from family and repay the app | 0 | 0 | -2 | 0 | Mum lends you $130. You pay the app and delete it. You pay Mum back next month.
 > mom -5; unflag loan_app
 - Borrow from the second app | 0 | 0 | -4 | 0 | You pay the first with the second.
 > borrow 150 35% 1m "Second loan app"; then "The Debt Collector's Calls" in 4w
@@ -95,7 +95,7 @@ A bank offers a "credit builder" savings plan: $50 a month for a year, reported 
 > credit +40
 - Skip it | 0 | 0 | 0 | 0 | Your score stays where it is.
 
-# The Consolidation Loan | opportunity | Merge | |
+# The Consolidation Loan | opportunity | Merge | debts:3 |
 You have three debts at 25%, 30% and 22%. A bank offers one loan at 14% to pay them all.
 - Take it and close the old cards | 0 | 0 | 4 | 0 | One payment, lower interest, no more juggling.
 > credit +15; debt 2000 14% 24m "Consolidation loan"
@@ -115,7 +115,7 @@ Rent is due and payday is a week away. A shop offers a payday loan: $300 now, $3
 - Take the payday loan | 0 | 0 | -2 | 0 | $60 to borrow $300 for a week.
 > borrow 300 20% 1m "Payday loan"
 
-# The Debt Snowball | opportunity | Snowflake | |
+# The Debt Snowball | opportunity | Snowflake | debts:2 |
 A money video says to pay off your smallest debt first, then the next, like a snowball.
 - Try it | 0 | 0 | 5 | 0 | The first debt disappears in a month. You feel unstoppable.
 > credit +10
@@ -164,9 +164,9 @@ Your bank turned down a small loan. Your credit score is too low.
 - Go to a loan app instead | 0 | 0 | -2 | 0 | They say yes, at 40%.
 > borrow 300 40% 3m "Loan app"; flag loan_app 26w
 
-# Your Paid-Off Debt | opportunity | PartyPopper | |
-You just made the last payment on a debt you've had for two years.
-- Keep paying that amount to savings | 0 | 0 | 6 | 0 | You never missed the money before, so you won't miss it now. Savings grow.
+# Your Paid-Off Debt | opportunity | PartyPopper | just:loan_cleared |
+You just made the last payment on a debt you've carried for what feels like forever.
+- Keep paying that amount to savings | 0 | 0 | 6 | 0 | You've managed without that money so far, so you won't miss it now. Savings grow.
 > credit +15
 - Celebrate with a big night out | 150 | 0 | 6 | 0 | $150 on a night to remember.
 > credit +10
@@ -240,7 +240,7 @@ A group of friends start a lending circle: everyone pays $50 a month and one per
 > friends +5
 - Skip it | 0 | 0 | 0 | 0 | You save alone. Mostly.
 
-# The Debt Counsellor | opportunity | MessageCircle | |
+# The Debt Counsellor | opportunity | MessageCircle | debt |
 A free debt counsellor offers to help you make a plan for everything you owe.
 - Book a session | 0 | 0 | 5 | 0 | One hour, one plan, a lot less panic.
 > credit +10

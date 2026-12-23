@@ -156,7 +156,7 @@ def _check_life(uid, week):
 # --- deck ---------------------------------------------------------------------
 
 def _player_context(uid: str, week=None) -> dict:
-    from app.game import cast, roommates, story
+    from app.game import cast, moments, roommates, story
     from app.game import life as life_mod
     from app.game import business as business_mod
 
@@ -166,6 +166,15 @@ def _player_context(uid: str, week=None) -> dict:
         except Exception as e:   # never blocks dealing a week
             logger.warning(f'Business summary for {uid} failed: {e}')
             return None
+    def company():
+        try:
+            from app.game import startup
+            row = startup.current(uid)
+            return row and {'id': row['id'], 'name': row['name'], 'stage': row['state'].get('stage'), 'crunch': bool(row['state'].get('crunch'))}
+        except Exception as e:
+            logger.warning(f'Startup check for {uid} failed: {e}')
+            return None
+
     def hosting():
         try:
             from app.game import staybnb
@@ -173,7 +182,7 @@ def _player_context(uid: str, week=None) -> dict:
         except Exception as e:
             logger.warning(f'Staybnb check for {uid} failed: {e}')
             return None
-    jobs, rentals, roommate, owns, balance, rel, items, loans, (story_data, _), prof, life, biz, stay, assets = parallel(
+    jobs, rentals, roommate, owns, balance, rel, items, loans, (story_data, _), prof, life, biz, stay, assets, founder = parallel(
         lambda: supabase.table('jobs').select('id, title, company, industry, level, kind, months_worked').eq('user_id', uid).eq('is_current', True).execute(),
         lambda: supabase.table('player_rentals').select('id').eq('player_id', uid).eq('is_active', True).limit(1).execute(),
         lambda: roommates.roommate_name(uid),
@@ -188,7 +197,10 @@ def _player_context(uid: str, week=None) -> dict:
         biggest_business,
         hosting,
         lambda: supabase.table('user_assets').select('asset_type').eq('user_id', uid).execute(),
+        company,
     )
+    if founder:   # {startup} in event text
+        story_data = {**(story_data or {}), 'startup_name': founder['name']}
     if biz:   # {business} in event text (read-only here: the story is saved from a fresh load)
         story_data = {**(story_data or {}), 'business_name': biz['name']}
     from app.game import careers, economy
@@ -199,6 +211,7 @@ def _player_context(uid: str, week=None) -> dict:
         story_data = {**(story_data or {}), 'job_title': work['title'], 'company': work['company']}
     start_age = int(life['start_age']) if life else life_mod.DEFAULT_START_AGE
     home = (owns.data or [None])[0]
+    debts = sum(1 for l in loans.data or [] if not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage'))
     return {
         # Your life story (app/game/story.py): partner, kids, standing, warnings, follow-ups.
         'story': story_data,
@@ -210,8 +223,17 @@ def _player_context(uid: str, week=None) -> dict:
         'student_loan': any((l.get('name') or '').lower() == 'student loan' for l in loans.data or []),
         'mortgage': any((l.get('name') or '').startswith('Mortgage') for l in loans.data or []),
         # Money you owe (a mortgage doesn't count) and money in the stock market: life events "debt" and "invests".
-        'debt': any(not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage') for l in loans.data or []),
+        'debt': debts > 0,
+        'debts': debts,
         'invests': any((a.get('asset_type') or '') == 'stocks' for a in assets.data or []),
+        'crypto': any((a.get('asset_type') or '') == 'crypto' for a in assets.data or []),
+        # The startup you run {id, name, stage, crunch}, or None (app/game/startup.py).
+        'startup': founder,
+        # Which job and home these are, and weeks without a job: for noticing changes (app/game/moments.py).
+        'job_id': main.get('id') if main else None,
+        'rental_id': (rentals.data or [{}])[0].get('id'),
+        'home_id': (home or {}).get('id'),
+        'jobless_weeks': moments.jobless_weeks(story_data, week),
         # Your room is on Staybnb (listed or paused): life events for hosts.
         'staybnb': stay is not None,
         # How long you've had things, for life events (home_owned:, biz_owned:, hosted: in months; mortgage_paid: in %).
@@ -513,7 +535,7 @@ def _life_event_cards(uid, rng, ctx, want):
                 used.add(event['id'])
                 majors += 1 if event.get('major') else 0
 
-    # A picked dream that only opens with an event (Retire Mom, from 20): it comes soon after it fits.
+    # A picked dream that only opens with an event (Retire Mum, from 20): it comes soon after it fits.
     fitting = {e['title']: e for e in events}
     for title in dreams_mod.openers(story_data):
         event = fitting.get(title)
@@ -528,11 +550,43 @@ def _life_event_cards(uid, rng, ctx, want):
             used.add(event['id'])
             majors += 1 if event.get('major') else 0
 
+    # Something just happened to you (laid off, engaged, a loan cleared): one event about it, 1-3 weeks
+    # later (app/game/moments.py). The first moment with an event you haven't had gets the slot.
+    from app.game import moments
+    week = ctx.get('week')
+    timely = [e for e in events if not _followup_only(e) and e['id'] not in last_seen and len(choices.get(e['id'], [])) >= 2]
+    rng.shuffle(timely)
+    for name in moments.due(story_data, week) if week and want and len(cards) < MAX_LIFE_EVENTS else []:
+        options = [e for e in timely if moments.about(e, name, story_data)] + \
+                  [e for e in timely if moments.suits(e, name) and not moments.about(e, name, story_data)]
+        card = None
+        for event in options:
+            if event['id'] in used or (event.get('major') and majors >= 1):
+                continue
+            card = _life_event_card(event, choices[event['id']], story_data=story_data, week=week)
+            if _affordable(card, ctx['balance']):
+                break
+            card = None
+        if card:
+            cards.append(card)
+            used.add(card['life_event_id'])
+            majors += 1 if by_id[card['life_event_id']].get('major') else 0
+            try:
+                moments.dealt(uid, name, week)
+            except Exception as e:   # at worst the moment gets another event next week
+                logger.warning(f'Could not mark the moment {name} for {uid}: {e}')
+            break
+
     # Never a repeat while an event you haven't had still fits your life (across all your lives).
     # Only once you've had every one do repeats come back, the longest-ago first.
-    random_pool = [e for e in events if not _followup_only(e) and len(choices.get(e['id'], [])) >= 2]
+    # Events about something that just happened only come through the slot above, at its pace.
+    random_pool = [e for e in events if not _followup_only(e) and len(choices.get(e['id'], [])) >= 2
+                   and not any(c.startswith('just:') for c in e.get('conditions') or [])]
     fresh = [e for e in random_pool if e['id'] not in last_seen]
     rng.shuffle(fresh)
+    # The rest of the time, half the picks are about your life as it is now, with every part of it getting
+    # a turn.
+    fresh = moments.interleave(fresh, rng)
     # Urgent events (your partner is about to leave), then new drops and in-season events first
     # (a stable sort keeps the shuffle within each group).
     fresh.sort(key=lambda e: ('urgent' not in (e.get('conditions') or []), badge(e, now) is None))
@@ -623,6 +677,12 @@ def build_deck(user_id: str, week: int) -> list:
     uid = str(user_id)
     rng = random.Random(f'{uid}:{week}')
     ctx = _player_context(uid, week)
+
+    try:   # what changed since last week, for well-timed events
+        from app.game import moments
+        moments.notice(uid, ctx, week)
+    except Exception as e:   # never blocks dealing a week
+        logger.error(f'Noticing changes failed for {uid} at week {week}: {e}', exc_info=True)
 
     want_events = MAX_LIFE_EVENTS if rng.random() < TWO_EVENTS_CHANCE else 1
     cards = _life_event_cards(uid, rng, ctx, want_events)
@@ -1150,10 +1210,25 @@ def _settle_money(uid, week, meta, lap):
     try:
         from app.game import market
         market_week = market.advance(uid, week)
+        _notice_market(uid, week, market_week)
     except Exception as e:  # the market never blocks a week
         logger.error(f"Market step failed for {uid} at week {week}: {e}")
     lap('market')
     return gigs, stay, biz, founder, month, month_failed, market_week
+
+
+BIG_MARKET_MOVE = 0.08   # a week that moves your investments this much gets an event
+
+
+def _notice_market(uid, week, result):
+    """A very good or bad week for the player's own investments becomes a moment (app/game/moments.py)."""
+    held = sum(m['value'] for m in result.get('moves') or [])
+    change = float(result.get('portfolio_change') or 0)
+    before = held - change
+    if before < 100 or abs(change) / before < BIG_MARKET_MOVE:
+        return
+    from app.game import moments
+    moments.mark(uid, 'market_up' if change > 0 else 'market_down', week + 1)
 
 
 def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,

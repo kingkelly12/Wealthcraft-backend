@@ -154,7 +154,7 @@ The trainers are labelled $100. At the till: $108. "Sales tax," says the cashier
 - Budget with the tax included | 108 | 0 | 2 | 0 | Where tax is added at the till, you now add it in your head. Fewer surprises.
 - Put back the socks to make it fit | 100 | 0 | -2 | 0 | You leave with trainers and no socks. Blisters by Thursday.
 
-# Your Interest Got Taxed | neutral | PiggyBank | |
+# Your Interest Got Taxed | neutral | PiggyBank | balance>=5000 |
 Your savings earned $200 interest this year. Then $30 went in tax. You feel personally robbed by maths.
 - Look for a tax-free savings account | 0 | 0 | 3 | 3 | Many countries have them. You move your savings and keep all the interest.
 - Keep cash at home in protest | 0 | 0 | -2 | 0 | You beat the taxman. Inflation beats you.
@@ -193,7 +193,7 @@ At a wedding, an uncle says: "Divide 72 by the rate, that's how many years your 
 - Dismiss it as wedding maths | 0 | 0 | 1 | 0 | You ignore it. Your forgotten card balance follows the rule of 72 anyway.
 > 30%: debt 300 24% 12m "Old card balance", say "A card you forgot about has nearly doubled. The uncle was right."
 
-# Your Savings Shrank | neutral | TrendingUp | |
+# Your Savings Shrank | neutral | TrendingUp | balance>=2000 |
 Your savings earned 2% this year. Prices rose 5%. You're richer on paper and poorer at the shop.
 - Move long-term money somewhere that beats prices | 0 | 0 | 3 | 10 | Emergency cash stays safe. Money for later goes in a fund that usually outruns price rises.
 - Who reads the news anyway | 0 | 0 | 0 | 0 | Your $1,000 buys what $970 bought last year. It's a very slow pickpocket.
@@ -222,8 +222,8 @@ Your government bill matured. $530 is back, right on time. No drama. Imagine tha
 - Buy another one | 0 | 30 | 3 | 0 | You keep the $30 interest and lock the $500 away again. "Boomer crypto" paid for pizza.
 - Take it all out | 0 | 530 | 3 | 0 | $530 back in your account. Slow, steady, and it never once kept you up at night.
 
-# Markets in Chaos | challenge | TrendingUp | |
-Your investments are down 20% this month. The headlines say "MARKETS IN CHAOS." Your stomach agrees.
+# Markets in Chaos | challenge | TrendingUp | just:market_down |
+Your investments just had a horrible week. The headlines say "MARKETS IN CHAOS." Your stomach agrees.
 - Hold on, this is long-term money | 0 | 0 | -3 | 0 | You delete the app for a month and go outside.
 > then "Markets Soar" in 26w
 - Sell everything now | 200 | 0 | 2 | 0 | Relief! You've locked in the loss. The market recovers next month without you.
@@ -245,7 +245,7 @@ You want to invest, clear the card, start a business, save for a house and buy a
 > credit +10
 - Jet ski deposit | 300 | 0 | 6 | 0 | The jet ski is great. The card is still at 24%. Your emergency fund is a jet ski.
 
-# Your Net Worth Is Negative | neutral | Scale | |
+# Your Net Worth Is Negative | neutral | Scale | debt, balance<1000 |
 A video says "calculate your net worth." You add up what you own, minus what you owe. It's -$1,800.
 - Check it every three months | 0 | 0 | 2 | 0 | It's not a score of you as a person. It's a starting line. Three months later: -$1,200. Progress!
 > credit +5

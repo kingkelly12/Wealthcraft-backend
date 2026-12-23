@@ -219,7 +219,7 @@ This is just the beginning. The first $100K is the hardest. Now momentum is on y
 Keep going. You''re doing better than I did at your age.
 
 Love you always,
-Mom/Dad',
+Mum/Dad',
   'Share Achievement',
   'share_milestone',
   '{"net_worth_min": 10000, "net_worth_max": 15000}',
@@ -496,7 +496,7 @@ I wish I had started this young. You''re ahead of where I was at your age.
 Keep going. This is just the beginning of building real wealth.
 
 Love you so much,
-Mom/Dad',
+Mum/Dad',
   'View Assets',
   'navigate_to_profile',
   '{"asset_count_min": 1, "asset_count_max": 1}',
@@ -521,7 +521,7 @@ I''m so proud of the person you''re becoming. Not just financially - in every wa
 Keep going. I believe in you.
 
 Love always,
-Mom/Dad',
+Mum/Dad',
   'View Progress',
   'navigate_to_profile',
   '{"months_active_min": 6}',
@@ -546,7 +546,7 @@ Now you can build wealth without the weight of debt holding you back.
 I''m so incredibly proud of you.
 
 Love you forever,
-Mom/Dad',
+Mum/Dad',
   'Celebrate Achievement',
   'share_milestone',
   '{"total_debt_max": 0, "had_debt_before": true}',
@@ -571,7 +571,7 @@ Remember: You''re building wealth to enjoy life, not sacrificing life to build w
 Take a break. Rest. Spend time with people you love.
 
 I love you more than any amount of money,
-Mom/Dad',
+Mum/Dad',
   'Review Schedule',
   'navigate_to_profile',
   '{"work_hours_min": 60}',

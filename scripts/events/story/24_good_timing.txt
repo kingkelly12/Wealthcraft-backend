@@ -1,0 +1,1179 @@
+# The Cardboard Box Walk | neutral | Box | just:laid_off, no_job |
+You carried your whole desk home in a cardboard box: one mug, one dead plant, and a stapler you're fairly sure wasn't yours.
+- Repot the plant | 5 | 0 | 5 | 0 | New soil, a sunny windowsill. A week later it grows a leaf. You both needed that.
+- Mail the stapler back | 3 | 0 | 2 | 0 | Your old manager texts: "That was never ours." It's a mystery stapler now.
+
+# Tuesday at 11am | neutral | Sun | just:laid_off, no_job |
+Your first free Tuesday in years. The supermarket is empty, the park is full of pensioners, and one of them needs a fourth for cards.
+- Sit down and play | 0 | 0 | 6 | 0 | You lose nine games. Beatrice, 78, says you have "a trusting face". It is not a compliment, and it's your best day in a month.
+- Go home and apply for jobs | 0 | 0 | 1 | 0 | Four applications sent. From the window you can hear them laughing.
+> 25%: hired, say "One of the four calls you back on Friday."
+
+# The Farewell Group Chat | neutral | MessageCircle | just:laid_off, no_job |
+The people laid off with you have a group chat. It's called "The Alumni". There are nine of you and forty memes.
+- Suggest Friday drinks | 15 | 0 | 6 | 0 | Two hours of laughing at things that weren't funny in June. Everyone leaves with a contact.
+> friends +5; 30%: hired, say "One of The Alumni lands somewhere good, and pulls you in after them."
+- Mute it for a while | 0 | 0 | 1 | 0 | Some days you can't be funny about it yet. That's allowed.
+
+# How Long Will the Payout Last? | challenge | Calculator | just:laid_off, no_job |
+Your redundancy money arrived. It looks huge. Jordan asks how many months of rent it really is.
+- Do the sum, honestly | 0 | 0 | 3 | 0 | It's smaller than it looked, and now you know the date it runs out. A date you can plan around beats a feeling you can't.
+> bestie +2; flag cash_buffer 12w
+- Treat yourself first | 80 | 0 | 4 | 0 | A very good dinner. You do the sum afterwards, on the receipt.
+
+# Security Walked You Out | challenge | Shield | just:fired, no_job |
+Kevin from security had to walk you to the door. Halfway there, Kevin started crying.
+- Comfort Kevin | 0 | 0 | 5 | 0 | You end up hugging in the car park. He gives you his sister's number. She runs a recruitment agency.
+> 35%: hired, say "Kevin's sister had one vacancy and a very emotional reference."
+- Keep walking, chin up | 0 | 0 | 2 | 0 | You walk out like the end of a film. Then you go back, because your bus card is on your desk.
+
+# Telling Mum You Got Fired | challenge | Phone | just:fired, no_job, mom>=0 |
+Mum asks how work is. You've been dodging this call for days.
+- Tell her the truth | 0 | 0 | 5 | 0 | A long silence. Then: "Good. I never liked how they said your name. Have you eaten?"
+> mom +6
+- "Work is... flexible right now" | 0 | 0 | -3 | 0 | She calls back in an hour. She has already spoken to your aunt. They know.
+> mom -2
+
+# The First Monday After Quitting | neutral | Coffee | just:quit, no_job |
+You resigned. It's Monday, 9:04am. Somewhere a meeting is starting without you, and you are eating toast in a blanket.
+- Make a plan for the week | 0 | 0 | 3 | 0 | Three things a day, on paper. Freedom works better with a list.
+> 25%: hired, say "By Thursday, one of the things on the list calls you for an interview. By Friday, it's a job."
+- More toast | 1 | 0 | 5 | 0 | Four slices. You wave at the commuters. One waves back, sadly.
+
+# They Can't Find the File | opportunity | FileText | just:quit, no_job |
+Your old team rings. Nobody can find the spreadsheet that runs everything. It was called "FINAL_final_2_REAL".
+- Help them, for a fee | 0 | 150 | 3 | 0 | It took ninety seconds. You charged for the years it took to know where to look.
+- Tell them for free | 0 | 0 | 2 | 0 | They thank you as if you'd found a missing child. Your name now opens doors there.
+> flag good_reference 26w
+
+# Your Work Shoes by the Door | neutral | Footprints | just:job_lost, no_job |
+Your work shoes are still by the door, pointing outwards, like they're ready to go.
+- Polish them for the next one | 2 | 0 | 5 | 0 | You can see your face in them. It looks more hopeful than you expected.
+- Put them away for now | 0 | 0 | 2 | 0 | Out of sight. Your slippers accept the promotion quietly.
+
+# LinkedIn Wants to Know | neutral | Globe | just:job_lost, no_job |
+Time to update your profile. The site suggests: "Open to new adventures ✨". You are open to rent money.
+- Post honestly that you're looking | 0 | 0 | 3 | 0 | No sparkles, just what you do and what you want. Forty people share it, including a man you met once in a lift.
+> 35%: hired, say "The man from the lift is a hiring manager. He remembered you held the door."
+- Quietly tweak the headline | 0 | 0 | 1 | 0 | "Professional". That's the whole headline. Mysterious.
+
+# Jordan's Unpaid Internship | neutral | Users | just:job_lost, no_job |
+Jordan has appointed themselves your career manager. There's a clipboard. They want a "morning stand-up" in your kitchen.
+- Attend the stand-up | 0 | 0 | 6 | 0 | Item one: pancakes. Item two: your CV. Jordan takes it all very seriously and cries at your references.
+> bestie +6; 25%: hired, say "Jordan sent your CV to someone they know. It worked. The clipboard is unbearable now."
+- Fire Jordan | 0 | 0 | 3 | 0 | They ask for a payout. You settle on half a pancake.
+> bestie +2
+
+# Mum's Emergency Stew | neutral | Utensils | just:job_lost, no_job, mom>=0 |
+Mum heard about the job. She doesn't mention it. She just arrives with a pot of stew the size of a car tyre.
+- Eat together and let her fuss | 0 | 0 | 7 | 0 | She irons two of your shirts "for the interviews" and leaves before you can thank her.
+> mom +5
+- Tell her you're fine | 0 | 0 | 2 | 0 | "I know you are," she says, putting nine labelled boxes in your freezer.
+> mom +3
+
+# {partner} Packed You Lunch | opportunity | Heart | just:job_lost, no_job, cohabiting |
+You're between jobs, so you're at home all day. {partner} still packed you a lunch, with a note: "For your meeting with the sofa."
+- Save the note | 0 | 0 | 7 | 0 | It goes in your wallet. You'll find it again in a year, on a good day.
+> partner +5
+- Send back a "meeting summary" | 0 | 0 | 6 | 0 | "Sofa raised no objections. Actions: one nap, two applications." {He} reads it out to the whole office.
+> partner +6
+
+# The Free Coffee | neutral | Coffee | just:job_lost, no_job |
+The café near your old office. The barista asks why you've been away, and you accidentally tell the truth.
+- Accept the coffee on the house | 0 | 0 | 6 | 0 | "Pay me when you're the boss," she says, and writes "future boss" on the cup.
+- Insist on paying | 4 | 0 | 3 | 0 | She takes the money and puts two pastries in your bag when you aren't looking.
+
+# The Cheerful Owl | challenge | Folder | just:job_lost, no_job, debt |
+No salary, but the repayments didn't get the memo. The reminder arrives with a cheerful cartoon owl.
+- Ring the lender before you miss one | 0 | 0 | 3 | 0 | Ten minutes on hold, then a human. They've got a form for exactly this. Lenders are far kinder before a missed payment than after.
+> credit +5
+- Hide the owl in a drawer | 0 | 0 | -4 | 0 | The owl knows where you live.
+> credit -10
+
+# You Trained the Robot | neutral | Bot | just:laid_off, no_job |
+The software that replaced your team has sent you, personally, a satisfaction survey.
+- Answer in great detail | 0 | 0 | 6 | 0 | "Lacks warmth. Never brought cake." It replies: "Thank you! Cake noted." You laugh until you have to sit down.
+- Unsubscribe | 0 | 0 | 2 | 0 | It's sorry to see you go. Funny, that.
+
+# Day One, Wrong Floor | neutral | Building | just:new_job, employed |
+You've been in this meeting at {company} for twenty minutes. It's the wrong meeting. It's possibly the wrong company.
+- Stay and nod | 0 | 0 | 4 | 0 | You leave with two action points and a new nickname. The other team invites you to their Christmas party.
+> friends +2
+- Stand up and confess | 0 | 0 | 5 | 0 | The whole room applauds. A director walks you to the right floor and remembers your name forever.
+> boss +3
+
+# Your Lanyard Photo | neutral | Camera | just:new_job, employed |
+{Company} took your ID photo mid-blink. You will wear this face around your neck for years.
+- Own it | 0 | 0 | 4 | 0 | It becomes a legend. Someone puts it on a cake.
+> friends +3
+- Beg for a retake | 0 | 0 | 2 | 0 | The second one is mid-sneeze. You keep the first.
+
+# Mum Told the Whole Bus | neutral | Users | just:new_job, employed, mom>=0 |
+Mum told the bus driver about your new job. The driver told the bus. Strangers are congratulating you at the stop.
+- Take a small bow | 0 | 0 | 6 | 0 | A woman gives you a mango. "For the office," she says. It's the best welcome pack you've had.
+> mom +5
+- "MOM." | 0 | 0 | 3 | 0 | She's not sorry. She's telling the next bus.
+> mom +3
+
+# The First Lunch | neutral | Utensils | just:new_job, employed |
+Lunchtime at the new job. Everyone has their spot. You're holding a plate and trying to look like you enjoy standing.
+- Ask to join someone | 0 | 0 | 5 | 0 | "Please," says the quiet one from accounts. "I've been here three weeks and no one's asked me either."
+> friends +4
+- Eat at your desk | 0 | 0 | 0 | 0 | Rice in the keyboard by day three. Tomorrow, you'll ask.
+
+# What to Do With a Bigger Payslip | opportunity | Wallet | just:new_job, employed, level:junior+ |
+New job, new salary. Your old budget still thinks you live on noodles. Your cart thinks you're royalty.
+- Automate some savings first | 0 | 0 | 3 | 0 | It leaves on payday, before you've met it. What you never see, you never miss.
+> flag auto_save 26w
+- One treat for making it | 60 | 0 | 5 | 0 | A proper pair of headphones. You walk to work like it's a music video.
+
+# The Password That Expires | neutral | Lock | just:new_job, employed |
+IT needs a password with a capital, a number, a symbol and "no words found in any language".
+- Ask the IT person for help | 0 | 0 | 4 | 0 | Her name is Wanjiru and she keeps biscuits. You've made the most important friend in the building.
+> friends +3
+- Write it on a sticky note | 0 | 0 | 1 | 0 | It's under your keyboard, with everyone else's. IT checks there first.
+> boss -2
+
+# A Message for the You of Last Year | neutral | Mail | just:new_job, employed |
+Walking home from {company}, you pass the bench where you once cried over a rejection email.
+- Sit there for a minute | 0 | 0 | 7 | 0 | Someone is on the other end of it, staring at their phone. "It gets better," you say. They laugh, a bit wetly. It helps you both.
+- Take a photo of it | 0 | 0 | 4 | 0 | You keep it for the next hard day. There'll be one. There'll be a bench, too.
+
+# The New Title Sounds Heavy | challenge | Award | just:promoted, employed |
+You're the {job} now. Someone asked you a question today and you turned round to see who they meant.
+- Admit you're learning | 0 | 0 | 4 | 0 | "Me too," whispers your manager, who is 54. "Don't tell anyone."
+> boss +4
+- Fake it with a big notebook | 8 | 0 | 2 | 0 | You write in it and nod. It's mostly drawings of ducks. No one has ever looked more senior.
+
+# Lunch Is on You Now | neutral | Utensils | just:promoted, employed |
+Word is out about the promotion. The team is standing near your desk, very casually, with their coats on.
+- Take everyone out | 70 | 0 | 6 | 0 | Someone gives a speech. It's just "chicken", said with feeling. You'd do it again.
+> friends +5; boss +2
+- Bring in home baking | 12 | 0 | 5 | 0 | It's a bit burnt and gone in four minutes. People remember who bakes.
+> friends +4
+
+# Grandma Framed the Email | neutral | Heart | just:promoted, employed |
+You forwarded your promotion email to the family. Grandma has printed it, framed it, and hung it above the TV.
+- Go and see it | 10 | 0 | 8 | 0 | It's between your baby photo and a calendar from 2009. She dusts it while you're there.
+- Send her a voice note | 0 | 0 | 5 | 0 | She plays it to every visitor. There have been a lot of visitors.
+
+# You Used to Be One of Us | challenge | Users | just:promoted, employed, level:mid+ |
+Your old teammates stopped talking when you walked in. You're not in the lunch group chat any more. There's a new one.
+- Say it out loud, kindly | 0 | 0 | 4 | 0 | "I know it's weird. I'm still the one who broke the printer." Somebody laughs. You're added back by three.
+> friends +5
+- Give it time | 0 | 0 | 0 | 0 | It thaws around week five, over a birthday cake.
+
+# The Raise You Didn't Feel | challenge | TrendingUp | just:promoted, employed |
+More money is coming in and somehow you're just as short at the end of the month. The taxis got nicer. So did the cheese.
+- Put half the raise away | 0 | 0 | 3 | 0 | Half for later, half for cheese. You feel both.
+> flag auto_save 26w
+- Enjoy it, you earned it | 40 | 0 | 5 | 0 | It is excellent cheese.
+
+# A Thank-You You Never Sent | opportunity | Mail | just:promoted, employed |
+You wouldn't be the {job} without the person who gave you your first chance. You never told them.
+- Write to them tonight | 0 | 0 | 8 | 0 | They reply at midnight: "I've been having a hard month. I read this four times."
+- Add it to the list | 0 | 0 | -1 | 0 | It's been on the list for two years. The list is very long and very polite.
+
+# {Partner} Made You a Badge | opportunity | Heart | just:promoted, employed, partner |
+{partner} has made you a badge out of cardboard. It says "VERY IMPORTANT {job}". There's glitter.
+- Wear it to work | 0 | 0 | 7 | 0 | You forget to take it off before the board meeting. Nobody says a word. Two people ask where to get one.
+> partner +6
+- Make {him} one too | 2 | 0 | 7 | 0 | "Head of Everything Good". {He} wears it to the supermarket.
+> partner +7
+
+# The Side of the Bed | neutral | Moon | just:breakup, single |
+You can sleep in the middle of the bed now. You wake up on your side anyway.
+- Buy one very silly pillow | 15 | 0 | 5 | 0 | It's shaped like a prawn. It takes up exactly the right amount of room.
+- Practise the middle | 0 | 0 | 3 | 0 | By Thursday, you're a starfish. Small victories.
+
+# {Ex}'s Hoodie | challenge | Shirt | just:breakup, single |
+You found {ex}'s hoodie at the back of the chair. It still smells like the good weeks.
+- Wash it and send it back | 6 | 0 | 4 | 0 | You add a note that just says "Take care." You mean it, which surprises you.
+> ex +4
+- Keep it one more night | 0 | 0 | 1 | 0 | One night becomes nine. Then one morning, it's just a hoodie.
+
+# Our Restaurant Is Just a Restaurant | challenge | Utensils | just:breakup, single |
+The waiter at your old place sees you alone. He says nothing, and brings the garlic bread you two always shared.
+- Eat the whole thing yourself | 9 | 0 | 6 | 0 | Every piece. It turns out you'd been wanting the last one for a year.
+- Ask Jordan to come | 14 | 0 | 6 | 0 | Jordan arrives in six minutes, out of breath, and orders for four.
+> bestie +5
+
+# The Playlist Ambush | neutral | Music | just:breakup, single |
+You're in the cereal aisle and the shop starts playing your song. Yours and {ex}'s. The loud part is coming.
+- Let it get you | 0 | 0 | 5 | 0 | You cry next to the granola. A stranger hands you a tissue and says "Aisle six got me last year."
+- Sing it, badly | 0 | 0 | 6 | 0 | It's hard to be sad and that flat at once. A toddler claps.
+
+# Mum Still Has the Photo Up | neutral | Image | just:breakup, single, mom>=0 |
+Mum hasn't taken down the photo of you and {ex}. She says she "likes how your hair looks in it".
+- Take a new one with her | 0 | 0 | 6 | 0 | You and Mum, both blinking. It goes in the good frame.
+> mom +6
+- Let her take it down in her own time | 0 | 0 | 3 | 0 | On Sunday the frame has a picture of a goat in it. No one discusses the goat.
+> mom +3
+
+# Splitting the Air Fryer | challenge | Scissors | just:breakup, single |
+{ex} messages: "Can we talk about the air fryer?" You both love it. It may be the last honest thing between you.
+- Let {ex} have it | 0 | 0 | 3 | 0 | You eat toast for a week and feel strangely light.
+> ex +6
+- Offer to buy {ex_him} out | 40 | 0 | 4 | 0 | A fair price, a polite handover, one long look at the crisper drawer.
+> ex +2
+
+# The Couple's Discount | neutral | Ticket | just:breakup, single |
+You'd booked two tickets for a pottery-and-wine evening. They don't do refunds. They do offer "sympathy glaze".
+- Take your mum | 0 | 0 | 6 | 0 | She makes a perfect vase. You make something the teacher calls "brave".
+> mom +5
+- Go alone and take both wines | 0 | 0 | 5 | 0 | By the second glass your bowl is a boat. You're very proud of the boat.
+
+# First Good Day | opportunity | Sun | just:breakup, single |
+You realise it's 4pm and you haven't thought about {ex} once today.
+- Notice it, and smile | 0 | 0 | 8 | 0 | Nobody claps when a heart mends. It happens on an ordinary Wednesday, while you're buying onions.
+- Text Jordan about it | 0 | 0 | 7 | 0 | "ONIONS DAY," Jordan replies. It goes in both your calendars, every year.
+> bestie +4
+
+# The House Is Too Quiet | neutral | Home | just:breakup, single |
+You never knew the fridge hummed. {ex} always had something playing.
+- Join something on Tuesday nights | 10 | 0 | 5 | 0 | A community choir. You can't sing. Neither can they. It's forty people being bad together, and it's glorious.
+> friends +5
+- Learn to like the quiet | 0 | 0 | 4 | 0 | The fridge turns out to hum in tune with the kettle. You make tea for the concert.
+
+# Three Dots | neutral | MessageCircle | just:new_love, stage:dating |
+{partner} is typing. {partner} has stopped typing. {partner} is typing. You haven't breathed since 8:14.
+- Send something first | 0 | 0 | 6 | 0 | "I like you, by the way." The dots vanish. Then your phone rings, and {he}'s laughing.
+> partner +7
+- Wait it out | 0 | 0 | 4 | 0 | It arrives at last: "do you like soup". It took nine minutes. You love it.
+> partner +4
+
+# Your Stomach Has a Speech | neutral | Smile | just:new_love, stage:dating |
+It's a silent, beautiful moment with {partner}. Your stomach picks it to do an impression of a whale.
+- Apologise on its behalf | 0 | 0 | 6 | 0 | {partner}'s stomach answers. You sit there while they get to know each other.
+> partner +6
+- Pretend it was thunder | 0 | 0 | 4 | 0 | "Should we go inside?" says {partner}, under a perfectly clear sky, holding your hand.
+> partner +5
+
+# The Long Way to the Bus | opportunity | MapPin | just:new_love, stage:dating |
+The bus stop is four minutes away. You and {partner} have been walking to it for an hour and a half.
+- Miss another bus | 0 | 0 | 8 | 0 | Then one more. The last driver of the night opens the doors and says, "Finally."
+> partner +8
+- Get on, and wave from the back window | 2 | 0 | 6 | 0 | {partner} runs along beside the bus for a whole street, waving like it's a war film.
+> partner +6
+
+# Jordan's Background Check | neutral | Search | just:new_love, stage:dating |
+Jordan has met {partner} once and has "just a few questions". There are thirty-one. One is about pineapples.
+- Let the interview happen | 12 | 0 | 6 | 0 | {partner} passes with a B plus. The pineapple answer was "controversial but honest".
+> bestie +4; partner +4
+- Protect {partner} | 0 | 0 | 4 | 0 | Jordan slides the list across anyway. {partner} fills it in at home and posts it back.
+> partner +5
+
+# You Both Said "Nothing Fancy" | challenge | Shirt | just:new_love, stage:dating |
+Date night. "Nothing fancy," you both said. You're in a suit jacket. {partner} is in hiking boots.
+- Meet in the middle | 0 | 0 | 6 | 0 | {partner} gets your jacket, you get one boot. You look like one very confusing person.
+> partner +7
+- Go hiking in the jacket | 0 | 0 | 5 | 0 | There's mud up to the pocket square. {partner} keeps the photo as {his} wallpaper.
+> partner +6
+
+# The Thing {He} Remembered | opportunity | Gift | just:new_love, stage:dating |
+Weeks ago you mentioned a sweet you loved as a child, one they stopped making. {partner} has found four, in a shop two towns away.
+- Share them, slowly | 0 | 0 | 9 | 0 | They taste a bit like soap. It's still the nicest thing anyone's done for you this year.
+> partner +8
+- Save one forever | 0 | 0 | 7 | 0 | It lives in your desk. On bad days, you don't eat it. You just check it's there.
+> partner +7
+
+# Is That How You Eat a Banana? | neutral | Smile | just:new_love, stage:dating |
+{partner} peels bananas from the bottom. You had no idea. You've told people this is going well.
+- Try it {his} way | 1 | 0 | 5 | 0 | It's... better. You've been wrong your entire life. You can't tell Jordan.
+> partner +5
+- Debate it properly | 0 | 0 | 5 | 0 | There's a chart. There's a rebuttal. You're asked to leave the café, holding hands.
+> partner +5
+
+# A Photo Booth, Four Chances | opportunity | Camera | just:new_love, stage:dating |
+Four photos for $5. The first is you both looking at the wrong lens. The second is an elbow.
+- Kiss in the last one | 5 | 0 | 8 | 0 | It's blurry and perfect. You tear the strip in half. {partner} keeps the elbow.
+> partner +8
+- Pull faces in all four | 5 | 0 | 6 | 0 | You look like four different accidents. It goes on the fridge.
+> partner +6
+
+# What Do We Call This? | neutral | Heart | just:committed, stage:committed |
+You introduced {partner} to a neighbour and heard yourself say "my {partner}". Just like that. In a stairwell.
+- Say it again, on purpose | 0 | 0 | 7 | 0 | "My {partner}." {He} goes red up to the ears. The neighbour says "congratulations", carrying a bin bag.
+> partner +7
+- Act like it was normal | 0 | 0 | 5 | 0 | {partner} doesn't mention it. {He} just hums all the way up the stairs.
+> partner +5
+
+# The Drawer | opportunity | Archive | just:committed, stage:committed |
+{partner} has cleared out a drawer for you. {He} says it's "just a drawer". {He} has labelled it.
+- Bring socks and something silly | 0 | 0 | 7 | 0 | Three socks, a toothbrush and a rubber duck. {partner} salutes the duck.
+> partner +7
+- Give {him} a drawer too | 0 | 0 | 7 | 0 | You had to rehome fourteen phone chargers to do it. Love is making space.
+> partner +8
+
+# The First Boring Sunday | neutral | Coffee | just:committed, stage:committed |
+Rain. No plans. You and {partner} have been reading at opposite ends of the sofa for three hours, feet touching.
+- Don't move | 0 | 0 | 8 | 0 | This is the bit films leave out. It might be the best bit.
+> partner +6
+- Make a blanket fort | 0 | 0 | 7 | 0 | It has a guest room. Neither of you fits in either room. {partner} calls the landlord about the leak, in character.
+> partner +7
+
+# Emergency Contact | opportunity | Phone | just:committed, stage:committed |
+The clinic form wants an emergency contact. It's been Mum since you were six. Your pen stops.
+- Write {partner}'s name | 0 | 0 | 7 | 0 | You send {him} a photo of the form. {He} replies: "I've never been so honoured by paperwork."
+> partner +9
+- Write both | 0 | 0 | 6 | 0 | In an emergency they'll both turn up, and argue about soup.
+> partner +5; mom +3
+
+# Whose Turn to Plan? | challenge | Calendar | just:committed, stage:committed |
+You've both said "I don't mind, you choose" for forty minutes. The restaurant you didn't choose has closed.
+- Flip a coin, loser cooks | 6 | 0 | 6 | 0 | You lose. Eggs on toast at 11pm, by candlelight, because the bulb also gave up.
+> partner +6
+- Make a jar of date ideas | 3 | 0 | 6 | 0 | {partner} puts in "go look at boats". You live nowhere near boats. You go anyway.
+> partner +7
+
+# The Two of You vs the Spider | neutral | Bug | just:committed, stage:committed |
+There's a spider in the bath the size of a biscuit. You each believed the other one was the brave one.
+- Do it together, with a cup | 0 | 0 | 6 | 0 | You both scream. The spider's fine. You name him Gerald and set him free.
+> partner +7
+- Give Gerald the bathroom | 0 | 0 | 3 | 0 | You wash in the kitchen for two days. {partner} leaves Gerald a tiny towel.
+> partner +5
+
+# Practising the Word | neutral | Heart | just:engaged, stage:engaged |
+You told the pharmacist you were collecting something for your spouse-to-be. Your voice went up at the end like a kettle.
+- Say it to everyone today | 0 | 0 | 7 | 0 | The pharmacist, a cashier and a parking attendant all say congratulations. The attendant hugs you.
+> partner +4
+- Text {partner} about it | 0 | 0 | 7 | 0 | "I told the dentist," {he} replies. "With his hands in my mouth."
+> partner +6
+
+# The Ring at the Sink | emergency | AlertTriangle | just:engaged, stage:engaged |
+The ring is not on the side of the sink. The ring was on the side of the sink.
+- Take the pipe apart yourself | 0 | 0 | 2 | 0 | Hair, a fork, someone's tooth? And one ring. You and {partner} sit on the wet floor, laughing until it hurts.
+> partner +6
+- Call a plumber, right now | 60 | 0 | 0 | 0 | He's had seven of these this year. He carries a tiny velvet box for the handover.
+> partner +4
+
+# The Wedding Number | challenge | Calculator | just:engaged, stage:engaged |
+You and {partner} each wrote down what the wedding should cost, on two bits of paper. One has an extra zero.
+- Agree one number, tonight | 0 | 0 | 3 | 0 | It takes three hours and a pizza. A number you both chose beats a surprise you both owe.
+> partner +7; flag money_talk 26w
+- Laugh, and talk about it later | 0 | 0 | 3 | 0 | You laugh a lot. The zero waits in the drawer.
+> partner +1
+
+# Two Mums, One Phone Call | neutral | Phone | just:engaged, stage:engaged, mom>=0 |
+Your mum and {partner}'s mum have found each other's numbers. The call has lasted two hours. There's a colour scheme.
+- Join the call | 0 | 0 | 5 | 0 | They've stopped discussing the wedding. They're swapping stories about you both as babies. You stay on, quietly, for all of it.
+> mom +5; partner +4
+- Hide with {partner} | 0 | 0 | 5 | 0 | You crouch behind the sofa together. "I think we're having doves," {he} whispers.
+> partner +6
+
+# What If We Just Went to City Hall? | opportunity | Building | just:engaged, stage:engaged |
+{partner} looks up from the seating chart: "What if it was just us, a Tuesday, and really good chips after?"
+- Do it | 60 | 0 | 9 | 0 | Two witnesses: Jordan, and a man paying a parking fine. The chips are the best you've ever had. You'll throw a party when you can afford one.
+> marry; partner +10
+- Our mothers would never recover | 0 | 0 | 4 | 0 | You look at the phone. The phone, somehow, looks back. The seating chart continues. But you both keep talking about the chips.
+> partner +4
+
+# Your Vows Are Late | challenge | PenTool | just:engaged, stage:engaged |
+You're trying to write vows. So far you have "Dear {partner}" and a shopping list.
+- Use the shopping list | 0 | 0 | 8 | 0 | "I'll always know you want the crunchy one." You read it out as a test. {partner} has to leave the room.
+> partner +9
+- Ask an AI for a draft | 0 | 0 | 2 | 0 | It promises to "leverage your synergies till death". You keep one word of it: "till".
+> partner +2
+
+# Jordan Bought a Hat | neutral | Heart | just:engaged, stage:engaged |
+You ring your oldest friend with the news. "About time," Jordan says. "I bought a hat two years ago."
+- Ask to see the hat | 0 | 0 | 7 | 0 | It's enormous. It has its own box. There's a receipt from the week you met {partner}.
+> bestie +6
+- Ask Jordan to stand beside you | 0 | 0 | 8 | 0 | Silence. Then a noise like a goose. That's a yes.
+> bestie +9
+
+# The Leftover Cake | neutral | Gift | just:married, stage:married |
+There's still a whole tier of wedding cake in the freezer. Tradition says wait a year. It's been twelve days, and it's midnight.
+- Eat it now, with two spoons | 0 | 0 | 8 | 0 | Sitting on the kitchen floor in your pyjamas. Traditions have to start somewhere.
+> partner +7
+- Guard it for a year | 0 | 0 | 4 | 0 | You label it "SOUP" so nobody touches it. {partner} labels it "NOT SOUP".
+> partner +5
+
+# Ninety-Four Thank-You Cards | challenge | Mail | just:married, stage:married |
+Ninety-four cards to write. Six people gave you the same toaster. One gift is a brick, and there's no name on it.
+- Write them together, with music | 15 | 0 | 5 | 0 | By card sixty you're writing poems about toasters. Aunt Rose frames hers.
+> partner +5; friends +4
+- Send one group message | 0 | 0 | -1 | 0 | Aunt Rose replies with a single full stop.
+> friends -3
+
+# Joint, Yours and Mine | opportunity | CreditCard | just:married, stage:married |
+Two bank cards, one marriage. {partner} suggests three pots: ours, yours and mine. {He} has drawn actual pots.
+- Set up the three pots | 0 | 0 | 5 | 0 | Bills come from "ours". Nobody has to explain a third pair of headphones. The drawing goes on the fridge.
+> partner +7; flag money_talk 26w
+- Keep it as it was | 0 | 0 | 1 | 0 | It works, mostly. Except the electricity, which you both thought the other one paid.
+> partner -1
+
+# The Song at the Wedding | neutral | Music | just:married, stage:married |
+The video came. In the background of the first dance, clearly, your uncle asks if there's more rice.
+- Watch it again | 0 | 0 | 8 | 0 | "Is there more rice?" is now what you and {partner} say instead of "I love you".
+> partner +7
+- Ask them to edit him out | 25 | 0 | 2 | 0 | They do. It's perfect, and somehow worse. You ask for the rice back.
+> partner +3
+
+# Newlyweds, Lost | neutral | MapPin | just:married, stage:married |
+First married argument: {partner} is sure it's left. The map says right. You're both hungry and there's a cow.
+- Go left with {him} | 0 | 0 | 6 | 0 | It's wrong. It's also a lake at sunset that isn't on any map. {partner} will never let this go.
+> partner +7
+- Ask the cow's owner | 0 | 0 | 5 | 0 | He says "straight on". Neither of you had considered straight on. There's probably a lesson.
+> partner +5
+
+# The Ordinary Tuesday Toast | opportunity | Heart | just:married, stage:married |
+It's Tuesday. There are socks drying on the lamp. {partner} raises {his} mug of tea and says, "To this."
+- "To this." | 0 | 0 | 9 | 0 | The wedding was one day. This is the thing you were actually promising.
+> partner +8
+- "To the socks" | 0 | 0 | 7 | 0 | {partner} makes a whole speech. The socks were speechless. They're socks.
+> partner +7
+
+# Next of Kin | neutral | FileText | just:married, stage:married, employed |
+HR at {company} has sent a form: update your details, your pension and who gets what if you're hit by a bus.
+- Fill it in properly, today | 0 | 0 | 4 | 0 | Ten minutes, and {partner} is looked after whatever happens. It's the least romantic love letter you'll ever write.
+> partner +5; flag family_insurance 52w
+- It's a bit gloomy, leave it | 0 | 0 | 0 | 0 | The form still names your ex from five years ago. The buses keep running.
+
+# Whose Mug Is Whose | neutral | Coffee | just:moved_in, cohabiting |
+You own 14 mugs. {partner} owns 17. The cupboard holds 12. Every single one has a story.
+- Hold auditions | 0 | 0 | 6 | 0 | Each mug gets thirty seconds. The one shaped like a toilet makes the final. {partner} cried at the runner-up.
+> partner +6
+- Build another shelf | 20 | 0 | 5 | 0 | It leans. You both stand under it with great faith. All 31 stay.
+> partner +5
+
+# The Light Switch Nobody Understands | neutral | Lightbulb | just:moved_in, cohabiting |
+There's a switch in the hallway that does nothing. {partner} flicks it every time. "Just in case," {he} says.
+- Start flicking it too | 0 | 0 | 5 | 0 | Three weeks in, a neighbour asks if you know why his radio keeps turning on.
+> partner +5; neighbours +2
+- Label it "Love" | 0 | 0 | 6 | 0 | {partner} flicks it on every morning and says "there we go".
+> partner +7
+
+# The Duvet Referendum | challenge | Moon | just:moved_in, cohabiting |
+One of you sleeps like a radiator. One of you sleeps like a burrito. There's one duvet.
+- Buy two duvets | 45 | 0 | 6 | 0 | Scandinavians have known for centuries. You wake up warm and still holding hands across the border.
+> partner +6
+- Fight for it nightly | 0 | 0 | -2 | 0 | You wake up at 3am wearing a corner. {partner} is a perfect, peaceful sausage roll.
+> partner -1
+
+# {partner} Labelled the Spices | neutral | Tag | just:moved_in, cohabiting |
+{partner} has labelled all your spices. One just says "red?". One says "found in your coat".
+- Cook with "red?" | 0 | 0 | 5 | 0 | It was cinnamon. On fish. You both finish every bite, holding eye contact.
+> partner +6
+- Smell every jar together | 0 | 0 | 5 | 0 | You sneeze twelve times. You now know what turmeric is. You've been putting it in tea.
+> partner +5
+
+# The First Shared Bill | opportunity | Receipt | just:moved_in, cohabiting |
+The electricity bill has both your names on it. {partner} wants to keep it. As a souvenir.
+- Frame it, then pay it | 8 | 0 | 6 | 0 | It hangs in the hallway: the first thing you ever owed together. You set up the direct debit the same evening.
+> partner +7; credit +3
+- Just pay it | 0 | 0 | 2 | 0 | Paid on time, half each. {partner} keeps the envelope anyway.
+> partner +2; credit +3
+
+# Someone Sings in the Shower | neutral | Music | just:moved_in, cohabiting |
+You've learned that {partner} sings in the shower. Not well. Not quietly. Only songs about horses.
+- Join in from the hallway | 0 | 0 | 7 | 0 | You do the harmonies. The upstairs neighbour does the drums, with a broom.
+> partner +7
+- Secretly record it | 0 | 0 | 6 | 0 | It's saved in four places. {partner} doesn't know. {partner} will know.
+> partner +4
+
+# Twelve Minutes of Sleep | challenge | Moon | just:new_baby, kids_home |
+{kid} slept for twelve whole minutes. You spent nine of them checking {kid_he} was breathing.
+- Swap shifts with anyone who offers | 0 | 0 | 5 | 0 | Your mum takes the 6am. You sleep like a dropped coat. She doesn't even judge the kitchen.
+> mom +3
+- Power through | 0 | 0 | -4 | 0 | You put the milk in the cupboard and the car keys in the fridge. {kid} is thriving.
+
+# The Tiny Socks | neutral | Heart | just:new_baby, kids_home |
+You're folding {kid}'s socks. They fit on your thumb. You've been holding one for ten minutes.
+- Keep one forever | 0 | 0 | 8 | 0 | It goes in a box with the hospital bracelet. In eighteen years, it'll finish you off completely.
+> kids +3
+- Send a photo to the family | 0 | 0 | 6 | 0 | Forty-one heart emojis and one "whose thumb is that" from your uncle.
+> mom +3
+
+# {Kid} Smiled (It Was Gas) | neutral | Smile | just:new_baby, kids_home |
+{kid} smiled at you. Every book, two nurses and your mother say it was wind.
+- You know what you saw | 0 | 0 | 7 | 0 | It was a smile. It was for you. The books weren't there.
+> kids +4
+- Accept the science | 0 | 0 | 4 | 0 | Then {kid_he} does it again and looks right at you. The science can wait outside.
+> kids +4
+
+# The Very Expensive Pram | challenge | ShoppingCart | just:new_baby, kids_home |
+The shop assistant says this $900 pram has "suspension". You don't have suspension.
+- Buy one second-hand | 90 | 0 | 4 | 0 | One careful owner, two biscuits still in the seat. {kid} sleeps in it like a king.
+- Buy the one with suspension | 900 | 0 | 2 | 0 | It glides. {kid} only sleeps in your arms.
+
+# Three Visitors, One Nap | challenge | Users | just:new_baby, kids_home |
+{kid} just fell asleep. The doorbell rings. It's three aunties, a casserole, and opinions.
+- Hand over the baby, take the nap | 0 | 0 | 7 | 0 | You wake up two hours later. The dishes are done. The aunties are arguing in whispers over whose nose it is.
+> mom +4
+- Host them properly | 10 | 0 | -2 | 0 | You make tea with formula. No one says a word. They finish it, too.
+> mom +2
+
+# A Savings Account in {Kid}'s Name | opportunity | PiggyBank | just:new_baby, kids_home |
+{kid} is brand new and owns nothing but a rabbit. The bank will open an account for {kid_him} with $20.
+- Open it | 20 | 0 | 6 | 0 | Eighteen years is a very long time for money to grow. {Kid_he} drools on the paperwork, which the clerk accepts as a signature.
+> flag education_fund 104w
+- When things settle down | 0 | 0 | 0 | 0 | Parents of teenagers everywhere laugh, gently, at "when things settle down".
+
+# 4:12am, Just the Two of You | neutral | Moon | just:new_baby, kids_home |
+The whole city is asleep. {kid} is wide awake, one hand wrapped round your finger, looking at you like you're the moon.
+- Tell {kid_him} everything | 0 | 0 | 9 | 0 | You talk about rent, football, and the day you found out {kid_he} was coming. {Kid_he} listens to all of it.
+> kids +5
+- Sing the only song you know | 0 | 0 | 7 | 0 | It's an advert for floor cleaner. {Kid_he} loves it. It's {kid_his} song now.
+> kids +5
+
+# The Box Marked "Important" | neutral | Box | just:moved, rental |
+You packed a box marked "IMPORTANT, OPEN FIRST". It contains one candle, a tennis ball and forty batteries.
+- Light the candle | 0 | 0 | 5 | 0 | You sit on the floor in the glow. No curtains, no fork, no idea where the towels are. Home.
+- Hunt for the kettle | 0 | 0 | 2 | 0 | Box nineteen of nineteen. Inside the bath. You don't remember making that decision.
+
+# The Neighbour's Welcome | neutral | Home | just:moved, rental |
+A tiny old lady is at your new door with a plate of samosas and a full list of who in the building not to trust.
+- Invite her in | 3 | 0 | 7 | 0 | Two hours. You now know everything about flat 9. You'd like to know less about flat 9.
+> neighbours +8
+- Say thanks and unpack | 0 | 0 | 3 | 0 | The samosas are gone by the hallway. You return the plate with biscuits, which was the correct move.
+> neighbours +4
+
+# Which Key Is It? | neutral | Key | just:moved, rental |
+Your new landlord gave you seven keys. Two work. One opens a door you haven't found yet.
+- Look for the door | 0 | 0 | 5 | 0 | It's the roof. There's a chair up there, and the whole city. You tell no one.
+- Bin the spare five | 0 | 0 | 0 | 0 | In March you find the locked cupboard with the meter in it.
+> landlord -3
+
+# The Echo | neutral | Volume2 | just:moved, rental |
+Your new place is so empty it echoes. You said "hello" and it said it back, a bit judgementally.
+- Furnish it slowly, second-hand | 70 | 0 | 5 | 0 | One good chair, a rug with a past. Each thing you find has a story, and the echo goes room by room.
+- Get it all on instalments today | 0 | 0 | 3 | 0 | It looks like a showroom by Friday. The first payment is due before the plastic's off.
+> debt 900 24% 12m "Furniture instalments"
+
+# Taking the Meter Photo | opportunity | Camera | just:moved, rental |
+You're standing in your new hallway. Jordan says: "Photograph everything. The meter, the walls, that weird stain. Now."
+- Photograph everything | 0 | 0 | 3 | 0 | Sixty-two photos and a video tour with commentary. The stain looks like a duck. Deposits are won on day one.
+> flag move_in_photos 104w; bestie +2
+- Later, there's pizza | 0 | 0 | 3 | 0 | The pizza's great. The stain is now, legally speaking, a matter of opinion.
+
+# The View From the Kitchen | neutral | Sunrise | just:moved, rental |
+You're washing one cup in your new kitchen when the sun comes up between two buildings and hits you right in the face.
+- Drink your coffee there | 0 | 0 | 7 | 0 | Eight minutes of gold, every clear morning. It wasn't in the listing.
+- Buy a blind | 15 | 0 | 1 | 0 | Practical. You leave a small gap, though. Just enough.
+
+# You Own a Drain | challenge | Wrench | just:bought_home, owner |
+Something's gurgling. You pick up the phone to call the landlord, and slowly remember who that is.
+- Fix it with a video and a bucket | 12 | 0 | 5 | 0 | Three hours, soaked, victorious. You show visitors the drain. Visitors are kind about it.
+- Call someone who knows | 90 | 0 | 2 | 0 | He turns one thing a quarter turn. You're paying for knowing which thing.
+
+# Keys on the Floor | opportunity | Key | just:bought_home, owner |
+You're sitting on the floor of a house with no furniture in it. It's yours. Even the ugly light. Especially the ugly light.
+- Call Mum from the floor | 0 | 0 | 9 | 0 | She doesn't say anything for a bit. Then: "Take your shoes off. It's your house now."
+> mom +7
+- Dance through every room | 0 | 0 | 8 | 0 | You didn't think about the curtains. The neighbours now know you, quite well.
+> neighbours +2
+
+# The Paint Is Called "Whisper" | neutral | Palette | just:bought_home, owner |
+You can paint any wall any colour. No one can stop you. There are 212 whites.
+- Go wild: one yellow wall | 35 | 0 | 6 | 0 | It's like living with an egg. You adore it.
+- "Whisper", like everyone | 35 | 0 | 3 | 0 | It looks exactly like the old white. You stand back and say "much better".
+
+# A Pot for the House | opportunity | PiggyBank | just:bought_home, owner |
+A neighbour who's owned for thirty years leans on your fence. "Houses are patient," she says. "They wait till you're broke."
+- Start a repairs pot | 0 | 0 | 4 | 0 | A little every month, for the roof you can't see and the boiler you can hear. She nods, like you've passed something.
+> flag house_fund 52w; neighbours +3
+- "How bad could it be?" | 0 | 0 | 1 | 0 | She laughs for an uncomfortably long time.
+
+# The Previous Owner's Mail | neutral | Mail | just:bought_home, owner |
+Letters keep coming for the last owner. One is handwritten, with a heart on the back.
+- Track them down | 4 | 0 | 8 | 0 | She's 81. It's from her sister, after thirteen silent years. She reads it on your step, and stays for tea.
+> neighbours +3
+- Mark it "return to sender" | 0 | 0 | 1 | 0 | You post it back and wonder about it for weeks.
+
+# Your First Tree | opportunity | TreePine | just:bought_home, owner |
+You could plant a tree. It won't give shade for ten years. You've never owned anything that needed you to stay.
+- Plant it | 18 | 0 | 8 | 0 | It's a stick with ambition. You water it before you water yourself.
+- Buy a big plastic one | 60 | 0 | 2 | 0 | Instant shade. A bird tries it once, and tells the others.
+
+# Your Old Room, Your Old Rules | neutral | Home | just:moved_back, !rental, !owner, mom>=0 |
+You're back in your childhood bedroom. The glow stars are still on the ceiling. Three of them still work.
+- Lie there and count them | 0 | 0 | 6 | 0 | You used to wish on these. Some of it even happened. It's not backwards. It's a run-up.
+- Redecorate like an adult | 25 | 0 | 3 | 0 | Grey curtains, a desk. You leave the stars. Obviously you leave the stars.
+
+# Mum Bought Your Cereal | neutral | Coffee | just:moved_back, !rental, !owner, mom>=0 |
+The cereal you liked when you were nine is on the counter. She'd bought it before you even asked to come home.
+- Eat two bowls | 0 | 0 | 7 | 0 | It's pure sugar and you can feel your teeth. She pretends to read the paper and watches you finish.
+> mom +6
+- Do her shopping this week | 40 | 0 | 5 | 0 | You buy her the fancy tea she never buys herself. She hides it, for guests.
+> mom +7
+
+# "Text Me When You're Home" | challenge | MessageCircle | just:moved_back, !rental, !owner, mom>=0 |
+You're an adult. You have a tax number. Dad is waiting up in the armchair, with the big light on.
+- Sit with him a while | 0 | 0 | 7 | 0 | He turns off the TV, which he has never done for anyone. You talk until 1am. You should've come home late more often.
+> mom +3
+- Agree on a system | 0 | 0 | 3 | 0 | One thumbs-up by midnight. He replies to each one with a full weather report.
+
+# The Rent-Free Maths | opportunity | Calculator | just:moved_back, !rental, !owner, job |
+No rent this month. Your bank balance has done something it hasn't done in years: nothing. It just stayed there.
+- Save what the rent used to cost | 0 | 0 | 4 | 0 | Pretend you still pay it, to yourself. In a few months, that's the way back out.
+> flag move_out_fund 26w
+- Finally, new trainers | 85 | 0 | 5 | 0 | They're beautiful. You have nowhere to put them, except next to your school trophies.
+
+# The Family Bathroom Queue | neutral | Clock | just:moved_back, !rental, !owner |
+7:15am. One bathroom, five people, and a grandfather who takes the newspaper.
+- Get up at 6 | 0 | 0 | 2 | 0 | You meet your sister in the hallway. She had the same idea. So did Grandpa.
+- Propose a rota | 0 | 0 | 4 | 0 | It's laminated. Grandpa signs it with great ceremony, and ignores it.
+
+# The Mortgage Birthday Card | neutral | Mail | mortgage, home_owned:12 |
+Your bank has sent a card: "Happy Anniversary to your mortgage!" There's a cartoon house. It's winking.
+- Check how much was really paid off | 0 | 0 | 2 | 0 | Most of it was interest. It always is, at the start. Next year's slice will be better, and now you know it.
+- Send them one back | 2 | 0 | 6 | 0 | "Thinking of you. Every month." Someone at the bank has pinned it up. You get a phone call, just to say thanks.
+
+# The $20 Extra | opportunity | TrendingDown | mortgage |
+Your bank app has a little box: "Pay a bit extra?" It's $20. That's one takeaway.
+- Pay the extra $20 | 20 | 0 | 4 | 0 | It comes straight off what you owe, and you'll never pay interest on it again. Tiny. Permanent.
+> flag mortgage_extra 26w
+- Get the takeaway | 20 | 0 | 4 | 0 | Delicious, and gone by nine. The box will be there next month.
+
+# Your House Has a Stranger's Name | neutral | MapPin | mortgage, neighbours>=50 |
+You learned today that everyone on the street still calls your home "the Mutua place". The Mutuas left in 2014.
+- Throw a small garden party | 40 | 0 | 7 | 0 | Ten neighbours and one extremely old Mutua. By ten o'clock, it's your place.
+> neighbours +9
+- Accept being the Mutuas | 0 | 0 | 4 | 0 | You start answering to it. You get their Christmas cards. They seem nice.
+> neighbours +2
+
+# The Fixed Rate Runs Out | challenge | Percent | mortgage |
+A letter: your fixed rate ends soon. "Do nothing and we'll move you to our standard rate." The standard rate has teeth.
+- Ring three lenders | 0 | 0 | 2 | 0 | An afternoon of hold music. Then someone beats it. The letter was counting on you being tired.
+> income +25; flag mortgage_fixed 104w
+- Do nothing | 0 | 0 | 0 | 0 | It's easy. It's meant to be.
+> income -20
+
+# One of the Last Statements | neutral | FileText | mortgage, mortgage_paid:85-99 |
+You've had this mortgage so long that the letters have changed logo three times. The number on this one is tiny.
+- Show it to someone you love | 0 | 0 | 8 | 0 | You hold the first statement next to the last few. That's not a debt any more. That's every morning you got up.
+- Pin it above the kettle | 0 | 0 | 5 | 0 | You say good morning to it. It's nearly gone, and you'll almost miss it. Almost.
+
+# The Last Payment Party | opportunity | PartyPopper | just:mortgage_free, owner |
+No more mortgage. The bank sent the deeds in a plain brown envelope, like it was a bus timetable.
+- Burn the first statement outside | 0 | 0 | 9 | 0 | Everyone you love, one small fire, an off-key singalong. The whole street claps when it catches.
+> neighbours +5; friends +5
+- Just sit in every room | 0 | 0 | 9 | 0 | You start in the kitchen. All of it, down to the squeaky stair, is nobody's but yours.
+
+# The Money That Used to Leave | opportunity | PiggyBank | just:mortgage_free, owner |
+It's the first of the month and nothing has gone out for the house. You checked four times. It feels like an error.
+- Send the same amount to savings | 0 | 0 | 6 | 0 | You lived without it for years. Your future self gets the direct debit now.
+> flag auto_save 104w
+- Book the trip you postponed | 400 | 0 | 9 | 0 | You postponed it for a boiler, then a roof. The sea is exactly where you left it.
+
+# Founder, Apparently | neutral | Rocket | just:founded, startup |
+You updated your profile to "Founder, {startup}". Your team is you, a laptop and a mug that says WORLD'S OKAYEST BOSS.
+- Hold the first all-hands | 0 | 0 | 6 | 0 | Attendance: 100%. Morale: high. The mug is employee of the month.
+- Change it to "Working on something" | 0 | 0 | 2 | 0 | Seven people message to ask what. You've accidentally done marketing.
+
+# Explaining {Startup} to Grandma | neutral | MessageCircle | just:founded, startup |
+Grandma wants to know what {startup} does. You've explained it four times. She says, "So... a shop?"
+- Use her words | 0 | 0 | 5 | 0 | You finally say it in one sentence, no jargon. It's the best pitch you've ever given. You write it down on her napkin.
+- "Yes, Grandma. A shop" | 0 | 0 | 4 | 0 | She tells her whole church about your shop. Three of them ask for opening hours.
+
+# The Logo Took Nine Days | challenge | Palette | just:founded, startup |
+You've spent nine days on the logo for {startup}. It's a circle. Jordan asks if anyone has used the actual product.
+- Close the design app, call a customer | 0 | 0 | 3 | 0 | She doesn't mention the logo. She mentions a problem you'd never thought of. Twenty minutes beat nine days.
+> bestie +3
+- One more circle | 0 | 0 | 1 | 0 | This circle is rounder. You can feel it.
+
+# The Name Is Taken in Finland | challenge | Globe | just:founded, startup |
+{startup} is also the name of a Finnish company that makes ladders. They've emailed. They seem delighted.
+- Become pen pals | 0 | 0 | 6 | 0 | Their founder, Pekka, has run it for forty years. His advice: "Sell to one person. Then another." He sends a small ladder.
+- Ask a lawyer | 50 | 0 | 1 | 0 | You're fine: different country, different business. The lawyer asks for the ladder man's number.
+
+# Mum Is Your First Fan | opportunity | Heart | just:founded, startup, mom>=0 |
+Mum has left {startup} a five-star review. It says: "My child has always been like this." There's a photo of you in the bath, aged two.
+- Leave it up | 0 | 0 | 7 | 0 | It's the only review with a photo. People find it oddly trustworthy.
+> mom +6
+- Ask her to take it down | 0 | 0 | 3 | 0 | She edits it. It now has two bath photos.
+> mom +2
+
+# Don't Spend the Rent | challenge | Wallet | just:founded, startup |
+{startup} needs a better laptop. Your own account has the money. It also has the rent in it.
+- Keep your money and its money apart | 0 | 0 | 3 | 0 | Two accounts, one wall between them. Companies fail all the time. Founders don't have to go down with them.
+> flag own_account 52w
+- Just this once | 250 | 0 | 1 | 0 | The laptop's gorgeous. So was the rent.
+
+# {Startup} Got a Real Email | opportunity | Mail | just:startup_stage, startup |
+{startup} has moved up a stage. An email arrives from a customer you've never met: "This saved my week."
+- Print it and stick it on the wall | 0 | 0 | 8 | 0 | On the worst days, you read it before anything else. It's better than the coffee.
+- Ring them to say thanks | 0 | 0 | 7 | 0 | They think it's a scam. Then they tell you three more things to fix. All three are right.
+
+# You Need a Second Chair | neutral | Armchair | just:startup_stage, startup |
+{startup} is growing, and there's now an argument about who gets the good chair. It's you or a person with an actual back problem.
+- Give up the chair | 0 | 0 | 5 | 0 | You sit on a crate of old flyers. People work a bit harder for someone on a crate.
+> friends +3
+- Buy a second one | 60 | 0 | 4 | 0 | From an office that went under last year. It squeaks a warning whenever you talk about "scaling".
+
+# The Old Notebook | neutral | BookOpen | just:startup_stage, startup |
+You found your first notes for {startup}. Page one says "how hard can it be", underlined twice.
+- Read it all | 0 | 0 | 7 | 0 | Nearly every guess was wrong. You're still here. That was the plan all along, it turns out: still be here.
+- Send page one to the team | 0 | 0 | 6 | 0 | It's on the wall by lunch. Someone has had it printed on a T-shirt.
+> friends +3
+
+# Your Friends Miss You | challenge | Users | just:startup_stage, startup |
+Jordan sent a photo of an empty chair at dinner. The caption: "Reserved for the CEO of {startup}, if they still eat."
+- Go to the next one, phone off | 20 | 0 | 7 | 0 | {startup} survives three whole hours without you. You're slightly offended.
+> friends +6; bestie +6
+- Send pizzas to the dinner | 35 | 0 | 2 | 0 | They eat them. They leave you a slice. It's still in Jordan's freezer, with your name on it.
+> bestie +2
+
+# Payroll at 3am | emergency | Moon | just:crunch, startup |
+{startup} is nearly out of cash. It's 3am, and you're doing sums on the back of a takeaway menu, as if the number might change.
+- Call another founder in the morning | 0 | 0 | 5 | 0 | "Oh, the menu maths," she says. "I framed mine." She talks you through what to cut first, and what never to cut.
+- Keep recalculating | 0 | 0 | -5 | 0 | The number doesn't change. You order the noodles at 4am. They remember you.
+
+# The Team Already Knows | challenge | Users | just:crunch, startup |
+You've been smiling at everyone at {startup} for days. Someone quietly asks, "Is it bad? You've been buying the cheap biscuits."
+- Tell them the truth | 0 | 0 | 5 | 0 | You say the number out loud. Nobody runs. One person finds a bill you'd forgotten you could cancel. People can handle bad news. It's the guessing they can't.
+> friends +4
+- "Everything's fine!" | 0 | 0 | -4 | 0 | You buy better biscuits. Now they're terrified.
+
+# Your Uncle Would Like to Invest | challenge | Wallet | just:crunch, startup |
+Your uncle heard {startup} is short. He's offering his savings. All of them. He's already wearing a tie.
+- Thank him and say no | 0 | 0 | 5 | 0 | He's a little hurt, then very relieved. Never take money from someone who can't afford to lose it. He keeps the tie on through dinner.
+> mom +4
+- Take a small amount he can lose | 0 | 500 | -1 | 0 | You put it in writing. He asks for a business card. "Investor", it says. He gives one to his barber.
+> debt 500 5% 12m "Uncle's loan"
+
+# The Dog Doesn't Know | neutral | Heart | just:crunch, startup |
+You're outside the office of {startup}, not wanting to go in. A stranger's dog has sat down on your foot. It has no idea about your runway.
+- Stay until the dog's ready | 0 | 0 | 7 | 0 | Nine minutes. Its owner doesn't rush you. "He only does that to people who need it," she says.
+- Go in and face the numbers | 0 | 0 | 2 | 0 | There's dog hair on your trousers for the whole investor call. It helps, somehow.
+
+# What Do You Do Now? | challenge | MessageCircle | just:startup_ended, !startup |
+Someone at a party asks what you do. For the first time in ages, you don't have the sentence ready.
+- "I built a company. It's over now." | 0 | 0 | 7 | 0 | There's a small pause, and then real interest. "What was that like?" You talk for an hour. You're not finished telling it.
+- "I'm in cheese" | 0 | 0 | 5 | 0 | You keep it up all evening. By eleven, you've been offered a job in cheese.
+
+# The Box of T-Shirts | neutral | Shirt | just:startup_ended, !startup |
+There are forty-one company T-shirts in your cupboard. There were never forty-one of you.
+- Give them away | 0 | 0 | 6 | 0 | A local football team takes the lot. On Saturday, eleven kids run out with your logo on. They win 4-1.
+- Keep one, paint in the others | 0 | 0 | 5 | 0 | You repaint the bedroom in the dreams of a former company. It's a nice blue.
+
+# A Message From Your First Hire | opportunity | Mail | just:startup_ended, !startup |
+"I know it ended," writes someone who used to work for you. "It was still the best job I've had. Tell me when you start the next one."
+- Meet for a coffee | 6 | 0 | 8 | 0 | You laugh about the week the internet was cut off. They've already got an idea. You've already got a pen out.
+> friends +5
+- Save it for a bad day | 0 | 0 | 6 | 0 | You open it that same evening. It counts.
+
+# The First Quiet Sunday | neutral | Coffee | just:startup_ended, !startup |
+No alerts. No customers. No "quick question". You keep picking up your phone, and it keeps having nothing for you.
+- Go outside without it | 0 | 0 | 7 | 0 | There are ducks. There have been ducks this whole time.
+- Turn notifications on for the weather | 0 | 0 | 3 | 0 | Light rain at four. You feel needed.
+
+# Write It Down | opportunity | BookOpen | just:startup_ended, !startup |
+Everything you learned is still in your head, and it's already going soft at the edges.
+- Write the honest version | 0 | 0 | 6 | 0 | Four pages: what you'd do again, what you never would. You post it. A stranger replies: "I needed page three today."
+> flag strong_cv 52w
+- Not yet, it stings | 0 | 0 | 2 | 0 | That's fine. It keeps. You write one line on a sticky note: "charge more, sooner".
+
+# Mum Kept the Newspaper | neutral | Heart | just:startup_ended, !startup, mom>=0 |
+In Mum's kitchen there's a tiny cutting about your company, from the very beginning. She's never mentioned it.
+- Ask her about it | 0 | 0 | 8 | 0 | "I didn't cut it out because it was going to work," she says. "I cut it out because it was you."
+> mom +8
+- Leave it where it is | 0 | 0 | 5 | 0 | You put it back under the magnet, straighter. She notices, and says nothing, and puts the kettle on.
+> mom +4
+
+# The Customer Who Hates Buttons | challenge | Smartphone | startup:build |
+You showed a stranger the early version of {startup}. He pressed the logo for four minutes. "It's not doing anything," he said.
+- Watch, and say nothing | 0 | 0 | 4 | 0 | It's agony. It's also the most useful four minutes this month. The logo is now a button.
+- Explain where to press | 0 | 0 | 0 | 0 | He gets it once you explain. You can't be there to explain it to everyone.
+
+# Launch Day Snacks | neutral | Gift | startup:build |
+{startup} launches soon. You've planned the snacks. You haven't planned the launch.
+- Write the launch list | 0 | 0 | 3 | 0 | Eleven lines. Nine are scary. Crisps move down to line twelve.
+- Taste the snacks | 10 | 0 | 5 | 0 | For quality. By Thursday there's nothing to launch with but optimism.
+
+# One Person Loves It | opportunity | Heart | startup:fit |
+{startup} has a user who logs in forty times a day. You're thrilled, and a bit worried about her.
+- Ring her and ask why | 0 | 0 | 6 | 0 | She's using it for something you never imagined, and she's right. You've been selling the wrong half of it.
+- Send her a mug | 12 | 0 | 5 | 0 | She sends back a photo of the mug, a cat, and nine more ideas.
+
+# The Free Users Have Demands | challenge | MessageCircle | startup:fit |
+Someone who has never paid {startup} a cent has sent a 14-point list titled "URGENT". Point six is about the font.
+- Thank them, ask which one they'd pay for | 0 | 0 | 4 | 0 | Long pause. "...three, maybe." Now you've got a one-point list.
+- Fix the font | 0 | 0 | 0 | 0 | They thank you warmly and move on to point seven.
+
+# The Interview With a Parrot | neutral | Mic | startup:grow |
+You're hiring for {startup}. The best candidate has a parrot at home, and it has started answering your questions.
+- Interview the parrot | 0 | 0 | 6 | 0 | Its greatest weakness is crackers. Its owner laughs the right amount. You trust people who can laugh mid-disaster.
+- Reschedule | 0 | 0 | 2 | 0 | The second call is quiet and professional. You rather miss the parrot.
+
+# Who Bought Forty Beanbags? | challenge | Package | startup:grow |
+Forty beanbags have arrived at {startup}. You employ nowhere near forty people. The order was "for culture".
+- Send back all but three | 0 | 0 | 3 | 0 | Culture turns out to be how people talk to each other when it's hard, and three beanbags.
+- Have a beanbag afternoon | 0 | 0 | 5 | 0 | Everyone's asleep by three. It's the best meeting you've ever run.
+> friends +3
+
+# You've Forgotten How to Do It Yourself | neutral | Wrench | startup:scale |
+You offered to help out on the front line at {startup}. The new hire gently took the mouse out of your hand.
+- Spend the day learning from them | 0 | 0 | 6 | 0 | You find two broken things nobody had told you about. "We thought you knew," they say. That's the third broken thing.
+- Go back to your meetings | 0 | 0 | 0 | 0 | There are six. One is about having fewer meetings.
+
+# Your Face on a Bus | neutral | Bus | startup:lead |
+{startup} has put your face on the side of a bus. It's stopped next to you at the lights. You're both looking straight ahead.
+- Wave to yourself | 0 | 0 | 6 | 0 | A child on the bus waves back. You duck. You've never felt less like a leader, or happier.
+- Ask Mum to stop chasing it | 0 | 0 | 6 | 0 | She's followed it for three stops. She needs one with "good light".
+> mom +4
+
+# {partner} Booked a Meeting With You | challenge | Calendar | startup, partner |
+A calendar invite for the founder of {startup}, from {partner}. Subject: "Dinner. Agenda: my face."
+- Accept, and be early | 25 | 0 | 7 | 0 | {He} brought an agenda. Item one: soup. Item two: "how are you, actually?" You run over, gladly.
+> partner +8
+- Ask to move it to Thursday | 0 | 0 | -2 | 0 | "Rescheduled by organiser," it says. {He} was so nice about it that you feel terrible.
+> partner -6
+
+# The Award for Most Promising | neutral | Trophy | startup |
+{startup} has been shortlisted for an award. The winner gets a glass triangle. Entry to the dinner is $150.
+- Go, for the people | 150 | 0 | 5 | 0 | You lose to an app that rates sandwiches. You meet two people worth more than the triangle.
+> friends +5
+- Stay home and work | 0 | 0 | 3 | 0 | You send three emails that needed sending. The sandwich app never emails you back, which feels right.
+
+# The Competitor Followed You Back | neutral | Eye | startup |
+{startup}'s biggest rival has started following you. They've liked a photo from 2017. It's 1am.
+- Message them hello | 0 | 0 | 6 | 0 | "I panicked," she writes. "How do you get any sleep?" You don't. You have lunch every month now.
+> friends +4
+- Study their page all night | 0 | 0 | -3 | 0 | By 4am you've compared yourself to every post. Customers never do that. Only founders do.
+
+# The Idea in the Shower | neutral | Droplets | startup |
+You had the answer to {startup}'s biggest problem in the shower. By the time you found a pen, you had a towel and no answer.
+- Get back in the shower | 0 | 0 | 5 | 0 | It returns at minute nine, with friends. You write it on the glass. {startup}'s roadmap is now mostly steam.
+- Buy waterproof paper | 9 | 0 | 4 | 0 | Your best idea this week is in pencil, next to the shampoo. It's pretty good.
+
+# Opening Day, One Customer | neutral | Store | just:new_business, business |
+Doors open at {business}. Your first customer walks in, looks around, and asks if you know where the bank is.
+- Walk them to the bank | 0 | 0 | 6 | 0 | They come back an hour later with cash and four cousins.
+> biz rep +2; biz demand +10% 3w
+- Point, and keep smiling | 0 | 0 | 2 | 0 | They come back too. The bank was closed.
+
+# Your First Dollar | opportunity | Gift | just:new_business, business |
+Somebody has just paid {business} actual money. You're holding it. You haven't said anything for a while. They'd like their change.
+- Frame it | 5 | 0 | 8 | 0 | It hangs by the door, slightly crooked. On slow days, you straighten it.
+- Put it in the till like a professional | 0 | 0 | 4 | 0 | You last until closing. Then you do a small dance with the lights off.
+
+# Your Mother, Head of Marketing | neutral | Users | just:new_business, business, mom>=0 |
+Mum is stopping people in the street outside {business}. She's telling them they "look like they need something".
+- Give her a badge | 3 | 0 | 6 | 0 | Sales go up. So does the number of people who know your birth weight.
+> mom +7; biz demand +12% 3w
+- Bring her inside for tea | 0 | 0 | 4 | 0 | She rearranges the shelf by the door. She's right about the shelf.
+> mom +4; biz rep +1
+
+# The Till Doesn't Balance (Upwards) | neutral | Calculator | just:new_business, business |
+You've counted the till at {business} three times. There's $12 too much. Somebody out there is short.
+- Put up a little sign | 0 | 0 | 6 | 0 | A schoolboy turns up, red-faced: he'd handed over his bus money too. He tells everyone at school about you.
+> biz rep +4
+- Call it a tip | 0 | 12 | 0 | 0 | It buys a sandwich. It's a slightly quiet sandwich.
+
+# The Notebook of Regulars | opportunity | BookOpen | just:new_business, business |
+You've started writing down what people like at {business}. "Tall man: no small talk. Lady in green: ask about the knee."
+- Keep the notebook going | 0 | 0 | 5 | 0 | "How's the knee?" you say. She stares at you. She's never going anywhere else again.
+> biz rep +4; biz demand +8% 6w
+- You'll remember | 0 | 0 | 1 | 0 | You ask the tall man about his knee. He leaves, quickly.
+> biz rep -1
+
+# The Sign in the Garage | challenge | Archive | just:lost_business, !business |
+You kept the sign from your business. It's in the way. Every time you move it, you read it.
+- Hang it up at home | 0 | 0 | 6 | 0 | It's in the hallway. Visitors ask, and you get to tell them. It was real. You did that.
+- Let someone else have the wood | 0 | 0 | 4 | 0 | A neighbour's daughter turns it round and paints "LEMONADE" on the back. You buy two cups.
+> neighbours +4
+
+# A Regular Stops You in the Street | opportunity | Users | just:lost_business, !business |
+"You're from the shop!" It's the lady in green. "It's not the same without you. I tried the other place. They don't ask about my knee."
+- Ask about her knee | 0 | 0 | 8 | 0 | It's much better. You stand there for twenty minutes. You didn't lose all of it, then.
+- Smile and hurry on | 0 | 0 | 1 | 0 | You get home and wish you'd stayed.
+
+# You Know Too Much About Receipts | neutral | Receipt | just:lost_business, !business |
+Since running your own business, you can't go in a shop without working out their rent. You've just told a barista his cups are too expensive.
+- Offer to help him out | 0 | 0 | 6 | 0 | You sit down with his numbers. It takes an hour. He gives you free coffee for life, which you tell him he can't afford.
+> friends +4
+- Let the man make coffee | 4 | 0 | 2 | 0 | You sip it quietly. The cups really are too expensive.
+
+# The Alarm You Never Turned Off | neutral | Clock | just:lost_business, !business |
+5:30am. The alarm for opening up. There's nothing to open.
+- Watch the sun come up | 0 | 0 | 6 | 0 | You were always busy setting out chairs at this hour. It turns out it does this every day, for free.
+- Turn it off for good | 0 | 0 | 3 | 0 | You sleep until eight and dream about chairs.
+
+# You Own a Tiny Bit of Something | neutral | TrendingUp | just:first_invest, invests |
+You've made your first investment. You own about one door handle's worth of a very large company.
+- Behave normally | 0 | 0 | 3 | 0 | You check it nine times before lunch, then delete the shortcut. It grows the same either way.
+- Visit "your" company | 5 | 0 | 6 | 0 | You stand in the shop looking at the ceiling. "We should fix that light," you tell a cashier.
+
+# How Is My Money Down Already? | challenge | TrendingDown | just:first_invest |
+You invested. An hour later it was down 31 cents. You've refreshed the page so often that it asked if you're a robot.
+- Set it aside for years, not hours | 0 | 0 | 4 | 0 | You write a date five years away on a sticky note. Prices wobble daily. The point is the years.
+- Keep refreshing | 0 | 0 | -3 | 0 | It's up 4 cents. It's down 6. You've aged more than the portfolio has.
+
+# Dinner With a Shareholder | neutral | Utensils | just:first_invest, invests |
+You mentioned investing once. Your uncle now introduces you as "our person in the markets" and wants to know about oil.
+- Say what you really know | 0 | 0 | 5 | 0 | "Spread it out, keep it cheap, wait." He looks disappointed. An old lady across the room raises her glass to you. She's extremely rich.
+- Talk about oil | 0 | 0 | 2 | 0 | "It's... slippery." Everyone nods. You've peaked.
+
+# Automatic, Boring, Brilliant | opportunity | RefreshCw | just:first_invest, job |
+The investing app asks if you'd like to do this every month without thinking about it. Thinking about it has been exhausting.
+- Set it and forget it | 0 | 0 | 5 | 0 | High months, low months, it doesn't care. Neither, soon, will you.
+> flag auto_invest 52w
+- I'll decide each month | 0 | 0 | 1 | 0 | Next month there's a sale on boots. You decide.
+
+# The Red Numbers | challenge | TrendingDown | just:market_down |
+The market fell and took your investments with it. Everything's red. Even the app's little mascot looks unwell.
+- Close the app, go for a walk | 0 | 0 | 5 | 0 | You haven't lost it unless you sell it. The trees haven't heard about any of this.
+- Watch every video about it | 0 | 0 | -5 | 0 | A man in front of a rented car says it's over. He said that last year, in front of a different car.
+
+# Jordan Has Sold Everything | challenge | MessageCircle | just:market_down |
+Jordan panicked and sold it all: four shares and a gift card. "SAVE YOURSELF," says the message.
+- Hold, and calm Jordan down | 0 | 0 | 4 | 0 | You make tea. You look at a graph of the last fifty years together, with every crash looking like a small dent.
+> bestie +5
+- Agree to panic together, for ten minutes | 0 | 0 | 6 | 0 | You set a timer. You both scream at the cushions. Then you do nothing, which was the right answer.
+> bestie +6
+
+# The Sale Nobody Wants | opportunity | Tag | just:market_down, balance>=500 |
+Everyone queues all night for cheap televisions. Now the whole stock market is marked down, and there isn't a queue at all.
+- Buy a little, for the long run | 100 | 0 | 3 | 0 | It might fall further. You've only used money you won't need for years, so you can afford to be wrong for a while.
+> flag index_fund 52w
+- Sit this one out | 0 | 0 | 1 | 0 | You keep your cash and your calm. Both are investments, in a way.
+
+# Grandpa Has Seen This Before | neutral | Clock | just:market_down, invests |
+You're staring at your losses. Grandpa looks over your shoulder. "Ah," he says. "One of those."
+- Ask him about the others | 0 | 0 | 8 | 0 | There was one in '73, one in '87, one when you were small. "I bought a goat in that one," he says. "Excellent goat." The shares came back. So, once, did the goat.
+- Tell him this one's different | 0 | 0 | 2 | 0 | He nods kindly. "That's what we said, too."
+
+# You Can Still Afford Soup | neutral | Coffee | just:market_down |
+You've worked out what you've lost this week in holidays, shoes and pizzas. It's 214 pizzas.
+- Make soup and call it a night | 3 | 0 | 5 | 0 | It's good soup. Nothing in this bowl went down.
+- Calculate it in goats | 0 | 0 | 5 | 0 | Three goats and a leg. It's much harder to be frightened of a leg.
+
+# You Are a Genius Now | challenge | TrendingUp | just:market_up |
+Your investments jumped. You've used the phrase "I just had a feeling" to four people. You did not have a feeling.
+- Remember that everything went up | 0 | 0 | 4 | 0 | The whole market rose. Your neighbour's shares did just as well, and he picks them alphabetically. You stay humble, and invested.
+- Start a newsletter | 0 | 0 | 3 | 0 | "Feelings Weekly". Issue one goes to Jordan and your mum. There isn't an issue two.
+> bestie +2
+
+# The Imaginary Spending | neutral | ShoppingCart | just:market_up |
+Your portfolio's up, and in your head you've already spent it: a sofa, a boat, one very good hat.
+- Leave it to grow | 0 | 0 | 4 | 0 | The boat gets a little bigger each year. That's the best thing about imaginary boats.
+- Buy the hat with real money | 45 | 0 | 6 | 0 | You wear it to check the portfolio. It's important to have a system.
+
+# The Friend Who Wants In Now | challenge | Users | just:market_up |
+Your friend has heard you're up. They'd like to put in their rent money "just until Friday".
+- Talk them out of it | 0 | 0 | 5 | 0 | "Only money you won't need for years," you say. They sulk until Friday, when it dips. They bring you a cake.
+> friends +5
+- "Your call" | 0 | 0 | -2 | 0 | It dips on Thursday. You hear about it on Thursday, Friday, and at every birthday since.
+> friends -4
+
+# Quietly Doing Well | opportunity | Heart | just:market_up |
+It was a good week for your money. Nobody at the bus stop has any idea. You're grinning at a timetable.
+- Do one kind thing with a bit of it | 20 | 0 | 8 | 0 | You pay for the shopping of the person behind you and leave quickly. You float home.
+- Enjoy the secret | 0 | 0 | 5 | 0 | It's nice, having something good that doesn't need telling.
+
+# A Bit Too Much of One Thing | challenge | PieChart | just:market_up |
+One of your holdings did so well it's now most of what you own. Your eggs are all in one very impressive basket.
+- Spread some of it out | 0 | 0 | 3 | 0 | It feels like leaving a party early. Later you hear how the party ended.
+- Let the winner run | 0 | 0 | 3 | 0 | You name the basket. You shouldn't name the basket.
+
+# Your Crypto Has a Dog on It | neutral | Coins | crypto |
+Mum has asked what you've invested in. You show her. It's a cartoon dog in a hat. She looks at it for a long time.
+- Explain what it is | 0 | 0 | 4 | 0 | Halfway through, you hear yourself. You both agree it should be a small part of the plan.
+> mom +3
+- "It's a very good dog, Mum" | 0 | 0 | 5 | 0 | She asks after the dog every Sunday. "Is he up or down?"
+> mom +4
+
+# The Lost Password to Your Coins | emergency | Key | crypto |
+Your crypto wallet wants the twelve secret words. You wrote them down somewhere clever. You were very pleased with yourself.
+- Search the whole house | 0 | 0 | 3 | 0 | They're in a cookbook, under "nuts". You copy them out twice and put them in two sensible, boring places.
+- Try to remember them | 0 | 0 | -4 | 0 | "Banana... something... banana?" You've got one try left. Then you find the cookbook. You need a lie-down.
+
+# 3am, the Chart Is Moving | challenge | Moon | crypto |
+Crypto never closes, so neither do you. It's 3am, you're watching a green line, and you have work in four hours.
+- Set a price alert and sleep | 0 | 0 | 5 | 0 | The phone can watch the line. You're not paid for the night shift.
+- Just until it turns | 0 | 0 | -5 | 0 | It turned. Then it turned again. You fell asleep in the office kitchen, standing up.
+> flag burnout 4w
+
+# "Send One, Get Two Back" | emergency | ShieldAlert | crypto |
+A famous billionaire's livestream says: send him any coin and he'll send back double. He's blinking a bit strangely.
+- Report it and close it | 0 | 0 | 4 | 0 | The video is a fake. Nobody, in the history of money, has ever sent back double.
+- Try with a small one | 60 | 0 | -5 | 0 | It's gone in nine seconds, and there's no one to ring. Crypto doesn't have an undo.
+
+# The Coin Jordan Invented | neutral | Coins | crypto |
+Jordan has made a cryptocurrency. It's called JordanBucks. It can only be used at Jordan's house, for crisps.
+- Invest in JordanBucks | 5 | 0 | 6 | 0 | It's fully backed by crisps, which is more than most. You retire that evening on two bags.
+> bestie +5
+- Ask for the white paper | 0 | 0 | 5 | 0 | It's a napkin. It says "trust me". It's more honest than the last three you read.
+> bestie +4
+
+# Paying for Lunch in Crypto | neutral | Utensils | crypto |
+The café takes crypto! Your $8 sandwich will cost you a $6 fee, fourteen minutes and a queue of nine people who hate you.
+- Pay with your card | 8 | 0 | 3 | 0 | It takes one second. The queue forgives you. The future can wait until after lunch.
+- See it through | 14 | 0 | 2 | 0 | It confirms as they're stacking the chairs. The barista claps, slowly.
+
+# The Company You Own Is on the News | neutral | Newspaper | invests |
+The company you hold shares in is on the news. The boss has said something daft about penguins. The price is wobbling.
+- Ignore the penguins | 0 | 0 | 4 | 0 | In a week, nobody remembers. The business still sells the same things to the same people.
+- Read all 900 comments | 0 | 0 | -2 | 0 | You now have strong opinions about penguins, and a headache.
+
+# Voting at the Annual Meeting | neutral | Vote | invests |
+You've been sent a voting form. As a shareholder, you may choose the board of a company worth billions. You're in your pyjamas.
+- Read it and vote | 0 | 0 | 5 | 0 | You vote against one enormous bonus. It passes anyway. You sleep very well.
+- Frame the envelope | 3 | 0 | 4 | 0 | "Dear Owner," it says. Dear Owner!
+
+# The Fee You Never Noticed | opportunity | Percent | invests |
+You found a 1.8% yearly fee hiding on page seven of your fund's papers. It's in very small, very calm letters.
+- Move to a cheaper one | 0 | 0 | 4 | 0 | It sounds like nothing. Over thirty years it's a car. You've just bought yourself a car.
+> flag index_fund 52w
+- It's only 1.8% | 0 | 0 | 0 | 0 | Page seven breathes out.
+
+# {partner} Found the Spreadsheet | neutral | FileText | invests, partner |
+{partner} has opened your investment spreadsheet. There's a tab called "someday". {He}'s gone very quiet.
+- Show {him} the whole thing | 0 | 0 | 8 | 0 | "Someday" has a small house in it, a big garden and two chairs. "You put in two chairs," {he} says.
+> partner +9
+- "It's just formulas" | 0 | 0 | 2 | 0 | {He} adds a row while you're in the bath: "a dog, probably".
+> partner +5
+
+# A New Digit | opportunity | PiggyBank | just:cash_milestone, balance>=1000 |
+Your balance has a number at the front you've never seen before. You took a screenshot. Then you took a screenshot of the screenshot.
+- Move it out of easy reach | 0 | 0 | 5 | 0 | It goes somewhere with a boring name and a little interest. You're less likely to spend what takes three taps to find.
+> flag cash_buffer 26w
+- Leave it there to look at | 0 | 0 | 4 | 0 | You visit it every night before bed. It's dangerously easy to visit near a shop, too.
+
+# Should I Tell Anyone? | challenge | Lock | just:cash_milestone, balance>=1000 |
+You've saved more than you ever have. You want to tell the whole family. The whole family includes your cousin Brian.
+- Tell one person who'll be glad | 0 | 0 | 7 | 0 | Jordan whoops so loudly that a dog barks. Then Jordan swears an oath, on crisps, never to tell Brian.
+> bestie +5
+- Tell the family | 0 | 0 | -1 | 0 | They're so proud! Brian has a business idea. It's ostriches.
+> mom +3
+
+# The Rainy Day Arrived, With Rain | challenge | CloudRain | just:cash_milestone, balance>=1000 |
+You finally built a savings cushion. Naturally, the washing machine heard about it.
+- Pay for the repair in cash | 90 | 0 | 5 | 0 | No loan, no panic. This is exactly what it's for. It feels less like losing money and more like winning.
+- Wash by hand for a while | 0 | 0 | -2 | 0 | Your arms get strong. Your jeans never fully dry again.
+
+# Your Old Self Wouldn't Believe It | neutral | Heart | just:cash_milestone, balance>=1000 |
+You remember counting coins for bread. Today you put a treat in the basket and didn't look at the price.
+- Buy bread for the food bank too | 8 | 0 | 8 | 0 | You know exactly who it's for, because it used to be you.
+- Put the treat back, laughing | 0 | 0 | 3 | 0 | Some habits bought you this balance. You keep a few of them.
+
+# A Goal With a Name | opportunity | Target | just:cash_milestone, balance>=1000 |
+Your savings account is called "Savings". Jordan says that's the saddest name since your goldfish, Fish.
+- Rename it after a dream | 0 | 0 | 6 | 0 | You type it in. Now it's not money you're not spending. It's a place you're going.
+> flag clear_goals 52w; bestie +2
+- Rename it "Fish" | 0 | 0 | 6 | 0 | In loving memory. You deposit $5 every time you miss him.
+> flag auto_save 26w
+
+# The Card Machine Knows | challenge | CreditCard | just:went_broke, balance<500 |
+"Declined." The cashier says it gently. The machine says it with a beep they can hear in the next town.
+- Put a few things back | 0 | 0 | 1 | 0 | The man behind you quietly pays for your eggs. "It was my turn once," he says. You'll have a turn, too.
+- "It's the machine" | 0 | 0 | -2 | 0 | "Yes," says the cashier, who's kind. "It does that to everyone near the end of the month."
+
+# Dinner Is a Concept | neutral | Utensils | just:went_broke, balance<500 |
+You have an onion, half a lemon and some rice. The internet says that's "rustic".
+- Cook it like it's a restaurant | 0 | 0 | 6 | 0 | Candle, napkin, a tiny bit of lemon on top. You compliment the chef. The chef is very moved.
+- Turn up at Mum's by coincidence | 0 | 0 | 5 | 0 | "What a surprise," she says, taking out the plate she'd already set for you.
+> mom +4
+
+# A Dollar in the Winter Coat | opportunity | Gift | just:went_broke, balance<500 |
+You're down to coins. You put on last year's coat, and there's a $10 note in the pocket, folded very small.
+- Groceries, right now | 0 | 10 | 5 | 0 | Rice, eggs, greens. Past You was a mess, but Past You came through.
+- Fold it back up for next year | 0 | 0 | 6 | 0 | You add a note: "You got through it. Love, last winter."
+
+# Free Things in Your City | opportunity | MapPin | just:went_broke, balance<500 |
+No money until payday. Jordan has a list titled "RICH IN SPIRIT": one museum, one hill, and a man who feeds pigeons.
+- Do the whole list | 0 | 0 | 8 | 0 | The museum has a chair you both fall asleep in. The pigeon man lets you do one throw each. It's a perfect day, and it cost nothing.
+> bestie +7
+- Stay in and be sad | 0 | 0 | -2 | 0 | Jordan slides the list under your door. Then a biscuit.
+> bestie +1
+
+# Where Did It All Go? | challenge | Search | just:went_broke, balance<500 |
+You had money. You don't have it now. You suspect a break-in. Your bank statement suspects lattes.
+- Read the whole statement | 0 | 0 | 2 | 0 | It's not one big thing. It's forty small ones and two apps you've never opened. You cancel both. Next month starts lighter.
+> income +12; flag saver_habit 26w
+- Some mysteries are best left | 0 | 0 | -1 | 0 | The apps renew at midnight. They're fond of you.
+
+# The Loan Came Through | challenge | CreditCard | just:new_debt, debt |
+You've got a new debt. The lender's emails are extremely warm. "Hi friend! 🎉" No friend has ever charged you interest.
+- Put the due dates in your calendar | 0 | 0 | 3 | 0 | Each one has an alarm, three days early. You name the alarm "Not My Friend".
+> credit +4; flag debt_plan 26w
+- Bask in the friendship | 0 | 0 | 1 | 0 | They write every week. Then every day. They've stopped using the 🎉.
+> credit -5
+
+# Tell Someone | opportunity | Users | just:new_debt, debt |
+You haven't told anyone about the money you owe. It sits with you at dinner like an extra guest.
+- Tell Jordan | 0 | 0 | 7 | 0 | Jordan listens, then opens their own banking app and turns the phone round. You both start laughing. You're both a bit lighter.
+> bestie +6
+- Keep it to yourself | 0 | 0 | -3 | 0 | It has seconds. It stays for coffee.
+
+# What Did I Buy, Again? | neutral | Package | just:new_debt, debt |
+You'll be paying this debt for months. You've just realised you can't quite remember what you bought with it.
+- Pay a bit extra while it stings | 30 | 0 | 3 | 0 | Every dollar now is one that never grows teeth.
+> pay_debt 30; credit +3
+- Remember, and be sad | 0 | 0 | -1 | 0 | It was mostly taxis. Taxis to the bank.
+
+# The Smallest Win | opportunity | CheckCircle | just:loan_cleared, debt |
+One debt is gone. Others remain, but this one is completely, permanently gone. You looked for it twice, just to see it not there.
+- Aim its payment at the next one | 25 | 0 | 6 | 0 | It's called a snowball. You always liked snowballs.
+> pay_debt 25; credit +4
+- Take the evening off from worrying | 0 | 0 | 6 | 0 | You lie on the floor and listen to music with your whole body. Tomorrow, the next one.
+
+# The Lender Misses You Already | challenge | Mail | just:loan_cleared |
+You cleared a loan on Tuesday. On Wednesday, an email: "You're pre-approved for MORE!" It's got balloons on it.
+- Unsubscribe with great joy | 0 | 0 | 6 | 0 | "We're sorry to see you go." You're not. You press the button twice, for the feeling.
+> credit +3
+- Just see how much | 0 | 0 | 0 | 0 | It's a lot. There are so many balloons. You put the phone in another room and sit on your hands.
+
+# Mum Never Asked About the Loan | opportunity | Heart | just:loan_cleared, mom>=0 |
+You told Mum you'd paid off a loan. "The one from the spring?" she says. You'd never told her about the spring.
+- Ask how she knew | 0 | 0 | 6 | 0 | "You stopped having sugar in your tea," she says. "I thought: my child's being careful." She's put two in today.
+> mom +7
+- Hug her | 0 | 0 | 8 | 0 | She pats your back exactly three times, as she has since you were born.
+> mom +8
+
+# Nobody Owns a Piece of You | opportunity | Wind | just:debt_free, !debt |
+You don't owe anyone anything. The phone rings from an unknown number, and for the first time in ages your stomach doesn't drop.
+- Answer it, cheerfully | 0 | 0 | 8 | 0 | It's a survey about soap. You give them twenty-five minutes. You've never been happier to talk about soap.
+- Let it ring and dance | 0 | 0 | 8 | 0 | It's a good ringtone. You'd forgotten.
+
+# The First Free Payday | opportunity | Wallet | just:debt_free, !debt, job |
+Payday came. The money arrived, and then... it stayed. No one took a bite. You keep looking over your shoulder.
+- Send the old repayment to yourself | 0 | 0 | 6 | 0 | Same amount, same day, new direction. You were already good at this. You were just doing it for them.
+> flag auto_save 52w
+- One dinner, no guilt | 35 | 0 | 7 | 0 | You order dessert first. Because who's going to stop you? Not the bank.
+
+# The Cut-Up Card Ceremony | neutral | Scissors | just:debt_free, !debt |
+You're holding scissors and a credit card. Jordan has brought a small speech, a candle and, for some reason, a trumpet.
+- Cut it up | 0 | 0 | 8 | 0 | Snip. The trumpet is dreadful. The neighbours come out to see who's died. "Interest," says Jordan.
+> bestie +6; neighbours +2
+- Keep it, locked away, for emergencies | 0 | 0 | 5 | 0 | It goes in the freezer inside a tub of ice. You'd need to really want something, and a hammer.
+> bestie +4; credit +3
+
+# The Two-Tab Budget | neutral | FileText | debt, partner |
+You and {partner} are looking at what you owe, side by side, in your socks. {He} has named the debt "Kevin".
+- Make a plan to evict Kevin | 0 | 0 | 6 | 0 | Kevin has a chart on the fridge. Every payment, {partner} draws him a little shorter.
+> partner +7; flag debt_plan 26w
+- Close the laptop, hold hands | 0 | 0 | 5 | 0 | Tonight it's enough that somebody else knows Kevin's name.
+> partner +5
+
+# The Number Dropped | challenge | TrendingDown | just:credit_down |
+Your credit score took a knock. The app has sent a little cartoon of a sad cloud. The cloud looks at you with disappointment.
+- Find out exactly why | 0 | 0 | 3 | 0 | It's right there on the report: one late payment, one date. You set up an automatic payment. Scores heal. Slowly, and quite reliably.
+> credit +8
+- Delete the cloud | 0 | 0 | 1 | 0 | The app is gone. The cloud lives in your heart now.
+
+# The Bank Called You "Valued" | opportunity | TrendingUp | just:credit_up |
+Your credit score went up, and the man at the bank stood up when you came in. Last year he pointed you towards a leaflet.
+- Ask for a better rate | 0 | 0 | 5 | 0 | "Of course," he says, and he means it. The same person walked in both times. Only the number changed. You remember that.
+> income +15
+- Ask for the leaflet | 0 | 0 | 6 | 0 | You want it for old times' sake. He looks for it for quite a while.
+
+# You Named the Car | neutral | Car | just:new_car, vehicle |
+You've had the car for days and it already has a name, a playlist and a smell. You've told people the name. You waited for them to ask.
+- Take it on a pointless drive | 12 | 0 | 8 | 0 | No destination, windows down, the good song twice. You weren't going anywhere, and you got there.
+- Read the manual | 0 | 0 | 4 | 0 | There's a light foreverything. You learn which ones mean "soon" and which mean "stop". It'll save you hundreds.
+> car +5
+
+# Everyone Has Noticed You Can Drive | challenge | Users | just:new_car, vehicle |
+Since you got the car, you've become extremely popular on moving days, airport mornings and rainy afternoons.
+- Drive them, with a fuel jar | 0 | 15 | 5 | 0 | There's a jar on the dashboard with a smiley face on it. People are generous to a smiley face.
+> friends +5; car -2
+- "It's in the garage" | 0 | 0 | 1 | 0 | You say it on the phone. While driving. Past their window.
+> friends -4
+
+# The Bus Remembers You | neutral | Bus | just:lost_car, !vehicle |
+No car, so you're back on the bus. The driver looks up: "Well, well, well."
+- Sit at the front and catch up | 2 | 0 | 6 | 0 | His daughter graduated. Route 9 has a new bridge. You'd missed three whole seasons of this.
+- Count what you're saving | 2 | 0 | 4 | 0 | No fuel, no insurance, no mysterious knocking. You look out of the window for once. There's a mural. It's always been there, apparently.

@@ -1208,40 +1208,64 @@ create table public.squad_reactions (
 -- Functions
 -- =============================================================================
 
--- New auth user → profile + wallet. Username collisions get a numeric suffix
--- instead of aborting the sign-up (the old trigger failed sign-up with a 500).
+-- Who still has to be asked. No policies: only the server reads it ("this name is someone's email" is private).
+create table if not exists public.username_prompts (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  reason      text not null check (reason in ('new', 'email', 'taken')),   -- made up by us, from their email, or theirs with digits added
+  created_at  timestamptz not null default now(),
+  answered_at timestamptz
+);
+alter table public.username_prompts enable row level security;
+revoke all on public.username_prompts from anon, authenticated;
+grant select, insert, update, delete on public.username_prompts to service_role;
+
+-- Made-up names nobody has. Fewer than asked for if the dice repeat themselves.
+create or replace function public.suggest_usernames(p_count integer default 6)
+ returns setof text
+ language sql
+ volatile
+ security definer
+ set search_path to ''
+as $function$
+  with words as (
+    select array['Lucky','Bold','Calm','Swift','Sunny','Clever','Brave','Mellow','Golden','Quiet','Witty','Zesty',
+                 'Cosmic','Velvet','Rapid','Humble','Jolly','Nimble','Steady','Bright','Wild','Cool','Royal','Smooth'] as a,
+           array['Mango','Falcon','Tiger','Comet','Panda','Otter','Maple','Pepper','Rocket','Lemon','Koala','Raven',
+                 'Cobra','Biscuit','Zebra','Coconut','Puma','Waffle','Gecko','Cactus','Dolphin','Ginger','Lynx','Peach'] as b
+  ), made as materialized (
+    select a[1 + floor(random() * 24)::int] || b[1 + floor(random() * 24)::int] || (100 + floor(random() * 900))::int::text as name
+      from words, generate_series(1, greatest(1, least(p_count, 20)) * 3)
+  )
+  select distinct m.name from made m
+   where not exists (select 1 from public.profiles p where p.username = m.name)
+   limit greatest(1, least(p_count, 20));
+$function$;
+revoke execute on function public.suggest_usernames(integer) from public, anon, authenticated;
+grant execute on function public.suggest_usernames(integer) to service_role;
+
+-- Sign-up. Same as before apart from the name.
 create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer set search_path = ''
-as $$
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
 declare
-  v_base     text;
   v_username text;
+  v_ask      boolean := false;
   v_avatar   text;
-  v_try      integer := 0;
   -- Starting cash for a new player. Tune to taste.
   c_starting_balance constant numeric := 5000;
 begin
-  v_base := coalesce(
-    nullif(new.raw_user_meta_data ->> 'username', ''),
-    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
-    'player'
-  );
-  v_base := left(regexp_replace(v_base, '[^A-Za-z0-9_.]', '', 'g'), 40);
-  if char_length(v_base) < 3 then
-    v_base := v_base || 'player';
+  -- Only an app that hasn't updated yet sends a name.
+  v_username := left(regexp_replace(coalesce(new.raw_user_meta_data ->> 'username', ''), '[^A-Za-z0-9_.]', '', 'g'), 50);
+  if char_length(v_username) < 3 or exists (select 1 from public.profiles where username = v_username) then
+    v_ask := true;
+    v_username := coalesce(
+      (select s from public.suggest_usernames(1) s limit 1),
+      'player' || left(replace(gen_random_uuid()::text, '-', ''), 12)
+    );
   end if;
-  v_username := v_base;
-
-  while exists (select 1 from public.profiles where username = v_username) loop
-    v_try := v_try + 1;
-    v_username := v_base || (floor(random() * 9000) + 1000)::int::text;
-    if v_try > 20 then
-      v_username := v_base || replace(gen_random_uuid()::text, '-', '');
-      exit;
-    end if;
-  end loop;
 
   -- Google sign-in sends the account's photo; any other address is dropped.
   v_avatar := new.raw_user_meta_data ->> 'avatar_url';
@@ -1253,17 +1277,22 @@ begin
   insert into public.profiles (user_id, username, profile_picture_url)
   values (new.id, v_username, v_avatar);
 
+  if v_ask then
+    insert into public.username_prompts (user_id, reason) values (new.id, 'new') on conflict do nothing;
+  end if;
+
   insert into public.user_balances (user_id, current_balance)
   values (new.id, c_starting_balance);
 
   insert into public.transactions (user_id, type, category, amount, description)
   values (new.id, 'income', 'starting_balance', c_starting_balance, 'Starting cash');
 
-  -- Every player is on game time from the start (week 1, the first day's 4 weeks ready to play: the column default).
+  -- Every player is on game time from the start (week 1, a day's weeks ready to play).
   insert into public.player_game_clock (user_id) values (new.id) on conflict do nothing;
 
   return new;
-end $$;
+end $function$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 create trigger on_auth_user_created
   after insert on auth.users

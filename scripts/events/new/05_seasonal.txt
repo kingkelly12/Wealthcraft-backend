@@ -15,7 +15,7 @@ Your date suggests a haunted house attraction. You're scared of hallways, never 
 
 # Trick or Treaters | neutral | Candy | | 10-28..11-01 Halloween 🎃
 Twelve kids knocked on your door. You have one cereal bar and a lemon.
-- Run to the shop for sweets | 15 | 0 | 4 | 0 | $15 of sweets. A tiny dinosaur says "thank you, sir" and roars. Your heart melts.
+- Run to the shop for sweets | 15 | 0 | 4 | 0 | $15 of sweets. A tiny dinosaur says "thank you" and roars. Your heart melts.
 - Turn the lights off | 0 | 0 | -2 | 0 | You sit in the dark like a ghost. Which is, technically, on theme.
 
 # The Costume Shop Panic | emergency | Shirt | | 10-29..11-01 Halloween 🎃

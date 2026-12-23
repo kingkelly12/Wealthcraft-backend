@@ -13,6 +13,7 @@ consequences come back weeks later. Everything lives in one row per player
     kids       [{name, gender, born, lives_with: 'you'|'ex', other_parent}]
     pregnancy  {due, who: 'you'|'partner', other_parent} or None
     followups  [{title, week}]  events dealt to you on or after that week
+    snap, moments, left_job   what just happened, for well-timed events (app/game/moments.py)
     payments   {'alimony': n, 'child_support': n}  a month; negative = you receive it
     last_major_week
 
@@ -20,7 +21,7 @@ Events say who they fit (life_events.conditions, a list of tokens, see fits())
 and choices say what they do (life_event_choices.effects, compiled from the
 text files by scripts/events/build_new_events.py, see resolve()/apply_choice()).
 
-Mom, Jordan, your roommate and your ex keep their scores in player_relationships
+Mum, Jordan, your roommate and your ex keep their scores in player_relationships
 (app/game/cast.py); the rest are here.
 """
 import logging
@@ -61,7 +62,7 @@ AREA_OF = {
     'pay_debt': 'credit',
 }
 METER_LABEL = {'landlord': 'Landlord', 'boss': 'Boss', 'friends': 'Friends', 'car': 'Car condition',
-               'neighbours': 'Neighbours', 'kids': 'Your kids', 'mom': 'Mom', 'bestie': 'Jordan', 'credit': 'Credit score'}
+               'neighbours': 'Neighbours', 'kids': 'Your kids', 'mom': 'Mum', 'bestie': 'Jordan', 'credit': 'Credit score'}
 WARNINGS = {'warn_landlord': '⚠️ Warning from your landlord', 'warn_boss': '⚠️ Warning at work',
             'crb_listed': '🚫 Listed with the credit bureau', 'uninsured': '🚗 Car not insured',
             'heartbreak': '💔 Heartbroken', 'separated': '🏚️ Separated'}
@@ -187,7 +188,8 @@ def meter(d, ctx, name):
 
 
 # "home_owned:13-16" and the like: the player context key each one reads (None: you don't have one).
-HELD = {'home_owned': 'home_months', 'biz_owned': 'biz_months', 'hosted': 'hosted_months', 'mortgage_paid': 'mortgage_paid'}
+HELD = {'home_owned': 'home_months', 'biz_owned': 'biz_months', 'hosted': 'hosted_months', 'mortgage_paid': 'mortgage_paid',
+        'jobless': 'jobless_weeks', 'debts': 'debts'}
 
 _CMP = re.compile(r'^(\w+)\s*(<=|>=|<|>|=)\s*(-?\d+)$')
 _ROMANCE = ('stage:', 'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'single')
@@ -251,7 +253,7 @@ def _test(t, ctx, d, week) -> bool:
         return any(float(v or 0) > 0 for v in (d.get('payments') or {}).values())
     if t.startswith('dream:'):   # the player picked this dream (app/game/dreams.py)
         return t[6:] in (d.get('dreams') or [])
-    if t == 'mom_goal':      # Retire Mom has started (app/game/mom.py)
+    if t == 'mom_goal':      # Retire Mum has started (app/game/mom.py)
         return bool(d.get('mom'))
     if t.startswith('mom_stage:'):
         from app.game import mom
@@ -262,7 +264,14 @@ def _test(t, ctx, d, week) -> bool:
         if not have or want not in mom.STAGES:
             return False
         return mom.STAGES.index(have) >= mom.STAGES.index(want) if plus else have == want
-    if t in ('staybnb', 'mortgage', 'gig', 'debt', 'invests'):
+    if t.startswith('just:'):    # it happened in the last few weeks (app/game/moments.py)
+        from app.game import moments
+        return moments.just(d, t[5:], week)
+    if t == 'startup':
+        return bool(ctx.get('startup'))
+    if t.startswith('startup:'):
+        return (ctx.get('startup') or {}).get('stage') == t[8:]
+    if t in ('staybnb', 'mortgage', 'gig', 'debt', 'invests', 'crypto'):
         return bool(ctx.get(t))
     m = _BALANCE.match(t)
     if m:   # cash in hand
@@ -372,6 +381,8 @@ def fill(text, d, conditions=None, week=None):
             out = (kid or {}).get('name', 'the baby')
         elif low == 'business':
             out = d.get('business_name') or 'your business'
+        elif low == 'startup':
+            out = d.get('startup_name') or 'your startup'
         elif low == 'job':
             out = d.get('job_title') or 'your job'
         elif low == 'company':
@@ -464,6 +475,8 @@ def _story_step(d, s, week, rng, chips):
             d['standing'][s['m']] = _clamp(d['standing'].get(s['m'], STANDING_START.get(s['m'], 50)) + delta)
             chips.append({'area': AREA_OF.get(s['m'], 'life'), 'text': f"{METER_LABEL.get(s['m'], s['m'].title())} {delta:+d}",
                           'tone': 'good' if delta > 0 else 'bad'})
+    elif kind in ('fired', 'laid_off', 'quit'):   # _external ends the job; this remembers how (moments.py)
+        d['left_job'] = {'how': kind, 'week': week}
     elif kind == 'flag':
         d['flags'][s['flag']] = (week + int(s['w'])) if s.get('w') else None
         if s['flag'] in WARNINGS:
@@ -543,7 +556,7 @@ def _story_step(d, s, week, rng, chips):
     elif kind == 'mom_dream':
         from app.game import mom
         if mom.start(d, week):
-            chips.append({'area': 'family', 'text': "👩‍🦱 New goal: Mom's Freedom", 'tone': 'good'})
+            chips.append({'area': 'family', 'text': "👩‍🦱 New goal: Mum's Freedom", 'tone': 'good'})
     elif kind == 'mom_fund':
         m = d.get('mom')
         if m:
@@ -553,7 +566,7 @@ def _story_step(d, s, week, rng, chips):
             m['fund'] = float(after.quantize(Decimal('0.01')))
             moved = after - before
             if moved:
-                chips.append({'area': 'family', 'text': f"Mom's fund {'+' if moved > 0 else '-'}${abs(float(moved)):,.0f}",
+                chips.append({'area': 'family', 'text': f"Mum's fund {'+' if moved > 0 else '-'}${abs(float(moved)):,.0f}",
                               'tone': 'good' if moved > 0 else 'bad'})
     elif kind == 'crb':
         d['flags']['crb_listed'] = week + int(s.get('w') or 26)
@@ -682,7 +695,7 @@ def _external(uid, s, chips, totals):
     if 'm' in s and s['m'] in CAST_METERS:
         from app.game import cast
         new = cast.adjust(uid, s['m'], int(s['d']))
-        name = {'mom': 'Mom', 'bestie': 'Jordan'}.get(s['m']) or cast.CAST[s['m']]['name']
+        name = {'mom': 'Mum', 'bestie': 'Jordan'}.get(s['m']) or cast.CAST[s['m']]['name']
         if s['m'] == 'roommate':
             from app.game import roommates
             name = roommates.roommate_name(uid) or name
@@ -815,6 +828,8 @@ def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
         data = {**data, 'business_name': ctx['business']['name']}   # for {business} in the outcome (not saved)
     if (ctx or {}).get('work'):
         data = {**data, 'job_title': ctx['work'].get('title'), 'company': ctx['work'].get('company')}
+    if (ctx or {}).get('startup'):
+        data = {**data, 'startup_name': ctx['startup']['name']}
     flat = resolve(effects, ctx, data, week, rng)
     totals['say'] = ' '.join(fill(s['say'], data, conditions, week) for s in flat if 'say' in s)
 

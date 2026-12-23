@@ -194,7 +194,7 @@ Fuel, parking and traffic: driving to work costs $150 a month. The matatu costs 
 
 # The Car for Your Sibling | challenge | Users | vehicle |
 Your younger sibling wants to borrow your car to practise for their driving test.
-- Go with them and teach them | 0 | 0 | 3 | 0 | Three Saturdays. They pass. Mom cries.
+- Go with them and teach them | 0 | 0 | 3 | 0 | Three Saturdays. They pass. Mum cries.
 > mom +10
 - Let them take it alone | 0 | 0 | 1 | 0 | They take it alone.
 > 40%: car -30, say "They come back with the side mirror in their hand."

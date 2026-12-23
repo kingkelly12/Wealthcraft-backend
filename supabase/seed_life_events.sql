@@ -1376,11 +1376,11 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Make it work', 'Eight hours and a sofa stuck in the stairwell. The dog had a great time.', 0, 0, 2, -6, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
--- 106. Mum's Birthday
+-- 106. A Gift for Mum
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active)
-    SELECT 'Mum''s Birthday', 'Your siblings want to split a nice gift for mum. Your share is $60.', 'opportunity', 0, 0, 0, 0, 'Cake', true
-    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Mum''s Birthday')
+    SELECT 'A Gift for Mum', 'Your siblings want to split a nice gift for Mum. Your share is $60.', 'opportunity', 0, 0, 0, 0, 'Cake', true
+    WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'A Gift for Mum')
     RETURNING id
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
@@ -1644,7 +1644,7 @@ update life_event_choices set outcome_description = 'Six hours, one leftover scr
   where choice_order = 2 and life_event_id in (select id from life_events where title = 'The IKEA Meltdown');
 update life_event_choices set outcome_description = 'Clean sheets, clean socks. You are a functioning adult.', cost = 5, benefit = 0, impact_sanity = 4, impact_income = 0
   where choice_order = 1 and life_event_id in (select id from life_events where title = 'The Laundry Mountain');
-update life_event_choices set outcome_description = 'New underwear instead of washing the old ones. The mountain grows.', cost = 20, benefit = 0, impact_sanity = -2, impact_income = 0
+update life_event_choices set outcome_description = 'You buy new underwear instead of washing the old. The mountain grows.', cost = 20, benefit = 0, impact_sanity = -2, impact_income = 0
   where choice_order = 2 and life_event_id in (select id from life_events where title = 'The Laundry Mountain');
 update life_event_choices set outcome_description = 'A plastic plant. It will outlive you.', cost = 20, benefit = 0, impact_sanity = 2, impact_income = 0
   where choice_order = 1 and life_event_id in (select id from life_events where title = 'The Plant Parent');
@@ -1714,7 +1714,7 @@ update life_event_choices set outcome_description = 'Two painful hours, then don
   where choice_order = 1 and life_event_id in (select id from life_events where title = 'Tax Season Panic');
 update life_event_choices set outcome_description = 'You file late and pay a $25 penalty. The panic was free, though.', cost = 25, benefit = 0, impact_sanity = -4, impact_income = 0
   where choice_order = 2 and life_event_id in (select id from life_events where title = 'Tax Season Panic');
-update life_event_choices set outcome_description = 'You plead poverty and they waive the fee. First-time lucky.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0
+update life_event_choices set outcome_description = 'You plead poverty and they waive the fee. First time lucky.', cost = 0, benefit = 0, impact_sanity = 2, impact_income = 0
   where choice_order = 1 and life_event_id in (select id from life_events where title = 'Overdraft Fee');
 update life_event_choices set outcome_description = 'The $35 fee stays. So do the tears.', cost = 35, benefit = 0, impact_sanity = -4, impact_income = 0
   where choice_order = 2 and life_event_id in (select id from life_events where title = 'Overdraft Fee');
@@ -2536,7 +2536,7 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Hear them out', 'It is a $500 starter kit of shakes. You are now "building an empire" from a garage full of shakes.', 500, 0, 1, -6, 0),
+    ('Hear them out', 'It is a $500 starter kit of shakes. You are now "building an empire" from a garage full of powder.', 500, 0, 1, -6, 0),
     ('"No thanks, hun 💕"', 'They reply "no worries! the offer stands 💕💕". The offer will stand forever.', 0, 0, 2, 2, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
@@ -3037,13 +3037,13 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
 -- 53. The Emergency Fund (drop: Payday, live from 2027-01-25)
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, released_at, pack)
-    SELECT 'The Emergency Fund', 'A money video says you should have 3 months of costs saved "for emergencies". You have $36.', 'challenge', 0, 0, 0, 0, 'PiggyBank', true, '2027-01-25T00:00:00+00:00', 'Payday'
+    SELECT 'The Emergency Fund', 'A money video says you should have 3 months of costs saved "for emergencies". You have enough for three sandwiches.', 'challenge', 0, 0, 0, 0, 'PiggyBank', true, '2027-01-25T00:00:00+00:00', 'Payday'
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Emergency Fund')
     RETURNING id
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Move $300 to savings', 'Your current account feels lighter. Your shoulders feel lighter too. Interesting.', 0, 0, 1, 5, 0),
+    ('Start with $5 a week', 'It''s not much. Next week it''ll be $5 more. Your shoulders already feel lighter. Interesting.', 0, 0, 1, 5, 0),
     ('Watch another money video', 'This one says to buy a yacht and rent it out. You don''t have a yacht. Or a plan.', 0, 0, 2, -2, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
@@ -3637,7 +3637,7 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Play it in four minutes', 'You get it in five. Streak alive. You will tell people about this.', 0, 0, 1, 4, 0),
+    ('Play it in four minutes', 'You get it in five guesses. Streak alive. You will tell people about this.', 0, 0, 1, 4, 0),
     ('Let it die', '211 days, gone. You consider writing a eulogy. You do write a eulogy.', 0, 0, 2, -4, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
@@ -4424,7 +4424,7 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
 -- 70. Work Anniversary Post
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
-    SELECT 'Work Anniversary Post', 'Your work app reminds everyone it''s your two-year anniversary. 40 people say "congrats!". You got nothing else.', 'neutral', 0, 0, 0, 0, 'Award', true, 'job'
+    SELECT 'Work Anniversary Post', 'Your work app reminds everyone that it''s your two-year anniversary. 40 people say "congrats!". You got nothing else.', 'neutral', 0, 0, 0, 0, 'Award', true, 'job'
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'Work Anniversary Post')
     RETURNING id
 )
@@ -4886,7 +4886,7 @@ WITH e AS (
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Buy a $5 slice', 'You now own 0.02% of a share. You check it 40 times a day. It moves 3 cents.', 5, 0, 1, 3, 0),
-    ('Keep your $5', 'Your $5 stays a $5. Safe, if a little boring.', 0, 0, 2, 0, 0)
+    ('Keep your $5', 'Your $5 stays $5. Safe, if a little boring.', 0, 0, 2, 0, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
 -- 106. The Meme Coin Group Chat
@@ -5366,7 +5366,7 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Schedule a weekly call', 'Sunday 10am your time, 7am theirs. They join in bed with coffee. It''s the best hour of the week.', 0, 0, 1, 5, 0),
+    ('Schedule a weekly call', 'Sunday 10am your time, 7pm theirs. You have breakfast, they have dinner. It''s the best hour of the week.', 0, 0, 1, 5, 0),
     ('Just send memes', 'The memes are good. You miss their voice. You''ll call. Probably.', 0, 0, 2, -2, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
@@ -5613,7 +5613,7 @@ WITH e AS (
 )
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
-    ('Run to the shop for sweets', '$15 of sweets. A tiny dinosaur says "thank you, sir" and roars. Your heart melts.', 15, 0, 1, 4, 0),
+    ('Run to the shop for sweets', '$15 of sweets. A tiny dinosaur says "thank you" and roars. Your heart melts.', 15, 0, 1, 4, 0),
     ('Turn the lights off', 'You sit in the dark like a ghost. Which is, technically, on theme.', 0, 0, 2, -2, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
@@ -6283,7 +6283,7 @@ SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
 -- 213. The Neighbour's Wi-Fi
 WITH e AS (
     INSERT INTO life_events (title, description, event_type, impact_cash, impact_income, impact_expenses, impact_sanity, icon_name, is_active, requires)
-    SELECT 'The Neighbour''s Wi-Fi', 'Your internet is down. Your neighbour''s Wi-Fi is called "Password Is Banana". It''s not protected.', 'neutral', 0, 0, 0, 0, 'Wifi', true, null
+    SELECT 'The Neighbour''s Wi-Fi', 'Your internet is down. Your neighbour''s Wi-Fi is called "Password Is Banana". And it is.', 'neutral', 0, 0, 0, 0, 'Wifi', true, null
     WHERE NOT EXISTS (SELECT 1 FROM life_events WHERE title = 'The Neighbour''s Wi-Fi')
     RETURNING id
 )
@@ -6472,7 +6472,7 @@ WITH e AS (
 INSERT INTO life_event_choices (id, life_event_id, choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income)
 SELECT gen_random_uuid(), e.id, v.* FROM e CROSS JOIN (VALUES
     ('Make 30 bracelets', '$12 of beads. You trade all 30. You come home with bracelets up to your elbow and four new best friends.', 12, 0, 1, 7, 0),
-    ('Go without bracelets', 'You get given three anyway. The fans are kind. You cry during the slow song.', 0, 0, 2, 2, 0)
+    ('Go without bracelets', 'You''re given three anyway. The fans are kind. You cry during the slow song.', 0, 0, 2, 2, 0)
 ) AS v(choice_label, outcome_description, cost, benefit, choice_order, impact_sanity, impact_income);
 
 -- 228. The Viral Recipe Tortilla Wrap

@@ -477,9 +477,9 @@ def end_life(user_id):
         logger.warning(f'Dreams summary for ended life failed for {uid}: {e}')
     try:
         from app.game import mom
-        summary.update(mom.summary_fields(uid))   # did you retire Mom, and at what age
+        summary.update(mom.summary_fields(uid))   # did you retire Mum, and at what age
     except Exception as e:
-        logger.warning(f'Mom summary for ended life failed for {uid}: {e}')
+        logger.warning(f'Mum summary for ended life failed for {uid}: {e}')
     # What this life adds to your legacy (achievements, unlocks, starting bonus).
     try:
         from app.game import legacy

@@ -361,7 +361,7 @@ A client asks you to do some work at their house on Saturday, cash in hand.
 
 # The Ribbon Cutting | neutral | Building | field:construction |
 The building you worked on for a year opens. There's a ribbon and speeches. Nobody invited the crew.
-- Take your family to see it | 0 | 0 | 5 | 0 | You point at a wall. "I did that wall." Your mom photographs it.
+- Take your family to see it | 0 | 0 | 5 | 0 | You point at a wall. "I did that wall." Your mum photographs it.
 > mom +3
 - Get on with the next site | 0 | 0 | 1 | 0 | You drive past it every morning, and smile every time.
 
@@ -527,7 +527,7 @@ The company is moving to electric cars. There's an evening course on battery sys
 Your uncle wants you to look at his car "quickly". It's from 1998 and it has opinions.
 - Spend Saturday on it | 0 | 0 | -2 | 0 | Six hours, three parts and one burnt hand. It runs.
 > mom +4
-- Say you're busy | 0 | 0 | 1 | 0 | He tells your mom. Your mom tells you.
+- Say you're busy | 0 | 0 | 1 | 0 | He tells your mum. Your mum tells you.
 > mom -2
 
 # The Idea You Didn't Say | neutral | MessageCircle | employed, level:entry |
@@ -1095,7 +1095,7 @@ You've had 50 five-star ratings in a row on your side gig. The platform offers y
 - Stay as you are | 0 | 0 | 1 | 0 | You don't need a badge.
 
 # The Big Cash Tip | neutral | Banknote | gig |
-A side gig customer tips you $50 and says "you remind me of my son".
+A side gig customer tips you $50 and says "you remind me of my kid".
 - Put it in savings | 0 | 50 | 3 | 0 | Straight to savings. A little win.
 - Treat yourself | 0 | 50 | 4 | 0 | Takeaway and a fizzy drink. A big win.
 
@@ -1164,7 +1164,7 @@ Your manager spots your side gig online. "Is that you?"
 - Say it's your cousin | 0 | 0 | -2 | 0 | "Oh, that's my cousin. We look alike."
 > 40%: boss -8, say "Your 'cousin' tagged you." | else: say "They believe you. You hope they never book your cousin."
 
-# The Ghosted Final Round | neutral | Ghost | !employed |
+# The Ghosted Final Round | neutral | Ghost | !employed, jobless:4 |
 You did five interviews and a test project. They said you'd hear back "by Friday". That was three weeks ago.
 - Send one polite follow-up | 0 | 0 | 1 | 0 | "Just checking in."
 > 30%: hired, say "They reply: the person they picked dropped out. Can you start Monday?" | else: say "Nothing. You let it go."
@@ -1246,7 +1246,7 @@ You finally have an offer. It's 20% below what the job ad said.
 - Accept it | 0 | 0 | -1 | 0 | You accept.
 > hired
 
-# The Gap on Your CV | neutral | FileText | !employed |
+# The Gap on Your CV | neutral | FileText | !employed, jobless:8 |
 Your CV has a gap. An interviewer asks, "what have you been doing?"
 - Be honest and confident | 0 | 0 | 2 | 0 | "Looking for the right fit, learning and looking after my family."
 > 40%: hired
@@ -1285,9 +1285,9 @@ A startup wants you to start Monday. No contract yet. "We're like family."
 - Start anyway | 0 | 0 | -1 | 0 | You start without one.
 > 40%: hired | else: say "Three weeks later, no pay. Family, apparently."
 
-# Mom Sends Job Ads | neutral | Phone | !employed |
-Your mom sends you job ads every morning. Today's is "Lion Keeper".
-- Thank her | 0 | 0 | 2 | 0 | "Thanks, Mom." She sends three more.
+# Mum Sends Job Ads | neutral | Phone | !employed |
+Your mum sends you job ads every morning. Today's is "Lion Keeper".
+- Thank her | 0 | 0 | 2 | 0 | "Thanks, Mum." She sends three more.
 > mom +3
 - Ask her to stop | 0 | 0 | 0 | 0 | You ask, kindly.
 > mom -3
@@ -1299,7 +1299,7 @@ A group interview. Eight candidates, one job. Someone is already taking over.
 - Out-talk them | 0 | 0 | -1 | 0 | You talk louder.
 > 30%: hired
 
-# The Call Back | opportunity | PhoneCall | !employed |
+# The Call Back | opportunity | PhoneCall | !employed, jobless:4 |
 A company that rejected you last month calls. "Our new hire didn't work out. Are you still available?"
 - Say yes | 0 | 0 | 3 | 0 | You say yes.
 > 80%: hired

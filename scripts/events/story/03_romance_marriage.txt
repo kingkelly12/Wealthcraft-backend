@@ -195,7 +195,7 @@ The court has ruled on spousal support. You earned more during the marriage.
 
 # The Co-Parenting Calendar | neutral | Calendar | divorced, kids |
 You and {ex} need to agree on holidays, birthdays and school pick-ups. {ex} wants every Christmas.
-- Alternate years | 0 | 0 | 3 | 0 | Even years yours, odd years {ex_his}. Simple. The kids stop worrying.
+- Alternate years | 0 | 0 | 3 | 0 | You get even years, {ex} gets odd ones. Simple. The kids stop worrying.
 > kids +10; ex +10
 - Fight for every holiday | 400 | 0 | -5 | 0 | $400 in lawyer letters. The kids hear everything.
 > kids -15; ex -15
@@ -241,7 +241,7 @@ It's your wedding anniversary. {partner} has left a travel brochure on your pill
 - Plan something at home | 60 | 0 | 4 | 0 | Candles, {his} favourite meal, your wedding video. {He} says it's better than a hotel. You'll take it.
 > partner +8
 
-# The Second Income | opportunity | Briefcase | stage:married, !job |
+# The Second Income | opportunity | Briefcase | stage:married, !job, just:job_lost |
 You lost your job. {partner} says {he} can cover the bills for a few months while you find the right thing.
 - Accept, and make job hunting your job | 0 | 0 | 3 | 0 | Nine to five, every day: applications, calls, a course. {partner} sees how hard you're trying.
 > partner +10
@@ -257,13 +257,13 @@ You and {partner} have a combined deposit of $8,000 and a dream: a home of your 
 
 # The Family Holiday Dispute | challenge | Calendar | stage:married |
 Both families expect you for Christmas. Both live five hours apart. Neither will compromise.
-- Alternate years | 0 | 0 | 3 | 0 | This year {his}, next year yours. Both mothers sigh. Both accept.
+- Alternate years | 0 | 0 | 3 | 0 | This year {his} family, next year yours. Both mothers sigh. Both accept.
 > partner +5; mom -5
 - Do both, in one exhausting week | 250 | 0 | -4 | 0 | Two Christmases, two long bus rides, $250 in fares and gifts.
 > partner +5; mom +5
 
 # Renewing Your Vows | opportunity | Gem | stage:married, partner>=80 |
-Five years in, {partner} wants to renew your vows with a small party.
+{partner} wants to renew your vows with a small party. {He} says once wasn't enough.
 - Do it, small and sweet | 400 | 0 | 7 | 0 | 30 guests, a cake, new vows. Funnier than the first ones.
 > partner +10; friends +5
 - Say the first ones still count | 0 | 0 | 1 | 0 | {He} laughs. They do still count.

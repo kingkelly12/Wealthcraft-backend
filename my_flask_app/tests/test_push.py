@@ -241,8 +241,8 @@ def test_dead_firebase_token_is_forgotten_and_expo_used(fake_supabase, expo, fir
 def test_firebase_message_is_shown_by_android_with_the_apps_tap_data():
     import json
     from app.services import fcm
-    m = fcm.build_message(FCM_TOKEN, 'Mom', 'Call me back', {'type': 'cast', 'screen': '/texts/mom', 'n': 3})['message']
-    assert m['notification'] == {'title': 'Mom', 'body': 'Call me back'}          # Android displays it itself
+    m = fcm.build_message(FCM_TOKEN, 'Mum', 'Call me back', {'type': 'cast', 'screen': '/texts/mom', 'n': 3})['message']
+    assert m['notification'] == {'title': 'Mum', 'body': 'Call me back'}          # Android displays it itself
     assert m['android']['priority'] == 'HIGH' and m['android']['notification']['channel_id'] == 'default'
     assert all(isinstance(v, str) for v in m['data'].values())                    # FCM requires strings
     assert json.loads(m['data']['body']) == {'type': 'cast', 'screen': '/texts/mom', 'n': 3}   # where expo-notifications reads data

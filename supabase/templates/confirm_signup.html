@@ -1,0 +1,10 @@
+<!-- Supabase, Authentication, Emails, "Confirm signup". Subject: {{ .Token }} is your Adulting code. No link on purpose: some email apps open links by themselves, which would use up the code. -->
+<div style="background:#0a0a0c;padding:32px 16px;font-family:'Space Grotesk',Helvetica,Arial,sans-serif">
+  <div style="max-width:420px;margin:0 auto;background:#161619;border-radius:20px;padding:28px 24px;text-align:center">
+    <p style="margin:0;color:#22c55e;font-size:15px;font-weight:700">Adulting</p>
+    <h1 style="margin:16px 0 6px;color:#ffffff;font-size:24px;line-height:30px">Welcome to Adulting</h1>
+    <p style="margin:0;color:#b4b4bd;font-size:15px;line-height:22px">Type this code in the app to finish making your account.</p>
+    <p style="margin:24px 0;padding:16px 8px;background:#232327;border-radius:12px;color:#ffffff;font-size:34px;line-height:40px;font-weight:700;letter-spacing:6px;font-family:Menlo,Consolas,monospace">{{ .Token }}</p>
+    <p style="margin:0;color:#92929c;font-size:13px;line-height:19px">Didn't sign up? You can ignore this email.</p>
+  </div>
+</div>

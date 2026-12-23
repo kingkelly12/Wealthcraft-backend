@@ -27,7 +27,7 @@ You could send 60 copy-pasted applications today, or 6 tailored ones.
 
 # Networking Event | opportunity | Users | no_job |
 There's an industry mixer tonight. Free entry, $8 drinks, and people who hire.
-- Go and talk to five people | 16 | 0 | 2 | 0 | You talk to five people, follow up with three the next day.
+- Go and talk to five people | 16 | 0 | 2 | 0 | You talk to five people and follow up with three the next day.
 > 35%: hired, say "One of them messages: 'We have an opening, are you free Monday?'"
 - Stay home and apply online | 0 | 0 | 0 | 0 | You apply to four jobs from your bed. Silence.
 
@@ -36,17 +36,17 @@ A "recruiter" offers you a job abroad paying $3,000 a month. You just need to pa
 - Check the company, then walk away | 0 | 0 | 3 | 0 | The company doesn't exist. The recruiter's number is linked to four scam reports.
 - Pay the fee | 250 | 0 | -6 | 0 | The recruiter stops answering the day the money lands.
 
-# Unemployment Blues | challenge | Cloud | no_job |
+# Unemployment Blues | challenge | Cloud | no_job, jobless:6 |
 Six weeks without work. You haven't left the house in three days.
 - Make a daily routine | 0 | 0 | 5 | 0 | Up at 7, applications till 12, a walk, a course in the afternoon. You feel like you again.
 > 25%: hired
 - Sleep until noon | 0 | 0 | -5 | 0 | The days blur. The bank balance doesn't.
 
-# Mom's Friend Has a Job | opportunity | Phone | no_job |
-Mom says her friend's company needs someone. "I already told her you're very serious."
-- Call Mom's friend | 0 | 0 | 2 | 0 | You call, you're polite, you're very serious.
-> mom +10; 50%: hired, say "The job is yours. Mom tells everyone she found it."
-- Say you'll find your own | 0 | 0 | 0 | 0 | Pride. Mom sighs.
+# Mum's Friend Has a Job | opportunity | Phone | no_job |
+Mum says her friend's company needs someone. "I already told her you're very serious."
+- Call Mum's friend | 0 | 0 | 2 | 0 | You call, you're polite, you're very serious.
+> mom +10; 50%: hired, say "The job is yours. Mum tells everyone she found it."
+- Say you'll find your own | 0 | 0 | 0 | 0 | Pride. Mum sighs.
 > mom -5
 
 # The Gig While You Search | opportunity | Bike | no_job |

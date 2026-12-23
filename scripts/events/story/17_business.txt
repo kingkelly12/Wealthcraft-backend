@@ -181,14 +181,14 @@ The bank sees {business} doing well and offers a $5,000 loan at 16% to grow it.
 
 # Tax Season Catches Up | challenge | Calculator | business |
 The tax office writes to {business}: your returns are late, and there's a penalty.
-- Hire an accountant | 0 | 0 | 2 | 0 | She sorts out three years of receipts in a shoebox and charges you for every one. Worth it.
+- Hire an accountant | 0 | 0 | 2 | 0 | She sorts out a shoebox full of receipts and charges you for every one. Worth it.
 > biz cash -1
 - Do it yourself this weekend | 0 | 0 | -5 | 0 | You lose a weekend and two years of your life to the online portal.
 > biz cash -0.5
 
 # Your Cousin Needs a Job | neutral | Users | business |
 Your aunt calls. Her son needs a job and {business} "surely has space for family".
-- Hire him | 0 | 0 | -1 | 0 | He's charming, late and eats the stock.
+- Hire him | 0 | 0 | -1 | 0 | He's charming, he's late and he eats the stock.
 > 40%: biz cap +10% 8w, mom +3, say "Turns out he's brilliant with customers. Who knew." | else: biz cash -0.5, biz rep -2, mom +3, say "He's late four times in two weeks. Firing family is a whole new skill."
 - Hire on merit only | 0 | 0 | -2 | 0 | Your aunt mentions it at every family gathering until the end of time.
 > mom -3
@@ -294,7 +294,7 @@ Someone tried to break into {business}'s customer accounts. A security expert sa
 - Change the password and hope | 0 | 0 | -2 | 0 | Your password is now Password2.
 > 70%: say "Nothing happens. Your password is still Password2." | else: biz rep -6, biz cash -1.5, say "They get in. You email every customer to apologise."
 
-# You Haven't Had a Day Off in Months | challenge | Moon | business |
+# You Haven't Had a Day Off in Months | challenge | Moon | business, biz_owned:3 |
 You've opened {business} every day for 11 weeks. You dreamt about the till last night. It was shouting.
 - Take a full weekend off | 0 | 0 | 7 | 0 | Your staff run it. It's fine. It was always going to be fine. Being needed everywhere isn't the same as being in charge.
 > biz demand -5% 1w
@@ -400,8 +400,8 @@ A local radio station wants to talk to the founder of {business} about "young pe
 > biz demand +10% 3w; biz rep +2
 - You're too nervous | 0 | 0 | 0 | 0 | You listen to someone else's interview on the way home and think "I'd have been better."
 
-# Your Mom Wants to Help Out | neutral | Heart | business |
-Your mom offers to help at {business} on Saturdays. For free. With opinions.
+# Your Mum Wants to Help Out | neutral | Heart | business |
+Your mum offers to help at {business} on Saturdays. For free. With opinions.
 - Let her | 0 | 0 | 1 | 0 | She rearranges everything and knows every customer's life story by noon.
 > mom +5; biz rep +2
 - Thank her, but no | 0 | 0 | 0 | 0 | "Fine, fine." She brings you lunch anyway.
@@ -448,7 +448,7 @@ A customer at {business} has complained about the same thing seven times this mo
 > biz rep -3
 
 # Your Staff Want a WhatsApp Group | neutral | MessageCircle | business |
-Your team at {business} suggest a group chat to swap shifts. You'll be in it.
+Your team at {business} suggests a group chat to swap shifts. You'll be in it.
 - Join the group | 0 | 0 | -1 | 0 | Shifts get covered faster. You also receive 400 memes a day.
 > biz cap +5% 8w
 - Keep it on paper | 0 | 0 | 1 | 0 | The rota on the wall stays the boss. Peaceful, if a little slow.
@@ -677,8 +677,8 @@ A friend lets you run her stall for one Saturday while she's at a wedding. You k
 - Help her find someone else | 0 | 0 | 1 | 0 | You find her nephew. He makes $50 and asks for next week too.
 > friends +2
 
-# Your Mom's Old Dream | neutral | Heart | !business |
-Mom tells you she always wanted to open a little restaurant. "Life happened," she says. "Rent, you, school fees."
+# Your Mum's Old Dream | neutral | Heart | !business |
+Mum tells you she always wanted to open a little restaurant. "Life happened," she says. "Rent, you, school fees."
 - Ask her what she'd have cooked | 0 | 0 | 4 | 0 | She talks for an hour. You've never seen her face like that.
 > mom +5; flag biz_curious 26w
 - Change the subject | 0 | 0 | -1 | 0 | She goes back to the dishes. You think about it on the way home.

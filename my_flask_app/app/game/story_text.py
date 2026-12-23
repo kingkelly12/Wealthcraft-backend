@@ -56,6 +56,9 @@ Conditions (the event header's 4th field, comma separated; also after "if"):
     hosted:A-B (months your room has been on Staybnb)  mortgage_paid:A-B (percent of your mortgage paid off)
     Text: {job} (your main job's title) and {company} (its employer).
     debt (you owe money; a mortgage doesn't count)  invests (you hold stocks)  balance<N, balance>=N (cash in hand)
+    crypto (you hold some)  debts:A-B (how many debts, a mortgage not counted)  jobless:A-B (weeks without a main job)
+    startup (you run one: app/game/startup.py)  startup:build|fit|grow|scale|lead (its stage)   Text: {startup} (its name)
+    just:NAME (it happened in the last few weeks: app/game/moments.py, MOMENTS plus laid_off, fired, quit)
     dream:KEY (the player picked that dream: app/game/dreams.py)
     <meter><op>N (e.g. partner<45, boss>=60)   followup (only as a follow-up)   urgent (dealt first)
     !<condition> negates.
@@ -66,7 +69,7 @@ METERS = {'partner', 'landlord', 'boss', 'friends', 'car', 'neighbours', 'kids',
 BARE = {'evict', 'move_home', 'fired', 'quit', 'hired', 'meet', 'engage', 'marry', 'breakup', 'divorce', 'separate', 'reconcile',
         'move_out', 'pregnant', 'end_pregnancy', 'birth', 'adopt', 'car_writeoff', 'car_sold',
         'roommate_notice', 'roommate_out', 'mom_dream', 'promote', 'gig_end'}
-NUMBERED = {'raise', 'laid_off', 'move_in', 'alimony', 'child_support', 'mom_fund'}   # mom_fund: +/- dollars in Mom's fund
+NUMBERED = {'raise', 'laid_off', 'move_in', 'alimony', 'child_support', 'mom_fund'}   # mom_fund: +/- dollars in Mum's fund
 STAGES = {'dating', 'committed', 'engaged', 'married'}
 WARN_WEEKS = 26
 # Changes that can upend a life: an event with any of these is "major" (one a week at most).
@@ -75,7 +78,7 @@ MAJOR = {'evict', 'move_home', 'fired', 'laid_off', 'breakup', 'divorce', 'separ
 # The text tokens events may use (filled in by story.fill).
 TOKENS = {'partner', 'Partner', 'he', 'He', 'him', 'Him', 'his', 'His', 'himself', 'Himself', 'ex', 'Ex',
           'ex_he', 'Ex_he', 'ex_him', 'ex_his', 'Ex_his', 'ex_himself', 'kid', 'Kid', 'kid_he', 'Kid_he',
-          'kid_him', 'kid_his', 'Kid_his', 'kid_himself', 'roommate', 'business', 'Business', 'job', 'Job', 'company', 'Company'}
+          'kid_him', 'kid_his', 'Kid_his', 'kid_himself', 'roommate', 'business', 'Business', 'job', 'Job', 'company', 'Company', 'startup', 'Startup'}
 
 
 def walk(steps):
@@ -98,7 +101,12 @@ def is_major(all_steps) -> bool:
 _COND_WORDS = {'job', 'no_job', 'rental', 'no_rental', 'vehicle', 'student_loan', 'payday', 'owner', 'single',
                'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'kids', 'kids_home', 'pregnant', 'ex', 'divorced',
                'pays_support', 'followup', 'urgent', 'has_roommate', 'mom_goal', 'business', 'staybnb', 'mortgage',
-               'employed', 'gig', 'debt', 'invests'}
+               'employed', 'gig', 'debt', 'invests', 'crypto', 'startup'}
+# Things that just happened (app/game/moments.py keeps them; a test checks this list matches).
+JUST = ('job_lost', 'laid_off', 'fired', 'quit', 'breakup', 'startup_ended', 'crunch', 'new_baby', 'married', 'engaged', 'bought_home',
+        'mortgage_free', 'founded', 'new_business', 'lost_business', 'new_job', 'promoted', 'moved_back', 'moved', 'moved_in', 'new_love',
+        'committed', 'debt_free', 'went_broke', 'market_down', 'market_up', 'startup_stage', 'lost_car', 'new_car', 'first_invest',
+        'loan_cleared', 'new_debt', 'cash_milestone', 'credit_down', 'credit_up')
 FIELD_WORDS = ('finance', 'retail', 'tech', 'marketing', 'energy', 'logistics', 'health', 'hospitality', 'creative',
                'education', 'construction', 'public', 'manufacturing', 'telecoms', 'aviation', 'automotive')
 _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|married)\+?)|(?:player:(?:guy|girl))|'
@@ -106,7 +114,8 @@ _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|marrie
                       r'(?:business:(?:food|shop|beauty|service|venue|farm|online))|'
                       r'(?:field:(?:' + '|'.join(FIELD_WORDS) + r'))|'
                       r'(?:level:(?:entry|junior|mid|senior|executive)\+?)|(?:tenure:\d+(?:-\d+)?)|'
-                      r'(?:(?:home_owned|biz_owned|hosted|mortgage_paid):\d+(?:-\d+)?)|'
+                      r'(?:just:(?:' + '|'.join(JUST) + r'))|(?:startup:(?:build|fit|grow|scale|lead))|'
+                      r'(?:(?:home_owned|biz_owned|hosted|mortgage_paid|jobless|debts):\d+(?:-\d+)?)|'
                       r'(?:balance(?:<=|>=|<|>)\d+)|'
                       r'(?:mom_stage:(?:working|no_nights|part_time|retired)\+?)|'
                       r'(?:dream:(?:retire_mom|find_love|first_car|own_home|family|owe_nobody|business|millionaire))|'

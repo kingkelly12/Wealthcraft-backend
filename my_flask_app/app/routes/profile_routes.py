@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify, current_app
 from pydantic import ValidationError
+from app.models.profile import Profile
 from app.services.profile_service import ProfileService
 from app.schemas.profile_schema import ProfileCreate, ProfileUpdate, ProfileResponse
 from app.routes.rental_routes import get_current_rental_internal
@@ -9,6 +10,7 @@ from app import supabase
 from app.utils.news import news
 import uuid
 import logging
+from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,55 @@ from app.utils.errors import oops
 def get_current_user_profile(current_user_id: str):
     """Get authenticated user's profile"""
     return get_profile(current_user_id)
+
+def _name_answered(user_id: str):
+    """They've picked a username: don't ask again. Best effort: the name itself is already saved."""
+    try:
+        supabase.table('username_prompts').update({'answered_at': datetime.now(timezone.utc).isoformat()}) \
+            .eq('user_id', user_id).is_('answered_at', 'null').execute()
+    except Exception:
+        logger.exception('could not mark the username as picked for %s', user_id)
+
+
+@profile_bp.route('/username/', methods=['GET'])
+@require_auth
+def username_prompt(current_user_id: str):
+    """
+    Does this player still have to pick a username? (app/username.tsx asks once, after the account exists.)
+    reason: 'new' (we made the name up), 'email' (it's the front of their email address),
+    'taken' (the one they chose was taken, so we added digits), or null: don't ask.
+    """
+    try:
+        rows = supabase.table('username_prompts').select('reason').eq('user_id', current_user_id) \
+            .is_('answered_at', 'null').limit(1).execute().data
+        if not rows:
+            return jsonify({'success': True, 'data': {'reason': None}}), 200
+        profile = ProfileService.get_profile_by_user_id(uuid.UUID(current_user_id))
+        if not profile:
+            return jsonify({'success': True, 'data': {'reason': None}}), 200
+        try:
+            ideas = [i for i in (supabase.rpc('suggest_usernames', {'p_count': 8}).execute().data or []) if isinstance(i, str)]
+        except Exception:
+            logger.exception('suggest_usernames failed')
+            ideas = []      # they can still type one
+        return jsonify({'success': True, 'data': {'reason': rows[0]['reason'], 'username': profile.username, 'ideas': ideas}}), 200
+    except Exception as e:
+        return jsonify({'success': False, 'error': 'FAILED', 'message': oops(e)}), 500
+
+
+@profile_bp.route('/username/check/', methods=['GET'])
+@require_auth
+def username_check(current_user_id: str):
+    """Is ?name= free? Their own name counts as free."""
+    try:
+        name = ProfileUpdate(username=(request.args.get('name') or '').strip()).username
+        owner = Profile.query.filter_by(username=name).first()
+        return jsonify({'success': True, 'data': {'free': owner is None or str(owner.user_id) == current_user_id}}), 200
+    except ValidationError:
+        return jsonify({'success': False, 'error': 'BAD_NAME', 'message': "That username won't work."}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': 'FAILED', 'message': oops(e)}), 500
+
 
 @profile_bp.route('/dashboard/', methods=['GET'])
 @require_auth
@@ -489,6 +540,8 @@ def update_profile(current_user_id: str, user_id: str):
         profile = ProfileService.update_profile(uuid.UUID(user_id), **update_data)
         if not profile:
             return jsonify({'error': 'Profile not found'}), 404
+        if 'username' in update_data:
+            _name_answered(user_id)
 
         response = ProfileResponse.model_validate(profile.to_dict())
         return jsonify(response.model_dump()), 200

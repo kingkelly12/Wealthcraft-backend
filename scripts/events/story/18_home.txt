@@ -48,7 +48,7 @@ A developer plans a six-storey block next to your house. Your garden will be in 
 - Accept it and move on | 0 | 0 | -1 | 0 | The drilling starts at 7am, six days a week, for a year.
 
 # The Valuation Letter | opportunity | TrendingUp | owner, home_owned:13 |
-A bank values your area again. Your house is worth a good chunk more than you paid. On paper, you're richer.
+A bank has valued the houses in your area again. Your house is worth a good chunk more than you paid. On paper, you're richer.
 - Feel rich and do nothing | 0 | 0 | 4 | 0 | A home's value is only real when you sell. Until then, it's a nice number.
 - Borrow against it for a car | 0 | 0 | 1 | 0 | The bank lends easily against a house. That's what makes it dangerous.
 > borrow 4000 15% 36m "Home equity loan"
@@ -66,7 +66,7 @@ Water rationing again. Your neighbours are clubbing together to sink a shared bo
 - Keep buying from the tanker | 0 | 0 | -1 | 0 | The tanker man's prices go up. His car gets nicer.
 
 # Your Parents Want to Move In | challenge | Heart | owner |
-Your parents are getting older. Mom asks, carefully, whether there's space in your house for them.
+Your parents are getting older. Mum asks, carefully, whether there's space in your house for them.
 - Make room for them | 0 | 0 | -1 | 0 | The house is fuller and louder. Dinner is always ready when you get home.
 > mom +10; flag parents_live_with_you 52w
 - Help them find a place nearby | 300 | 0 | 1 | 0 | They're ten minutes away. You visit on Sundays. Everyone keeps their own kitchen.
@@ -136,7 +136,7 @@ The damp is back, bigger. The cupboard behind the bed smells like a forest floor
 - Move the bed | 0 | 0 | -3 | 0 | You move the bed. The damp follows you, slowly, like a sad pet.
 
 # Your Child Wants Their Own Room | neutral | Baby | owner, kids_home |
-{Kid} wants their own room, with paint colours chosen by them. The colour is called "Volcano".
+{Kid} wants {kid_his} own room, and has already picked the paint. The colour is called "Volcano".
 - Let them choose | 80 | 0 | 4 | 0 | The room is very orange. {Kid} is very happy. You wear sunglasses to say goodnight.
 > kids +6
 - Neutral colours only | 40 | 0 | 0 | 0 | Beige it is. {Kid} draws volcanoes on the beige.
@@ -195,7 +195,7 @@ Three tiles in the shower crack in a week. A fundi says water is getting under t
 > 50%: say "It holds for a year." | else: cash -700, say "The water reached the floor below. That's the expensive kind of leak."
 
 # The County Land Rates | challenge | Landmark | owner, home_owned:13 |
-The county sends your land rates bill, plus a penalty for last year you never got a letter for.
+The county sends your land rates bill, plus a penalty from last year that you never got a letter about.
 - Pay it and get a receipt | 150 | 0 | -1 | 0 | Unpaid rates can cause problems when you sell. Keep every receipt.
 - Wait for the waiver season | 0 | 0 | 0 | 0 | Sometimes they waive the penalties. Sometimes they add more.
 > 50%: say "There's a waiver. You pay the rates and no penalty." | else: cash -220, say "No waiver. More penalty."
@@ -729,7 +729,7 @@ Your walls are a sad hospital cream. You want colour.
 > landlord -2
 
 # The Building Gets a Gym | neutral | Dumbbell | rental |
-The landlord turned the old storeroom in the basement to a gym. Rent goes up $20 for everyone.
+The landlord has opened a gym in the old basement storeroom. Rent goes up $20 for everyone.
 - Use it every day | 0 | 0 | 3 | 0 | It's two treadmills and a mirror, but it's two minutes away.
 > income -20
 - Complain about the rise | 0 | 0 | -1 | 0 | He says it adds value. You've never been.
@@ -772,11 +772,11 @@ Your landlord drops off a bag of oranges from his farm. "Good tenants are hard t
 > landlord +3
 - Eat the oranges | 0 | 0 | 2 | 0 | They're excellent oranges.
 
-# Mom Wants Rent Money | challenge | Wallet | !rental, !owner, job |
-You're working now and still living at home. Mom suggests you "contribute something" to the house.
+# Mum Wants Rent Money | challenge | Wallet | !rental, !owner, job |
+You're working now and still living at home. Mum suggests you "contribute something" to the house.
 - Agree to a fixed amount | 0 | 0 | 2 | 0 | It's far less than rent anywhere else. Paying your way at home is also practice for paying rent.
 > mom +6; income -100
-- Offer to buy groceries instead | 0 | 0 | 1 | 0 | You fill the fridge every Saturday. She says it's fine. Her face says "it's okay".
+- Offer to buy groceries instead | 0 | 0 | 1 | 0 | You fill the fridge every Saturday. She says "it's fine". Her face says "we'll see".
 > mom +2
 
 # The 11pm Curfew | challenge | Clock | !rental, !owner |
@@ -805,14 +805,14 @@ Your aunts and uncles have gathered to discuss "your plans". There's tea and pre
 
 # Bringing a Date Home | neutral | Heart | !rental, !owner, partner |
 You want to bring {partner} home for dinner. Your whole family will be there. Your grandmother too.
-- Do it | 15 | 0 | 2 | 0 | Grandma asks {partner} about their intentions within four minutes. It goes well, somehow.
+- Do it | 15 | 0 | 2 | 0 | Grandma asks {partner} about {his} intentions within four minutes. It goes well, somehow.
 > partner +4; mom +2
-- Meet at a restaurant instead | 30 | 0 | 1 | 0 | Safer. Your mother asks why she's being hidden from.
+- Meet at a restaurant instead | 30 | 0 | 1 | 0 | Safer. Your mother asks what you're hiding.
 > mom -2
 
 # Doing the Chores Again | neutral | Shirt | !rental, !owner |
-Mom has assigned chores. You're a grown adult, and on Saturdays you mop.
-- Do them without complaint | 0 | 0 | 2 | 0 | Mom stops nagging. The house is clean. You're secretly good at mopping.
+Mum has assigned chores. You're a grown adult, and on Saturdays you mop.
+- Do them without complaint | 0 | 0 | 2 | 0 | Mum stops nagging. The house is clean. You're secretly good at mopping.
 > mom +3
 - Pay your little brother to do them | 5 | 0 | 2 | 0 | He's ten and runs a business now.
 
@@ -823,7 +823,7 @@ You've started dreaming of your own place. A flat costs a deposit, first month a
 - Start looking at flats anyway | 0 | 0 | 2 | 0 | You browse photos of balconies late at night. Dreaming is free.
 
 # Your Parents Argue About Money | challenge | AlertTriangle | !rental, !owner |
-You hear your parents arguing about the bills through the wall. It's about money again.
+Through the wall, you hear your parents arguing about the bills. Again.
 - Offer to help | 0 | 0 | 1 | 0 | They say they're fine. They're not, quite. You quietly pay the power bill.
 > mom +5; cash -60
 - Stay out of it | 0 | 0 | -3 | 0 | You put headphones on. You feel useless.
@@ -857,13 +857,13 @@ There's one car for four adults at home. You get it Tuesdays and every second Sa
 
 # The House Needs Repairs | challenge | Wrench | !rental, !owner, job |
 Your parents' roof needs fixing and they're short. They haven't asked, but you know.
-- Chip in for it | 200 | 0 | 2 | 0 | The roof gets fixed. Your mom tells everyone her child fixed the roof.
+- Chip in for it | 200 | 0 | 2 | 0 | The roof gets fixed. Your mum tells everyone her child fixed the roof.
 > mom +8
 - Offer labour, not money | 0 | 0 | -1 | 0 | You hold the ladder for the fundi. It's something.
 > mom +2
 
-# Back Home After a Breakup | neutral | HeartCrack | !rental, !owner, ex |
-Your breakup meant moving back home. Mom has made your favourite food every day for a week.
+# Back Home After a Breakup | neutral | HeartCrack | !rental, !owner, ex, just:breakup |
+Your breakup meant moving back home. Mum has made your favourite food every day for a week.
 - Let her look after you | 0 | 0 | 5 | 0 | You eat, you sleep, you heal. Coming home isn't failing.
 > mom +5
 - Hide in your room | 0 | 0 | -1 | 0 | She leaves plates outside your door like you're a very sad cat.
@@ -872,11 +872,11 @@ Your breakup meant moving back home. Mom has made your favourite food every day 
 Relatives from upcountry are staying for a funeral. You're sharing a room with three cousins.
 - Make it fun | 0 | 0 | 2 | 0 | Late-night stories and a lot of laughing. You learn family history you never knew.
 > mom +3
-- Sleep at a friend's | 0 | 0 | 1 | 0 | You escape. Mom notices.
+- Sleep at a friend's | 0 | 0 | 1 | 0 | You escape. Mum notices.
 > mom -2
 
-# Mom's Retirement Plans | neutral | Heart | !rental, !owner, mom_goal |
-Mom mentions she'd like to retire to the village. "But this house..."
+# Mum's Retirement Plans | neutral | Heart | !rental, !owner, mom_goal |
+Mum mentions she'd like to retire to the village. "But this house..."
 - Talk about it properly | 0 | 0 | 2 | 0 | You plan together: what she needs, what you can give and when. Plans make big things possible.
 > mom +5
 - Change the subject | 0 | 0 | -1 | 0 | She sighs and pours more tea.
@@ -884,7 +884,7 @@ Mom mentions she'd like to retire to the village. "But this house..."
 # The Wi-Fi Password Changed | neutral | Smartphone | !rental, !owner |
 Your little brother changed the Wi-Fi password and won't tell anyone unless he gets 200 bob.
 - Pay the ransom | 2 | 0 | 0 | 0 | He's a businessman. He'll go far.
-- Tell Mom | 0 | 0 | 1 | 0 | The password is back by dinner. He's grounded. He's also planning revenge.
+- Tell Mum | 0 | 0 | 1 | 0 | The password is back by dinner. He's grounded. He's also planning revenge.
 
 # Your Parents Want You Out | challenge | DoorOpen | !rental, !owner, age:25-30 |
 Dad says, gently, that it's time. "You're welcome here. But you're ready for your own place."
@@ -903,7 +903,7 @@ The house help who's been with your family for ten years is going home to retire
 {partner} sleeps over sometimes. Your mother has started setting a place at breakfast without asking.
 - Talk about your own place together | 0 | 0 | 2 | 0 | You start looking at flats. Moving in together means splitting rent, and knowing each other's spending.
 > partner +4
-- Enjoy Mom's breakfasts | 0 | 0 | 2 | 0 | Free breakfast is free breakfast.
+- Enjoy Mum's breakfasts | 0 | 0 | 2 | 0 | Free breakfast is free breakfast.
 > partner +1
 
 # Double the Power Bill | challenge | Zap | |
@@ -960,7 +960,7 @@ Someone's selling a nearly new sofa for a quarter of the price because they're m
 
 # The Smoke Alarm Battery | neutral | AlertTriangle | |
 The smoke alarm chirps every 40 seconds at 3am. The battery's dying.
-- Replace the battery | 3 | 0 | 2 | 0 | Silence, and a working alarm. A dollar's worth of safety.
+- Replace the battery | 3 | 0 | 2 | 0 | Silence, and a working alarm. Three dollars' worth of safety.
 - Take the battery out | 0 | 0 | 1 | 0 | Quiet now. Also no smoke alarm. You'll remember to replace it. You won't.
 
 # Home Cooking vs Takeaway | neutral | Utensils | |

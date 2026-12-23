@@ -40,7 +40,7 @@ Your friend wants to borrow your ring light for "content". It's the third time t
 
 # Wordle Streak Panic | neutral | Puzzle | |
 Your daily word game streak is at 211 days. It's 11:56pm and you haven't played.
-- Play it in four minutes | 0 | 0 | 4 | 0 | You get it in five. Streak alive. You will tell people about this.
+- Play it in four minutes | 0 | 0 | 4 | 0 | You get it in five guesses. Streak alive. You will tell people about this.
 - Let it die | 0 | 0 | -4 | 0 | 211 days, gone. You consider writing a eulogy. You do write a eulogy.
 
 # The Duolingo Owl | neutral | Bird | |

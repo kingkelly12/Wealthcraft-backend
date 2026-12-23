@@ -23,7 +23,7 @@ from app.utils.perf import parallel
 logger = logging.getLogger(__name__)
 
 CAST = {
-    'mom': {'name': 'Mom', 'emoji': '👩‍🦱', 'bio': 'Loves you. Worries professionally.'},
+    'mom': {'name': 'Mum', 'emoji': '👩‍🦱', 'bio': 'Loves you. Worries professionally.'},
     'bestie': {'name': 'Jordan', 'emoji': '🧢', 'bio': 'Best friend since 7th grade. Chaotic good.'},
     'roommate': {'name': 'Sam', 'emoji': '🎧', 'bio': 'Your roommate. Plays bass at 2am.'},
     'ex': {'name': 'Riley', 'emoji': '💔', 'bio': 'Your ex. Texts at the worst possible times.'},
@@ -186,7 +186,7 @@ def _opt(id_, label, response, rel=0, sanity=0, cash=0):
 
 INTROS = {
     'mom': ("hi sweetie!! did you eat today? call your mother 😘", [
-        _opt('a', 'Yes mom ❤️', 'good. eat a vegetable too', rel=3),
+        _opt('a', 'Yes mum ❤️', 'good. eat a vegetable too', rel=3),
         _opt('b', 'define "eat"', "I'm sending you soup recipes. don't argue", rel=1, sanity=1),
     ]),
     'bestie': ("yo. adulting update?? are we thriving or surviving 💀", [
@@ -317,7 +317,7 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None):
     elif p and (totals.get('cash') or 0) <= -150 and p.get('stage') != 'dating':
         add('partner', 'broke')
 
-    # Mom's own allowance missing is her business, not a bill: she asks if you're ok.
+    # Mum's own allowance missing is her business, not a bill: she asks if you're ok.
     allowance_missed = [l for l in missed if l['label'] == MOM_ALLOWANCE_MISSED]
     missed = [l for l in missed if l['label'] != MOM_ALLOWANCE_MISSED]
     allowance_paid = any(l.get('label') == MOM_ALLOWANCE and not l.get('missed') for l in month.get('lines', []))
@@ -327,7 +327,7 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None):
     elif missed:
         what = missed[0]['label'].replace('Missed: ', '').replace('Missed rent: ', 'rent')
         add('mom', 'missed', what=what.lower())
-        # Mom only lends when you're on good terms.
+        # Mum only lends when you're on good terms.
         if out and out[-1][0] == 'mom' and rel['mom'] < 50:
             for option in out[-1][2]:
                 if option['cash'] > 0:
@@ -425,12 +425,12 @@ def _remember_nudge(uid, key, week, message_id):
         logger.error(f'Could not record the {key} nudge for {uid}: {e}')
 
 
-MOM_ALLOWANCE = 'Allowance for Mom'                   # the month's receipt lines (app/game/mom.py)
-MOM_ALLOWANCE_MISSED = 'Missed: allowance for Mom'
+MOM_ALLOWANCE = 'Allowance for Mum'                   # the month's receipt lines (app/game/mom.py)
+MOM_ALLOWANCE_MISSED = 'Missed: allowance for Mum'
 
 
 def _mom_news(d):
-    """Mom's Freedom: has her stage changed since she last texted about it? 'reached_<stage>', 'slipped' or None."""
+    """Mum's Freedom: has her stage changed since she last texted about it? 'reached_<stage>', 'slipped' or None."""
     from app.game.mom import STAGES
     m = (d or {}).get('mom')
     if not m:
@@ -442,7 +442,7 @@ def _mom_news(d):
 
 
 def _tell_mom_news(uid, d, week, recent, push_at):
-    """The week her stage changed, Mom texts about it first. Returns True if she sent something."""
+    """The week her stage changed, Mum texts about it first. Returns True if she sent something."""
     from app.game import story
     news = _mom_news(d)
     if not news:

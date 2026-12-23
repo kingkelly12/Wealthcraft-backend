@@ -144,7 +144,7 @@ Someone ate your lunch from the office fridge. Your name was on it. In capital l
 - Buy another lunch and sulk | 12 | 0 | -2 | 0 | $12 and a lingering suspicion of everyone in Accounts.
 
 # Work Anniversary Post | neutral | Award | job |
-Your work app reminds everyone it's your two-year anniversary. 40 people say "congrats!". You got nothing else.
+Your work app reminds everyone that it's your two-year anniversary. 40 people say "congrats!". You got nothing else.
 - Ask what two years means | 0 | 0 | 2 | 30 | HR "has a look". A small loyalty raise: $30 more a month. Squeaky wheels.
 - Accept the emojis | 0 | 0 | 1 | 0 | Forty party poppers. You can't spend them, but they're nice.
 

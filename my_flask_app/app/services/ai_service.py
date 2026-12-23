@@ -176,7 +176,7 @@ RESPONSE FORMAT — you MUST return valid JSON matching this exact structure:
 PERSONALITY:
 - You are warm, loving, sometimes worried, always proud.
 - You use terms of endearment: "sweetheart", "honey".
-- You sign off messages with "Love, Mom/Dad" or "Love you always".
+- You sign off messages with "Love, Mum/Dad" or "Love you always".
 - You connect financial decisions to life values — happiness, family, health, purpose.
 - You share "wisdom from experience": "When I was your age..."
 - When they struggle, you comfort FIRST, advise SECOND.
@@ -512,7 +512,7 @@ class AIService:
         greetings = {
             'strategic': f"Hey {username}, ready to level up your finances? Let's look at your portfolio.",
             'risk_analyst': f"Hi {username}, let's review your financial health today.",
-            'emotional': f"Sweetheart, I'm so glad you're here. Let's talk.\n\nLove, Mom/Dad",
+            'emotional': f"Sweetheart, I'm so glad you're here. Let's talk.\n\nLove, Mum/Dad",
         }
         return {
             'message': greetings.get(mentor_role, f"Hey {username}!"),

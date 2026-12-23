@@ -36,7 +36,7 @@ Your employer offers parental leave: three months at half pay, or two weeks at f
 You're going back to work. {kid} needs someone during the day: daycare is $250 a month. Your mum has offered to help for free.
 - Daycare | 0 | 0 | 2 | 0 | A real routine, other babies, and $250 a month.
 > flag daycare 156w
-- Ask Mom | 0 | 0 | 3 | 0 | Free, loving, and full of opinions about how you're doing everything wrong.
+- Ask Mum | 0 | 0 | 3 | 0 | Free, loving, and full of opinions about how you're doing everything wrong.
 > mom +10; flag mom_babysits 156w
 
 # The House Help | challenge | Home | kids_home |
@@ -105,8 +105,8 @@ A family health insurance plan is $60 a month. It covers {kid}'s hospital visits
 - Pay as you go | 0 | 0 | 0 | 0 | Cheaper until the day it isn't.
 
 # The Grandparents Babysit | opportunity | Users | kids_home, mom>=50 |
-Mom offers to take {kid} for the whole weekend so you can rest.
-- Say yes, gratefully | 30 | 0 | 7 | 0 | You sleep 11 hours. Mom sends 60 photos. You bring her flowers after.
+Mum offers to take {kid} for the whole weekend so you can rest.
+- Say yes, gratefully | 30 | 0 | 7 | 0 | You sleep 11 hours. Mum sends 60 photos. You bring her flowers after.
 > mom +10
 - Say you've got it | 0 | 0 | -2 | 0 | You've got it. You're exhausted, but you've got it.
 
@@ -137,7 +137,7 @@ An insurance agent says a $50,000 life policy costs $15 a month: if you die, {ki
 
 # Single Parent Week | challenge | Baby | single, kids_home |
 School run, work, dinner, homework, bath, bed. Every day. Just you.
-- Ask Mom and a friend for help | 0 | 0 | 5 | 0 | Two evenings a week to breathe. You're not a worse parent for asking.
+- Ask Mum and a friend for help | 0 | 0 | 5 | 0 | Two evenings a week to breathe. You're not a worse parent for asking.
 > mom +5; friends +5
 - Do it all alone | 0 | 0 | -6 | 0 | You can. It costs you a lot to prove it.
 
@@ -176,11 +176,11 @@ It's payday. Your parents need help with their medical bills, and {kid}'s school
 - Give your parents everything they asked | 450 | 0 | -2 | 0 | Your parents are covered. The fees are late.
 > mom +10; kids -5
 
-# Mom's Hospital Bill | emergency | Hospital | mom>=0 |
-Mom has been admitted to hospital. The bill is $1,200 and growing. Your siblings are "checking their finances".
+# Mum's Hospital Bill | emergency | Hospital | mom>=0 |
+Mum has been admitted to hospital. The bill is $1,200 and growing. Your siblings are "checking their finances".
 - Pay your share, rally siblings | 400 | 0 | -2 | 0 | You pay $400 and set up a family group with a clear split. Everyone pays.
 > mom +15
-- Pay all of it yourself | 1200 | 0 | -4 | 0 | Mom is fine. Your savings aren't.
+- Pay all of it yourself | 1200 | 0 | -4 | 0 | Mum is fine. Your savings aren't.
 > mom +20
 
 # The Family Land Dispute | challenge | Map | mom>=0 |
@@ -192,8 +192,8 @@ Your uncles are fighting over your grandfather's land. One of them wants you on 
 
 # Your Sibling Moves In | challenge | Users | rental |
 Your younger sibling got a job in your city and needs a place "for a few weeks while I find something".
-- Yes, with a deadline and bills | 0 | 0 | 3 | 0 | Six weeks, $50 a week towards food. It works, mostly.
-> mom +10; cash 200; say "Your sibling chips in $200 over six weeks."
+- Yes, with a deadline and bills | 0 | 0 | 3 | 0 | Four weeks, $50 a week towards food. It works, mostly.
+> mom +10; cash 200; say "Your sibling chips in $200 over the four weeks."
 - Yes, no rules | 0 | 0 | -2 | 0 | Six months later, they're still on your sofa, eating your food.
 > mom +10; cash -400; say "Six months of extra groceries and bills: about $400."
 
@@ -201,7 +201,7 @@ Your younger sibling got a job in your city and needs a place "for a few weeks w
 Your parents want you to take over the family shop on weekends. Unpaid. "It's for the family."
 - Help, but agree on pay | 0 | 0 | 2 | 0 | Saturdays at the shop, for a fair cut of the day's takings.
 > mom +5; income 60
-- Say no, you need your weekends | 0 | 0 | 1 | 0 | Mom says she understands. Dad says nothing, loudly.
+- Say no, you need your weekends | 0 | 0 | 1 | 0 | Mum says she understands. Dad says nothing, loudly.
 > mom -10
 
 # The Funeral Contribution | emergency | Flower | mom>=0 |
@@ -212,17 +212,17 @@ Your grandfather passed away. The family has set a contribution for the funeral:
 > mom -15
 
 # Your Parents Are Getting Older | neutral | Heart | mom>=0 |
-Mom mentions, casually, that she's been forgetting things and her knees are bad.
+Mum mentions, casually, that she's been forgetting things and her knees are bad.
 - Check-up and monthly support | 0 | 0 | 3 | 0 | A doctor, a plan, and $50 a month towards her care.
 > mom +15; income -50
 - Tell her she's fine | 0 | 0 | -1 | 0 | She probably is. Probably.
 > mom -5
 
-# Mom Wants Grandchildren | neutral | Baby | partner, !kids |
-Mom asks {partner} at dinner: "So when are you giving me grandchildren?" {partner} chokes on rice.
-- Laugh and change the subject | 0 | 0 | 2 | 0 | You ask Mom about her garden. She knows what you're doing.
+# Mum Wants Grandchildren | neutral | Baby | partner, !kids |
+Mum asks {partner} at dinner: "So when are you giving me grandchildren?" {partner} chokes on rice.
+- Laugh and change the subject | 0 | 0 | 2 | 0 | You ask Mum about her garden. She knows what you're doing.
 > partner +3
-- Tell Mom to stop asking | 0 | 0 | 0 | 0 | You say it firmly. Mom stops asking. For a week.
+- Tell Mum to stop asking | 0 | 0 | 0 | 0 | You say it firmly. Mum stops asking. For a week.
 > mom -5; partner +5
 
 # The Christmas Bonus Request | challenge | Gift | payday | 12-01..12-24 Festive season 🎄

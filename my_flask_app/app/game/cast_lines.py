@@ -16,14 +16,14 @@ Writing rules: reads like a real text (lowercase is fine, short, emoji sparingly
 """
 
 LINES = {
-    # ------------------------------------------------------------------------------------------ Mom
+    # ------------------------------------------------------------------------------------------ Mum
     ('mom', 'birthday'): [
         ("HAPPY {age}TH BIRTHDAY MY BABY 🎂🎂 I sent you a little something. call me!!", [
-            ('Calling now ❤️', "best gift is hearing your voice. (the $50 is also nice)", 6, 5, 50), ('ty mom', "ok. love you. the $50 is for food not 'experiences'", 1, 0, 50)]),
+            ('Calling now ❤️', "best gift is hearing your voice. (the $50 is also nice)", 6, 5, 50), ('ty mum', "ok. love you. the $50 is for food not 'experiences'", 1, 0, 50)]),
         ("HAPPY BIRTHDAY!! {age} years ago you ruined my sleep forever 🥳 money is in your account", [
             ('Sorry about that ❤️', "worth it. mostly. eat cake", 6, 5, 50), ('you love it', "I do. don't tell your father", 3, 2, 50)]),
         ("my baby is {age}. I'm not crying, I'm cutting onions. at the office. HAPPY BIRTHDAY 🎉", [
-            ('Love you mom', "love you more. wear something warm", 6, 5, 50), ('put the onions down', "never. happy birthday", 2, 3, 50)]),
+            ('Love you mum', "love you more. wear something warm", 6, 5, 50), ('put the onions down', "never. happy birthday", 2, 3, 50)]),
         ("Happy {age}th!! I found your baby photos and sent them to the family group. you're welcome 📸", [
             ('MOM no', "your aunt says you were a very round baby", 6, 5, 50), ('Iconic, honestly', "THAT'S my child", 6, 4, 50)]),
         ("HAPPY BIRTHDAY SWEETHEART. at {age} I already had a sofa. no pressure. here's $50 toward a sofa", [
@@ -43,14 +43,14 @@ LINES = {
         ("your aunt says people who miss {what} end up on the news. I told her to mind her business. but also pay it", [
             ('Paying it, I promise', "that's my kid. aunt can choke on that", 2, 0, 0), ('Which news channel', "not funny. a bit funny", -1, 1, 0)]),
         ("do you need me to remind you about {what}? I can set alarms. many alarms", [
-            ('One alarm is enough', "I have set eleven", 1, -1, 0), ("I'm an adult mom", "an adult with a late bill. love you", -2, -1, 0)]),
+            ('One alarm is enough', "I have set eleven", 1, -1, 0), ("I'm an adult mum", "an adult with a late bill. love you", -2, -1, 0)]),
         ("money stuff happens. {what} will survive until you call me back. right?", [
             ('Calling you tonight', "good. bring your numbers, I'll bring snacks", 5, 3, 0), ('Right. Probably.', "'probably' is not a payment method", -1, -1, 0)]),
         ("I lit a candle for {what}. it's the least I can do. actually it is the least", [
             ('Appreciate the candle', "it's scented. you're welcome", 2, 1, 0), ('Cash would also work', "bold. no", -2, 0, 0)]),
     ],
     ('mom', 'payday'): [
-        ("payday!! proud of you. put some in savings ok? ❤️", [('I will mom ❤️', "that's my kid", 3, 0, 0), ('lol no', "I didn't raise you to say lol no to me", -2, 1, 0)]),
+        ("payday!! proud of you. put some in savings ok? ❤️", [('I will mum ❤️', "that's my kid", 3, 0, 0), ('lol no', "I didn't raise you to say lol no to me", -2, 1, 0)]),
         ("is today the money day?? buy one vegetable with it for me", [('Buying a whole broccoli', "a whole one! look at you", 3, 1, 0), ('Fries are a vegetable', "I'm turning this car around", -1, 2, 0)]),
         ("you got paid. I can feel it. don't buy a drone", [('No drones, promise', "or a second drone", 2, 0, 0), ('What about a small drone', "NO", -1, 2, 0)]),
         ("payday tip from your mother: save first, spend what's left. your father does it backwards. look at him", [('Wise woman', "write that down", 3, 0, 0), ('Poor dad', "he's fine. he has me", 1, 1, 0)]),
@@ -64,8 +64,8 @@ LINES = {
     ('mom', 'casual'): [
         ("how do I send a photo. I've sent your aunt a video of the floor for 3 minutes", [('Press the camera button', "which camera. there are two cameras", 3, 1, 0), ('Keep the floor, it is art', "your aunt did say it was calming", 2, 2, 0)]),
         ("are you drinking water. real water. coffee is not water", [('Drinking some now', "good. I can hear you not doing it", 2, 1, 0), ('Coffee is bean water', "I'm mailing you a bottle", 0, 2, 0)]),
-        ("I saw someone who looked like you. I waved. it was not you. he waved back. we're friends now", [('Mom you cannot collect strangers', "his name is Devon. he says hi", 2, 3, 0), ('Say hi to Devon', "he asked if you have a pension", 3, 2, 0)]),
-        ("what is a 'situationship'. your cousin says they're in one. is it contagious", [('Very. Wash your hands', "I'm calling your cousin", 1, 2, 0), ("It's complicated mom", "everything with you lot is complicated", 1, 1, 0)]),
+        ("I saw someone who looked like you. I waved. it was not you. he waved back. we're friends now", [('Mum you cannot collect strangers', "his name is Devon. he says hi", 2, 3, 0), ('Say hi to Devon', "he asked if you have a pension", 3, 2, 0)]),
+        ("what is a 'situationship'. your cousin says they're in one. is it contagious", [('Very. Wash your hands', "I'm calling your cousin", 1, 2, 0), ("It's complicated mum", "everything with you lot is complicated", 1, 1, 0)]),
         ("thumbs up if you're alive 👍", [('👍', "wonderful. now a full sentence", 3, 0, 0), ('Alive and thriving', "thriving! screenshotting this", 4, 1, 0)]),
         ("your old bedroom is now my craft room. I thought you should hear it from me", [('My posters!', "they're safe. one is a coaster", -1, 1, 0), ('Slay, craft queen', "I've made 40 candles. please take some", 4, 2, 0)]),
         ("I made too much food. I'm not asking you to visit. I'm just saying there is lasagne", [('On my way', "bring the containers back this time", 5, 5, 0), ('Save me some', "I'll guard it from your father", 2, 2, 0)]),
@@ -80,7 +80,7 @@ LINES = {
         ("sending you a recipe. step one is 'caramelise onions'. I know. I know. try", [('Trying tonight', "take a photo of the smoke", 3, 2, 0), ('Step one defeated me', "start with toast then", 1, 1, 0)]),
         ("your father tried to fix the sink. we now have two sinks' worth of water", [('Call a plumber', "he says he IS a plumber now", 2, 3, 0), ('Send video', "sending. he can't know it's you", 3, 3, 0)]),
         ("just checking in. no reason. no agenda. (when did you last call)", [('Calling now', "oh! I wasn't ready. 20 minutes", 5, 4, 0), ('Soon, I promise', "'soon' is not a date", -1, 0, 0)]),
-        ("I downloaded an app that tells me where my family is. I deleted it. too much power", [('Thank you for your restraint', "it was very tempting", 3, 2, 0), ('Mom that is chilling', "you were at a taco place. at 1am. that's all I saw", -1, 1, 0)]),
+        ("I downloaded an app that tells me where my family is. I deleted it. too much power", [('Thank you for your restraint', "it was very tempting", 3, 2, 0), ('Mum that is chilling', "you were at a taco place. at 1am. that's all I saw", -1, 1, 0)]),
         ("how's work. and don't say 'fine'. 'fine' is a lie word", [('Honestly? Busy', "that's allowed. eat lunch", 3, 2, 0), ('Fine', "I'm putting the kettle on, call me", -1, 0, 0)]),
         ("I've started walking in the mornings. I know every dog's name and no human's", [('Who is the best dog', "Biscuit. no contest", 3, 3, 0), ('Proud of you', "you made my morning", 5, 2, 0)]),
         ("if you ever feel stuck, remember you once got stuck in a laundry basket for an hour and got out", [('Inspirational', "I took photos first", 3, 4, 0), ('You left me in there?', "it was 20 minutes of quiet. I needed it", 2, 3, 0)]),
@@ -310,14 +310,14 @@ LINES = {
 
 # Added 219 more lines, added to the lists above.
 MORE_LINES = {
-    # ------------------------------------------------------------------------------------------ Mom
+    # ------------------------------------------------------------------------------------------ Mum
     ('mom', 'birthday'): [
         ("happy birthday!! I have posted you on my WhatsApp status with 14 flower stickers 🌸🌸", [
-            ('Mom the stickers 😭', "they're for blessings. $50 sent too", 6, 5, 50), ('Iconic. Thank you', "my status got 9 views. you're famous", 3, 3, 50)]),
+            ('Mum the stickers 😭', "they're for blessings. $50 sent too", 6, 5, 50), ('Iconic. Thank you', "my status got 9 views. you're famous", 3, 3, 50)]),
         ("I was in labour with you for 19 hours. anyway happy {age}th 🎂 here's $50", [
             ('Worth every hour ❤️', "debatable. but yes. happy birthday", 6, 5, 50), ('Is this a guilt trip', "it's a birthday card with facts", 2, 2, 50)]),
         ("happy birthday! I asked the church to pray for you. I may have mentioned your finances", [
-            ('Thank you mom ❤️', "pastor says you're in his top 10. $50 sent", 6, 5, 50), ('You told the CHURCH?', "they love you. $50 sent, don't be dramatic", 2, 1, 50)]),
+            ('Thank you mum ❤️', "pastor says you're in his top 10. $50 sent", 6, 5, 50), ('You told the CHURCH?', "they love you. $50 sent, don't be dramatic", 2, 1, 50)]),
         ("HAPPY {age}!! I sent a voice note. it's 6 minutes of me looking for the button. listen anyway", [
             ('Listened to all 6 mins ❤️', "the last 4 seconds are the important part. love you", 6, 5, 50), ('Listened at 2x speed', "I am not a chipmunk. happy birthday. $50 sent", 2, 2, 50)]),
         ("happy birthday 🎉 at {age} I had a mortgage AND you. just saying. no pressure. some pressure", [
@@ -335,7 +335,7 @@ MORE_LINES = {
         ("I prayed about {what}. God said you need a spreadsheet", [
             ('God is right', "He usually is. I'll help you make one", 3, 1, 0), ('God said that?', "in so many words. I'm paraphrasing", 0, 1, 0)]),
         ("I'm not panicking about {what}. I've just cleaned the whole house twice. for normal reasons", [
-            ('Mom, I have a plan', "tell me the plan slowly", 2, 1, 0), ('Clean it a third time', "I am. it's not working", -2, -1, 0)]),
+            ('Mum, I have a plan', "tell me the plan slowly", 2, 1, 0), ('Clean it a third time', "I am. it's not working", -2, -1, 0)]),
         ("so I heard about {what}. no I won't say from who. (your sibling)", [
             ('Snitch', "they love you. they were worried", 0, 0, 0), ('Paying it this week', "good. I'll tell the snitch", 2, 1, 0)]),
         ("when I was your age I kept money in a sock. maybe a sock would help with {what}", [
@@ -347,7 +347,7 @@ MORE_LINES = {
         ("payday!! send me a photo of your savings. not your shopping. your SAVINGS", [('Photo of savings sent', "I'm showing everyone at church", 3, 1, 0), ('Here is my new shoe', "the shoe is very nice and I am very disappointed", -2, 2, 0)]),
         ("I heard it's payday. your rent heard too. say hi to your rent first", [('Rent paid first', "my landlord-proof child", 3, 0, 0), ('Rent can wait a day', "rent cannot wait. rent never waits", -2, 0, 0)]),
         ("payday reminder: the money that 'disappears' is called food delivery", [('I deleted the app', "I'm so proud I'm speechless", 4, 0, 0), ('It is self care', "self care is cooking rice", -1, 2, 0)]),
-        ("congratulations on payday. don't send money to anyone who says they're a prince", [('Not even one prince?', "NOT EVEN ONE", 2, 2, 0), ('Only you, mom', "good answer. but I'm fine. save it", 4, 1, 0)]),
+        ("congratulations on payday. don't send money to anyone who says they're a prince", [('Not even one prince?', "NOT EVEN ONE", 2, 2, 0), ('Only you, mum', "good answer. but I'm fine. save it", 4, 1, 0)]),
         ("payday!! I'm not asking for anything. but the water tank is making a noise", [('Sending something small', "you didn't have to. the tank thanks you", 5, 1, -20), ('Ask dad to look at it', "your father 'looked at it'. now it makes two noises", 1, 2, 0)]),
         ("in my day we got paid in an envelope and we FELT the money. you lot tap phones. tap carefully", [('Tapping very carefully', "good. one tap at a time", 3, 1, 0), ('Tap tap tap', "I heard that. I heard every tap", -1, 2, 0)]),
         ("happy payday! remember, you are not rich. you are briefly less broke", [('Brutal. Accurate.', "I love you. budget", 3, 2, 0), ('Let me have this', "one day. you get one day", 1, 2, 0)]),
@@ -356,16 +356,16 @@ MORE_LINES = {
         ("money came in? thank God, then your boss, then call your mother. in that order", [('Calling you third', "correct order. I'm waiting", 4, 2, 0), ('Why is boss second', "he signs your payslip. I signed your birth certificate", 2, 2, 0)]),
     ],
     ('mom', 'casual'): [
-        ("good morning 🌅🌺🙏 (I sent that picture to the whole family. you're the only one who didn't reply)", [('Good morning mom 🌺', "THANK you. your uncle sent a thumbs up. lazy", 4, 2, 0), ('Seen it', "'seen it' is not a reply, it's a confession", -1, 1, 0)]),
-        ("forward this to 10 people or you'll have bad luck. I'm only sending it because I love you", [('Mom that is a chain message', "I don't make the rules. forward it", 2, 2, 0), ('Forwarded to 10 people', "good. your luck is safe. so is mine", 3, 2, 0)]),
-        ("who is that person in your status photo. I zoomed in. I zoomed in a LOT", [('A friend, mom', "a friend with very nice teeth", 2, 2, 0), ('Stop zooming', "I'll stop when you introduce us", 1, 2, 0)]),
+        ("good morning 🌅🌺🙏 (I sent that picture to the whole family. you're the only one who didn't reply)", [('Good morning mum 🌺', "THANK you. your uncle sent a thumbs up. lazy", 4, 2, 0), ('Seen it', "'seen it' is not a reply, it's a confession", -1, 1, 0)]),
+        ("forward this to 10 people or you'll have bad luck. I'm only sending it because I love you", [('Mum that is a chain message', "I don't make the rules. forward it", 2, 2, 0), ('Forwarded to 10 people', "good. your luck is safe. so is mine", 3, 2, 0)]),
+        ("who is that person in your status photo. I zoomed in. I zoomed in a LOT", [('A friend, mum', "a friend with very nice teeth", 2, 2, 0), ('Stop zooming', "I'll stop when you introduce us", 1, 2, 0)]),
         ("have you eaten? and don't say 'I ate yesterday'", [('I had a real meal', "describe it. in detail", 3, 1, 0), ('I ate yesterday', "I'm sending food by bus", 1, 2, 0)]),
-        ("I've joined marketplace. I bought a chair I don't need from a man called Kevin. he was lovely", [('Mom, no more chairs', "there's a second chair coming", 2, 3, 0), ('Kevin sounds trustworthy', "he gave me a discount for my smile", 3, 3, 0)]),
+        ("I've joined marketplace. I bought a chair I don't need from a man called Kevin. he was lovely", [('Mum, no more chairs', "there's a second chair coming", 2, 3, 0), ('Kevin sounds trustworthy', "he gave me a discount for my smile", 3, 3, 0)]),
         ("your aunt has started a business selling 'healing water'. if she calls, you're busy", [('Thanks for the warning', "she called me 'a customer'. her own sister", 3, 3, 0), ('How much is the water', "do NOT encourage her", 1, 2, 0)]),
         ("I've learnt how to send voice notes. you will now be getting voice notes", [('I love your voice notes', "then you'll love the 12 coming now", 4, 2, 0), ('Please, text is fine', "too late. I've discovered my voice", 1, 2, 0)]),
         ("my phone says 'storage full'. I deleted your father to make space. kidding. I deleted his photos", [('Brutal 😂', "he's in the cloud now. like an angel", 3, 4, 0), ('Delete the 900 sunsets', "never. every sunset is different", 2, 3, 0)]),
         ("did you lock your door. I had a feeling. lock it again", [('Locked twice', "good. now check the gas", 2, 0, 0), ('You live 300km away', "and yet I KNOW", 1, 2, 0)]),
-        ("the news says young people buy avocados instead of houses. stop eating avocado", [('Avocado ban accepted', "proud. you'll have a house by Tuesday", 2, 2, 0), ('Avocados are $1 mom', "and a house is many avocados. think", 1, 2, 0)]),
+        ("the news says young people buy avocados instead of houses. stop eating avocado", [('Avocado ban accepted', "proud. you'll have a house by Tuesday", 2, 2, 0), ('Avocados are $1 mum', "and a house is many avocados. think", 1, 2, 0)]),
         ("your father bought a smart watch. it tells him to stand up. he argues with it", [('Who is winning', "the watch. by a lot", 3, 4, 0), ('Let him live', "he asked it for a loan", 2, 3, 0)]),
         ("I googled your name. someone with your name won a marathon in Canada. please exercise", [('That is not me', "clearly. you get tired on stairs", 2, 3, 0), ('I will run tomorrow', "I'll believe it when I see photos", 3, 1, 0)]),
         ("I'm coming to visit next weekend. don't clean. (clean)", [('Cleaning now', "good. I'll still find something", 4, -1, 0), ('Already spotless', "I'm bringing gloves to check", 2, 0, 0)]),
@@ -378,7 +378,7 @@ MORE_LINES = {
         ("you sound tired. how do I know? a mother knows. also you used no exclamation marks", [('Tired but ok!!!', "too many. now I'm worried", 2, 1, 0), ('Very tired honestly', "sleep early. no phone. I'm watching", 4, 3, 0)]),
         ("your grandmother asked if you're still 'doing computers'. I said yes. are you", [('Basically, yes', "great. she says come fix her TV", 2, 2, 0), ('Tell her I am a doctor', "she's already told the whole village", 2, 3, 0)]),
         ("I've found someone nice for you. very respectful. owns cows. just one coffee", [('I can find my own', "can you though. evidence suggests not", 1, 2, 0), ('How many cows', "eleven. and a tractor. think about it", 3, 3, 0)]),
-        ("I had you on speakerphone at the market last time. everyone liked you. the tomato lady says hi", [('Hi tomato lady', "she gives me discounts now because of you", 4, 3, 0), ('Mom, why speaker', "I don't know which button is which, darling", 2, 2, 0)]),
+        ("I had you on speakerphone at the market last time. everyone liked you. the tomato lady says hi", [('Hi tomato lady', "she gives me discounts now because of you", 4, 3, 0), ('Mum, why speaker', "I don't know which button is which, darling", 2, 2, 0)]),
         ("I ate the cake you said was 'for sharing'. I shared it with myself", [('Respect', "it was lovely. I'm a little sick", 3, 3, 0), ('That was for my friend', "your friend can buy a cake. I'm your mother", 1, 2, 0)]),
         ("your dad and I are learning TikTok dances. he pulled a muscle. we're trending in the house", [('Send the video', "never. it's evidence", 3, 4, 0), ('Stretch first, dad', "he says he's an athlete. he's lying on the floor", 3, 3, 0)]),
     ],
@@ -604,21 +604,21 @@ MORE_LINES = {
 # Added 62 more lines, taking the cast to 500 lines.
 LAST_LINES = {
     ('mom', 'casual'): [
-        ("I've discovered 'last seen'. you were online at 2am. what were you doing at 2am", [('Reading. Very educational', "reading what. read a budget", 2, 2, 0), ('Mom, privacy', "privacy is for people who sleep", 1, 2, 0)]),
+        ("I've discovered 'last seen'. you were online at 2am. what were you doing at 2am", [('Reading. Very educational', "reading what. read a budget", 2, 2, 0), ('Mum, privacy', "privacy is for people who sleep", 1, 2, 0)]),
         ("your aunt sent a video saying onions in your socks cure everything. I've done it. I smell like a salad", [('Take the onions out', "I'm committed now. day 2", 2, 3, 0), ('Has it cured anything', "my feet are cured of being nice", 3, 4, 0)]),
         ("I typed 'how to make my child call me' into Google. it said 'call them'. so. ring ring", [('Calling now', "the internet works!!", 5, 4, 0), ('Google is wise', "Google picks up its phone", 1, 1, 0)]),
         ("I bought a new phone. I don't know my new number. what's my number", [('Check your settings', "which settings. there are 400", 2, 2, 0), ("You're texting me from it", "oh. clever child. what is it though", 3, 3, 0)]),
-        ("someone added me to 'Class of 1989 Reunion'. I have to lose 10kg by saturday", [('You look great mom', "liar. sweet liar. thank you", 5, 3, 0), ('Go and show off', "I'm wearing the red dress. they'll suffer", 4, 3, 0)]),
+        ("someone added me to 'Class of 1989 Reunion'. I have to lose 10kg by saturday", [('You look great mum', "liar. sweet liar. thank you", 5, 3, 0), ('Go and show off', "I'm wearing the red dress. they'll suffer", 4, 3, 0)]),
         ("why do you young people say 'no cap'. what cap. wear a cap, it's sunny", [('It means no lie', "then no cap: wear a cap", 3, 3, 0), ('Never say it again', "no cap no cap no cap", 2, 3, 0)]),
         ("I write your horoscope every morning now. today's says 'avoid spending'. they all say that", [('You write my horoscope?', "the stars and I agree. stop spending", 3, 4, 0), ('The stars are right', "I am the stars", 3, 3, 0)]),
         ("your father says 'it is what it is' about everything now. including the burnt rice", [('It is what it is', "don't you start", 2, 3, 0), ('Hide the pot from him', "he burnt the hiding place", 2, 3, 0)]),
-        ("I'm at the bank. the young man helping me looks 12. is everyone 12 now", [('He is probably 25', "then I'm 200. thank you", 3, 3, 0), ('Ask for his mom', "I did. she works here too", 3, 4, 0)]),
+        ("I'm at the bank. the young man helping me looks 12. is everyone 12 now", [('He is probably 25', "then I'm 200. thank you", 3, 3, 0), ('Ask for his mum', "I did. she works here too", 3, 4, 0)]),
         ("do you still use the blanket I gave you. be honest. I can tell when you lie, even by text", [('Every night ❤️', "I knew it. it's a good blanket", 5, 3, 0), ('The dog uses it', "you have a DOG?? since when", 2, 2, 0)]),
-        ("I left you a voicemail. it's important. it's about the weather", [('Listening now', "rain on tuesday. take an umbrella", 3, 2, 0), ('Just text me mom', "I prefer my voice. it has love in it", 2, 2, 0)]),
+        ("I left you a voicemail. it's important. it's about the weather", [('Listening now', "rain on tuesday. take an umbrella", 3, 2, 0), ('Just text me mum', "I prefer my voice. it has love in it", 2, 2, 0)]),
         ("I tried online shopping. I ordered 1 tomato and they brought 12 kilos. I'm opening a shop", [('Make sauce for me', "already making it. bring a big bag", 4, 3, 0), ('Return the tomatoes', "you can't return tomatoes. they know too much", 2, 3, 0)]),
         ("I made friends with the supermarket security guard. he says you should call me more", [('Tell him I will', "he says 'prove it'", 3, 2, 0), ('Stop recruiting people', "I have a network now. everywhere", 2, 3, 0)]),
         ("reminder: it's an aunt's birthday on friday. you don't know which aunt. I'll tell you friday", [('Which aunt??', "the one who gave you the ugly jumper", 2, 2, 0), ('I will call all of them', "smart. cover all bases", 4, 2, 0)]),
-        ("a lady on the bus was wearing my coat. the same coat. we didn't speak. we're enemies now", [('Who wore it better', "me. obviously. she wore it wrong", 3, 4, 0), ('Make peace, mom', "never. next week I'm wearing a hat", 2, 3, 0)]),
+        ("a lady on the bus was wearing my coat. the same coat. we didn't speak. we're enemies now", [('Who wore it better', "me. obviously. she wore it wrong", 3, 4, 0), ('Make peace, mum', "never. next week I'm wearing a hat", 2, 3, 0)]),
     ],
     ('mom', 'payday'): [
         ("payday! I'm not saying buy land. I'm just saying your uncle bought land and now he's insufferable", [('Land fund starting', "a land owner! like your grandfather", 4, 1, 0), ('I want to be insufferable', "save first. then be insufferable", 3, 2, 0)]),
@@ -627,8 +627,8 @@ LAST_LINES = {
         ("payday idea: open a savings account and pretend it doesn't exist", [('Account is invisible', "perfect. don't look for it", 4, 1, 0), ('I would find it', "then I'll hide it with my recipes", 1, 2, 0)]),
     ],
     ('mom', 'missed'): [
-        ("I'm not disappointed about {what}. I've just made you a budget worksheet. it's laminated", [('Laminated?!', "it's waterproof. so are your excuses. use it", 2, 1, 0), ('Thank you mom', "that's the spirit. week one starts today", 3, 1, 0)]),
-        ("your sibling paid all their bills on time this month. I'm just mentioning it. about {what}", [('Low blow, mom', "I'm a fair mother. this is fair", 0, 0, 0), ("I'll catch up", "I know. don't tell your sibling I said that", 2, 1, 0)]),
+        ("I'm not disappointed about {what}. I've just made you a budget worksheet. it's laminated", [('Laminated?!', "it's waterproof. so are your excuses. use it", 2, 1, 0), ('Thank you mum', "that's the spirit. week one starts today", 3, 1, 0)]),
+        ("your sibling paid all their bills on time this month. I'm just mentioning it. about {what}", [('Low blow, mum', "I'm a fair mother. this is fair", 0, 0, 0), ("I'll catch up", "I know. don't tell your sibling I said that", 2, 1, 0)]),
         ("ok. deep breath. {what}. talk to me. I have tea and no judgement. some judgement", [('It was a bad month', "bad months happen. we'll fix it", 3, 2, 0), ('Can you lend me $150?', "only because I love you. I'm writing it down", -4, 0, 150)]),
     ],
     ('bestie', 'casual'): [
@@ -686,16 +686,16 @@ LAST_LINES = {
         ("{kid} asked why we're always tired. I said 'because of you'. they said 'thank you'", [('They are not wrong', "tired and thanked. that's parenting", 5, 4, 0), ('Nap tonight, both of us', "after bedtime. if bedtime happens", 4, 3, 0)]),
     ],
 }
-# --------------------------------------------------------------------- Mom's Freedom (app/game/mom.py)
-# Once you've decided to help Mom retire, her texts follow her stage:
+# --------------------------------------------------------------------- Mum's Freedom (app/game/mom.py)
+# Once you've decided to help Mum retire, her texts follow her stage:
 #   stage_<stage>: what her life is like now (in place of some casual texts)
 #   reached_<stage>: the week she moves up a stage; slipped: the week she goes back a stage
 #   allowance: a payday when your allowance reached her; missed_allowance: a payday it didn't
 MOM_FREEDOM_LINES = {
     ('mom', 'stage_working'): [
-        ("just finished a double. I sat down in the car and woke up 40 minutes later. the car is very comfortable", [('Mom please rest', "I'm resting now. in the car. still", 3, -1, 0), ('Is the car ok?', "the car is thriving. I am not", 2, 1, 0)]),
+        ("just finished a double. I sat down in the car and woke up 40 minutes later. the car is very comfortable", [('Mum please rest', "I'm resting now. in the car. still", 3, -1, 0), ('Is the car ok?', "the car is thriving. I am not", 2, 1, 0)]),
         ("Mrs Patel in room 4 asked if I'm your sister. I'm keeping her", [('Mrs Patel has taste', "she gets extra pudding now", 3, 2, 0), ('Is she ok? Eyesight-wise?', "rude. she's perfect", 1, 2, 0)]),
-        ("they asked me to cover nights again. I said yes before my mouth checked with my knees", [('Your knees said no', "my knees never get a vote", 2, -1, 0), ("I'm working on it, Mom", "working on what, baby?", 4, 1, 0)]),
+        ("they asked me to cover nights again. I said yes before my mouth checked with my knees", [('Your knees said no', "my knees never get a vote", 2, -1, 0), ("I'm working on it, Mum", "working on what, baby?", 4, 1, 0)]),
         ("I bought new work shoes. the lady said they're for people who stand 12 hours. I said I'm her", [('Proud of those shoes', "they're ugly. they're beautiful", 3, 1, 0), ('You deserve slippers', "one day. in a garden", 4, 1, 0)]),
         ("Gloria brought soup to the night shift. we ate it standing up. 2am soup is the best soup", [('Tell Gloria hi', "she says hi and eat a vegetable", 2, 1, 0), ('Sit down for soup', "sitting is for the weak and the retired", 2, 0, 0)]),
         ("don't worry about me. I'm only telling you I'm tired so you know I'm a real person", [("I know. I'm on it", "on what? stop being mysterious", 4, 1, 0), ('Get some sleep', "after this shift. and the next one", 2, -1, 0)]),
@@ -708,7 +708,7 @@ MOM_FREEDOM_LINES = {
         ("I made breakfast. like a normal person. eggs at 7am instead of crackers at 4", [('Eggs!', "two eggs. I'm going wild", 3, 2, 0), ('Proud of you', "proud of YOU. I'm just eating eggs", 5, 3, 0)]),
         ("Gloria is jealous I'm off nights. I bring her soup now. the circle of soup", [('Gloria next', "you can't retire the whole hospital, baby", 4, 2, 0), ('Soup karma', "soup karma is real", 3, 2, 0)]),
         ("I watched a whole film without falling asleep. I don't know how it ends because I've never seen the end of a film", [('How did it end?', "they kissed. then a dog. lovely", 3, 3, 0), ('Watch another', "I'm on number three. I'm a critic now", 3, 3, 0)]),
-        ("I have bags under my eyes still but they're smaller bags. carry-on size", [('Upgrade complete', "next stop: no bags", 3, 3, 0), ('You look great, Mom', "liar. sweet liar", 4, 2, 0)]),
+        ("I have bags under my eyes still but they're smaller bags. carry-on size", [('Upgrade complete', "next stop: no bags", 3, 3, 0), ('You look great, Mum', "liar. sweet liar", 4, 2, 0)]),
     ],
     ('mom', 'stage_part_time'): [
         ("choir update: I'm an alto now. I didn't know I was an alto. I've been an alto my whole life", [('Alto queen', "I'm the loudest alto. they love me. mostly", 4, 3, 0), ('Concert when?', "next month. front row. bring tissues", 4, 3, 0)]),
@@ -720,12 +720,12 @@ MOM_FREEDOM_LINES = {
         ("I found a hobby. it's called 'not answering the work phone on my day off'", [('Best hobby', "I'm very good at it", 4, 3, 0), ("Teach me", "you're too young. answer your phone", 2, 2, 0)]),
     ],
     ('mom', 'stage_retired'): [
-        ("good morning!! here's my garden 🌱 it's 6am. I'm up anyway. 30 years of shifts don't leave your body", [('Beautiful 🌱', "the beans say thank you", 3, 2, 0), ('Mom it is 6am', "the garden doesn't care what time it is", 2, 1, 0)]),
+        ("good morning!! here's my garden 🌱 it's 6am. I'm up anyway. 30 years of shifts don't leave your body", [('Beautiful 🌱', "the beans say thank you", 3, 2, 0), ('Mum it is 6am', "the garden doesn't care what time it is", 2, 1, 0)]),
         ("I've joined a walking group. we walk 2km and then eat cake. it's mostly a cake group", [('Cake group is valid', "we're thinking of dropping the walk", 3, 3, 0), ('Walk the extra km', "you're not the boss of the cake group", 2, 3, 0)]),
         ("I took a trip to see your aunt. on a TUESDAY. I'm drunk with power", [('Have fun!', "we went to the beach. I put my feet in. my feet cried", 4, 3, 0), ('Bring me something', "a stone. it's a nice stone", 3, 2, 0)]),
         ("Gloria finally retired too. we're doing a crossword together every morning. we argue a lot", [('Tell Gloria congrats', "she says you did good, baby. I agree", 5, 3, 0), ("Who's winning?", "me. Gloria says it's her. it's me", 3, 3, 0)]),
         ("someone at church asked what I do now. I said 'whatever I want'. she looked so jealous", [('As you should', "I'm saying it to everyone", 4, 3, 0), ('Iconic answer', "I practised it in the mirror", 3, 3, 0)]),
-        ("I sleep in until 7 now. SEVEN. your grandmother would be ashamed. she'd also be so happy", [('She would be proud', "she would. she'd want some cake too", 5, 3, 0), ('7 is still early mom', "don't push me", 2, 3, 0)]),
+        ("I sleep in until 7 now. SEVEN. your grandmother would be ashamed. she'd also be so happy", [('She would be proud', "she would. she'd want some cake too", 5, 3, 0), ('7 is still early mum', "don't push me", 2, 3, 0)]),
         ("I'm learning to paint. I painted you. I'll show you when it stops looking like a potato", [('Show me the potato', "you asked for it 🥔", 4, 4, 0), ('Can\'t wait', "you'll wait. the potato needs work", 3, 3, 0)]),
         ("I don't want you thinking I just sit around. today I reorganised the spice rack. by vibe", [('By vibe?', "cinnamon goes with paprika. trust me", 3, 3, 0), ('Living the dream', "I am. you did that", 5, 3, 0)]),
         ("I went past the hospital today and waved at it. like an ex. a big tiring ex", [("You're free!", "free and waving. bye hospital", 4, 3, 0), ('Did it wave back?', "an ambulance honked. I'll count it", 3, 3, 0)]),
@@ -736,21 +736,21 @@ MOM_FREEDOM_LINES = {
     ],
     ('mom', 'reached_part_time'): [
         ("I'm part time now. three days. I don't know what to do with a wednesday. teach me how to wednesday", [('Nap. Eat. Repeat.', "nap at 2pm on a wednesday. criminal. I love it", 8, 4, 0), ('Call me on wednesdays', "every wednesday. you'll regret this", 8, 3, 0)]),
-        ("I handed in the form today. part time. the HR lady asked who's helping me and I said 'my baby' and she cried", [('Now I am crying', "we're all crying. it's a crying office", 8, 4, 0), ("Proud of you, Mom", "proud of YOU. I just signed a form", 7, 3, 0)]),
+        ("I handed in the form today. part time. the HR lady asked who's helping me and I said 'my baby' and she cried", [('Now I am crying', "we're all crying. it's a crying office", 8, 4, 0), ("Proud of you, Mum", "proud of YOU. I just signed a form", 7, 3, 0)]),
     ],
     ('mom', 'reached_retired'): [
         ("I'm retired. I'm actually retired. I keep saying it out loud to the kettle. thank you, my baby. I don't have the words", [('You gave me everything first', "stop. I'm ugly crying on the bus", 10, 6, 0), ('Enjoy every second', "every second. starting with this nap", 9, 5, 0)]),
         ("they gave me a cake that says HAPPY RETIREMENT GLORIA. Gloria is still working. I'm keeping the cake. I love you", [('Save me a slice', "you get the 'HAPPY'. I'm keeping 'RETIREMENT'", 10, 6, 0), ('Iconic. Love you too', "you did this. I'm framing the cake", 10, 5, 0)]),
     ],
     ('mom', 'slipped'): [
-        ("I picked up a few shifts again. don't be sad. I know things are tight. we'll get back there", [("I'll get us back there", "I know you will. eat something", 3, -2, 0), ("I'm sorry, Mom", "nothing to be sorry for. I'm proud of you", 4, -3, 0)]),
-        ("the hospital called and I said yes. it's only for a while. I'm still your retired mom in my heart", [('Only for a while', "only for a while. promise me you'll look after you too", 3, -2, 0), ('I let you down', "never say that to me again", 4, -3, 0)]),
+        ("I picked up a few shifts again. don't be sad. I know things are tight. we'll get back there", [("I'll get us back there", "I know you will. eat something", 3, -2, 0), ("I'm sorry, Mum", "nothing to be sorry for. I'm proud of you", 4, -3, 0)]),
+        ("the hospital called and I said yes. it's only for a while. I'm still your retired mum in my heart", [('Only for a while', "only for a while. promise me you'll look after you too", 3, -2, 0), ('I let you down', "never say that to me again", 4, -3, 0)]),
         ("back on some nights. Gloria says welcome back like it's a party. it is not a party", [('It will be temporary', "I believe you, baby", 3, -2, 0), ('Tell Gloria to stop', "she's brought soup. I'll let her live", 2, -1, 0)]),
     ],
     ('mom', 'allowance'): [
-        ("your money came in. I paid the light bill and bought one nice tea. a fancy one. with a string", [('Buy two next time', "two teas! who am I", 4, 2, 0), ('Fancy tea mom', "I'm drinking it slowly so it lasts", 4, 2, 0)]),
+        ("your money came in. I paid the light bill and bought one nice tea. a fancy one. with a string", [('Buy two next time', "two teas! who am I", 4, 2, 0), ('Fancy tea mum', "I'm drinking it slowly so it lasts", 4, 2, 0)]),
         ("baby the money came. you don't have to. but you did. thank you", [('I want to', "I know. that's why I'm crying in the shop", 5, 2, 0), ('Always', "always. I'm writing that down", 5, 2, 0)]),
-        ("I got your allowance. I put some in the jar for your birthday. don't argue. it's my jar", [("Mom that's for you!", "it's my jar. my rules", 3, 2, 0), ("Can't argue with the jar", "nobody argues with the jar", 3, 2, 0)]),
+        ("I got your allowance. I put some in the jar for your birthday. don't argue. it's my jar", [("Mum that's for you!", "it's my jar. my rules", 3, 2, 0), ("Can't argue with the jar", "nobody argues with the jar", 3, 2, 0)]),
         ("payday for you is payday for me now. weird. nice weird. thank you sweetheart", [('Nice weird', "the nicest weird", 4, 2, 0), ("We're a team", "the best team. we need jackets", 5, 2, 0)]),
     ],
     ('mom', 'missed_allowance'): [
@@ -766,7 +766,7 @@ MOM_FREEDOM_LINES = {
 MILESTONE_LINES = {
     ('mom', 'nudge_emergency_fund'): [
         ("how much do you have saved for a rainy day. I'm asking because it's raining. also in general", [('Show me my savings', "good. {left} more and you can sleep at night. like me. I never sleep", 2, 0, 0), ('It rains less these days', "climate change is not a savings plan", 0, 0, 0)]),
-        ("your aunt's boiler broke and she had nothing put away. I'm not saying anything. I'm saying {left}", [("What's {left}?", "what you're short of three months' cushion. I did the maths. I always do the maths", 2, 0, 0), ('Mom stop doing my maths', "never", 0, 0, 0)]),
+        ("your aunt's boiler broke and she had nothing put away. I'm not saying anything. I'm saying {left}", [("What's {left}?", "what you're short of three months' cushion. I did the maths. I always do the maths", 2, 0, 0), ('Mum stop doing my maths', "never", 0, 0, 0)]),
         ("you're nearly at three months of rainy-day money. {left} to go. I'm so proud I could put it in a jar", [('Checking it now', "that's my baby", 3, 1, 0), ("It'll get there", "it will. just don't buy a jet ski", 1, 0, 0)]),
         ("a cushion isn't for sitting on. it's for when life kicks you. you're {left} from a proper cushion", [('Show me the cushion', "this is the most sensible thing you've ever said", 2, 0, 0), ('I like sitting on cushions', "you're impossible", 0, 1, 0)]),
     ],
@@ -782,7 +782,7 @@ MILESTONE_LINES = {
     ],
     ('mom', 'hit_debt_free'): [
         ("you owe NOBODY anything. no bank. no shop. nobody. I'm dancing in the kitchen for you", [('Dance for both of us', "I pulled something. worth it", 6, 4, 0), ('Send me a video', "absolutely not. it's sacred", 5, 3, 0)]),
-        ("debt free!!! I lit one candle per loan and then blew them all out. it felt incredible", [("That's beautiful, Mom", "it was. the smoke alarm went off", 6, 4, 0), ('Fire safety Mom', "the alarm was clapping", 5, 3, 0)]),
+        ("debt free!!! I lit one candle per loan and then blew them all out. it felt incredible", [("That's beautiful, Mum", "it was. the smoke alarm went off", 6, 4, 0), ('Fire safety Mum', "the alarm was clapping", 5, 3, 0)]),
         ("I want you to stand in front of a mirror and say 'I owe nothing'. then never let anyone talk you into a sofa on credit", [('I owe nothing 😌', "who taught you this. oh right. me", 6, 4, 0), ('Not even a sofa', "especially not a sofa", 5, 3, 0)]),
     ],
     ('bestie', 'nudge_first_investment'): [
@@ -797,9 +797,9 @@ MILESTONE_LINES = {
         ("congrats on your first investment!! check it once a month, not every hour. I know you. every hour", [("I've checked 9 times", "it's been 20 minutes", 4, 3, 0), ('Once a month. Promise', "I'll believe it when I see it", 5, 2, 0)]),
     ],
     ('bestie', 'nudge_mom_freedom'): [
-        ("you're {left} away from retiring your mom. that's the most wholesome sentence I've ever typed", [("Let's finish it", "go go go. she deserves a garden", 2, 1, 0), ('Working on it', "I'll get a cake ready", 1, 1, 0)]),
-        ("your mom told my mom she might stop working soon. she said it's because of you. I'm not crying you are", [('Show me where she is', "she's SO close. {left} to go", 3, 1, 0), ("You're crying", "I'm absolutely crying", 2, 1, 0)]),
-        ("imagine your mom's face when she retires. now imagine it {left} from now. ok that sounded better in my head", [('Show me her plan', "the plan is: mom on a beach", 2, 1, 0), ('Got it, Jordan', "rooting for you both", 1, 1, 0)]),
+        ("you're {left} away from retiring your mum. that's the most wholesome sentence I've ever typed", [("Let's finish it", "go go go. she deserves a garden", 2, 1, 0), ('Working on it', "I'll get a cake ready", 1, 1, 0)]),
+        ("your mum told my mum she might stop working soon. she said it's because of you. I'm not crying you are", [('Show me where she is', "she's SO close. {left} to go", 3, 1, 0), ("You're crying", "I'm absolutely crying", 2, 1, 0)]),
+        ("imagine your mum's face when she retires. now imagine it {left} from now. ok that sounded better in my head", [('Show me her plan', "the plan is: mum on a beach", 2, 1, 0), ('Got it, Jordan', "rooting for you both", 1, 1, 0)]),
     ],
     ('roommate', 'nudge_first_home'): [
         ("not to be dramatic but you've nearly saved a house deposit. {left} to go. are you leaving me for a mortgage", [('Show me homes', "I'll start packing your stuff. slowly. sadly", 2, 0, 0), ("I'd never leave you", "you would and you should", 1, 1, 0)]),
@@ -826,7 +826,7 @@ MILESTONE_LINES = {
     ],
     ('mom', 'hit_first_home'): [
         ("my baby owns a HOME. I'm coming with a plant and yellow curtains. you can't stop me", [("I can't stop you", "nobody can. I'm on the bus", 6, 4, 0), ('Just the plant', "the curtains are already in my bag", 5, 3, 0)]),
-        ("I drove past your new place three times. a neighbour asked if I was lost. I said no, my child owns that house", [('Mom 😭', "I'm going to go past again", 6, 4, 0), ('Come in next time!', "I will. with soup", 6, 3, 0)]),
+        ("I drove past your new place three times. a neighbour asked if I was lost. I said no, my child owns that house", [('Mum 😭', "I'm going to go past again", 6, 4, 0), ('Come in next time!', "I will. with soup", 6, 3, 0)]),
     ],
     ('ex', 'noticed'): [
         ("saw you {what}. cool. cool cool cool. that's cool", [('Thanks, Riley-type person', "I'm happy for you. mostly", 2, 3, 0), ('Leave me on read', "leaving myself on read", 0, 4, 0)]),
@@ -839,11 +839,11 @@ MILESTONE_LINES = {
 MILESTONE_LINES.update({
     ('mom', 'nudge_emergency_fund_warm'): [
         ("I'm not nagging. I'm offering. want to sit down together and work out a rainy-day pot? {left} would do it. I'll bring biscuits", [("Let's look at it", "biscuits and a budget. my favourite date", 3, 1, 0), ('Maybe next month', "the biscuits will wait. so will I", 1, 1, 0)]),
-        ("I had nothing put away at your age and I was fine. but I'd have slept better. you're {left} from sleeping better", [('Show me my savings', "proud of you for even looking", 3, 1, 0), ('You did great, Mom', "I did ok. you'll do better", 2, 1, 0)]),
+        ("I had nothing put away at your age and I was fine. but I'd have slept better. you're {left} from sleeping better", [('Show me my savings', "proud of you for even looking", 3, 1, 0), ('You did great, Mum', "I did ok. you'll do better", 2, 1, 0)]),
         ("little and often, baby. even $20 a week. one day you look up and there's {left} less to go", [('Starting today', "that's how it works. little and often", 3, 1, 0), ('$20 I can do', "then do $20. that's enough", 2, 1, 0)]),
     ],
     ('mom', 'nudge_debt_free_warm'): [
-        ("want a trick? pay the smallest loan first. one gone feels so good you'll want the rest gone. {left} left", [('Show me the smallest', "that one. kill it. I'll cheer", 3, 1, 0), ('Thanks, Mom', "I learned the hard way so you don't have to", 2, 1, 0)]),
+        ("want a trick? pay the smallest loan first. one gone feels so good you'll want the rest gone. {left} left", [('Show me the smallest', "that one. kill it. I'll cheer", 3, 1, 0), ('Thanks, Mum', "I learned the hard way so you don't have to", 2, 1, 0)]),
         ("no lecture. I just want you to have a life where every payday is yours. {left} and it is", [("Let's look at my loans", "one at a time. that's all", 3, 1, 0), ('One day', "one day. I'll be there with candles", 1, 1, 0)]),
         ("if the loans are keeping you up, call me. we'll make a plan. plans are less scary than numbers", [('Make a plan with me', "ok. we start with the one that bites hardest", 3, 2, 0), ("I'm ok, promise", "ok. door's always open", 2, 1, 0)]),
     ],
@@ -853,9 +853,9 @@ MILESTONE_LINES.update({
         ("you know what's better than an emergency fund? an emergency fund AND money that grows. you've done the hard bit", [("Let's do the next bit", "proud of you. this is the easy part", 3, 1, 0), ('Hard bit done 💅', "the hardest. now let it work", 2, 1, 0)]),
     ],
     ('bestie', 'nudge_mom_freedom_warm'): [
-        ("thinking about your mom on her feet all day. you're {left} from getting her off them. want to look at it together", [('Show me her plan', "a bit more a month and she's there", 3, 1, 0), ("I'm doing what I can", "I know. she knows too", 2, 1, 0)]),
-        ("even a little more in her fund each payday adds up. your mom's going to cry so hard. good crying", [("Let's look", "this is the best thing you're doing, honestly", 3, 1, 0), ('She cries at adverts', "this will beat the adverts", 2, 1, 0)]),
-        ("my aunt retired late and her knees never forgave her. your mom's {left} from never having that problem", [('Show me where she is', "she's so close", 3, 1, 0), ('Tell your aunt hi', "she says hi and buy a cushion", 1, 1, 0)]),
+        ("thinking about your mum on her feet all day. you're {left} from getting her off them. want to look at it together", [('Show me her plan', "a bit more a month and she's there", 3, 1, 0), ("I'm doing what I can", "I know. she knows too", 2, 1, 0)]),
+        ("even a little more in her fund each payday adds up. your mum's going to cry so hard. good crying", [("Let's look", "this is the best thing you're doing, honestly", 3, 1, 0), ('She cries at adverts', "this will beat the adverts", 2, 1, 0)]),
+        ("my aunt retired late and her knees never forgave her. your mum's {left} from never having that problem", [('Show me where she is', "she's so close", 3, 1, 0), ('Tell your aunt hi', "she says hi and buy a cushion", 1, 1, 0)]),
     ],
     ('roommate', 'nudge_first_home_warm'): [
         ("real talk: I'll miss you, but you'd love having your own place. you're {left} from the deposit. want me to look at listings with you", [('Look with me', "I'll judge every kitchen. it's my gift", 3, 1, 0), ("I'm happy here", "and I'm happy you're here. just saying", 2, 1, 0)]),

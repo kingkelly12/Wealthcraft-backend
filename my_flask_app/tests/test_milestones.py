@@ -210,7 +210,7 @@ def test_every_milestone_has_lines_for_everyone_who_might_text_about_it(key):
     owners = {milestones.owner(key, p) for p in (['mom', 'bestie'], ['roommate', 'mom', 'bestie'], ['partner', 'mom', 'bestie'])}
     for who in owners:
         assert len(LINES.get((who, f'nudge_{key}'), [])) >= 3, (who, key)
-        if key != 'mom_freedom':                                     # Mom's own texts celebrate that one
+        if key != 'mom_freedom':                                     # Mum's own texts celebrate that one
             assert len(LINES.get((who, f'hit_{key}'), [])) >= 2, (who, key)
     assert key in milestones.LINK
 
@@ -282,7 +282,7 @@ def test_every_milestone_has_warm_lines_for_everyone_who_might_text(key):
 
 def test_a_celebration_crowded_out_by_moms_news_comes_the_next_week(player, fake_supabase, balance):
     _plan(player)
-    # Mom has stage news this week (she texts it first), and the emergency fund is hit the same week.
+    # Mum has stage news this week (she texts it first), and the emergency fund is hit the same week.
     story.mutate(player, lambda d: mom.start(d, WEEK))
     story.mutate(player, lambda d: d['mom'].update(stage='no_nights', best='no_nights'))
     balance['amount'] = _target() * 2

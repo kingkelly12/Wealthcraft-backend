@@ -1,4 +1,4 @@
-"""Retire Mom (app/game/mom.py): her numbers, the fund, the allowance, her stages, and the events."""
+"""Retire Mum (app/game/mom.py): her numbers, the fund, the allowance, her stages, and the events."""
 import os
 import random
 import re
@@ -179,7 +179,7 @@ def test_the_month_pays_the_allowance_and_grows_the_fund(player, balance):
     mom.set_allowance(player, 100)
     receipt = _Receipt()
     mom.month(player, WEEK_AT_20 + 3, receipt, rng=random.Random(1))
-    assert ('paid', 'Allowance for Mom', Decimal('100')) in receipt.lines
+    assert ('paid', 'Allowance for Mum', Decimal('100')) in receipt.lines
     assert _mom(player)['fund'] == pytest.approx(10_000 * 1.08 ** (1 / 13), abs=0.01)   # not retired: no drawing
 
 
@@ -223,7 +223,7 @@ def test_cover_is_charged_monthly_and_lapses_if_you_cant_pay(player, balance):
     mom.set_cover(player, True)
     receipt = _Receipt()
     mom.month(player, WEEK_AT_20 + 3, receipt, rng=random.Random(1))
-    assert any(kind == 'paid' and label == "Mom's health cover" for kind, label, _ in receipt.lines)
+    assert any(kind == 'paid' and label == "Mum's health cover" for kind, label, _ in receipt.lines)
     balance['amount'] = Decimal('0')
     mom.month(player, WEEK_AT_20 + 7, _Receipt(), rng=random.Random(1))
     assert mom.view(player)['cover'] is False

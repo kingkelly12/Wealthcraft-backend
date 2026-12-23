@@ -92,10 +92,10 @@ An ad promises to "cut your debt in half, guaranteed". The fee is $150 upfront.
 - Call a free debt adviser instead | 0 | 0 | 2 | 0 | A free adviser helps you make a plan in an hour.
 > flag debt_plan 26w
 
-# Mom Offers a Loan | opportunity | HandHeart | debt |
-Your mom offers to lend you $400 at no interest to pay off your most expensive debt.
-- Accept, and pay her back monthly | 0 | 0 | 2 | 0 | You clear the expensive debt and owe Mom instead. She charges hugs, not interest.
-> borrow 400 0% 10m "Loan from Mom"; pay_debt 400; mom +3
+# Mum Offers a Loan | opportunity | HandHeart | debt |
+Your mum offers to lend you $400 at no interest to pay off your most expensive debt.
+- Accept, and pay her back monthly | 0 | 0 | 2 | 0 | You clear the expensive debt and owe Mum instead. She charges hugs, not interest.
+> borrow 400 0% 10m "Loan from Mum"; pay_debt 400; mom +3
 - Keep family out of it | 0 | 0 | 0 | 0 | You thank her and say no.
 
 # Adding It All Up | emergency | Calculator | debt |
@@ -181,7 +181,7 @@ At dinner, friends start comparing debts and laughing about it. Someone owes $40
 
 # Christmas in Debt | challenge | Gift | debt |
 Your family expects gifts. You're in debt and trying to get out.
-- Set a small budget and tell them | 40 | 0 | 2 | 0 | "I'm paying off debt, so small gifts this year." Your mom says she's proud.
+- Set a small budget and tell them | 40 | 0 | 2 | 0 | "I'm paying off debt, so small gifts this year." Your mum says she's proud.
 > mom +2
 - Put it all on credit | 0 | 0 | 3 | 0 | Big gifts, big smiles, big bill in January.
 > debt 300 24% 12m "Christmas on credit"; mom +4
@@ -236,10 +236,10 @@ The bus costs $2 each way. Work is a 50-minute walk.
 - Take the bus | 20 | 0 | 0 | 0 | You take the bus. Time is money too.
 
 # Are You Eating? | neutral | Heart | balance<300 |
-Your mom calls. "Are you eating properly?" She can always tell.
+Your mum calls. "Are you eating properly?" She can always tell.
 - Admit it's tight this month | 0 | 0 | 3 | 0 | She sends $50 and a voice note about saving.
 > cash 50; mom +3
-- Say you're fine | 0 | 0 | -2 | 0 | "I'm fine, Mom." You are not fine. You are eating crackers.
+- Say you're fine | 0 | 0 | -2 | 0 | "I'm fine, Mum." You are not fine. You are eating crackers.
 
 # The Forgotten Subscription | neutral | Receipt | balance<300 |
 $15 just left your account for a streaming service you haven't opened since March.
@@ -378,10 +378,10 @@ You've saved for a year and haven't bought yourself anything nice once.
 - Keep saving | 0 | 0 | -2 | 0 | You keep saving. You feel a bit like a squirrel.
 
 # Your Sibling's Fees | challenge | GraduationCap | balance>=3000 |
-Your younger sibling is short $600 for college fees. Mom asks if you can help.
+Your younger sibling is short $600 for college fees. Mum asks if you can help.
 - Pay it | 600 | 0 | 3 | 0 | You pay it. Your sibling sends a voice note that's mostly crying.
 > mom +6
-- Pay half | 300 | 0 | 2 | 0 | You pay half. Mom finds the rest.
+- Pay half | 300 | 0 | 2 | 0 | You pay half. Mum finds the rest.
 > mom +3
 
 # You Hit Your Savings Goal | neutral | Trophy | balance>=5000 |
@@ -454,7 +454,7 @@ A burst pipe ruins your floor. The fix is $600.
 # Five Digits | neutral | Star | balance>=10000 |
 Your savings just passed $10,000. Five digits. For the first time ever.
 - Screenshot it | 0 | 0 | 6 | 0 | You screenshot it and send it to nobody. It's just for you.
-- Tell Mom | 0 | 0 | 5 | 0 | She calls you back immediately and cries a bit.
+- Tell Mum | 0 | 0 | 5 | 0 | She calls you back immediately and cries a bit.
 > mom +5
 
 # Pay Debt or Save? | neutral | Scale | balance>=3000, debt |
@@ -463,8 +463,8 @@ You have savings and you also have debt. The debt costs you more than your savin
 > pay_debt 1000
 - Keep the savings safe | 0 | 0 | 1 | 0 | A cushion matters too.
 
-# Your Portfolio Is Red | challenge | TrendingUp | invests |
-Your stocks are down 15% this month. Every number in the app is red.
+# Your Portfolio Is Red | challenge | TrendingUp | invests, just:market_down |
+Your stocks are down 15%. Every number in the app is red.
 - Hold and look away | 0 | 0 | 1 | 0 | You delete the app for a month. It recovers by spring.
 - Sell everything | 0 | 0 | -2 | 0 | You sell at the bottom. A month later it's back up. Ouch.
 
@@ -507,7 +507,7 @@ You could set $50 to invest automatically every payday.
 > flag auto_invest 52w
 - Invest when you remember | 0 | 0 | 0 | 0 | You'll remember. Sometimes.
 
-# Record High | neutral | ArrowUp | invests |
+# Record High | neutral | ArrowUp | invests, just:market_up |
 The market just hit a record high. Everyone says it's about to crash. They said that last year.
 - Keep investing as normal | 0 | 0 | 2 | 0 | You stick to your plan.
 - Sell and wait for the crash | 0 | 0 | -1 | 0 | You sell. It keeps going up for a year.
@@ -517,8 +517,8 @@ It's been a year since you started investing. You've made a bit, lost a bit, and
 - Write down what you learned | 0 | 0 | 3 | 0 | Your three lessons: start small, ignore noise, don't sell in a panic.
 - Celebrate quietly | 0 | 0 | 2 | 0 | You're an investor now. Weird.
 
-# Explaining Stocks to Mom | neutral | Phone | invests |
-Your mom asks what "the stock market" is and whether it's "like a chama".
+# Explaining Stocks to Mum | neutral | Phone | invests |
+Your mum asks what "the stock market" is and whether it's "like a chama".
 - Explain it patiently | 0 | 0 | 2 | 0 | Thirty minutes later, she says "so like a chama". Close enough.
 > mom +3
 - Say it's complicated | 0 | 0 | 0 | 0 | She tells her friends you're "in business".
@@ -662,8 +662,8 @@ Your score went up 20 points this month. It's still low, but it's moving.
 - Treat yourself on the card | 0 | 0 | 2 | 0 | A little treat on credit.
 > debt 50 24% 6m "Card"
 
-# Will Mom Co-Sign? | challenge | HandHeart | credit<550 |
-You need a loan and your score is too low. Your mom could co-sign. If you miss payments, it hurts her score too.
+# Will Mum Co-Sign? | challenge | HandHeart | credit<550 |
+You need a loan and your score is too low. Your mum could co-sign. If you miss payments, it hurts her score too.
 - Ask her | 0 | 0 | 0 | 0 | You ask.
 > 60%: mom +2, say "She says yes, and makes you promise. You keep the promise." | else: mom -3, say "She says no. She's right to."
 - Don't put that on her | 0 | 0 | 1 | 0 | You find another way.
@@ -705,7 +705,7 @@ With your good score, a bank offers to take over your debt at a lower rate.
 > cash 120; say "Over the year, you save about $120 in interest."
 - Leave it | 0 | 0 | 0 | 0 | Too much paperwork.
 
-# 750 | neutral | Award | credit>=740 |
+# 750 | neutral | Award | credit>=750 |
 Your credit score just passed 750. That's "excellent" in most places.
 - Screenshot it | 0 | 0 | 5 | 0 | You show Jordan. Jordan says "nerd" and is proud of you.
 > bestie +2
@@ -746,12 +746,12 @@ Someone at the door is collecting for a children's charity. No badge, cash only.
 - Give cash | 20 | 0 | 1 | 0 | You give $20.
 > 50%: say "Your neighbour says they came yesterday too, for a different charity."
 
-# The Voice That Sounds Like Mom | emergency | PhoneCall | |
-A call from an unknown number. It sounds exactly like your mom. "I'm in trouble, send $300 now."
-- Hang up and call Mom's real number | 0 | 0 | 1 | 0 | Mom answers, cooking. "What trouble? I'm making stew."
+# The Voice That Sounds Like Mum | emergency | PhoneCall | |
+A call from an unknown number. It sounds exactly like your mum. "I'm in trouble, send $300 now."
+- Hang up and call Mum's real number | 0 | 0 | 1 | 0 | Mum answers, cooking. "What trouble? I'm making stew."
 > mom +2
 - Send it, fast | 300 | 0 | -4 | 0 | You send it.
-> say "Mom calls an hour later. She's fine. The voice was fake."
+> say "Mum calls an hour later. She's fine. The voice was fake."
 
 # A Flat That's Too Cheap | challenge | Key | !owner |
 A beautiful flat for half the usual rent. The "owner" is abroad and wants a deposit before you see it.
@@ -900,7 +900,7 @@ You've been on four dates with {partner}. The bill keeps landing in the middle o
 > partner +1
 
 # The Kids' School Shoes | neutral | Footprints | kids_home |
-{kid} needs new school shoes. Again. Their feet grow every time you look.
+{kid} needs new school shoes. Again. {Kid_his} feet grow every time you look.
 - Buy good shoes that last | 45 | 0 | 2 | 0 | Good shoes. They last the whole year.
 > kids +3
 - Buy cheap ones | 15 | 0 | 0 | 0 | Cheap shoes. They're done by half-term.
@@ -913,7 +913,7 @@ You've been on four dates with {partner}. The bill keeps landing in the middle o
 > kids -2
 
 # Sending Money Home | neutral | Send | |
-Your mom needs $60 for medicine. She hasn't asked, but you know.
+Your mum needs $60 for medicine. She hasn't asked, but you know.
 - Send it without being asked | 60 | 0 | 3 | 0 | She calls to say thank you, and that you shouldn't have.
 > mom +5
 - Wait for her to ask | 0 | 0 | -1 | 0 | She never asks. She goes without.

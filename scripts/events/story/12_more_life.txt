@@ -41,7 +41,7 @@ A couple online has posted their "$10,000 surprise holiday". {partner} sends it 
 > partner -5
 
 # The Moving Abroad Dream | challenge | Plane | partner |
-{partner} wants to move abroad for a better life. You love your job here.
+{partner} wants to move abroad for a better life. You love your life here.
 - Agree to try it for a year | 600 | 0 | 2 | 0 | Visas, flights, a new start. Hard, and exciting.
 > partner +15; quit
 - Say you want to stay | 0 | 0 | -2 | 0 | You stay. {He} keeps looking at visa websites.
@@ -91,7 +91,7 @@ You and {partner} can't agree on a baby name. {His} grandmother has opinions too
 {kid} is sick and can't go to daycare. You have an important meeting.
 - Take the day off | 0 | 0 | 2 | 0 | {kid} needs you. Your manager is understanding.
 > boss -3; kids +5
-- Ask Mom to come | 0 | 0 | 2 | 0 | Mom drops everything.
+- Ask Mum to come | 0 | 0 | 2 | 0 | Mum drops everything.
 > mom +5
 
 # The Uniform Shop | neutral | Shirt | kid_age:4-17, kids_home | 01-02..01-20 Back to school 🎒
@@ -100,8 +100,8 @@ The school uniform shop: $90 for the full set.
 - Buy it all new | 90 | 0 | 2 | 0 | Crisp and expensive.
 
 # The Babysitter | challenge | Baby | kids_home |
-You found a babysitter for date night: $15 an hour.
-- Go out | 60 | 0 | 6 | 0 | Four hours of being a couple again.
+You found a babysitter for a night out: $15 an hour.
+- Go out | 60 | 0 | 6 | 0 | Four hours of adult conversation. Nobody asks you to cut up their food.
 > partner +10
 - Stay in | 0 | 0 | 1 | 0 | Another Saturday of cartoons.
 > partner -3
@@ -125,7 +125,7 @@ The school's parent group has 140 messages a day about lost jumpers and class gi
 > kids +5
 
 # The Child Support Change | challenge | Scale | divorced, pays_support |
-You lost income this year. You could ask the court to lower your child support.
+Money has been tight this year. You could ask the court to lower your child support.
 - Apply properly through the court | 100 | 0 | 1 | 0 | A $100 filing and a fair hearing.
 > 60%: child_support 200, say "Lowered to $200 a month." | else: say "The judge keeps it as it is."
 - Just pay less | 0 | 0 | -3 | 0 | You pay less without asking.
@@ -147,7 +147,7 @@ Your cousin's wedding committee has set a contribution of $150 for each family m
 Your sister wants $1,000 to start a salon. She'll pay you back "when it's making money".
 - Lend it with a written plan | 1000 | 0 | 2 | 0 | A simple agreement: $100 a month from month four.
 > mom +10; 60%: income 100, say "The salon is busy. She pays every month." | else: say "The salon struggles. You see nothing back for a year."
-- Say no | 0 | 0 | -1 | 0 | She's hurt. Mom calls.
+- Say no | 0 | 0 | -1 | 0 | She's hurt. Mum calls.
 > mom -10
 
 # The Hire Purchase Fridge | challenge | Refrigerator | |
@@ -170,7 +170,7 @@ A bank will lend you $5,000 for a plot of land at 13%.
 
 # The Payday Splurge | challenge | ShoppingBag | payday |
 It's payday. A new pair of trainers is calling your name: $180.
-- Wait a week, then decide | 0 | 0 | 1 | 0 | A week later, you don't.
+- Wait a week, then decide | 0 | 0 | 1 | 0 | A week later, you can't remember why you wanted them.
 - Buy them now | 180 | 0 | 4 | 0 | New trainers. Empty wallet by the 20th.
 
 # The Credit Card Cashback | opportunity | CreditCard | flag:credit_card |

@@ -1,5 +1,5 @@
-# Mom Called From the Night Shift | neutral | Phone | dream:retire_mom |
-It's 3am. Mom calls from the hospital break room, just to hear your voice. Behind her, a machine beeps and someone shouts for a nurse.
+# Mum Called From the Night Shift | neutral | Phone | dream:retire_mom |
+It's 3am. Mum calls from the hospital break room, just to hear your voice. Behind her, a machine beeps and someone shouts for a nurse.
 - Tell her your plan to get her off nights | 0 | 0 | 4 | 0 | She laughs, then goes quiet. "Okay, baby. Okay." You can hear her smiling.
 > mom +6; flag dream_retire_mom_promise 52w
 - Tell her to get back to work | 0 | 0 | -2 | 0 | "Yes, boss." She does. She always does.

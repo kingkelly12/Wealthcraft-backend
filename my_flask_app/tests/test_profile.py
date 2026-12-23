@@ -137,3 +137,57 @@ def test_screens_work_without_the_news_table(fake_supabase, monkeypatch):
     monkeypatch.setattr(n, '_gone', False)
     assert n.news('profile').data == [] and n.news('jobs').data == []
     assert len(calls) == 1          # deleted: asked once, then left alone
+
+
+# -- picking a username after signing up ----------------------------------------------------------
+
+def _ask(fake, user_id, reason='new'):
+    fake.rows('username_prompts').append({'user_id': user_id, 'reason': reason, 'answered_at': None})
+    fake.rpc_handlers['suggest_usernames'] = lambda _fake, p_count: ['BoldOtter123', 'CalmLynx456']
+
+
+def test_nobody_is_asked_without_a_prompt(client, auth_headers, fake_supabase):
+    _create(client, auth_headers)
+    assert client.get('/api/profile/username/', headers=auth_headers).get_json()['data'] == {'reason': None}
+
+
+def test_new_player_is_asked_once(client, auth_headers, user_id, fake_supabase):
+    _create(client, auth_headers, username='LuckyMango482')
+    _ask(fake_supabase, user_id)
+    data = client.get('/api/profile/username/', headers=auth_headers).get_json()['data']
+    assert data == {'reason': 'new', 'username': 'LuckyMango482', 'ideas': ['BoldOtter123', 'CalmLynx456']}
+    # Keeping the suggested name counts as picking it.
+    assert client.put(f'/api/profile/{user_id}/', json={'username': 'LuckyMango482'}, headers=auth_headers).status_code == 200
+    assert client.get('/api/profile/username/', headers=auth_headers).get_json()['data'] == {'reason': None}
+
+
+def test_a_photo_change_does_not_answer_the_prompt(client, auth_headers, user_id, fake_supabase):
+    _create(client, auth_headers)
+    _ask(fake_supabase, user_id, 'email')
+    client.put(f'/api/profile/{user_id}/', json={'has_completed_onboarding': True}, headers=auth_headers)
+    assert client.get('/api/profile/username/', headers=auth_headers).get_json()['data']['reason'] == 'email'
+
+
+def test_a_taken_name_leaves_the_prompt_open(client, auth_headers, user_id, fake_supabase):
+    _create(client, {'Authorization': f'Bearer {make_token()}'}, username='taken')
+    _create(client, auth_headers, username='mine')
+    _ask(fake_supabase, user_id)
+    assert client.put(f'/api/profile/{user_id}/', json={'username': 'taken'}, headers=auth_headers).status_code == 400
+    assert client.get('/api/profile/username/', headers=auth_headers).get_json()['data']['reason'] == 'new'
+
+
+def test_no_ideas_still_asks(client, auth_headers, user_id, fake_supabase):
+    _create(client, auth_headers)
+    fake_supabase.rows('username_prompts').append({'user_id': user_id, 'reason': 'new', 'answered_at': None})
+    assert client.get('/api/profile/username/', headers=auth_headers).get_json()['data']['ideas'] == []
+
+
+def test_username_check(client, auth_headers, fake_supabase):
+    _create(client, {'Authorization': f'Bearer {make_token()}'}, username='taken')
+    _create(client, auth_headers, username='mine')
+    free = lambda n: client.get('/api/profile/username/check/', query_string={'name': n}, headers=auth_headers)
+    assert free('taken').get_json()['data']['free'] is False
+    assert free('mine').get_json()['data']['free'] is True
+    assert free('brand_new').get_json()['data']['free'] is True
+    assert free('no spaces').status_code == 400
+    assert client.get('/api/profile/username/check/?name=abc').status_code == 401

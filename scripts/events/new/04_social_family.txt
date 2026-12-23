@@ -105,7 +105,7 @@ Your friend's partner tells a long joke at dinner. You missed the punchline. Eve
 
 # The Long-Distance Friend | neutral | Globe | |
 Your best friend moved abroad. It's 3am their time when it's 6pm yours. Your calls are getting shorter.
-- Schedule a weekly call | 0 | 0 | 5 | 0 | Sunday 10am your time, 7am theirs. They join in bed with coffee. It's the best hour of the week.
+- Schedule a weekly call | 0 | 0 | 5 | 0 | Sunday 10am your time, 7pm theirs. You have breakfast, they have dinner. It's the best hour of the week.
 - Just send memes | 0 | 0 | -2 | 0 | The memes are good. You miss their voice. You'll call. Probably.
 
 # The Neighbour Wants to Chat | neutral | DoorOpen | |

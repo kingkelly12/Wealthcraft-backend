@@ -146,7 +146,7 @@ A trend says you should put your cash in labelled envelopes: "Groceries", "Fun",
 # The Fractional Shares App | opportunity | TrendingUp | |
 An app lets you buy a $5 slice of a famous company. Your friend owns "a tiny bit of a car company".
 - Buy a $5 slice | 5 | 0 | 3 | 0 | You now own 0.02% of a share. You check it 40 times a day. It moves 3 cents.
-- Keep your $5 | 0 | 0 | 0 | 0 | Your $5 stays a $5. Safe, if a little boring.
+- Keep your $5 | 0 | 0 | 0 | 0 | Your $5 stays $5. Safe, if a little boring.
 
 # The Meme Coin Group Chat | challenge | Coins | |
 Your cousin's group chat is all about a new meme coin with a frog on it. "It's going to the moon 🚀🐸".

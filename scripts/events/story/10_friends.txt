@@ -102,7 +102,7 @@ Your friends are going to Zanzibar for a week. $1,200 each.
 > debt 1200 24% 12m "Holiday on credit"; friends +10
 
 # The Jealous Friend | challenge | UserX | |
-You got a promotion. One friend's congratulations sounded more like an insult.
+You shared some good news. One friend's congratulations sounded more like an insult.
 - Talk to them about it | 0 | 0 | 2 | 0 | They admit they're struggling. You become closer.
 > friends +10
 - Drift away | 0 | 0 | -1 | 0 | You see them less.

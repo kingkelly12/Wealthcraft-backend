@@ -60,7 +60,7 @@ At 1am you find {kid}'s bed empty and the window open.
 > kids +3
 
 # The Graduation | opportunity | GraduationCap | kid_age:21-24, flag:kid_university |
-{kid} is graduating. Gowns, photos, a family lunch, and your mum in the front row crying.
+{kid} is graduating. Gowns, photos, a family lunch, and you in the front row, crying.
 - Celebrate properly | 150 | 0 | 8 | 0 | A lunch, a gift and a photo you'll keep forever.
 > kids +15; mom +10; unflag kid_university
 - A small lunch at home | 30 | 0 | 6 | 0 | Home-cooked, everyone together. {kid} says it's perfect.
@@ -117,8 +117,8 @@ At 1am you find {kid}'s bed empty and the window open.
 
 # Back Home After University | challenge | Home | kid_age:21-26, !kids_home |
 {kid} finished university and wants to move back home while looking for work.
-- Yes, with a plan and rent | 0 | 0 | 3 | 0 | Six months, $50 a month towards food, and a job by month four.
-> kids +10; cash 200; say "{kid} chips in $200 over the months."
+- Yes, with a plan and rent | 0 | 0 | 3 | 0 | Four months, $50 a month towards food, and then a job.
+> kids +10; cash 200; say "{kid} chips in $200 over the four months."
 - Yes, no rules | 0 | 0 | -2 | 0 | A year later {kid}'s sofa has a permanent dent.
 > kids +5; cash -600; say "A year of extra food and bills: $600."
 
@@ -134,7 +134,7 @@ You could pay an extra $200 a month on your mortgage and finish it ten years ear
 - Keep the normal payments | 0 | 0 | 0 | 0 | You keep the cash for now.
 
 # The Career Plateau | challenge | TrendingUp | job, age:35-50 |
-You've been in the same role for eight years. Younger colleagues are being promoted past you.
+You've been in the same role for what feels like forever. Younger colleagues are being promoted past you.
 - Learn new skills, ask for more | 0 | 0 | 2 | 0 | A course, a conversation, a new project.
 > 50%+boss: raise 300, say "A senior role, finally." | else: boss +5
 - Stay comfortable | 0 | 0 | 1 | 0 | Comfortable is fine. Comfortable is also how plateaus work.
@@ -145,8 +145,8 @@ A financial adviser says you should save 15% of your income for retirement. You 
 - Maybe next year | 0 | 0 | 0 | 0 | Next year is also when everyone says this.
 
 # Your Parents Need Care | emergency | Heart | age:35-50, mom>=0 |
-Mom can't live alone any more. A care home costs $500 a month. She could also move in with you.
-- She moves in with you | 0 | 0 | -2 | 0 | Mom moves in. Full house, full heart, less space.
+Mum can't live alone any more. A care home costs $500 a month. She could also move in with you.
+- She moves in with you | 0 | 0 | -2 | 0 | Mum moves in. Full house, full heart, less space.
 > mom +20; cash -200; say "An extra $200 a month in food and care."
 - Split a care home with siblings | 200 | 0 | 1 | 0 | Your share is $200 a month. You visit every Sunday.
 > mom +10

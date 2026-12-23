@@ -25,7 +25,7 @@ MAX_DREAMS = 3
 
 # key: (emoji, title, what it takes). Order is the order on the picker.
 DREAMS = {
-    'retire_mom': ('👩‍🦱', 'Retire Mom', 'A steady job and years of putting money aside'),
+    'retire_mom': ('👩‍🦱', 'Retire Mum', 'A steady job and years of putting money aside'),
     'find_love': ('❤️', 'Find your person', 'Showing up, and not being broke on every date'),
     'first_car': ('🚗', 'Your first car', 'The price, and running costs you can pay every month'),
     'own_home': ('🏡', 'A home of your own', 'A 20% deposit and a credit score banks trust'),
@@ -115,7 +115,7 @@ def save(uid, keys) -> list:
 
 # A dream that only begins with a story event: for players who picked it, that event comes soon after
 # it can (no more than every OPENER_EVERY_DAYS real days, until they say yes).
-OPENERS = {'retire_mom': "Mom Fell Asleep in Her Uniform"}
+OPENERS = {'retire_mom': "Mum Fell Asleep in Her Uniform"}
 OPENER_EVERY_DAYS = 14
 
 
@@ -196,13 +196,13 @@ def status(key, f, d) -> dict:
         if not m:
             age = f.get('age')
             if age is not None and age < mom.DREAM_FROM_AGE:
-                return {'done': False, 'progress': 0.0, 'line': f'Opens at {mom.DREAM_FROM_AGE}: Mom has years of shifts ahead'}
-            return {'done': False, 'progress': 0.0, 'line': 'Mom is still working double shifts'}
+                return {'done': False, 'progress': 0.0, 'line': f'Opens at {mom.DREAM_FROM_AGE}: Mum has years of shifts ahead'}
+            return {'done': False, 'progress': 0.0, 'line': 'Mum is still working double shifts'}
         stage = m.get('stage') or 'working'
         done = m.get('best') == 'retired'
         cov = min(1.0, float(f.get('mom_coverage') or 0))
         return {'done': done, 'progress': 1.0 if done else cov,
-                'line': 'Mom is retired' if done else f"{mom.STAGE_INFO[stage]['title']} · {round(cov * 100)}% of her month covered"}
+                'line': 'Mum is retired' if done else f"{mom.STAGE_INFO[stage]['title']} · {round(cov * 100)}% of her month covered"}
     if key == 'find_love':
         stage = (p or {}).get('stage')
         if stage in ('committed', 'engaged', 'married'):

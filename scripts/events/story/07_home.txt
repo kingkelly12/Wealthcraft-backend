@@ -6,10 +6,10 @@ Your landlord knocks at 11pm: the neighbours have complained about your music. A
 > if flag:warn_landlord: evict, cash -600, say "It's your second warning. Two weeks later there's a notice on your door: you're out, and the deposit covers 'damages'.", then "Back in Your Old Bedroom" in 1w | else: warn landlord, landlord -20, neighbours -10, say "The landlord says one more complaint and you're out."
 
 # Back in Your Old Bedroom | challenge | Home | followup, !rental |
-You've moved back in with your parents. Your old posters are still on the wall. Mom has rules.
+You've moved back in with your parents. Your old posters are still on the wall. Mum has rules.
 - Save hard for six months | 0 | 0 | 2 | 0 | No rent. You save every month and help around the house.
 > mom +10; flag saving_at_home 26w
-- Treat it like a hotel | 0 | 0 | 1 | 0 | You come home late and leave dishes. Mom keeps count.
+- Treat it like a hotel | 0 | 0 | 1 | 0 | You come home late and leave dishes. Mum keeps count.
 > mom -15
 
 # The Rent Is Late | emergency | Calendar | rental |
@@ -142,18 +142,18 @@ You want to adopt a puppy. Your lease says "no pets".
 - Get the puppy and hide it | 80 | 0 | 6 | 0 | The puppy is adorable and very, very loud.
 > flag has_pet 520w; 50%: warn landlord, landlord -15
 
-# Back at Mom's: The Rules | challenge | Home | !rental, !owner |
-Living at home, Mom says: home by midnight, help with cooking, and $50 a month "towards the house".
+# Back at Mum's: The Rules | challenge | Home | !rental, !owner |
+Living at home, Mum says: home by midnight, help with cooking, and $50 a month "towards the house".
 - Agree to the rules | 50 | 0 | 2 | 0 | You pay, cook on Sundays, and get home by midnight. Mostly.
 > mom +10
-- Argue that you're an adult | 0 | 0 | -2 | 0 | Adults pay rent, Mom says.
+- Argue that you're an adult | 0 | 0 | -2 | 0 | Adults pay rent, Mum says.
 > mom -15
 
-# Moving Out of Mom's | opportunity | Key | !rental, !owner |
-You've saved enough to move out. Mom is pretending not to be sad.
-- Move out, and visit every Sunday | 0 | 0 | 5 | 0 | Your own place. Sunday lunch with Mom. Best of both. Find a place on the Rentals screen.
+# Moving Out of Mum's | opportunity | Key | !rental, !owner |
+You've saved enough to move out. Mum is pretending not to be sad.
+- Move out, and visit every Sunday | 0 | 0 | 5 | 0 | Your own place. Sunday lunch with Mum. Best of both. Find a place on the Rentals screen.
 > mom +5
-- Stay a few more months to save more | 0 | 0 | 1 | 0 | A few more months of free rent. Mom is secretly pleased.
+- Stay a few more months to save more | 0 | 0 | 1 | 0 | A few more months of free rent. Mum is secretly pleased.
 > mom +5
 
 # The Bedsitter vs the One-Bedroom | challenge | Home | rental |
@@ -245,7 +245,7 @@ A flat 30 minutes further from town costs $120 less a month.
 You've found a hostel near college: $90 a month, four to a room.
 - Take it | 90 | 0 | 2 | 0 | Four roommates, one fan, endless noodles. Your first independence.
 > friends +5
-- Stay at home | 0 | 0 | 0 | 0 | Mom's food is better anyway.
+- Stay at home | 0 | 0 | 0 | 0 | Mum's food is better anyway.
 > mom +3
 
 # The Gated Estate Dream | opportunity | Home | rental, job |

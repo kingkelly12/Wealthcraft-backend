@@ -1,7 +1,7 @@
 """
-Retire Mom (app/game/mom.py).
+Retire Mum (app/game/mom.py).
 
-GET  /api/mom/                    Mom's Freedom: her stage, the gap, the fund, your allowance, her cover
+GET  /api/mom/                    Mum's Freedom: her stage, the gap, the fund, your allowance, her cover
 POST /api/mom/fund/   {"amount"}  put money in her fund (it's hers: it leaves your balance)
 PUT  /api/mom/allowance/ {"amount"}  what you send her every payday (0 to stop)
 PUT  /api/mom/cover/  {"on"}      health cover for her
@@ -26,7 +26,7 @@ def _run(fn, *args, status=200):
     except MomError as e:
         return jsonify({'success': False, 'error': e.code, 'message': e.message}), e.status
     except Exception as e:
-        logger.exception("Mom's Freedom failed")
+        logger.exception("Mum's Freedom failed")
         return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
 
 

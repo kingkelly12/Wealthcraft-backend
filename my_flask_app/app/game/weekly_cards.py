@@ -286,9 +286,9 @@ CARDS = [
     },
     {
         'key': 'moving_home', 'character': 'mom', 'icon': '🏠', 'category': 'home',
-        'title': 'Mom calls',
+        'title': 'Mum calls',
         'body': '"You know your old room is still here." She means it kindly. You feel it anyway.',
-        'teaser': 'Your mom is about to call 📞',
+        'teaser': 'Your mum is about to call 📞',
         'requires': 'no_rental',
         'left': {'rel': 4, 'label': 'Stay home a bit', 'outcome': 'Free food, free laundry, zero privacy. You call it "saving".', 'cash': 40, 'sanity': -2},
         'right': {'rel': -1, 'label': 'Start apartment hunting', 'outcome': 'You save 14 listings. One has a "cozy" (tiny) bedroom.', 'cash': 0, 'sanity': 2},
@@ -324,7 +324,7 @@ CARDS = [
     {
         'key': 'mom_care_package', 'icon': '📦', 'category': 'family', 'character': 'mom', 'min_rel': 70,
         'title': 'Care package',
-        'body': 'Mom sent a box: snacks, socks, $60 in a card, and a note that says "eat vegetables". You are loved.',
+        'body': 'Mum sent a box: snacks, socks, $60 in a card, and a note that says "eat vegetables". You are loved.',
         'teaser': 'Something is in the mail for you 📦',
         'left': {'label': 'Call to say thanks', 'outcome': 'You talk for an hour. She cries a bit. So do you.', 'cash': 60, 'sanity': 6, 'rel': 3},
         'right': {'label': 'Text "thx ❤️"', 'outcome': 'Efficient. She screenshots it for the family group chat.', 'cash': 60, 'sanity': 2, 'rel': -1},
@@ -332,7 +332,7 @@ CARDS = [
     {
         'key': 'mom_worried', 'icon': '📞', 'category': 'family', 'character': 'mom', 'max_rel': 30,
         'title': '4 missed calls',
-        'body': "Mom has called four times. The last voicemail just says your full name.",
+        'body': "Mum has called four times. The last voicemail just says your full name.",
         'teaser': 'Your phone is about to ring. A lot.',
         'left': {'label': 'Call her back', 'outcome': "Twenty minutes of guilt, then she asks if you're eating. You make up.", 'cash': 0, 'sanity': -2, 'rel': 12},
         'right': {'label': 'Let it ring', 'outcome': 'The silence is loud. She emails you a link about "staying connected".', 'cash': 0, 'sanity': -3, 'rel': -5},
@@ -822,19 +822,19 @@ CARDS = [
     # --- Family -----------------------------------------------------------------
     {
         'key': 'mom_recipe', 'character': 'mom', 'icon': '🍲', 'category': 'family',
-        'title': "Mom's stew recipe",
-        'body': 'Mom sends a 9-minute voice note explaining her stew recipe. Nothing is measured. "Just enough".',
-        'teaser': 'Mom is about to share a family secret 🍲',
+        'title': "Mum's stew recipe",
+        'body': 'Mum sends a 9-minute voice note explaining her stew recipe. Nothing is measured. "Just enough".',
+        'teaser': 'Mum is about to share a family secret 🍲',
         'left': {'label': 'Save it for later', 'outcome': 'It joins 30 other unplayed voice notes. She can tell.', 'cash': 0, 'sanity': -1, 'rel': -2},
         'right': {'label': 'Cook it tonight', 'outcome': 'It tastes like home. You send her a photo. She calls immediately.', 'cash': -15, 'sanity': 5, 'rel': 5},
     },
     {
         'key': 'wedding_contribution', 'character': 'mom', 'icon': '💒', 'category': 'family',
         'title': 'Wedding committee',
-        'body': "Your cousin's wedding committee is asking every family member for a $50 contribution. Mom has already told them you're in.",
+        'body': "Your cousin's wedding committee is asking every family member for a $50 contribution. Mum has already told them you're in.",
         'teaser': 'The family group chat is organising something 💒',
-        'left': {'label': "Can't this month", 'outcome': 'Mom covers for you. She will remind you at Christmas.', 'cash': 0, 'sanity': -2, 'rel': -4},
-        'right': {'label': 'Contribute', 'outcome': 'Your name is read out at the wedding. Mom beams.', 'cash': -50, 'sanity': 3, 'rel': 4},
+        'left': {'label': "Can't this month", 'outcome': 'Mum covers for you. She will remind you at Christmas.', 'cash': 0, 'sanity': -2, 'rel': -4},
+        'right': {'label': 'Contribute', 'outcome': 'Your name is read out at the wedding. Mum beams.', 'cash': -50, 'sanity': 3, 'rel': 4},
     },
     {
         'key': 'sibling_trip', 'icon': '🧒', 'category': 'family',
@@ -847,7 +847,7 @@ CARDS = [
     {
         'key': 'mom_tech_support', 'character': 'mom', 'icon': '📲', 'category': 'family',
         'title': 'Tech support',
-        'body': 'Mom says WhatsApp "has disappeared" from her phone. She is calling you about it. Right now.',
+        'body': 'Mum says WhatsApp "has disappeared" from her phone. She is calling you about it. Right now.',
         'teaser': 'Your most important client needs IT support 📲',
         'left': {'label': 'Send her a video', 'outcome': 'She does not watch the video. She calls your cousin instead.', 'cash': 0, 'sanity': 0, 'rel': -2},
         'right': {'label': 'Video call and fix it', 'outcome': 'It was in a folder. You fixed it in 40 minutes. She calls you a genius.', 'cash': 0, 'sanity': -2, 'rel': 6},
@@ -855,7 +855,7 @@ CARDS = [
     {
         'key': 'sunday_lunch', 'character': 'mom', 'icon': '🍗', 'category': 'family',
         'title': 'Sunday lunch at home',
-        'body': 'Mom is making Sunday lunch and asks if you are coming. The trip there is $12.',
+        'body': 'Mum is making Sunday lunch and asks if you are coming. The trip there is $12.',
         'teaser': 'Something good is cooking at home 🍗',
         'left': {'label': 'Not this week', 'outcome': 'She sends a photo of the food. It is a weapon.', 'cash': 0, 'sanity': -1, 'rel': -3},
         'right': {'label': 'Go home for lunch', 'outcome': 'You eat until you cannot move and leave with three containers of leftovers.', 'cash': -12, 'sanity': 6, 'rel': 5},

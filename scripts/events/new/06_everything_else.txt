@@ -84,7 +84,7 @@ You tried to trim your eyebrows yourself. Now one is surprised and one is angry.
 - Wear a hat low | 0 | 0 | -3 | 0 | You wear a beanie for two weeks. In summer. People ask if you're cold. You are not.
 
 # The Neighbour's Wi-Fi | neutral | Wifi | |
-Your internet is down. Your neighbour's Wi-Fi is called "Password Is Banana". It's not protected.
+Your internet is down. Your neighbour's Wi-Fi is called "Password Is Banana". And it is.
 - Use it, once | 0 | 0 | 2 | 0 | You check your emails and feel like a criminal. You leave a banana outside their door as thanks.
 - Wait for your own internet | 0 | 0 | -2 | 0 | Two days of no internet. You read a book. It was actually nice. You'll never admit it.
 
@@ -156,7 +156,7 @@ Your photo app just gave everyone two minutes to post a real, unfiltered picture
 # Friendship Bracelet Trading | opportunity | Sparkles | |
 You got tickets to a huge pop star's stadium tour. The fans are trading handmade friendship bracelets.
 - Make 30 bracelets | 12 | 0 | 7 | 0 | $12 of beads. You trade all 30. You come home with bracelets up to your elbow and four new best friends.
-- Go without bracelets | 0 | 0 | 2 | 0 | You get given three anyway. The fans are kind. You cry during the slow song.
+- Go without bracelets | 0 | 0 | 2 | 0 | You're given three anyway. The fans are kind. You cry during the slow song.
 
 # The Viral Recipe Tortilla Wrap | neutral | ChefHat | |
 The internet says you've been folding tortilla wraps wrong your whole life. There's a new four-square fold.

@@ -1,6 +1,6 @@
 # The Money Talk | opportunity | Wallet | stage:committed+ |
 {partner} asks how much you earn, how much you owe and what you're saving for. Nobody has ever asked you all three at once.
-- Tell {him} everything | 0 | 0 | 4 | 0 | Salary, debts, the savings goal you've never said out loud. {He} tells you {his}. It's the most romantic spreadsheet you've ever seen.
+- Tell {him} everything | 0 | 0 | 4 | 0 | Salary, debts, the savings goal you've never said out loud. {He} does the same. It's the most romantic spreadsheet you've ever seen.
 > partner +15; flag money_talk 104w
 - Change the subject | 0 | 0 | -1 | 0 | You make a joke about being "comfortably broke".
 > partner -5; say "{He} lets it go. For now."
@@ -13,10 +13,10 @@
 > partner -15
 
 # Your Mum Meets {partner} | challenge | Home | stage:committed+ |
-Mom wants to meet {partner}. She's already told the whole family group chat.
-- Bring {him} for Sunday lunch | 30 | 0 | 3 | 0 | Mom asks {him} 40 questions and loves the answers.
+Mum wants to meet {partner}. She's already told the whole family group chat.
+- Bring {him} for Sunday lunch | 30 | 0 | 3 | 0 | Mum asks {him} 40 questions and loves the answers.
 > mom +10; partner +10
-- Keep them apart a bit longer | 0 | 0 | -1 | 0 | You say "soon". Mom hears "never".
+- Keep them apart a bit longer | 0 | 0 | -1 | 0 | You say "soon". Mum hears "never".
 > mom -10
 
 # Moving In Together? | opportunity | Home | stage:committed+, !cohabiting |
@@ -77,7 +77,7 @@ Six weeks of video calls, bus tickets and falling asleep on the phone. Visiting 
 
 # The Anniversary | opportunity | Heart | stage:committed+ |
 It's your first anniversary with {partner}. {He} says "let's keep it simple". You have heard this before.
-- Plan something personal | 40 | 0 | 5 | 0 | A picnic in the spot of your first date, the same snacks, a letter. {He} cries a little.
+- Plan something personal | 40 | 0 | 5 | 0 | A picnic in the same spot as your first date, the same snacks, a letter. {He} cries a little.
 > partner +15
 - Forget until the day | 0 | 0 | -4 | 0 | You remember at 6pm. The petrol station sells flowers. Sad flowers.
 > partner -20
@@ -91,7 +91,7 @@ It's your first anniversary with {partner}. {He} says "let's keep it simple". Yo
 
 # Phone Passwords | challenge | Smartphone | stage:committed+ |
 {partner} asks for your phone password. "If you have nothing to hide, why not?"
-- Give it, and ask for {his} | 0 | 0 | 2 | 0 | You swap. Neither of you looks. That was the point.
+- Swap passwords | 0 | 0 | 2 | 0 | You swap. Neither of you looks. That was the point.
 > partner +5
 - Say privacy isn't secrecy | 0 | 0 | 1 | 0 | You explain calmly that you'd like to keep your own phone yours.
 > 60%: partner +3, say "{He} thinks about it and agrees. Trust isn't a password." | else: partner -15, flag suspicious 8w, say "{He} goes quiet. {He} now wonders what's in there."
@@ -125,7 +125,7 @@ You're pregnant. {partner} knows. Your whole life just got a new shape, and you 
 > end_pregnancy; partner +5
 
 # The Ultimatum | emergency | Hourglass | stage:committed, !cohabiting |
-Two years together. {partner} says {he} wants to know where this is going: "Marry me or let me go."
+You've been together a while. {partner} says {he} wants to know where this is going: "Marry me or let me go."
 - Say you want to marry {him} | 0 | 0 | 5 | 0 | You say it, and you mean it.
 > partner +20; then "The Ring Budget" in 2w
 - Say you're not ready | 0 | 0 | -6 | 0 | You say you need more time.

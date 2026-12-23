@@ -4,11 +4,11 @@ Life milestones the cast keeps an eye on (cast.py texts about them; the lines ar
 Close to one (NUDGE_FROM of the way there), the person who'd naturally bring it up nudges you, with a
 reply that opens the screen to do it. The week you hit one, they celebrate (and your ex sometimes notices).
 
-    emergency_fund    Mom      cash covering EMERGENCY_MONTHS of rent, loan payments and living costs
-    debt_free         Mom      paying off every loan you've had (a mortgage doesn't count)
+    emergency_fund    Mum      cash covering EMERGENCY_MONTHS of rent, loan payments and living costs
+    debt_free         Mum      paying off every loan you've had (a mortgage doesn't count)
     first_investment  Jordan   your first stocks, funds or bonds, once your emergency fund is there
-    first_home        Sam, your partner or Mom: the deposit on the cheapest home for sale
-    mom_freedom       Jordan   nearly covering Mom's month (app/game/mom.py); her own texts celebrate it
+    first_home        Sam, your partner or Mum: the deposit on the cheapest home for sale
+    mom_freedom       Jordan   nearly covering Mum's month (app/game/mom.py); her own texts celebrate it
 
 Age windows (BY_AGE): in the WINDOW_YEARS before a milestone's age, its owner nudges sooner (from
 WARM_FROM of the way there) with warmer lines that offer help (nudge_<milestone>_warm). Once the age has
@@ -38,7 +38,7 @@ HOME_DEPOSIT = Decimal('0.20')  # homes.DOWN_PAYMENT
 NUDGE_FROM = 0.7
 WARM_FROM = 0.3
 WINDOW_YEARS = 2
-# A loose age for each: most people would like to be there by then. Mom's is when she'd be 62.
+# A loose age for each: most people would like to be there by then. Mum's is when she'd be 62.
 BY_AGE = {'emergency_fund': 23, 'first_investment': 26, 'debt_free': 30, 'first_home': 35, 'mom_freedom': 35}
 NUDGE_GAP_WEEKS = 8
 IGNORES_BEFORE_QUIET = 2
@@ -82,8 +82,8 @@ def window(key, age) -> str:
 
 
 def owner(key, present):
-    """Who texts about it: for a home, whoever you live with (Sam, then your partner), else Mom."""
-    if key in ('first_investment', 'mom_freedom'):   # Mom won't push you to retire her; Jordan will
+    """Who texts about it: for a home, whoever you live with (Sam, then your partner), else Mum."""
+    if key in ('first_investment', 'mom_freedom'):   # Mum won't push you to retire her; Jordan will
         return 'bestie'
     if key == 'first_home':
         return next((c for c in ('roommate', 'partner') if c in present), 'mom')

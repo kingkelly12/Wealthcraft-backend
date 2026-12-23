@@ -29,7 +29,7 @@ Your downstairs neighbour complained to the landlord about your music. The landl
 - Hope nobody notices
 > unflag move_in_photos
 
-@ The Deposit Return
+@ The Deposit Return | just:moved_back
 - Dispute it with photos
 > if flag:move_in_photos: cash 300 | else: say "Without dated photos, the deposit scheme sides with the landlord. You get nothing back."
 - Let it go
@@ -265,7 +265,7 @@ The CEO misses "hallway collisions". Everyone must be in the office three days a
 - Hide the stain with a scarf
 > 30%: hired, say "They offer you the job anyway. Skills beat stains."
 
-@ Ghosted by an Employer | no_job
+@ Ghosted by an Employer | no_job, jobless:5
 - Send a polite follow-up
 > 20%: hired, say "Two months later they call: the internal hire left. Would you start Monday?"
 - Refresh your inbox forever
@@ -343,13 +343,13 @@ A shiny gadget, in four easy payments of $50.
 - Do it later
 > credit -10
 
-@ Credit Limit Raised
+@ Credit Limit Raised | flag:credit_card
 - Ask them to lower it
 > credit +5
 - "Just for emergencies"
 > debt 1500 24% 24m "Credit card balance"; credit -10
 
-@ Overdraft Fee
+@ Overdraft Fee | balance<50
 Your balance is -$4. The bank charges you $35 for it.
 - Call the bank
 > credit +2
@@ -391,19 +391,19 @@ An email: "ACTION REQUIRED: recertify your income plan."
 > borrow 50 30% 1m "Loan app"; flag loan_app 26w
 - Close the app
 
-@ Borrowing to Repay
+@ Borrowing to Repay | debt, balance<300
 - Borrow from the second app
 > borrow 70 30% 1m "Second loan app"; flag loan_app 26w; then "The Debt Collector's Calls" in 4w
 - Ask the first lender for more time
 > credit -5
 
-@ The Debt Collector Called Your Mum
+@ The Debt Collector Called Your Mum | debt
 - Pay it off and explain
 > mom -5; unflag loan_app
 - Change your number
 > mom -20; boss -10; crb 52w
 
-@ The CRB Listing
+@ The CRB Listing | credit<650
 - Pay it and get a clearance certificate
 > unflag crb_listed; credit +40
 - Argue that it's only $8
@@ -451,7 +451,7 @@ An email: "ACTION REQUIRED: recertify your income plan."
 - Send job links instead
 > mom -10
 
-@ Mum's Birthday
+@ A Gift for Mum
 - Pay your share
 > mom +10
 - Make her a card

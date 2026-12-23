@@ -115,7 +115,7 @@ TEXTS = [
     ('pet',
      "can I bring my dog? he's super well behaved. he's only eaten 2 sofas. lifetime 🐶",
      [_r('Pets ok, +$20 cleaning fee', "he says thank you (he's licking the screen)", extra=20, sanity=-1),
-      _r('No pets, sorry', "understood. he'll stay with my mom. she'll spoil him rotten", stars=-0.1)], ()),
+      _r('No pets, sorry', "understood. he'll stay with my mum. she'll spoil him rotten", stars=-0.1)], ()),
     ('cant_find_it',
      "I'm outside. which building is yours? they all look the same. I've walked past the same mango seller 4 times 🥭",
      [_r('Calling you now', "found it!! the mango seller and I are best friends now", sanity=-1, stars=0.2),
@@ -130,7 +130,7 @@ TEXTS = [
       _r('Sure, tag us!', None, refund=1, chance={
           'p': 0.25,
           'yes': {'boost': True, 'say': "the post went semi-viral 🔥 3 people asked for your link"},
-          'no': {'say': "the post got 11 likes. 4 were my mom"}})], ()),
+          'no': {'say': "the post got 11 likes. 4 were my mum"}})], ()),
     ('heatwave',
      "it's SO hot. is there a fan? I'm melting like ice cream in a matatu ☀️",
      [_r("Fan's in the cupboard", "FOUND IT. I love you. platonically", stars=0.1),
@@ -258,7 +258,7 @@ TEXTS = [
      [_r("Of course, great guest!", "thank you!! my profile is glowing now", stars=0.1),
       _r("I'll review after checkout", "fair. I'll make the bed extra nice then")], ()),
     ('cooking_smell',
-     "is it ok if I cook fish? I'm craving my mom's recipe but I know fish is a whole thing 🐟",
+     "is it ok if I cook fish? I'm craving my mum's recipe but I know fish is a whole thing 🐟",
      [_r('Go for it, open the window', "best meal of my trip. the flat smells like fish now, sorry 😬", late_out=True),
       _r('No fish please', "understood. I'll eat it at a restaurant and pretend")], ()),
     ('door_jam',
@@ -341,7 +341,7 @@ TEXTS_BY_KEY = {t[0]: t for t in TEXTS}
 # A listing doesn't repeat one until it has used the rest of its band (staybnb._review_text).
 REVIEWS = [
     (4.95, [
-        "Spotless. The host replied faster than my mom does.",
+        "Spotless. The host replied faster than my mum does.",
         "10/10, would cancel my own flat and move in.",
         "Felt like home, but cleaner than my home.",
         "I've already told 6 people. Book it before they do.",

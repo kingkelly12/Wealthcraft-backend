@@ -66,7 +66,7 @@ E = [
         ('Give honest feedback', '"Maybe a bit shorter?" Episode 2 is 4 hours. It is about feedback.', 0, 0, -2, 0),
         ('Leave a 5-star review', 'You are thanked by name in Episode 3. Your mum hears it. She is so proud of you, somehow.', 0, 0, 3, 0)]),
     ('The Business Opportunity', 'An old school friend you haven\'t spoken to in 6 years messages: "Hey hun!! Have you ever thought about being your own boss? 💕"', 'challenge', 'Rocket', None, [
-        ('Hear them out', 'It is a $500 starter kit of shakes. You are now "building an empire" from a garage full of shakes.', 500, 0, -6, 0),
+        ('Hear them out', 'It is a $500 starter kit of shakes. You are now "building an empire" from a garage full of powder.', 500, 0, -6, 0),
         ('"No thanks, hun 💕"', 'They reply "no worries! the offer stands 💕💕". The offer will stand forever.', 0, 0, 2, 0)]),
     ('The AI Wrote It', 'You asked an AI to write your out-of-office. It wrote a 400-word poem about rest.', 'neutral', 'Laptop', None, [
         ('Use the poem', 'Clients love it. One replies with their own poem. You have accidentally started a movement.', 0, 0, 4, 0),
@@ -188,8 +188,8 @@ E = [
     ('The Budget Spreadsheet', 'You made a budget spreadsheet with colours and formulas. It looks like a work of art.', 'opportunity', 'FileText', 'Payday', [
         ('Actually follow it', 'Month one: you find $70 of subscriptions you forgot. The spreadsheet pays for itself.', 0, 0, 3, 70),
         ('Admire it and close it', 'You open it once a month to change the colours. It is a beautiful lie.', 0, 0, -1, 0)]),
-    ('The Emergency Fund', 'A money video says you should have 3 months of costs saved "for emergencies". You have $36.', 'challenge', 'PiggyBank', 'Payday', [
-        ('Move $300 to savings', 'Your current account feels lighter. Your shoulders feel lighter too. Interesting.', 0, 0, 5, 0),
+    ('The Emergency Fund', 'A money video says you should have 3 months of costs saved "for emergencies". You have enough for three sandwiches.', 'challenge', 'PiggyBank', 'Payday', [
+        ('Start with $5 a week', 'It\'s not much. Next week it\'ll be $5 more. Your shoulders already feel lighter. Interesting.', 0, 0, 5, 0),
         ('Watch another money video', 'This one says to buy a yacht and rent it out. You don\'t have a yacht. Or a plan.', 0, 0, -2, 0)]),
     ('Payday Group Dinner', 'It\'s payday, so the group chat wants dinner at the new steakhouse. Mains start at $48.', 'neutral', 'Utensils', 'Payday', [
         ('Go big', 'Steak, dessert, a cocktail with smoke coming out of it. You leave a different person, but poorer.', 110, 0, 5, 0),
