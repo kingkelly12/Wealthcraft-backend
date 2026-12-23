@@ -689,8 +689,13 @@ def _said(fake, who='staybnb'):
 
 def _age(fake, minutes=10):
     from datetime import datetime, timedelta, timezone
+    def back(row, col):
+        if row.get(col):
+            row[col] = (datetime.fromisoformat(row[col]) - timedelta(minutes=minutes)).astimezone(timezone.utc).isoformat()
     for r in fake.rows('staybnb_weeks') + fake.rows('transactions'):
-        r['created_at'] = (datetime.fromisoformat(r['created_at']) - timedelta(minutes=minutes)).astimezone(timezone.utc).isoformat()
+        back(r, 'created_at')
+    for r in fake.rows('staybnb_listings'):
+        back(r, 'closed_at')
 
 
 def test_two_closes_at_once_sell_the_furniture_once(player, fake_supabase, user_id, balance, copied):
@@ -789,16 +794,109 @@ def test_a_checkout_that_wasnt_saved_is_finished_later(player, fake_supabase, us
     assert s['review_stars'] == fake_supabase.rows('staybnb_weeks')[0]['reviews'][0]
 
 
-def test_furniture_money_that_fails_leaves_the_listing_open(player, fake_supabase, user_id, balance, ledger):
-    _listed(fake_supabase, user_id)
+def test_furniture_money_that_fails_arrives_later_once(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    c = _stay(fake_supabase, listing, 11, status='cancelled_guest')
+    c['cancel_fee'] = 33
     before = balance['amount']
     ledger['fail'] = 'down'
-    with pytest.raises(RuntimeError):
-        staybnb.close_listing(user_id)
-    assert staybnb._listing(user_id)['status'] == 'listed'
-    ledger['fail'] = None
     staybnb.close_listing(user_id)
-    assert balance['amount'] == before + 360
+    assert listing['status'] == 'closed' and listing['owed'] == 393 and balance['amount'] == before
+    assert 'That money is delayed' in _said(fake_supabase)[-1]
+    line = staybnb.settle_week(user_id, 10)                      # too soon to try again, but it says so
+    assert line['amount'] == 0 and 'still on its way' in line['detail']
+    _age(fake_supabase)
+    line = staybnb.settle_week(user_id, 11)                      # fails again: still mentioned
+    assert line['amount'] == 0 and 'still on its way' in line['detail']
+    ledger['fail'] = None
+    _age(fake_supabase)
+    line = staybnb.settle_week(user_id, 12)
+    assert line['amount'] == 393 and line['detail'] == '+$393.00 late for the furniture you sold'
+    assert balance['amount'] == before + 393 and listing['owed'] == 0
+    _age(fake_supabase)
+    assert staybnb.settle_week(user_id, 13) is None and balance['amount'] == before + 393
+
+
+def test_a_slow_furniture_payment_that_lands_late_isnt_paid_again(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    before = balance['amount']
+    ledger['fail'] = 'down'
+    staybnb.close_listing(user_id)
+    ledger['fail'] = None
+    staybnb.BalanceService.add_balance(user_id, 360, staybnb._sale_reason(listing), category='staybnb')     # there it is
+    _age(fake_supabase)
+    assert staybnb.settle_week(user_id, 11) is None
+    assert balance['amount'] == before + 360 and listing['owed'] == 0
+
+
+def test_two_retries_at_once_pay_once(player, fake_supabase, user_id, balance, ledger, monkeypatch):
+    import copy
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    before = balance['amount']
+    ledger['fail'] = 'down'
+    staybnb.settle_week(user_id, 10)
+    _clock(fake_supabase, user_id, 11)
+    staybnb.close_listing(user_id)
+    ledger['fail'] = None
+    _age(fake_supabase)
+    rows, sales = copy.deepcopy(fake_supabase.rows('staybnb_weeks')), copy.deepcopy(staybnb._sales_owed(user_id))
+    owed = Decimal(str(rows[0]['net']))
+    # Both have looked at the ledger before either pays.
+    monkeypatch.setattr(staybnb, '_unpaid', lambda uid, r: copy.deepcopy(rows))
+    monkeypatch.setattr(staybnb, '_ledger', lambda *a: [])
+    for _ in range(2):
+        staybnb._pay_owed(user_id, rows, staybnb._nothing_late())
+        staybnb._pay_sales(user_id, sales, staybnb._nothing_late())
+    assert balance['amount'] == before + owed + 360
+
+
+def test_a_new_life_leaves_old_payouts_behind(player, fake_supabase, user_id, balance, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    ledger['fail'] = 'down'
+    staybnb.settle_week(user_id, 10)
+    _clock(fake_supabase, user_id, 11)
+    staybnb.close_listing(user_id)
+    ledger['fail'] = None
+    staybnb.clear_for_new_life(user_id)
+    _age(fake_supabase)
+    before = balance['amount']
+    assert staybnb.settle_week(user_id, 12) is None and balance['amount'] == before
+
+
+def test_closing_mentions_a_payout_that_only_just_failed(player, fake_supabase, user_id, ledger):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    ledger['fail'] = 'down'
+    staybnb.settle_week(user_id, 10)
+    ledger['fail'] = None
+    _clock(fake_supabase, user_id, 11)
+    staybnb.close_listing(user_id)
+    assert _said(fake_supabase)[-1].endswith('A late payout is still on its way.')
+
+
+def test_a_failed_lookup_at_week_end_still_has_a_line(player, fake_supabase, user_id, balance, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    _stay(fake_supabase, listing, 10, nights=3)
+    with monkeypatch.context() as m:
+        m.setattr(staybnb, 'place_of', lambda *_: 1 / 0)
+        assert 'payout delayed' in staybnb.settle_week(user_id, 10)['detail']
+        assert listing['status'] == 'listed'
+    assert staybnb.settle_week(user_id, 11)['amount'] > 0
+
+
+def test_closing_works_before_the_migration(player, fake_supabase, user_id, balance, monkeypatch):
+    _listed(fake_supabase, user_id)
+    before, real = balance['amount'], staybnb._update
+
+    def old(listing, only=None, **fields):
+        if 'owed' in fields:
+            raise RuntimeError("Could not find the 'owed' column of 'staybnb_listings' in the schema cache")
+        return real(listing, only, **fields)
+    monkeypatch.setattr(staybnb, '_update', old)
+    staybnb.close_listing(user_id)
+    assert staybnb._listing(user_id) is None and balance['amount'] == before + 360
 
 
 def test_closing_pays_what_was_still_owed(player, fake_supabase, user_id, balance, ledger):
@@ -1038,6 +1136,7 @@ def test_a_delayed_payout_outlives_its_listing(player, fake_supabase, user_id, b
         staybnb.close_listing(user_id)
         assert 'still on its way' in _said(fake_supabase)[-1]
         ledger['fail'] = None
+        _age(fake_supabase)
     else:
         ledger['fail'] = None
         staybnb.close_listing(user_id)
@@ -1131,34 +1230,61 @@ def test_a_guest_already_staying_isnt_treated_as_an_arrival(player, fake_supabas
     assert staybnb.after_week(user_id, 11)['cancelled'] == ['Wanjiru cancelled the extra nights (you keep $33)']
 
 
-def test_ill_stop_hosting_can_be_said_again_if_it_didnt_work(player, fake_supabase, user_id, ledger):
+def test_ill_stop_hosting_can_be_said_again_if_it_didnt_work(player, fake_supabase, user_id, monkeypatch):
     listing = _listed(fake_supabase, user_id)
     staybnb._strike(user_id, listing, 10)
     warn = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'landlord')
     _clock(fake_supabase, user_id, 11)
-    ledger['fail'] = 'down'
-    cast.reply(user_id, warn['id'], 'a')
+    with monkeypatch.context() as m:
+        m.setattr(staybnb, '_catch_up', _blip)
+        cast.reply(user_id, warn['id'], 'a')
     assert listing['status'] == 'listed' and warn['replied_with'] is None and warn['week'] == 11
     assert _said(fake_supabase, 'landlord')[-1] == L.LANDLORD['again']
-    ledger['fail'] = None
     cast.reply(user_id, warn['id'], 'a')
     assert listing['status'] == 'closed' and warn['replied_with'] == 'a'
     assert _said(fake_supabase, 'landlord')[-1] == L.LANDLORD['warning_stop']
 
 
-def test_a_blip_on_moving_day_still_tells_the_right_story(player, fake_supabase, user_id, balance, ledger):
+def test_a_lost_thank_you_doesnt_reopen_the_question(player, fake_supabase, user_id, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    staybnb._strike(user_id, listing, 10)
+    warn = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'landlord')
+    monkeypatch.setattr(staybnb, '_landlord_say', _blip)
+    cast.reply(user_id, warn['id'], 'a')
+    assert listing['status'] == 'closed' and warn['replied_with'] == 'a'
+
+
+def test_a_blip_on_moving_day_still_tells_the_right_story(player, fake_supabase, user_id, monkeypatch):
     listing = _listed(fake_supabase, user_id)
     listing.update(status='frozen', strikes=2, eviction_week=10)
-    ledger['fail'] = 'down'
-    with pytest.raises(RuntimeError):
-        staybnb.after_week(user_id, 10)
+    fake_supabase.rows('rental_properties').extend({'monthly_rent': r} for r in (500, 900, 1500, 2500, 4000))
     _clock(fake_supabase, user_id, 11)
-    staybnb.after_move(user_id)                                 # still down
-    assert not _said(fake_supabase) and player['credit_score'] == 700
-    ledger['fail'] = None
+    with monkeypatch.context() as m:
+        m.setattr(staybnb, '_catch_up', _blip)
+        with pytest.raises(RuntimeError):
+            staybnb.after_week(user_id, 10)
+        staybnb.after_move(user_id)                             # still down
+        assert not _said(fake_supabase) and player['credit_score'] == 700
+        assert 'references' in staybnb.rent_blocked(user_id, 4000)
     staybnb.after_move(user_id)
     assert _said(fake_supabase)[-1].startswith("📦 You've been evicted.") and player['credit_score'] == 660
     assert _said(fake_supabase, 'landlord') == [L.LANDLORD['keys']]
+
+
+def test_leaving_early_during_a_blip_is_on_record_at_once(player, fake_supabase, user_id, monkeypatch):
+    listing = _listed(fake_supabase, user_id)
+    listing.update(status='frozen', strikes=2, eviction_week=12)
+    fake_supabase.rows('rental_properties').extend({'monthly_rent': r} for r in (500, 900, 1500, 2500, 4000))
+    fake_supabase.rows('player_rentals')[0]['is_active'] = False
+    with monkeypatch.context() as m:
+        m.setattr(staybnb, '_catch_up', _blip)
+        staybnb.after_move(user_id)
+        assert listing['status'] == 'frozen' and listing['references_until_week'] == 36
+        assert 'references' in staybnb.rent_blocked(user_id, 4000)
+    _clock(fake_supabase, user_id, 14)                          # sorted out only after moving day: still "you left early"
+    staybnb.after_move(user_id)
+    assert _said(fake_supabase)[-1].startswith('📦 You moved out under notice') and listing['references_until_week'] == 36
+    assert player['credit_score'] == 660
 
 
 def test_moving_says_how_many_people_were_cancelled_not_stays(player, fake_supabase, user_id):

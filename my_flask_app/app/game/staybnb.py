@@ -216,7 +216,7 @@ def _record(uid, place):
     if not place or place['kind'] != 'rental':
         return {}
     rows = supabase.table('staybnb_listings').select('*').eq('user_id', str(uid)).eq('player_rental_id', place['id']) \
-        .eq('status', 'closed').order('closed_at', desc=True).limit(1).execute().data
+        .eq('status', 'closed').order('created_at', desc=True).limit(1).execute().data
     if not rows:
         return {}
     past = {k: rows[0].get(k) for k in ('permission', 'permission_asked_week', 'ask_halved', 'strikes', 'quiet_doubling')}
@@ -525,39 +525,36 @@ def close(uid, listing=None, reason='closed', week=None):
     listing = listing or _listing(uid)
     if not listing or listing['status'] == 'closed':
         return None
-    before = {k: listing.get(k) for k in ('status', 'closed_at', 'references_until_week')}
-    now_week = _clock_week(uid)
+    was, now_week, pays = listing['status'], _clock_week(uid), reason != 'new_life'
     left_early = False
-    if reason == 'moved' and before['status'] == 'frozen':
-        # Under notice. Once moving day has passed it's the eviction itself, finished late (a blip on the day).
+    if reason == 'moved' and was == 'frozen':
+        # Under notice. Leaving before moving day goes on record first, so an error further on can't undo it.
+        # Once moving day has passed it's the eviction itself, finished late.
         reason = 'evicted'
-        left_early = now_week <= int(listing.get('eviction_week') or now_week)
+        left_early = bool(listing.get('references_until_week')) or now_week <= int(listing.get('eviction_week') or now_week)
+        if left_early and not listing.get('references_until_week'):
+            _update(listing, references_until_week=now_week + REFERENCES_WEEKS)
+    # Everything that can fail comes before the listing closes. The weeks can be caught up twice without harm.
+    late = _nothing_late()
+    fees = resale = Decimal('0')
+    if pays:
+        if was != 'draft':
+            _catch_up(uid, listing, now_week, late)
+        fees = sum((_money(s.get('cancel_fee') or 0) for s in _stays(listing['id'], from_week=now_week, status=('cancelled_guest',))),
+                   Decimal('0'))
+        resale = _money(Decimal(str(listing.get('furnish_cost') or 0)) * FURNITURE_RESALE)
     fields = {'status': 'closed', 'closed_at': _now()}
     if reason == 'evicted':
-        fields['references_until_week'] = int(week or now_week) + REFERENCES_WEEKS
-    # Everything that has to be looked up, before anything changes: if this fails, nothing has happened yet.
-    pays = reason != 'new_life'
-    fees = sum((_money(s.get('cancel_fee') or 0) for s in _stays(listing['id'], from_week=now_week, status=('cancelled_guest',))),
-               Decimal('0')) if pays else Decimal('0')
-    resale = _money(Decimal(str(listing.get('furnish_cost') or 0)) * FURNITURE_RESALE) if pays else Decimal('0')
-    # Claim it first: of several requests closing it at once, only one sells the furniture.
-    if not _update(listing, **fields):
+        fields['references_until_week'] = listing.get('references_until_week') or int(week or now_week) + REFERENCES_WEEKS
+    # Claim it: of several requests closing it at once, only one sells the furniture. What it owes you is saved in
+    # the same step, so if the payment fails it's paid with a later week (_pay_sales).
+    if not _close_row(listing, fields, resale + fees):
         return None
-    late = _nothing_late()
-    if pays and before['status'] != 'draft':
-        try:
-            _catch_up(uid, listing, now_week, late)
-        except Exception:
-            _reopen(uid, listing, before)
-            raise
+    sold = True
     if resale + fees > 0:
-        paid = _pay(uid, resale + fees, SOLD_REASON + (' and kept the cancellation fees' if fees else ''), fields['closed_at'])
-        if paid is None:        # opening it again could sell the furniture twice
-            logger.error(f'Listing {listing["id"]} of {uid} closed, but ${resale + fees} may not have arrived')
-            resale = fees = Decimal('0')
-        elif not paid:
-            _reopen(uid, listing, before)
-            raise RuntimeError(f'the furniture money of listing {listing["id"]} was not paid')
+        sold = bool(_pay(uid, resale + fees, _sale_reason(listing)))
+        if sold:
+            _sale_paid(listing)
     gone = 0
     try:
         gone = _guests(supabase.table('staybnb_stays').update({'status': 'cancelled_host'}).eq('listing_id', listing['id'])
@@ -567,18 +564,26 @@ def close(uid, listing=None, reason='closed', week=None):
         logger.error(f'Tidying up the closed Staybnb listing of {uid} failed: {e}', exc_info=True)
     if reason == 'evicted':
         _eviction_on_record(uid)
-    if pays and before['status'] != 'draft':
-        _tell_closed(uid, reason, left_early, gone, resale, late['paid'] + fees, late['waiting'], now_week)
+    if pays and was != 'draft':
+        _tell_closed(uid, reason, left_early, gone, resale, late['paid'] + (fees if sold else 0), sold, late['waiting'], now_week)
     return float(resale)
 
 
-def _reopen(uid, listing, before):
-    """Closing didn't go through: open it again, so it can be tried again."""
+def _close_row(listing, fields, owed):
     try:
-        supabase.table('staybnb_listings').update(before).eq('id', listing['id']).execute()
-        listing.update(before)
+        return _update(listing, **fields, owed=float(owed))
     except Exception as e:
-        logger.error(f'Staybnb listing {listing["id"]} of {uid} is closed without its money: {e}', exc_info=True)
+        if "'owed'" not in str(e) and '.owed' not in str(e):
+            raise
+        logger.warning('staybnb_listings.owed is missing: run migration 20270106000000')
+        return _update(listing, **fields)
+
+
+def _sale_paid(listing):
+    try:
+        supabase.table('staybnb_listings').update({'owed': 0}).eq('id', listing['id']).execute()
+    except Exception as e:      # the ledger still shows it was paid, so it won't be paid again
+        logger.warning(f'Listing {listing["id"]} still says it owes money: {e}')
 
 
 def _guests(stays):
@@ -587,7 +592,7 @@ def _guests(stays):
     return sum(1 for s in stays if (s.get('text_effects') or {}).get('extends') not in ids)
 
 
-def _tell_closed(uid, reason, left_early, gone, resale, owed, waiting, week):
+def _tell_closed(uid, reason, left_early, gone, resale, owed, sold, waiting, week):
     """What ending the listing did, in the Staybnb thread: guests and furniture never just disappear."""
     from app.game import cast
     record = f"Credit score {EVICTION_CREDIT}, and landlords will want references for {REFERENCES_WEEKS} weeks."
@@ -598,7 +603,7 @@ def _tell_closed(uid, reason, left_early, gone, resale, owed, waiting, week):
     if gone:
         parts.append(f"{_plural(gone, 'guest')} {'was' if gone == 1 else 'were'} cancelled.")
     if resale > 0:
-        parts.append(f'The furniture sold for ${resale:,.0f}.')
+        parts.append(f'The furniture sold for ${resale:,.0f}.' + ('' if sold else ' That money is delayed and comes with a later week.'))
     if owed > 0:
         parts.append(f'You were also paid ${owed:,.2f} still owed to you.')
     if waiting:
@@ -644,20 +649,33 @@ def close_listing(uid):
 
 
 def clear_for_new_life(uid):
-    """A new life: the listing goes, and so does an old eviction (the clock starts again)."""
-    for l in supabase.table('staybnb_listings').select('*').eq('user_id', str(uid)).neq('status', 'closed').execute().data or []:
+    """A new life: the listing goes, and so do an old eviction and money still owed (the clock starts again)."""
+    uid = str(uid)
+    for l in supabase.table('staybnb_listings').select('*').eq('user_id', uid).neq('status', 'closed').execute().data or []:
         close(uid, l, reason='new_life')
-    supabase.table('staybnb_listings').update({'references_until_week': None}).eq('user_id', str(uid)).execute()
+    supabase.table('staybnb_listings').update({'references_until_week': None}).eq('user_id', uid).execute()
+    try:
+        # Payouts that never arrived belong to the old life: its week numbers come round again in the new one.
+        for r in _unpaid(uid, supabase.table('staybnb_weeks').select('*').eq('user_id', uid)
+                         .order('created_at', desc=True).limit(CATCH_UP_WEEKS * 3).execute().data or []):
+            supabase.table('staybnb_weeks').update({'net': 0}).eq('listing_id', r['listing_id']).eq('week', r['week']).execute()
+        supabase.table('staybnb_listings').update({'owed': 0}).eq('user_id', uid).execute()
+    except Exception as e:      # the new life starts either way
+        logger.error(f'Dropping the old Staybnb payouts of {uid} failed: {e}', exc_info=True)
 
 
 def rent_blocked(uid, monthly_rent):
     """After an eviction, landlords want references for a while: the dearer rentals say no. A message, or None."""
     uid = str(uid)
     after_move(uid)     # just left a place under notice? That goes on your record before the next landlord looks
-    rows = supabase.table('staybnb_listings').select('references_until_week').eq('user_id', uid) \
-        .not_.is_('references_until_week', 'null').execute().data or []
-    until = max((int(r['references_until_week']) for r in rows), default=0)
-    if not until or _clock_week(uid) >= until:
+    rows = supabase.table('staybnb_listings').select('references_until_week, status').eq('user_id', uid).execute().data or []
+    until = max((int(r.get('references_until_week') or 0) for r in rows), default=0)
+    evicting = any(r.get('status') == 'frozen' for r in rows)      # on your way out, and the record isn't written yet
+    if not until and not evicting:
+        return None
+    week = _clock_week(uid)
+    until = max(until, week + REFERENCES_WEEKS) if evicting else until
+    if week >= until:
         return None
     rents = sorted(int(r['monthly_rent']) for r in supabase.table('rental_properties').select('monthly_rent').execute().data or [])
     if not rents:
@@ -737,12 +755,28 @@ def _add_effects(stay_id, fx):
 # Money that must arrive exactly once. adjust_balance moves it and writes its transactions row in one step, so the
 # ledger says whether a payment that failed on our side went through after all.
 
-def _ledger(uid, since):
-    return supabase.table('transactions').select('description, created_at').eq('user_id', uid).eq('category', 'staybnb') \
-        .gte('created_at', since.isoformat()).limit(1000).execute().data or []
+# Each payment carries its listing's reference, so it can't be mistaken for another listing's (or another life's).
+
+def _ref(listing_id):
+    return str(listing_id).replace('-', '')[:6].upper()
 
 
-def _pay(uid, amount, reason, since):
+def _week_reason(row):
+    return f"Staybnb: week {row['week']} · ref {_ref(row['listing_id'])}"
+
+
+def _sale_reason(listing):
+    return f"{SOLD_REASON} · ref {_ref(listing['id'])}"
+
+
+def _ledger(uid, reasons):
+    """[(reason, when)] of the payments made for any of these reasons, newest first."""
+    rows = supabase.table('transactions').select('description, created_at').eq('user_id', uid).eq('category', 'staybnb') \
+        .in_('description', sorted(set(reasons))).order('created_at', desc=True).limit(1000).execute().data or []
+    return [(t.get('description'), _time(t.get('created_at'))) for t in rows]
+
+
+def _pay(uid, amount, reason):
     """Pay it. True if it arrived (even if the answer got lost on the way), False if it didn't,
     None if there's no telling right now."""
     try:
@@ -751,47 +785,90 @@ def _pay(uid, amount, reason, since):
     except Exception as e:
         logger.error(f'Staybnb payment to {uid} failed ({reason}): {e}', exc_info=True)
     try:
-        since = (_time(since) or datetime.now(timezone.utc)) - timedelta(minutes=1)    # (our clock and the database's differ a little)
-        return any(t.get('description') == reason for t in _ledger(uid, since))
+        return bool(_ledger(uid, [reason]))
     except Exception as e:
         logger.error(f'Could not check the ledger of {uid} for "{reason}": {e}')
         return None
 
 
-def _week_reason(week):
-    return f'Staybnb: week {week}'
-
-
 def _nothing_late():
     """What a catch-up did. Filled in as it goes, so money that moved is counted even if a later step fails."""
-    return {'paid': Decimal('0'), 'weeks': [], 'sanity': 0, 'waiting': False}
+    return {'paid': Decimal('0'), 'weeks': [], 'sanity': 0, 'waiting': False, 'sales': Decimal('0')}
 
 
-def _unpaid(uid, rows, grace=PAY_GRACE):
-    """The settled weeks among `rows` whose money never arrived, by the ledger."""
-    now = datetime.now(timezone.utc)
+def _unpaid(uid, rows):
+    """The settled weeks among `rows` whose money hasn't arrived, by the ledger."""
     due = [(r, _time(r.get('created_at'))) for r in rows if float(r.get('net') or 0) > 0]
-    due = [(r, t) for r, t in due if t and now - t >= grace]
+    due = [(r, t) for r, t in due if t]
     if not due:
         return []
-    ledger = [(t.get('description'), _time(t.get('created_at'))) for t in _ledger(uid, min(t for _, t in due) - timedelta(minutes=1))]
+    ledger = _ledger(uid, [x for r, _ in due for x in (_week_reason(r), f"Staybnb: week {r['week']}")] + ['Staybnb: this week'])
 
     def arrived(r, at):
-        # 'Staybnb: this week' is how weeks settled before late payments existed were labelled.
-        return any(when and when >= at - timedelta(minutes=1)
-                   and (what == _week_reason(r['week']) or (what == 'Staybnb: this week' and when <= at + timedelta(minutes=10)))
+        # The last two are how weeks were labelled before payments carried a reference.
+        return any(what == _week_reason(r) or (when and when >= at - timedelta(minutes=1) and (
+                       what == f"Staybnb: week {r['week']}" or (what == 'Staybnb: this week' and when <= at + timedelta(minutes=10))))
                    for what, when in ledger)
     return [r for r, at in due if not arrived(r, at)]
 
 
+def _too_soon(stamp):
+    """A payment tried this recently may still be going through."""
+    at = _time(stamp)
+    return at is not None and datetime.now(timezone.utc) - at < PAY_GRACE
+
+
 def _pay_owed(uid, rows, late):
-    """Settled weeks whose money never arrived are paid now."""
-    for r in _unpaid(uid, rows):
-        if _pay(uid, _money(r['net']), _week_reason(r['week']), r['created_at']):
-            late['paid'] += _money(r['net'])
-            late['weeks'].append(int(r['week']))
-        else:
-            late['waiting'] = True
+    """Settled weeks whose money never arrived are paid now. Never raises: they stay owed, for a later week."""
+    try:
+        for r in _unpaid(uid, rows):
+            if _too_soon(r['created_at']):
+                late['waiting'] = True
+                continue
+            # Claim the retry by moving the row's time on: of two requests at once, only one pays.
+            if not supabase.table('staybnb_weeks').update({'created_at': _now()}).eq('listing_id', r['listing_id']) \
+                    .eq('week', r['week']).eq('created_at', r['created_at']).execute().data:
+                continue        # the other request has it
+            if _pay(uid, _money(r['net']), _week_reason(r)):
+                late['paid'] += _money(r['net'])
+                late['weeks'].append(int(r['week']))
+            else:
+                late['waiting'] = True
+    except Exception as e:
+        logger.error(f'Late Staybnb payouts of {uid} failed: {e}', exc_info=True)
+
+
+def _sales_owed(uid):
+    """Closed listings whose furniture money hasn't arrived."""
+    try:
+        return supabase.table('staybnb_listings').select('*').eq('user_id', uid).eq('status', 'closed').gt('owed', 0).execute().data or []
+    except Exception as e:
+        logger.warning(f'Reading what Staybnb still owes {uid} failed (migration 20270106000000?): {e}')
+        return []
+
+
+def _pay_sales(uid, listings, late):
+    """Furniture money that never arrived is paid now, the same way."""
+    try:
+        for l in listings:
+            if _ledger(uid, [_sale_reason(l)]):
+                _sale_paid(l)
+                continue
+            if _too_soon(l['closed_at']):
+                late['waiting'] = True
+                continue
+            if not supabase.table('staybnb_listings').update({'closed_at': _now()}).eq('id', l['id']) \
+                    .eq('closed_at', l['closed_at']).gt('owed', 0).execute().data:
+                continue
+            amount = _money(l['owed'])
+            if _pay(uid, amount, _sale_reason(l)):
+                late['paid'] += amount
+                late['sales'] += amount
+                _sale_paid(l)
+            else:
+                late['waiting'] = True
+    except Exception as e:
+        logger.error(f'Late Staybnb furniture money of {uid} failed: {e}', exc_info=True)
 
 
 def _week_rows(uid, week):
@@ -840,24 +917,34 @@ def settle_week(uid, week):
         except Exception as e:
             logger.error(f'Reading the Staybnb weeks of {uid} failed: {e}', exc_info=True)
             return None
-    (listing, _), rows = parallel(lambda: current(uid), settled)      # at once: most players host nothing
+
+    def host():
+        """(listing, did the look-up work)"""
+        try:
+            return current(uid)[0], True
+        except Exception as e:
+            logger.error(f'Looking up the Staybnb listing of {uid} failed: {e}', exc_info=True)
+        try:
+            return _listing(uid), False
+        except Exception:
+            return None, False
+    (listing, found), rows, sales = parallel(host, settled, lambda: _sales_owed(uid))      # at once: most players host nothing
     late = _nothing_late()
     hosting_now = bool(listing) and listing['status'] != 'draft'
     here = [r for r in rows or [] if hosting_now and str(r['listing_id']) == str(listing['id'])]
     done = next((r for r in here if int(r['week']) == week), None)
     if done:
         return _line(done, listing)
-    try:        # a payout that was still on its way when its listing closed
-        _pay_owed(uid, [r for r in rows or [] if r not in here], late)
-    except Exception as e:
-        logger.error(f'Late Staybnb payouts of {uid} failed: {e}', exc_info=True)
+    # Money still on its way when its listing closed.
+    _pay_owed(uid, [r for r in rows or [] if r not in here], late)
+    _pay_sales(uid, sales, late)
     line = {'label': '🛏️ Staybnb', 'detail': '', 'amount': 0.0, 'sanity': 0, 'nights': 0, 'revenue': 0.0}
     if not hosting_now:
-        return _with_late(line, late, Decimal('0'), True) if late['paid'] else None
+        return _with_late(line, late, Decimal('0'), True) if late['paid'] or late['waiting'] else None
     row, moved, arrived = None, Decimal('0'), False
     try:
-        if rows is None:
-            raise RuntimeError('no telling which weeks are settled')
+        if rows is None or not found:
+            raise RuntimeError('no telling where they live or which weeks are settled')
         _expire_texts(uid, week)
         stays = _stays(listing['id'], from_week=week - CATCH_UP_WEEKS - 3, to_week=week)
         try:
@@ -880,8 +967,11 @@ def _with_late(line, late, moved, arrived):
         parts.append('payout delayed, it comes with a later week')
     if late['weeks']:
         weeks = sorted(set(late['weeks']))
-        parts.append(f"{'+' if late['paid'] >= 0 else '−'}${abs(late['paid']):,.2f} late from week{'s' if len(weeks) > 1 else ''} "
+        week_money = late['paid'] - late['sales']
+        parts.append(f"{'+' if week_money >= 0 else '−'}${abs(week_money):,.2f} late from week{'s' if len(weeks) > 1 else ''} "
                      f"{', '.join(str(w) for w in weeks)}")
+    if late['sales']:
+        parts.append(f"+${late['sales']:,.2f} late for the furniture you sold")
     if late['waiting'] and arrived:
         parts.append('an older payout is still on its way')
     return {**line, 'detail': ' · '.join(p for p in parts if p), 'amount': float(moved + late['paid']),
@@ -965,10 +1055,10 @@ def _settle_one(uid, listing, week, stays=None):
         raise
     arrived = True
     if net > 0:
-        arrived = bool(_pay(uid, net, _week_reason(week), row['created_at']))     # unknown: the ledger settles it next week
+        arrived = bool(_pay(uid, net, _week_reason(row)))     # unknown: the ledger settles it next week
     elif net < 0:
         try:
-            taken = BalanceService.try_subtract(uid, -net, _week_reason(week), category='staybnb')
+            taken = BalanceService.try_subtract(uid, -net, _week_reason(row), category='staybnb')
         except Exception as e:
             logger.error(f'Staybnb costs of {uid} for week {week} failed: {e}', exc_info=True)
             taken = False
@@ -1143,10 +1233,10 @@ def apply_reply(uid, msg, option, auto=False):
     if 'landlord' in fx:
         try:
             _landlord_choice(uid, fx['landlord'], fx.get('listing'), msg.get('created_at'))
-        except Exception as e:      # nothing happened: ask again, with a week more to answer
+        except Exception as e:      # nothing changed: the question opens again, with a week more to answer
             logger.error(f'Landlord answer {fx["landlord"]} of {uid} failed: {e}', exc_info=True)
-            _landlord_say(uid, L.LANDLORD['again'])
             supabase.table('cast_messages').update({'replied_with': None, 'week': _clock_week(uid)}).eq('id', msg.get('id')).execute()
+            _landlord_say(uid, L.LANDLORD['again'])
         return
     stay_id = fx.pop('stay', None)
     guest = fx.pop('guest', None) or 'Your guest'
@@ -1229,6 +1319,14 @@ def _landlord_say(uid, body, week=None, replies=None):
     cast.send(uid, 'landlord', body, week=week, replies=replies, push_due_at=datetime.now(timezone.utc) + cast.PUSH_DELAY)
 
 
+def _landlord_answer_back(uid, line):
+    """What you decided already happened: a text that fails mustn't look like it didn't."""
+    try:
+        _landlord_say(uid, L.LANDLORD[line])
+    except Exception as e:
+        logger.warning(f'Landlord text {line} for {uid} failed: {e}')
+
+
 def _landlord_answers(uid, listing, place, rng):
     odds = APPROVAL_ODDS.get(place['property_type'], PREMIUM_ODDS) * (0.5 if listing.get('ask_halved') else 1)
     week = _clock_week(uid)
@@ -1277,16 +1375,16 @@ def _landlord_choice(uid, choice, listing_id=None, sent_at=None):
         return
     if choice != 'stop' and listing['permission'] in ('approved', 'owner'):    # settled since: nothing to ask or hide
         if choice == 'ask':
-            _landlord_say(uid, L.LANDLORD['already_yes'])
+            _landlord_answer_back(uid, 'already_yes')
         return
     if choice == 'stop':
         close(uid, listing)
-        _landlord_say(uid, L.LANDLORD['warning_stop'])
+        _landlord_answer_back(uid, 'warning_stop')
     elif choice == 'ask':
         # (a request that's already in keeps its place)
         _update(listing, status='paused', ask_halved=True,
                 **({} if listing['permission'] == 'pending' else {'permission': 'pending', 'permission_asked_week': _clock_week(uid)}))
-        _landlord_say(uid, L.LANDLORD['warning_ask'])
+        _landlord_answer_back(uid, 'warning_ask')
     else:
         _update(listing, quiet_doubling=True)
 
@@ -1336,7 +1434,7 @@ def month(uid, summ, week):
 def _on_the_way(uid, rows):
     """{week: amount} settled but not arrived yet. {} when there's no telling."""
     try:
-        return {int(r['week']): float(r['net']) for r in _unpaid(uid, rows, grace=timedelta(0))}
+        return {int(r['week']): float(r['net']) for r in _unpaid(uid, rows)}
     except Exception as e:
         logger.warning(f'Could not check the Staybnb payouts of {uid}: {e}')
         return {}

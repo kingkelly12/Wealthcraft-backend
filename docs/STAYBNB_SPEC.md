@@ -283,7 +283,9 @@ sanity   = DIY turnovers × −2 (sofa −3), at most −6 · plus guest-text ef
 - One row goes to `staybnb_weeks`, unique per (listing, week), so settling twice does nothing.
 - The row is saved before the money moves. A payment that fails shows "payout delayed" and is retried with the next weeks (up to 4), after checking the transactions ledger so it's never paid twice. A week that couldn't be settled at all is settled with the next one.
 - An unpaid week is still retried after its listing has closed. Until it arrives, the app and the statement say it's on its way.
-- Closing looks everything up before it changes anything. If the money can't be sent, the listing opens again.
+- Closing looks everything up before it changes anything. What the sale owes the player is saved on the listing (`owed`) in the same step that closes it, so a payment that fails arrives with a later week.
+- Every payment carries its listing's reference (`Staybnb: week 10 · ref 3F9A1C`), which is how a retry knows whether it already arrived. A retry is claimed first and waits 2 minutes, so two requests can't both pay.
+- A new life drops money still owed from the old one.
 - A loss takes only what the player has, and the receipt shows that amount.
 - **The week receipt** gains a Staybnb line: "🛏️ Staybnb: 5 nights · +$212 (2 guests, ⭐ 4.8)". It's included in `totals.cash` and `totals.sanity`.
 - **A dead week** says so honestly: "🛏️ Staybnb: no guests this week (rainy season)".
