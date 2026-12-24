@@ -105,12 +105,11 @@ def test_custom_goals_still_cannot_be_met(job):
     assert job._criterion_met({'metric': 'custom', 'comparison': 'greater_than', 'target': 0}, {'custom': 5}) == (False, None)
 
 
-def test_mission_income_multiplier_applies_to_payday(job, fake_supabase, balance, monkeypatch):
-    monkeypatch.setattr('app.game.careers.add_month_worked', lambda *a, **k: None, raising=False)
+def test_mission_income_multiplier_applies_to_payday(job, fake_supabase, balance):
+    fake_supabase.rows('profiles').append({'user_id': 'u-1', 'monthly_income': 0, 'base_monthly_income': 0, 'credit_score': 650})
     fake_supabase.rows('jobs').append({'id': 'j1', 'user_id': 'u-1', 'salary': 36000, 'is_current': True, 'kind': 'job'})
     fake_supabase.rows('player_mission_progress').append(
         {'player_id': 'u-1', 'is_active': True, 'constraints_applied': {'income_multiplier': 0.8, 'expense_multiplier': 1.2}})
-    summaries = {}
-    job._pay_salaries(job._Scope(only_user='u-1'), {'u-1': {'base_monthly_income': 0}},
-                      lambda uid: summaries.setdefault(uid, job._MonthSummary()))
-    assert balance['amount'] == Decimal('2400.00')     # 3000 * 80%
+    # Living costs come out of it too: the salary line is what the mission changes.
+    month = job.process_month_for_user('u-1', missions=False)
+    assert next(l for l in month['lines'] if l['label'] == 'Salary')['amount'] == 2400.0     # 3000 * 80%

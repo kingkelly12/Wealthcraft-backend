@@ -382,9 +382,12 @@ def _recalc(uid):
 
 # --- the month ---------------------------------------------------------------------------
 
-def run_month(uid, summ, rng=random) -> None:
-    """Upkeep on every home; rent from homes you let out; value growth on game months."""
-    for h in owned(uid):
+def run_month(uid, summ, rng=random, rows=None, save=lambda name, fn: fn()) -> None:
+    """
+    Upkeep on every home; rent from homes you let out; value growth on game months.
+    rows: owned(uid), if already read. save(name, fn): how to store a home's new value (payday does it in the background).
+    """
+    for h in rows if rows is not None else owned(uid):
         listing = h.get('home') or {}
         name = listing.get('name') or 'Home'
         if not h.get('lives_in'):
@@ -402,4 +405,5 @@ def run_month(uid, summ, rng=random) -> None:
                 summ.missed(total, f"Missed upkeep: {name}", f"⚠️ Missed upkeep on {name} (${total:,.2f})", note=note)
         value, held = economy.appreciate({'value': h.get('current_value'), 'purchase_price': h.get('purchase_price'),
                                           'months_held': h.get('months_held')})
-        supabase.table('player_homes').update({'current_value': float(value), 'months_held': held}).eq('id', h['id']).execute()
+        save(name, lambda row_id=h['id'], new={'current_value': float(value), 'months_held': held}:
+             supabase.table('player_homes').update(new).eq('id', row_id).execute())

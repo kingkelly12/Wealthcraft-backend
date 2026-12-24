@@ -15,11 +15,12 @@ import copy
 import re
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app import supabase
 from app.game import startup_engine as E
+from app.utils.perf import parallel
 from app.game import startup_lines as L
 from app.services.balance_service import BalanceService
 
@@ -30,6 +31,7 @@ MIN_MONEY_IN = 1000
 TEXT_OPEN_WEEKS = 4
 NO_REPLY_MORALE = -3
 OFFER_WEEKS = 3
+ROUND_GRACE = timedelta(hours=2)     # a backer round whose time is up is finished within this
 TERM_SHEET_WEEKS = 2
 TIP_AFTER_WEEKS = 4
 TIP_EVERY_WEEKS = 8
@@ -502,7 +504,7 @@ def _diligence(row, s):
     """What a buyer checks while a sale closes (section 27.1): [{key, label, ok}], and the risk it fails."""
     c = s.get('closing') or {}
     week = int(s.get('week') or 0)
-    investors = any(h.get('kind') == 'preferred' for h in row.get('holders') or [])
+    investors = E.has_investors(row.get('holders'))
     ok = {
         'books': not investors or not int(s.get('spin_debt') or 0),
         'loose': not [w for w in s.get('ignored') or [] if int(w) >= week - 13],
@@ -553,6 +555,16 @@ def _big_view(s):
     share = E.big_share(s)
     return {'name': b['name'], 'share': round(share, 3), 'month': round(float(b['week_rev']) * E.WPM, 2),
             'renewal_week': b.get('renewal'), 'warning': share >= .25}
+
+
+def _backers_view(uid, row):
+    """Raising from players. None if it can't be read (the rest of the screen still opens)."""
+    try:
+        from app.game import backers
+        return backers.founder_view(uid, row)
+    except Exception as e:
+        logger.warning(f'Backer rounds of {uid} not read: {e}')
+        return None
 
 
 def view(uid, deck=None):
@@ -607,7 +619,7 @@ def view(uid, deck=None):
             'cofounder': row.get('cofounder'),
             'founder_salary': float(s.get('founder_salary') or 0), 'salary_normal': SALARY_NORMAL[s['stage']],
             'topup_month': float(s.get('topup_month') or 0),
-            'investor_confidence': round(_level(s, 'conf')) if len(holders) > 1 and any(h.get('kind') == 'preferred' for h in holders) else None,
+            'investor_confidence': round(_level(s, 'conf')) if E.has_investors(holders) else None,
             'funding': {'rounds': row.get('rounds') or [], 'next': r and E.ROUND_LABEL[r], 'next_key': r, 'why_not': why_not,
                         'raising': s.get('raising') and {**s['raising'], 'label': E.ROUND_LABEL.get(s['raising']['round'])}, 'climate': cl, 'climate_line': CLIMATE_LINE[cl],
                         'hot_sector': E.SECTORS[hot]['label'], 'is_hot': hot == row['sector']},
@@ -619,6 +631,7 @@ def view(uid, deck=None):
             'team_buyout': None if closing else (lambda p: p and {'price': p, 'you_get': round(founder_take(row, p)[0], 2)})(E.team_buyout_price(s)),
             'can_pivot': pivot_ok, 'pivots': int(s.get('pivots') or 0),
             'celebrate': s.get('celebrate') or [],
+            'backers': _backers_view(uid, row),
             'closing': _closing_view(row, s, week), 'default_alive': _alive_view(s, team, power, plan), 'big_customer': _big_view(s),
         },
         'earnout': _earnout_view(uid),
@@ -1251,7 +1264,7 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
             _badge(uid, ev, row['name'], week)
 
     # Investor confidence moves once a month with growth.
-    if any(h.get('kind') == 'preferred' for h in row.get('holders') or []) and week % 4 == 0:
+    if E.has_investors(row.get('holders')) and week % 4 == 0:
         g = E.growth_13(s)
         s['conf'] = max(0, min(100, _level(s, 'conf') + (5 if g > .15 else -8 if g < 0 else 0)
                                - (5 if float(s.get('founder_salary') or 0) > SALARY_NORMAL[s['stage']] else 0)))
@@ -1338,6 +1351,12 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
     except Exception as e:      # the week is saved: tried again next week (the closing is still on the company)
         logger.error(f'Closing the sale of {row["id"]} for {uid} failed: {e}', exc_info=True)
         sold = None
+    if E.backer_holders(row.get('holders') or []):
+        try:
+            from app.game import backers
+            backers.mark(row)
+        except Exception as e:
+            logger.warning(f"Stakes in {row['id']} not revalued: {e}")
     line = _line(row, wk)
     line['amount'] = float(personal)
     if sold:
@@ -1659,6 +1678,7 @@ def start_raise(uid, size='standard'):
     s = row['state']
     if s.get('closing'):
         raise StartupError('CLOSING', "You agreed not to raise while the sale closes.")
+    _no_round(row, 'Let that round finish first.')
     r, why = E.can_raise(s, row['mode'])
     if r is None:
         raise StartupError('CANT_RAISE', why)
@@ -1708,7 +1728,7 @@ def _sign(uid, row, o):
 # --- offers ---------------------------------------------------------------------------------------
 
 def _offers_week(uid, row, s, team, ctx, rng, offers, week):
-    if s.get('closing') or any(o['kind'] in ('acquisition', 'steady', 'retrade') for o in offers):
+    if s.get('closing') or round_open(s) or any(o['kind'] in ('acquisition', 'steady', 'retrade') for o in offers):
         return
     if rng.random() < E.offer_chance(s, ctx):
         price = E.price_offer(s, team, ctx, rng)
@@ -1827,7 +1847,7 @@ def _crunch(uid, row, s, team, rng, week):
     power = _power(row)
     gross, parts = E.burn_parts(s, team, power)
     burn = sum(parts.values())
-    has_investors = any(h.get('kind') == 'preferred' for h in row.get('holders') or [])
+    has_investors = E.has_investors(row.get('holders'))
     bridge = has_investors and _level(s, 'conf') >= 40 and float(s.get('debt') or 0) < 3 * burn * E.WPM * 2
     acq = E.acquihire_possible(s, team)
     return {
@@ -2075,6 +2095,8 @@ def set_salary(uid, monthly):
     row = _need(uid)
     s = row['state']
     s['founder_salary'] = float(min(50_000, int(_amount(monthly or 0, 'a salary'))))
+    if E.backer_holders(row.get('holders') or []) and s['founder_salary'] > SALARY_NORMAL[s['stage']]:
+        raise StartupError('TOO_MUCH', f"Players backed this company, so your salary stays normal: up to ${SALARY_NORMAL[s['stage']]:,} a month.")
     _save(row, state=s)
     over = s['founder_salary'] > SALARY_NORMAL[s['stage']]
     return {'said': "Investors will frown at that salary." if over else 'Salary set.', **view(uid)}
@@ -2099,7 +2121,7 @@ def set_mode(uid, mode):
     if mode == 'full' and _has_job(uid):
         raise StartupError('HAS_JOB', 'Quit your job first (in Jobs). Going full-time means no salary.')
     s = row['state']
-    if mode == 'side' and any(h.get('kind') == 'preferred' for h in row.get('holders') or []):
+    if mode == 'side' and E.has_investors(row.get('holders')):
         s['conf'] = max(0, _level(s, 'conf') - 15)
     plan = _plan(row)
     if mode == 'side':
@@ -2144,6 +2166,7 @@ def pivot(uid, idea_index):
     s = row['state']
     if s.get('closing'):
         raise StartupError('CLOSING', "You can't pivot while a sale closes.")
+    _no_round(row, "You can't change the idea people are backing.")
     if s['stage'] not in ('build', 'fit'):
         raise StartupError('TOO_LATE', 'You can pivot before Grow. After that, you have a business to run.')
     if int(s.get('pivots') or 0) >= 2:
@@ -2227,6 +2250,19 @@ def _pay_ending(uid, row, amount, reason):
         raise
 
 
+def _backers_get(row, pay):
+    return {h['key']: pay.get(h['key'], 0.0) for h in E.backer_holders(row.get('holders') or [])}
+
+
+def _tell_backers(row):
+    """The ending is saved: pay the players who backed it. It never undoes or holds up the ending."""
+    if not row['state'].get('backer_round') and not E.backer_holders(row.get('holders') or []):
+        return
+    from app.game import backers
+    ended = dict(row)                   # as it is now: the request goes on with `row`
+    backers._later(lambda: backers.company_ended(ended))        # in the background; backers.tick() pays any it misses
+
+
 def _drop_questions(uid):
     """The company is gone, and so are its unanswered texts: they mustn't wait on (or count against) the next one."""
     try:
@@ -2249,6 +2285,8 @@ def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=
     later = _earnout_split(row, earnout)[1] if earnout else 0.0
     you_got = _pay_ending(uid, row, mine, f"Sale of {row['name']}")
     _drop_questions(uid)
+    # Players who backed it are paid on the cash price: an earn-out is the founder's own bet.
+    backers = _backers_get(row, pay if not earnout else founder_take(row, price)[1])
     invested = sum(float(h.get('invested') or 0) for h in row.get('holders') or [])
     tax = _money(you_got * TAX_RATE)
     label = {'acquihire': 'acqui-hired', 'team': 'sold to your team'}.get(kind, 'sold')
@@ -2257,7 +2295,7 @@ def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=
             f"{row['name']} {label} for {fmt(price)}. You got {fmt(you_got)}.")
     outcome = {'kind': 'acquihire' if kind == 'acquihire' else 'sold', 'price': paid_now, 'buyer': buyer,
                'you_got': float(you_got), 'tax': float(tax), 'week': week, 'put_in': float(row['state'].get('put_in') or 0),
-               'investors_put_in': invested, 'waterfall': pay, 'headline': head,
+               'investors_put_in': invested, 'waterfall': pay, 'backers': backers, 'headline': head,
                'earnout': earnout and {**earnout, 'you_get_later': round(later, 2)}}
     s = row['state']
     s['closing'] = None
@@ -2267,6 +2305,7 @@ def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=
     if kind != 'acquihire':
         _badge(uid, 'exit', row['name'], week)
     _save(row, lock=False, status='sold', closed_week=week, outcome=outcome, state=s, offers=[])
+    _tell_backers(row)
     _record(uid, row, outcome)
     if kind == 'acquihire':
         _acquihire_job(uid, buyer)
@@ -2358,6 +2397,17 @@ def post_mortem(row):
     return lines[:3]
 
 
+def _latest(row):
+    """The company's state and cap table as saved now. Once it's claimed nothing else can change them."""
+    try:
+        now = supabase.table('startups').select('state, holders').eq('id', row['id']).limit(1).execute().data
+        if now:
+            row.update(state=now[0]['state'], holders=now[0]['holders'])
+    except Exception as e:          # its ending is worked out from what was read before
+        logger.warning(f"Re-reading {row['id']} as it closes failed: {e}")
+    return row['state']
+
+
 def close(uid, reason='shutdown', row=None, week=None):
     """Shut the company down. What's left in its account goes to investors first, then to shareholders."""
     uid = str(uid)
@@ -2365,21 +2415,27 @@ def close(uid, reason='shutdown', row=None, week=None):
     week = week or _clock_week(uid)
     s = row['state']
     _claim(row, 'closed', week, lock=reason != 'new_life')
-    left = max(0.0, float(s.get('cash') or 0)) if reason == 'shutdown' else 0.0
-    mine = E.waterfall(left, row.get('holders') or [], float(s.get('debt') or 0), _vested(row)).get('founder', 0) if left else 0
+    if reason == 'new_life':        # (claimed without the lock: a backer round may have landed since `row` was read)
+        s = _latest(row)
+    # A founder's new life keeps nothing, but the players who backed them still get what's left.
+    wound_up = reason in ('shutdown', 'idle')
+    left = max(0.0, float(s.get('cash') or 0))
+    pay = E.waterfall(left, row.get('holders') or [], float(s.get('debt') or 0), _vested(row)) if left else {}
+    mine = pay.get('founder', 0) if wound_up else 0
     you_got = _pay_ending(uid, row, mine, f"What was left of {row['name']}") if mine else Decimal('0')
     _drop_questions(uid)
-    lessons = post_mortem(row) if reason == 'shutdown' else []
-    outcome = {'kind': 'shutdown' if reason == 'shutdown' else reason, 'price': 0, 'you_got': float(you_got), 'week': week,
+    lessons = post_mortem(row) if wound_up else []
+    outcome = {'kind': 'shutdown' if wound_up else reason, 'backers': _backers_get(row, pay), 'price': 0, 'you_got': float(you_got), 'week': week,
                'put_in': float(s.get('put_in') or 0), 'lessons': lessons,
                'headline': f"{row['name']} closed {_lived(row)}."}
     s['crunch'] = None
     s.pop('settling', None)
     _save(row, lock=False, status='closed', closed_week=week, outcome=outcome, state=s, offers=[])
-    if reason == 'shutdown':
+    _tell_backers(row)
+    if wound_up:
         before = int(_founder(uid).get('experience') or 0)
         _record(uid, row, outcome)
-        investors = any(h.get('kind') == 'preferred' for h in row.get('holders') or [])
+        investors = E.has_investors(row.get('holders'))
         msg = f"🕯️ {outcome['headline']}" + (" Your investors got a note: \"Here's what we learned.\"" if investors else " What you learned:") + "\n"
         msg += '\n'.join(f'• {x}' for x in lessons)
         if not _taught(row):
@@ -2389,7 +2445,7 @@ def close(uid, reason='shutdown', row=None, week=None):
         _text(uid, msg, week, push=True)
     _net_worth(uid)
     if reason != 'shutdown':
-        return outcome
+        return outcome              # (nobody is looking at the screen)
     return {'said': outcome['headline'], 'outcome': outcome, **view(uid)}
 
 
@@ -2414,12 +2470,17 @@ def last_outcome(uid):
 
 
 def paper_value_of(uid):
-    """For net worth: the founder's shares at 50% of the last round's price (or their share of the company's cash)."""
-    try:
-        row = current(uid)
-    except Exception:
-        return 0.0
-    return E.paper_value(row['state'], row.get('holders') or []) if row else 0.0
+    """For net worth: the founder's shares at 50% of the last round's price (or their share of the company's cash), and
+    their stakes in other players' startups."""
+    from app.game import backers
+
+    def own():
+        try:
+            row = current(uid)
+        except Exception:
+            return 0.0
+        return E.paper_value(row['state'], row.get('holders') or []) if row else 0.0
+    return sum(parallel(own, lambda: backers.stakes_value(uid)))
 
 
 def _net_worth(uid):
@@ -2429,6 +2490,17 @@ def _net_worth(uid):
         ProfileService.recalculate_net_worth(_u.UUID(str(uid)))
     except Exception as e:
         logger.warning(f'Net worth after a startup change for {uid} failed: {e}')
+
+
+def round_open(s):
+    """Is a backer round open (app/game/backers.py)? Then no offers or term sheets come: nobody gets a tip-off."""
+    ref = s.get('backer_round')
+    return bool(ref) and datetime.now(timezone.utc) < datetime.fromisoformat(ref['until']) + ROUND_GRACE
+
+
+def _no_round(row, what):
+    if round_open(row['state']):
+        raise StartupError('ROUND_OPEN', f"You're raising from players. {what}", 409)
 
 
 def _need(uid):
@@ -2491,9 +2563,9 @@ def after_week(uid, week):
             if _text(uid, f"{E.SECTORS[row['sector']]['emoji']} {row['name']}\n{body.format(**fill)}", week, replies=opts):
                 used.append(key)
                 sent += 1
-    if week % 4 == 0 and any(h.get('kind') == 'preferred' for h in row.get('holders') or []):
+    if week % 4 == 0 and E.has_investors(row.get('holders')):
         g = E.growth_13(s)
-        lead = next((h['name'] for h in reversed(row['holders']) if h.get('kind') == 'preferred' and h['key'].startswith('inv:')), 'Your investors')
+        lead = next((h['name'] for h in reversed(row['holders']) if h.get('kind') == 'preferred' and not h.get('players') and h['key'].startswith('inv:')), 'Your investors')
         how = 'growing' if g > .05 else 'flat' if g > -.05 else 'shrinking'
         opts = [{'id': 'a', 'label': "Send the honest numbers", 'response': None, 'rel': 0, 'sanity': 0, 'cash': 0,
                  'fx': {'startup': row['id'], 'update': 'honest', 'growth': round(g, 3)}},

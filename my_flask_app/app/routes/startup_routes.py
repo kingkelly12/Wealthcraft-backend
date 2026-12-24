@@ -19,6 +19,14 @@ GET  /api/startup/pivot/             three new ideas; POST {"idea"} to pivot
 POST /api/startup/interview/        {"token", "choice": "a" | "b" | "c"}: ask a customer one of this week's questions
 POST /api/startup/sell-to-team/      from year 5, while profitable
 POST /api/startup/shutdown/
+Raising from other players (app/game/backers.py):
+POST /api/startup/backers/           {"goal", "pitch", "public", "ask"?: [user ids]} to open a round; DELETE to call it off
+POST /api/startup/backers/ask/       {"ask": [user ids]}: up to 3 friends a day
+GET  /api/startup/market/            the Startups category in Investments
+GET  /api/startup/companies/<id>/    one company's page: story, growth, who has money in, its open round
+POST /api/startup/market/<round>/    {"amount"} to back it; DELETE to take the money back (not on the last day)
+POST /api/startup/market/<round>/decline/  say no to a founder who asked you
+POST /api/startup/watch/             {"startup_id", "on"}: tell me when they raise
 POST /api/startup/seen/              the celebrations were shown
 Startup texts are answered with the texts reply route (/api/texts/messages/<id>/reply/).
 """
@@ -26,7 +34,7 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from app.game import startup
+from app.game import backers, startup
 from app.game.startup import StartupError
 from app.utils.jwt_helper import require_auth
 from app.utils.errors import oops
@@ -170,3 +178,59 @@ def shutdown(current_user_id: str):
 @require_auth
 def seen(current_user_id: str):
     return _run(startup.seen, current_user_id)
+
+
+@startup_bp.route('/backers/', methods=['POST'])
+@require_auth
+def open_backer_round(current_user_id: str):
+    b = _body()
+    return _run(lambda: backers.open_round(current_user_id, b.get('goal'), b.get('pitch'), b.get('public', True) is not False, b.get('ask')))
+
+
+@startup_bp.route('/backers/', methods=['DELETE'])
+@require_auth
+def cancel_backer_round(current_user_id: str):
+    return _run(backers.cancel_round, current_user_id)
+
+
+@startup_bp.route('/backers/ask/', methods=['POST'])
+@require_auth
+def ask_backers(current_user_id: str):
+    return _run(lambda: backers.ask_friends(current_user_id, _body().get('ask')))
+
+
+@startup_bp.route('/market/', methods=['GET'])
+@require_auth
+def market(current_user_id: str):
+    return _run(backers.market, current_user_id)
+
+
+@startup_bp.route('/companies/<uuid:startup_id>/', methods=['GET'])
+@require_auth
+def company_page(current_user_id: str, startup_id):
+    return _run(backers.company_page, current_user_id, str(startup_id))
+
+
+@startup_bp.route('/market/<uuid:raise_id>/', methods=['POST'])
+@require_auth
+def back_startup(current_user_id: str, raise_id):
+    return _run(lambda: backers.pledge(current_user_id, str(raise_id), _body().get('amount')))
+
+
+@startup_bp.route('/market/<uuid:raise_id>/', methods=['DELETE'])
+@require_auth
+def unback_startup(current_user_id: str, raise_id):
+    return _run(backers.take_back, current_user_id, str(raise_id))
+
+
+@startup_bp.route('/market/<uuid:raise_id>/decline/', methods=['POST'])
+@require_auth
+def decline_backing(current_user_id: str, raise_id):
+    return _run(backers.decline, current_user_id, str(raise_id))
+
+
+@startup_bp.route('/watch/', methods=['POST'])
+@require_auth
+def watch_startup(current_user_id: str):
+    b = _body()
+    return _run(lambda: backers.watch(current_user_id, b.get('startup_id'), b.get('on', True) is not False))

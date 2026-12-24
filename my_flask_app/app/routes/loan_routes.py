@@ -11,6 +11,7 @@ from app.schemas.loan_schema import LoanApplicationRequest
 from app import supabase
 from app.utils.mission_constraints import enforce_mission_constraints
 from decimal import Decimal
+import logging
 import math
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -510,6 +511,17 @@ def _parse_terms(data):
     return (amount, rate, term), None
 
 
+def _backing(a, b):
+    """An error if one of these two has money in the other's startup: a loan between them would just hand it back."""
+    from app.game import backers
+    try:
+        name = backers.tied(a, b)
+    except Exception as e:          # (e.g. its tables aren't there yet)
+        logging.getLogger(__name__).warning(f'Backer check for a loan failed: {e}')
+        return None
+    return _err('BACKER', f'One of you backed {name}, and the other runs it, so no loans between you two until that ends.', 403) if name else None
+
+
 def _qualify(borrower_id, monthly_payment):
     """None if the borrower qualifies, else an error response."""
     profile = supabase.table('profiles').select('credit_score, monthly_income').eq('user_id', str(borrower_id)).limit(1).execute().data
@@ -648,6 +660,9 @@ def post_p2p_offer(current_user_id: str):
         offered_to = data.get('offered_to')
         if offered_to and not economy.are_friends(current_user_id, offered_to):
             return _err('NOT_FRIENDS', 'You can only make private offers to friends, squadmates or your roommate.', 403)
+        tied = offered_to and _backing(current_user_id, offered_to)
+        if tied:
+            return tied
 
         current_balance = BalanceService.get_current_balance(current_user_id)
         if current_balance < amount:
@@ -701,6 +716,9 @@ def accept_p2p_loan(current_user_id: str):
         if loan.get('offered_to') and str(loan['offered_to']) != str(current_user_id):
             return _err('NOT_FOUND', 'Loan offer not found or already taken', 404)
 
+        tied = _backing(current_user_id, loan['lender_id'])
+        if tied:
+            return tied
         blocked = enforce_mission_constraints(current_user_id, 'take_loan', {'amount': float(loan['amount']), 'loan_type': 'p2p'})
         if blocked:
             return blocked
@@ -742,6 +760,9 @@ def request_p2p_loan(current_user_id: str):
             return _err('VALIDATION_ERROR', 'Pick a friend to ask.')
         if not economy.are_friends(current_user_id, lender):
             return _err('NOT_FRIENDS', 'You can only ask friends, squadmates or your roommate.', 403)
+        tied = _backing(current_user_id, lender)
+        if tied:
+            return tied
         terms, error = _parse_terms(data)
         if error:
             return error
@@ -780,6 +801,9 @@ def approve_p2p_request(current_user_id: str, loan_id: str):
         if not rows:
             return _err('NOT_FOUND', 'That request is gone.', 404)
         loan = rows[0]
+        tied = _backing(current_user_id, loan['borrower_id'])
+        if tied:
+            return tied
         amount = economy.money(loan['amount'])
         if BalanceService.get_current_balance(current_user_id) < amount:
             return _err('INSUFFICIENT_FUNDS', f"You need ${amount:,.2f} in your account to lend this.")

@@ -32,6 +32,7 @@ from decimal import Decimal
 
 from app import supabase
 from app.services.balance_service import BalanceService
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -324,19 +325,29 @@ def seen(uid) -> dict:
 
 # --- the month ------------------------------------------------------------------------------------
 
-def month(uid, week, summ, rng=None):
+def for_month(uid):
+    """What month() reads: (story data, the player's age; None when Mum's Freedom hasn't started)."""
+    from app.game import life, story
+    d, _ = story.load(uid)
+    if not d.get('mom'):
+        return d, None
+    now, cur = parallel(lambda: life._clock_week(str(uid)), lambda: life.current_life(str(uid)))
+    return d, life.age_at(now, cur['start_age'])['years'] if cur else None
+
+
+def month(uid, week, summ, rng=None, known=None):
     """
     Her month, on your payday: the fund grows, your allowance and her cover are paid, she draws what
     she needs from the fund, and her stage moves. summ: the month's receipt (jobs/monthly_loan_deductions).
+    known: for_month(uid), if already read.
     """
     from app.game import cast, story
     rng = rng or random.Random()
     uid = str(uid)
-    d, _ = story.load(uid)
+    d, age = known or for_month(uid)
     m = d.get('mom')
     if not m or m.get('last_month') == int(week):
         return None
-    _, _, age = _where(uid)
     n = numbers(week)
 
     paid = Decimal('0')

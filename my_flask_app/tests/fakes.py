@@ -226,6 +226,57 @@ def _chat_react(fake, p_message, p_user, p_emoji):
     return None
 
 
+def _ts(v):
+    from datetime import datetime
+    return datetime.fromisoformat(str(v).replace('Z', '+00:00'))
+
+
+def _startup_pledge(fake, p_raise, p_user, p_amount, p_max):
+    """Mirrors public.startup_pledge (20270109000000_backer_rounds.sql)."""
+    from datetime import datetime, timezone
+    from app.services.balance_service import BalanceService
+    r = next((x for x in fake.rows('startup_raises') if x['id'] == p_raise), None)
+    if not r or r['status'] != 'open' or _ts(r['closes_at']) <= datetime.now(timezone.utc):
+        raise FakeAPIError('ROUND_CLOSED')
+    if r['founder_id'] == p_user:
+        raise FakeAPIError('OWN_STARTUP')
+    if r['raised'] + p_amount > r['goal']:
+        raise FakeAPIError('ROUND_FULL')
+    p = next((x for x in fake.rows('startup_pledges') if x['raise_id'] == p_raise and x['user_id'] == p_user), None)
+    had = p['amount'] if p and p['status'] == 'held' else 0
+    if had + p_amount > p_max:
+        raise FakeAPIError('OVER_LIMIT')
+    BalanceService.subtract_balance(p_user, p_amount, f"Backing {r['company']['name']}", category='startup_backing')
+    if p:
+        p.update(amount=had + p_amount, status='held', returned=0)
+    else:
+        fake.table('startup_pledges').insert({'raise_id': p_raise, 'startup_id': r['startup_id'], 'founder_id': r['founder_id'], 'user_id': p_user,
+                                              'amount': p_amount, 'status': 'held', 'returned': 0,
+                                              'created_at': datetime.now(timezone.utc).isoformat()}).execute()
+    r['raised'] += p_amount
+    return r['raised']
+
+
+def _startup_pledge_settle(fake, p_pledge, p_from, p_to, p_amount, p_reason):
+    """Mirrors public.startup_pledge_settle."""
+    from datetime import datetime, timedelta, timezone
+    from app.services.balance_service import BalanceService
+    p = next((x for x in fake.rows('startup_pledges') if x['id'] == p_pledge), None)
+    if not p or p['status'] != p_from:
+        return False
+    r = next(x for x in fake.rows('startup_raises') if x['id'] == p['raise_id'])
+    if p_to == 'withdrawn' and not (r['status'] == 'open' and _ts(r['closes_at']) > datetime.now(timezone.utc) + timedelta(hours=24)):
+        raise FakeAPIError('TOO_LATE')
+    if p_from == 'held':
+        p_amount = 0 if p_to == 'left' else p['amount']
+        if r['status'] == 'open':
+            r['raised'] -= p['amount']
+    p.update(status=p_to, returned=p_amount or 0)
+    if p_amount and p_amount > 0:
+        BalanceService.add_balance(p['user_id'], round(p_amount, 2), p_reason, category='startup_backing')
+    return True
+
+
 def _norm(v):
     return str(v) if isinstance(v, uuid.UUID) else v
 
@@ -234,7 +285,8 @@ class FakeSupabase:
     def __init__(self, tables=None):
         self.tables = tables if tables is not None else {}
         self.calls = []
-        self.rpc_handlers = {'adjust_sanity': _adjust_sanity, 'chat_react': _chat_react}
+        self.rpc_handlers = {'adjust_sanity': _adjust_sanity, 'chat_react': _chat_react,
+                             'startup_pledge': _startup_pledge, 'startup_pledge_settle': _startup_pledge_settle}
         self._ids = itertools.count(1)
 
     def table(self, name):

@@ -3,7 +3,9 @@ This Week: turn-based play (see app/game/week_service.py).
 
 GET  /api/week/                          clock + this week's deck
 POST /api/week/cards/<card_id>/choose/   {"choice_id": "left"|"right", "plan"?: {business id: {lever: value}}}
-POST /api/week/complete/                 end the week (runs the month on payday weeks)
+POST /api/week/complete/                 end the week (runs the month on payday weeks). {"split": true}: answer with
+                                         the receipt alone, as soon as it's settled
+POST /api/week/after/                    {"week": n}: the rest of a split week (texts, squad, dreams, next week's deck)
 """
 import logging
 
@@ -57,10 +59,26 @@ def choose_card(current_user_id: str, card_id: str):
 @week_bp.route('/complete/', methods=['POST'])
 @require_auth
 def complete_week(current_user_id: str):
+    split = (request.get_json(silent=True) or {}).get('split') is True
     try:
-        return jsonify({'success': True, 'data': week_service.complete_week(current_user_id)}), 200
+        return jsonify({'success': True, 'data': week_service.complete_week(current_user_id, split=split)}), 200
     except WeekError as e:
         return _error(e)
     except Exception as e:
         logger.exception(f"Week completion failed for {current_user_id}")
+        return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500
+
+
+@week_bp.route('/after/', methods=['POST'])
+@require_auth
+def after_week(current_user_id: str):
+    week = (request.get_json(silent=True) or {}).get('week')
+    if not isinstance(week, int) or isinstance(week, bool) or not 1 <= week <= 100_000:
+        return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'week must be a whole number'}), 400
+    try:
+        return jsonify({'success': True, 'data': week_service.after_week(current_user_id, week)}), 200
+    except WeekError as e:
+        return _error(e)
+    except Exception as e:
+        logger.exception(f"After-week work failed for {current_user_id}")
         return jsonify({'success': False, 'error': 'OPERATION_FAILED', 'message': oops(e)}), 500

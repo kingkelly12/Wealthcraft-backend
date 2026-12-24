@@ -905,12 +905,12 @@ DAYCARE = 250        # a month, under 5, with the daycare flag
 SCHOOL = {'public': 40, 'private': 300}   # a month, from age 4
 
 
-def month_lines(uid, week, game_years, rent=None, partner_share=0.5):
+def month_lines(uid, week, game_years, rent=None, partner_share=0.5, d=None):
     """
     The family's month: [(label, amount, note)], amount > 0 is a cost, < 0 is money in.
-    Children living with you, alimony and child support, and a partner's share of the rent.
+    Children living with you, alimony and child support, and a partner's share of the rent. d: the story, if already read.
     """
-    d, _ = load(uid)
+    d = d if d is not None else load(uid)[0]
     inflation = Decimal(str(1.05 ** max(0.0, float(game_years))))
     lines = []
     for k in d.get('kids') or []:

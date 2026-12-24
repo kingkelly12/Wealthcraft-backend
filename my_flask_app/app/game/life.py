@@ -397,9 +397,10 @@ def _write_off_p2p(uid):
     Close the player's P2P loans when their life is reset.
     * open offers and requests are cancelled: their escrowed cash disappears in the reset,
       so someone accepting one later would be handed money that doesn't exist;
-    * active loans are written off ('defaulted'). The borrower's debt on a loan whose lender's
-      life is over is forgiven, and nothing is repaid into the lender's NEW life (which would
-      carry old-life money across).
+    * active loans are closed ('defaulted'). A borrower still owes what they owe when the lender's life ends:
+      the bank takes the loan over, on the same payments. (It used to be forgiven: a second account could
+      lend, burn out, and leave the first with free money.) Nothing is repaid into the lender's NEW life,
+      which would carry old-life money across.
     """
     loans = _p2p_loans(uid, _P2P_OPEN)
     if not loans:
@@ -413,10 +414,11 @@ def _write_off_p2p(uid):
             continue
         i_lend = str(loan.get('lender_id')) == uid
         if active and i_lend:
-            supabase.table('liabilities').delete().eq('p2p_loan_id', loan['id']).execute()
+            supabase.table('liabilities').update({'liability_type': 'bank_loan', 'p2p_loan_id': None, 'name': f"Loan from {who}, now with the bank"}) \
+                .eq('p2p_loan_id', loan['id']).execute()
         other = loan.get('borrower_id') if i_lend else loan.get('lender_id')
         if other:
-            message = ((f"{who}'s life ended, so what you owed them is forgiven." if i_lend else
+            message = ((f"{who}'s life ended, so the bank took over the loan they gave you. Your payments stay the same." if i_lend else
                         f"{who}'s life ended, so the loan they owed you was written off.") if active else
                        f"{who} started a new life, so their loan {'offer' if i_lend else 'request'} was cancelled.")
             supabase.table('notifications').insert({
@@ -527,6 +529,11 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
         startup.reset_for_new_life(uid)
     except Exception as e:   # the new life starts either way
         logger.warning(f'Closing the startup for a new life failed for {uid}: {e}')
+    try:
+        from app.game import backers
+        backers.new_life(uid)       # before the wallet is reset: money waiting in a round comes back to the old life
+    except Exception as e:
+        logger.warning(f'Stakes of {uid} not closed for a new life: {e}')
     supabase.table('player_rentals').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('player_liabilities').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('user_assets').delete().eq('user_id', uid).execute()

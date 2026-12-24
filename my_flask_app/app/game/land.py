@@ -345,9 +345,9 @@ def respond(uid, land_id, action, rng=None) -> dict:
 
 # --- the month ---------------------------------------------------------------------------
 
-def run_month(uid, summ, rng=random) -> None:
-    """Rates, lease payments, value growth, and offers arriving or lapsing."""
-    for row in owned(uid):
+def run_month(uid, summ, rng=random, rows=None) -> None:
+    """Rates, lease payments, value growth, and offers arriving or lapsing. rows: owned(uid), if already read."""
+    for row in rows if rows is not None else owned(uid):
         plot = PLOTS.get(row['plot_key'])
         if not plot:
             continue

@@ -45,15 +45,81 @@ def test_rent_you_can_pay_is_paid_and_rent_you_cant_is_missed(fake_supabase, wal
     assert not any(who == poor and why.startswith('Monthly Rent') for who, _, why in wallets['log'])
 
 
+class _Blips:
+    """The database, but the first time each of these tables is asked for something it fails."""
+    def __init__(self, real, *tables):
+        self._real, self._down = real, set(tables)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def table(self, name):
+        if name in self._down:
+            self._down.discard(name)
+            raise RuntimeError('timeout')
+        return self._real.table(name)
+
+
 def test_payday_still_runs_if_the_early_reads_fail(fake_supabase, wallets, monkeypatch):
     uid, _ = _player(fake_supabase, income=0)
     wallets[uid] = Decimal('5000')
     _rent(fake_supabase, uid)
+    monkeypatch.setattr(job, 'supabase', _Blips(fake_supabase, 'profiles', 'player_rentals', 'liabilities', 'jobs'))
+    month = process_month_for_user(uid)
+    assert _lines(month)['Rent: Studio']['amount'] == -950.0 and _lines(month)['Electricity, water & Wi-Fi']['amount'] == -90.0
+    assert not any(l.get('error') for l in month['lines'])
 
-    def down(scope):
-        raise RuntimeError('timeout')
-    monkeypatch.setattr(job, '_prefetch', down)
-    assert _lines(process_month_for_user(uid))['Rent: Studio']['amount'] == -950.0
+
+def test_payday_reads_overlap_and_saves_dont_hold_up_the_next_charge(fake_supabase, wallets, monkeypatch):
+    """Counted in waits, not seconds: how many database trips happen one after another."""
+    from tests.fakes import _Query
+    uid, _ = _player(fake_supabase, income=0)
+    wallets[uid] = Decimal('9000')
+    _rent(fake_supabase, uid)
+    for i in range(6):
+        fake_supabase.rows('liabilities').append({'id': f'l{i}', 'user_id': uid, 'name': f'Loan {i}', 'liability_type': 'bank_loan',
+                                                  'monthly_payment': 10, 'remaining_balance': 100, 'remaining_term': 10})
+        fake_supabase.rows('user_assets').append({'id': f'a{i}', 'user_id': uid, 'name': f'Plot {i}', 'asset_type': 'property',
+                                                  'quantity': 1, 'value': 100, 'purchase_price': 100})
+    real, wait = _Query.execute, 0.03
+    monkeypatch.setattr(_Query, 'execute', lambda self: time.sleep(wait) or real(self))
+    trips = len(fake_supabase.calls)
+    t = time.perf_counter()
+    process_month_for_user(uid, missions=False)
+    took, trips = time.perf_counter() - t, len(fake_supabase.calls) - trips
+    assert trips > 25 and took < trips * wait / 2
+
+
+def test_a_save_that_fails_shows_on_the_receipt_and_the_rest_is_kept(fake_supabase, wallets, monkeypatch):
+    uid, _ = _player(fake_supabase, income=0)
+    wallets[uid] = Decimal('5000')
+    for i in 'ab':
+        fake_supabase.rows('liabilities').append({'id': i, 'user_id': uid, 'name': f'Loan {i}', 'liability_type': 'bank_loan', 'bank_loan_id': i,
+                                                  'monthly_payment': 100, 'remaining_balance': 100, 'remaining_term': 1})
+        fake_supabase.rows('bank_loans').append({'id': i, 'status': 'active'})
+    real = job._close_loan
+
+    def flaky(liability):
+        if liability['id'] == 'a':
+            raise RuntimeError('db blip')
+        real(liability)
+    monkeypatch.setattr(job, '_close_loan', flaky)
+    month = process_month_for_user(uid)
+    assert [l['label'] for l in month['lines'] if l.get('error')] == ["Couldn't process: Loan a"]
+    assert [l['id'] for l in fake_supabase.rows('liabilities')] == ['a']
+    assert {r['id']: r['status'] for r in fake_supabase.rows('bank_loans')} == {'a': 'active', 'b': 'completed'}
+
+
+def test_a_loan_takes_what_there_is_when_you_are_short(fake_supabase, wallets):
+    uid, _ = _player(fake_supabase, income=0)
+    wallets[uid] = Decimal('30.50')
+    for i in range(2):
+        fake_supabase.rows('liabilities').append({'id': f'l{i}', 'user_id': uid, 'name': f'Loan {i}', 'liability_type': 'bank_loan',
+                                                  'monthly_payment': 100, 'remaining_balance': 1000, 'remaining_term': 10})
+    lines = _lines(process_month_for_user(uid))
+    assert lines['Loan 0 (part)']['amount'] == -30.5 and wallets[uid] == 0
+    owed = {l['id']: l['remaining_balance'] for l in fake_supabase.rows('liabilities')}
+    assert owed == {'l0': 972.98, 'l1': 1005.0}         # 1000 - 30.50 + 5% of the 69.50 missed; 1000 + 5% of 100
 
 
 # --- credit score: saved once a payday, not once a loan ---------------------------------------

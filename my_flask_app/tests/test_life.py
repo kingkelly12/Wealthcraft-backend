@@ -285,7 +285,9 @@ def test_burnout_with_open_p2p_loans_does_not_lock_the_player_out(client, auth_h
     assert _begin(client, auth_headers, 'rich_parents').status_code == 200
     status = {l['id']: l['status'] for l in fake_supabase.rows('p2p_loans')}
     assert status == {'owed': 'defaulted', 'lent': 'defaulted', 'offer': 'cancelled', 'ask': 'cancelled'}
-    assert not [l for l in fake_supabase.rows('liabilities') if l['user_id'] == 'pal']      # the borrower's debt dies with the lender's life
+    # The borrower still owes it, to the bank now: a second account can't lend, burn out and leave free money behind.
+    debt = [l for l in fake_supabase.rows('liabilities') if l['user_id'] == 'pal'][0]
+    assert debt['liability_type'] == 'bank_loan' and debt['remaining_balance'] == 900 and debt['p2p_loan_id'] is None
     told = {n['user_id'] for n in fake_supabase.rows('notifications')}
     assert {'pal', 'friend'} <= told
 

@@ -661,6 +661,41 @@ def sign_round(s, holders, r, terms, investor, week_no):
     return holders
 
 
+# --- backers: other players (section 13.6, app/game/backers.py) ------------------------------------
+
+BACKERS = 'inv:players:'            # a backer round on the cap table: this and the round's id
+BACKER_CAP = 5                      # the most a backer gets back, for each $1 they put in
+# What happened to a stake bought at each stage, in 6,000 simulated companies (section 20's good, average and random
+# founders): how many in 10 got next to nothing, and how many got the full 5x. Shown to backers before they decide.
+BACKER_ODDS = {'build': {'lost': 7, 'full': 2}, 'fit': {'lost': 7, 'full': 2}, 'grow': {'lost': 6, 'full': 2},
+               'scale': {'lost': 1, 'full': 1}, 'lead': {'lost': 1, 'full': 0}}
+
+
+def backer_holders(holders):
+    return [h for h in holders if h.get('players')]
+
+
+def has_investors(holders):
+    """Has it raised from investors? Players who backed it don't bridge it, judge it, or ask for updates."""
+    return any(h.get('kind') == 'preferred' and not h.get('players') for h in holders or [])
+
+
+def backer_price(s, power):
+    """
+    What players pay: the company's worth before their money, from its own progress and nothing else. Set so a stake
+    returns about 1.2 times its price on average: more with a good founder, less with a careless one.
+    """
+    a = arr(s)
+    if s['stage'] == 'build':
+        v = 1.5e6 * (1 + .4 * min(1.0, s['quality'] / 30))
+    elif s['stage'] == 'fit':
+        kept = retention_month(s, power) / SECTORS[s['sector']]['target']
+        v = 2e6 * (1 + max(0.0, min(1.0, (kept - .6) / .4))) + (6e6 if s.get('fit_weeks') else 0)
+    else:
+        v = {'grow': 2.2e6 + 6 * a, 'scale': 8e6 + 10 * a, 'lead': 30e6 + 8 * a}[s['stage']]
+    return float(round(v, -5))
+
+
 # --- exits ----------------------------------------------------------------------------------------
 
 def offer_chance(s, ctx):
@@ -750,6 +785,11 @@ def waterfall(price, holders, debt=0.0, vested=None):
     common_total = sum(h['share'] for h in common) or total
     for h in common:
         out[h['key']] = out.get(h['key'], 0) + h['share'] / common_total * remaining
+    for h in hs:                    # players who backed it get up to 5 times their money: the rest is the founder's
+        over = out.get(h['key'], 0) - float(h['cap']) if h.get('cap') else 0
+        if over > 0:
+            out[h['key']] -= over
+            out['founder'] = out.get('founder', 0) + over
     return {k: round(v, 2) for k, v in out.items()}
 
 
@@ -776,4 +816,5 @@ def marked_post(s):
 def paper_value(s, holders):
     """What the founder's shares count for in net worth: 50% of the company's marked price (or their share of the cash)."""
     share = founder_share(holders)
-    return share * max(marked_post(s) * .5, max(0.0, float(s.get('cash') or 0)))
+    own = float(s.get('cash') or 0) - float(s.get('backed') or 0)       # other players' money isn't the founder's wealth
+    return share * max(marked_post(s) * .5, max(0.0, own))

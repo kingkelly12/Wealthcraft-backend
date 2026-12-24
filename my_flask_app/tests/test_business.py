@@ -220,7 +220,7 @@ def test_a_week_pays_its_profit_with_causes_and_only_once(fake_supabase, player,
     assert row['week'] == 10 and row['customers'] > 0 and row['revenue'] > row['profit']
     assert balance['amount'] == Decimal('5000') + Decimal(str(line['amount']))
     # The causes and the neutral week add up to the profit.
-    assert line['causes'] and line['detail']
+    assert line['detail'] and (line['causes'] or line['detail'].endswith('a usual week'))   # (some weeks nothing happens)
     again = B.settle_week(player, 10)
     assert again[0]['amount'] == line['amount'] and len(fake_supabase.rows('business_weeks')) == 1
     assert balance['amount'] == Decimal('5000') + Decimal(str(line['amount']))
@@ -625,3 +625,62 @@ def test_deferred_net_worth_recalculates_at_the_end_even_after_an_error(monkeypa
             ProfileService.recalculate_net_worth(uid)
             raise RuntimeError('boom')
     assert real_calls == [uid]
+
+
+# --- settling several businesses at once -----------------------------------------------------------------
+
+def _chain(fake, uid, n=5):
+    return [_own(fake, uid, name, 1500) for name in ('Hair Salon', 'Bakery', 'Gym', 'Laundromat', 'Bookshop')[:n]]
+
+
+def test_a_retried_week_with_one_business_already_settled_settles_the_others_once(fake_supabase, player, balance, monkeypatch):
+    """The insert covers every business; if another request got to one first, the rest are still claimed one by one."""
+    ids = _chain(fake_supabase, player, 3)
+    real, claims = B._claim, []
+
+    def claim(rows):
+        claims.append(len(rows))
+        return real(rows) if len(rows) == 1 and rows[0]['user_asset_id'] != ids[1] else False
+    monkeypatch.setattr(B, '_claim', claim)
+    lines = B.settle_week(player, 10)
+    assert claims == [3, 1, 1, 1] and {l['id'] for l in lines} == {ids[0], ids[2]}
+    assert balance['amount'] == Decimal('5000') + sum(Decimal(str(l['amount'])) for l in lines)
+    assert {r['user_asset_id'] for r in fake_supabase.rows('business_weeks')} == {ids[0], ids[2]}
+
+
+def test_a_loss_can_be_paid_from_the_profits_before_it(player, balance):
+    balance['amount'] = Decimal('0')
+    h = [{'id': str(i), 'name': f'B{i}'} for i in range(4)]
+    assert B._move_money(player, list(zip(h, map(Decimal, ('30', '20', '-45', '10'))))) == set()
+    assert balance['amount'] == Decimal('15')
+    balance['amount'] = Decimal('0')
+    B._move_money(player, list(zip(h, map(Decimal, ('30', '-45', '20', '10')))))     # only the 30 was there to take
+    assert balance['amount'] == Decimal('30')
+
+
+def test_one_payment_that_fails_says_so_and_the_other_businesses_are_paid(fake_supabase, player, balance, monkeypatch):
+    from app.services.balance_service import BalanceService
+    ids = _chain(fake_supabase, player, 3)
+    monkeypatch.setattr(B, 'drivers', lambda *a: {'season': 1.0, 'month': 1.0, 'week': 1.0})   # an ordinary week: all make a profit
+    real = BalanceService.add_balance
+
+    def flaky(uid, amount, reason, category='x'):
+        if reason.startswith('Bakery'):
+            raise RuntimeError('db blip')
+        return real(uid, amount, reason, category)
+    monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(flaky))
+    lines = {l['id']: l for l in B.settle_week(player, 10)}
+    assert len(lines) == 3 and lines[ids[1]]['amount'] == 0 and 'wrong on our side' in lines[ids[1]]['detail']
+    assert balance['amount'] == Decimal('5000') + sum(Decimal(str(l['amount'])) for l in lines.values())
+
+
+def test_five_businesses_take_about_as_long_as_one(fake_supabase, player, balance, monkeypatch):
+    import time
+    from tests.fakes import _Query
+    _chain(fake_supabase, player)
+    B.settle_week(player, 9)                                            # (their runs are made on first sight)
+    real, wait = _Query.execute, 0.03
+    monkeypatch.setattr(_Query, 'execute', lambda self: time.sleep(wait) or real(self))
+    t = time.perf_counter()
+    assert len(B.settle_week(player, 10)) == 5
+    assert time.perf_counter() - t < 8 * wait                           # it was 14 waits in a row

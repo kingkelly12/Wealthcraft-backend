@@ -125,10 +125,8 @@ def blocked_message(listing, result) -> str:
             f"Start lower on the {industry} ladder and work your way up.")
 
 
-def add_month(job_ids) -> None:
-    """One more month on the job (called on payday)."""
-    for jid in job_ids:
-        row = supabase.table('jobs').select('months_worked').eq('id', jid).limit(1).execute().data
-        if row:
-            supabase.table('jobs').update({'months_worked': int(row[0].get('months_worked') or 0) + 1}).eq('id', jid).execute()
+def add_month(jobs) -> None:
+    """One more month on the job (called on payday, with the job rows it has just read)."""
+    for j in jobs:
+        supabase.table('jobs').update({'months_worked': int(j.get('months_worked') or 0) + 1}).eq('id', j['id']).execute()
 

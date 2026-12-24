@@ -31,7 +31,6 @@ decision guarantees anything.
 
 **Non-goals (for now)**
 - More than one startup per player at a time.
-- Players investing in each other's startups (phase 2, section 13.6).
 - Real-time events between weekly plays.
 - Recreating real companies. Ideas, investors and acquirers are fictional. Teaching text may say
   "companies like…", but the screens never use a real company's name, logo or look.
@@ -438,19 +437,28 @@ shows in the news line on the Startup app.
 A **down round** is a round at a lower valuation than the last one. It is allowed, and it hurts:
 dilution goes up, morale −15, brand −5.
 
-### 13.6 Player investors (phase 2)
+### 13.6 Backer rounds: raising from other players
 
-When a round is open, the founder can share it with their squad and followers. Other players can
-**join on the same terms as the lead investor**:
-- The NPC lead sets the price. Players never set valuations.
-- Minimum $500 per player. At most 10% of the round per player, and at most 30% of a round from
-  players in total.
-- The money is locked until an exit, or lost if the company shuts down. There's no early
-  withdrawal.
-- Investors get the monthly update texts (section 11), read-only.
-- **Abuse checks:** no investing in your own startup from another account (device and payment
-  linkage, the same rules as player loans), no investing in a startup you co-founded, and a cap of
-  3 startups per investor per game year.
+Built (`app/game/backers.py`; the money moves in `supabase/migrations/20270109000000_backer_rounds.sql`).
+
+- **A round** has a goal, a ready-made pitch, and goes to everyone or only the friends asked (3 a day; a no is final
+  for that company). It lasts 3 real days. At half the goal or more it lands; otherwise everyone is refunded. A full
+  round lands at once. Up to 3 rounds a company, 26 game weeks apart, from its 4th week and a
+  product score of 10 before launch; one opened a day at most.
+- **The price** comes from the company's own progress (`E.backer_price`), never from what players pay. Backers' money
+  is left out of the founder's net worth.
+- **A stake** is a 1x preference with a cap: money back first, or its share if that's more, up to 5x. The rest goes to
+  the founder. Investors with more in are paid first, and the sheet says so. It can't be sold, and is paid on the cash price even if the founder takes an earn-out.
+- **Who can back:** accounts 14 days old with 52 weeks played. At most a quarter of the goal each, and 10% of net
+  worth in one company. Not once their life is over. Not with a loan or request open between the two, and no backing each other within a game year.
+  No loans between a founder and a backer until the company ends.
+- **The founder:** a normal salary at most once backed. No term sheets, buyout offers or pivots while a round is open,
+  and none can be opened while one of those is under way.
+- **The end:** backers are paid before the founder at a sale, a shutdown or a new life. A company with backers that
+  nobody runs for 60 days is wound up (a warning comes at 53).
+- **Its own page** (`company_page`): any player can open a company: its story, growth, investors, backers and open round.
+  It shows what the founder sees and has already happened, never the hidden numbers or what the founder made.
+- `backers.tick()` runs with the cast-pushes job every 15 minutes: it closes rounds and finishes anything interrupted.
 
 ### 13.7 The board (phase 2)
 

@@ -1401,10 +1401,21 @@ def _evict(uid, listing, week):
 
 # --- payday ---------------------------------------------------------------------------------
 
-def month(uid, summ, week):
-    """Payday: the landlord's hosting fee and the month's statement (notes on the month receipt)."""
-    uid, week = str(uid), int(week)
+def for_month(uid, week):
+    """What month() reads: (listing, place, the month's settled weeks, what's still on its way)."""
     listing, place = current(uid)
+    rows = supabase.table('staybnb_weeks').select('*').eq('listing_id', listing['id']) \
+        .gte('week', int(week) - 3).lte('week', int(week)).execute().data or [] if listing else []
+    return listing, place, rows, _on_the_way(str(uid), rows) if rows else {}
+
+
+def month(uid, summ, week, known=None):
+    """
+    Payday: the landlord's hosting fee and the month's statement (notes on the month receipt).
+    known: for_month(uid, week), if already read.
+    """
+    uid, week = str(uid), int(week)
+    listing, place, rows, waiting = known or for_month(uid, week)
     charged = Decimal('0')
     if listing and listing['permission'] == 'approved' and place and place['kind'] == 'rental' and listing['status'] in OPEN:
         fee = _money(listing.get('permission_rent_uplift') or 0)
@@ -1414,10 +1425,6 @@ def month(uid, summ, week):
                 summ.debit(fee, 'Staybnb hosting fee', note='10% of the rent, for hosting')
             else:
                 summ.missed(fee, 'Missed Staybnb hosting fee', f'⚠️ Missed the Staybnb hosting fee (${fee:,.2f})')
-    if not listing:
-        return
-    rows = [r for r in supabase.table('staybnb_weeks').select('*').eq('listing_id', listing['id'])
-            .gte('week', week - 3).lte('week', week).execute().data or []]
     if not rows:
         return
     nights = sum(int(r['nights']) for r in rows)
@@ -1425,7 +1432,6 @@ def month(uid, summ, week):
     profit = sum(Decimal(str(r['net'])) for r in rows) - charged
     occ = round(nights / (7 * len(rows)) * 100)
     roommate = place['room_value'] if place else 0
-    waiting = _on_the_way(uid, rows)
     summ.note('🛏️ Staybnb this month', f"{nights} nights · {occ}% booked · ${revenue:,.0f} in · ${profit:,.0f} profit "
                                        f"(a roommate would pay ~${roommate:,.0f})"
                                        + (f' · ${sum(waiting.values()):,.0f} still on its way' if waiting else ''))

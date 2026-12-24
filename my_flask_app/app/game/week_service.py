@@ -11,7 +11,7 @@ up, so a missed weekend can be caught up but a month can't be binged. A life
 GAME_CLOCK_UNLIMITED=1 to play any number of weeks a day (playtesting).
 
 Tables: player_game_clock (one row per player on game time) and
-player_weeks (one row per dealt week, cards as JSON).
+player_weeks (one row per dealt week, cards as JSON; receipt.after: see "after the receipt").
 """
 import copy
 import logging
@@ -20,7 +20,7 @@ import random
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
-from time import perf_counter
+from time import perf_counter, sleep
 
 from app import supabase
 from app.game.weekly_cards import CARDS
@@ -764,6 +764,8 @@ def state(user_id: str, last_receipt=_UNSET, clock=None) -> dict:
         lambda: _last_receipt(uid, week) if last_receipt is _UNSET else last_receipt,
         lambda: _lives(uid, week),
     )
+    if last_receipt is _UNSET and _after_state(last) == 'waiting':   # the app closed before asking for the rest
+        last = _catch_up_after(uid, week - 1, grace=AFTER_GRACE_SECONDS) or last
     cards = deck.get('cards') or []
     remaining = sum(1 for c in cards if not c.get('chosen'))
 
@@ -1114,14 +1116,18 @@ def _timed(took, label, fn):
     return run
 
 
-def complete_week(user_id: str) -> dict:
-    """End the week: advance the clock, run the month on payday weeks, deal next week."""
+def complete_week(user_id: str, split=False) -> dict:
+    """
+    End the week: advance the clock, run the month on payday weeks, deal next week. Returns {receipt, next}.
+    split: answer as soon as the receipt is settled and saved ({receipt} only). The app then calls after_week()
+    while the player reads it. Older apps don't ask for the split and get everything in one answer.
+    """
     from app.utils.perf import count_trips
     with count_trips() as trips:
-        return _complete_week(user_id, trips)
+        return _complete_week(user_id, trips, split)
 
 
-def _complete_week(user_id, trips):
+def _complete_week(user_id, trips, split=False):
     uid = str(user_id)
     t0 = last = perf_counter()
     last_trips = 0
@@ -1137,7 +1143,8 @@ def _complete_week(user_id, trips):
     week = int(clock['week'])
     if not _can_play(clock):
         raise WeekError('WEEK_LOCKED', 'Next week unlocks tomorrow.', 403)
-    start_age, deck = parallel(lambda: _check_life(uid, week), lambda: get_week(uid, week))
+    # (The app may have closed before last week's texts and squad update ran: they go out before this week ends.)
+    start_age, deck, _ = parallel(lambda: _check_life(uid, week), lambda: get_week(uid, week), lambda: _catch_up_after(uid, week - 1))
     if deck['status'] != 'open':
         raise WeekError('WEEK_COMPLETED', 'This week is already over.', 409)
     cards = deck.get('cards') or []
@@ -1163,7 +1170,7 @@ def _complete_week(user_id, trips):
         gigs, stay, biz, founder, month, month_failed, market_week = _settle_money(uid, week, meta, lap)
     lap('net worth')
     return _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,
-                        market_week, t0, took, lap, trips)
+                        market_week, t0, took, lap, trips, split)
 
 
 def _settle_money(uid, week, meta, lap):
@@ -1199,7 +1206,7 @@ def _settle_money(uid, week, meta, lap):
     if meta['is_payday_week']:
         from jobs.monthly_loan_deductions import process_month_for_user
         try:
-            month = process_month_for_user(uid, game_years=week / 52)
+            month = process_month_for_user(uid, game_years=week / 52, missions=False)   # missions: _run_after
         except Exception as e:  # the week still ends; the receipt says the month didn't run
             month_failed = True
             logger.error(f"Month processing failed for {uid} at week {week}: {e}", exc_info=True)
@@ -1232,7 +1239,7 @@ def _notice_market(uid, week, result):
 
 
 def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz, founder, month, month_failed,
-                 market_week, t0, took, lap, trips=lambda: 0):
+                 market_week, t0, took, lap, trips=lambda: 0, split=False):
 
     lines = []
     for c in cards:
@@ -1285,10 +1292,40 @@ def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz
         'sanity_after': sanity_after,
         'completed_at': datetime.now(timezone.utc).isoformat(),
     }
-    # The cast, the squad, courses and the wishlist don't depend on each other, and neither does
-    # dealing next week: do them all at once. None of them may block the week (the clock has moved on).
     lap('totals')
 
+    # The two after-week steps the receipt itself shows: new Staybnb bookings, and courses finished.
+    from app.game import staybnb
+    guarded = _guard(uid, week, took)
+    courses_finished, stay_next = parallel(
+        guarded('Course update', lambda: _courses_done(uid), []),
+        guarded('Staybnb', lambda: staybnb.after_week(uid, week), None) if stay else lambda: None,
+    )
+    receipt['courses_finished'] = courses_finished
+    if stay and stay_next:
+        receipt['staybnb'] = {**stay, **stay_next}
+    lap('bookings and courses')
+
+    # Saved before anything else runs, so nothing after this can lose the player's receipt.
+    receipt['after'] = {'state': 'waiting'} if split else _after_running()
+    supabase.table('player_weeks').update({
+        'status': 'completed', 'receipt': receipt, 'completed_at': receipt['completed_at'],
+    }).eq('id', deck['id']).execute()
+    lap('save')
+    # "business 1007/18" is 1007ms and 18 trips to the database; parallel tasks show their time only.
+    logger.info(f"Week {week} for {uid} took {round((perf_counter() - t0) * 1000)}ms, {trips()} db trips: " + _steps(took))
+    if split:
+        return {'receipt': receipt}
+    receipt, nxt = _run_after(uid, deck['id'], receipt, trips)
+    return {'receipt': receipt, 'next': nxt}
+
+
+def _steps(took):
+    return ', '.join(f'{t[0].strip()} {t[1]}' + (f'/{t[2]}' if len(t) > 2 else '') for t in took)
+
+
+def _guard(uid, week, took):
+    """guarded(label, fn, default): fn that logs an error and gives default instead, noting its time in took."""
     def guarded(label, fn, default):
         def run():
             t = perf_counter()
@@ -1300,37 +1337,139 @@ def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz
             finally:
                 took.append((f'  {label}', round((perf_counter() - t) * 1000)))
         return run
+    return guarded
 
-    def courses_done():
-        from app.game import courses
-        done = courses.after_week(uid)
-        for c in done:
-            _course_finished(uid, c)
-        return done
 
+def _courses_done(uid):
+    from app.game import courses
+    done = courses.after_week(uid)
+    for c in done:
+        _course_finished(uid, c)
+    return done
+
+
+# --- after the receipt ----------------------------------------------------------------------------
+# What a finished week sets off that isn't on its receipt: texts, the squad, the wishlist, dreams, missions, and dealing
+# next week. None of it is safe to run twice (a week would count twice for the squad, texts would double), so
+# receipt['after'] says where it is: {'state': 'waiting'}, {'state': 'running', 'since': ...}, or gone once done.
+# Whoever moves it from waiting to running does it. If the server dies halfway it is not tried again: a missed
+# text is better than two.
+
+AFTER_GRACE_SECONDS = 20    # the app asks for it itself: opening the week only steps in after this long
+AFTER_WAIT_SECONDS = 15     # how long a second request waits for the one doing the work
+
+
+def _after_running():
+    return {'state': 'running', 'since': datetime.now(timezone.utc).isoformat()}
+
+
+def _after_state(receipt):
+    return ((receipt or {}).get('after') or {}).get('state')
+
+
+def _finished_week(uid, week):
+    rows = supabase.table('player_weeks').select('id, version, status, receipt').eq('user_id', uid).eq('week', week).limit(1).execute().data
+    return rows[0] if rows and rows[0].get('status') == 'completed' and rows[0].get('receipt') else None
+
+
+def _claim_after(row):
+    """The receipt, if this request is the one to do the week's after-work; else None."""
+    if _after_state(row['receipt']) != 'waiting':
+        return None
+    receipt = {**row['receipt'], 'after': _after_running()}
+    version = int(row.get('version') or 0)
+    # A finished week's cards can't change, so only this moves its version: one request can win.
+    won = supabase.table('player_weeks').update({'receipt': receipt, 'version': version + 1}) \
+        .eq('id', row['id']).eq('version', version).execute().data
+    return receipt if won else None
+
+
+def _run_after(uid, row_id, receipt, trips=lambda: 0, deal=True):
+    """Do the after-work of a week this request has claimed. Returns (the full receipt, the next week or None)."""
     from app.game import business, cast, dreams, showroom, squads, staybnb, startup
-    texts, squad, courses_finished, wishlist_unlocked, dreams_reached, stay_next, _biz_texts, _startup_texts, nxt = parallel(
+    uid, week = str(uid), int(receipt['week'])
+    t0, n0, took = perf_counter(), trips(), []
+    receipt = {k: v for k, v in receipt.items() if k != 'after'}
+    guarded = _guard(uid, week, took)
+
+    def save(extra):
+        receipt.update(extra)
+        supabase.table('player_weeks').update({'receipt': receipt}).eq('id', row_id).execute()
+
+    # They don't depend on each other, and neither does dealing next week: all at once. None may block the week.
+    from jobs.monthly_loan_deductions import advance_missions_for
+    texts, squad, wishlist_unlocked, dreams_reached, _stay, _biz_texts, _startup_texts, missions, nxt = parallel(
         guarded('Cast reactions', lambda: cast.react_to_week(uid, receipt), []),
         guarded('Squad update', lambda: squads.record_week(uid, receipt), None),
-        guarded('Course update', courses_done, []),
         guarded('Wishlist check', lambda: showroom.after_week(uid), []),
         guarded('Dreams', lambda: dreams.track(uid), []),
-        guarded('Staybnb', lambda: staybnb.after_week(uid, week), None),
+        # A host's bookings are on the receipt, so they were made with it; this is for a listing not hosting yet.
+        guarded('Staybnb', lambda: staybnb.after_week(uid, week), None) if not receipt.get('staybnb') else lambda: None,
         guarded('Business texts', lambda: business.after_week(uid, week), 0),
         guarded('Startup texts', lambda: startup.after_week(uid, week), 0),
-        _timed(took, 'Next week', lambda: state(uid, last_receipt=receipt)),   # deals next week so the cliffhanger is a real card
+        # On payday, missions move a month on. They aren't on the receipt: the app shows how one ended by itself.
+        guarded('Missions', lambda: advance_missions_for(uid), []) if receipt.get('month_summary') else lambda: [],
+        # Deals next week, so the cliffhanger is a real card. An error here is raised below, once the rest is saved.
+        _timed(took, 'Next week', lambda: _or_error(lambda: state(uid, last_receipt=receipt))) if deal else lambda: None,
     )
-    lap('after-week (in parallel)')
-    receipt.update({'texts': texts, 'squad': squad, 'courses_finished': courses_finished, 'wishlist_unlocked': wishlist_unlocked,
-                    'dreams_reached': dreams_reached})
-    if stay and stay_next:
-        receipt['staybnb'] = {**stay, **stay_next}
+    if receipt.get('month_summary'):
+        receipt['month_summary'] = {**receipt['month_summary'], 'missions_finished': missions}
+    save({'texts': texts, 'squad': squad, 'wishlist_unlocked': wishlist_unlocked, 'dreams_reached': dreams_reached})
+    logger.info(f"After week {week} for {uid} took {round((perf_counter() - t0) * 1000)}ms, {trips() - n0} db trips: " + _steps(took))
+    if isinstance(nxt, Exception):
+        raise nxt
+    if nxt and nxt.get('last_receipt'):
+        nxt['last_receipt'] = receipt
+    return receipt, nxt
 
-    supabase.table('player_weeks').update({
-        'status': 'completed', 'receipt': receipt, 'completed_at': receipt['completed_at'],
-    }).eq('id', deck['id']).execute()
-    lap('save')
-    # "business 1007/18" is 1007ms and 18 trips to the database; parallel tasks show their time only.
-    logger.info(f"Week {week} for {uid} took {round((perf_counter() - t0) * 1000)}ms, {trips()} db trips: "
-                + ', '.join(f'{t[0].strip()} {t[1]}' + (f'/{t[2]}' if len(t) > 2 else '') for t in took))
-    return {'receipt': receipt, 'next': nxt}
+
+def _or_error(fn):
+    try:
+        return fn()
+    except Exception as e:
+        return e
+
+
+def _catch_up_after(uid, week, grace=0):
+    """Do a finished week's after-work if nobody has (the app closed first). Returns its receipt; never raises."""
+    if week < 1:
+        return None
+    try:
+        row = _finished_week(uid, week)
+        if not row:
+            return None
+        done = _parse_ts(row['receipt'].get('completed_at'))
+        if _after_state(row['receipt']) != 'waiting' or \
+                (grace and done and (datetime.now(timezone.utc) - done).total_seconds() < grace):
+            return row['receipt']
+        receipt = _claim_after(row)
+        return _run_after(uid, row['id'], receipt, deal=False)[0] if receipt else row['receipt']
+    except Exception as e:
+        logger.error(f'Catching up after week {week} for {uid} failed: {e}', exc_info=True)
+        return None
+
+
+def after_week(user_id: str, week: int) -> dict:
+    """
+    The second half of ending a week (complete_week with split): {receipt, next}, the receipt now with the squad
+    and dreams. Safe to repeat: a second call waits for the first one's result instead of doing the work again.
+    """
+    from app.utils.perf import count_trips
+    uid = str(user_id)
+    with count_trips() as trips:
+        row = _finished_week(uid, week)
+        if not row:
+            raise WeekError('WEEK_NOT_COMPLETED', "This week isn't over yet.", 409)
+        receipt = _claim_after(row)
+        if receipt:
+            receipt, nxt = _run_after(uid, row['id'], receipt, trips)
+            return {'receipt': receipt, 'next': nxt}
+        give_up = perf_counter() + AFTER_WAIT_SECONDS
+        while True:
+            row = _finished_week(uid, week) or row
+            since = _parse_ts((row['receipt'].get('after') or {}).get('since'))
+            stuck = since and (datetime.now(timezone.utc) - since).total_seconds() > AFTER_WAIT_SECONDS
+            if _after_state(row['receipt']) != 'running' or stuck or perf_counter() > give_up:
+                break
+            sleep(0.4)
+        return {'receipt': row['receipt'], 'next': state(uid, last_receipt=row['receipt'])}

@@ -33,6 +33,7 @@ from functools import lru_cache
 from app import supabase
 from app.game import business_lines as L
 from app.services.balance_service import BalanceService
+from app.utils.perf import cached, parallel, start
 
 logger = logging.getLogger(__name__)
 
@@ -201,14 +202,16 @@ def drivers(uid, holding, week):
 # --- your businesses --------------------------------------------------------------------------------
 
 def _catalog():
-    rows = supabase.table('assets').select('name, monthly_income, risk_level, category, image_url').eq('category', 'business').execute().data or []
-    return {r['name']: r for r in rows}
+    """Every business for sale, by name (cached for a few minutes)."""
+    def load():
+        rows = supabase.table('assets').select('name, monthly_income, risk_level, category, image_url').eq('category', 'business').execute().data or []
+        return {r['name']: r for r in rows}
+    return cached('businesses', load, client=supabase)
 
 
 def holdings(uid):
     """The businesses you own: [{id, name, kind, emoji, quantity, risk, p0 (a usual week's profit), ...}]."""
-    catalog = _catalog()
-    rows = supabase.table('user_assets').select('*').eq('user_id', str(uid)).execute().data or []
+    catalog, rows = parallel(_catalog, lambda: supabase.table('user_assets').select('*').eq('user_id', str(uid)).execute().data or [])
     out = []
     for ua in rows:
         a = catalog.get(ua.get('name'))
@@ -247,9 +250,12 @@ def _new_run(uid, h, since_week):
     return row
 
 
-def _ensure_runs(uid, hs, week, dealt=False):
-    """Each business's run, made on first sight. Bought this week: it opens next week (unless the card included it)."""
-    runs = _runs(uid, [h['id'] for h in hs])
+def _ensure_runs(uid, hs, week, dealt=False, runs=None):
+    """
+    Each business's run, made on first sight. Bought this week: it opens next week (unless the card included it).
+    runs: _runs(...), if already read.
+    """
+    runs = runs if runs is not None else _runs(uid, [h['id'] for h in hs])
     for h in hs:
         if h['id'] not in runs:
             since = week if (dealt or h['months_held'] > 0) else week + 1
@@ -486,17 +492,23 @@ def explain(h, plan, dr, rep, fx, fixed):
     return vals[0][1], [(vals[i][0], vals[i][1] - vals[i - 1][1]) for i in range(1, len(vals))]
 
 
-def _expire_texts(uid, before_week):
+def _lapsed_texts(uid, before_week):
     """
-    Owner texts nobody answered in TEXT_OPEN_WEEKS weeks of play. Opened and ignored: the business's
-    reputation slips. Texts arrive one at a time, so the next queued one arrives as each lapses.
+    Owner texts nobody answered in TEXT_OPEN_WEEKS weeks of play.
+    Queued ones (held) aren't timed: at most cast.MAX_HELD wait, and each gets its full time once it arrives.
+    """
+    return supabase.table('cast_messages').select('*').eq('user_id', str(uid)).eq('character', 'business') \
+        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null') \
+        .neq('held', True).lt('week', int(before_week) - TEXT_OPEN_WEEKS).execute().data or []
+
+
+def _expire_texts(uid, before_week, lapsed=None):
+    """
+    Close the texts nobody answered in time. Opened and ignored: the business's reputation slips. Texts
+    arrive one at a time, so the next queued one arrives as each lapses. lapsed: _lapsed_texts(...), if already read.
     """
     from app.game import cast
-    cutoff = int(before_week) - TEXT_OPEN_WEEKS
-    q = lambda: supabase.table('cast_messages').select('*').eq('user_id', str(uid)).eq('character', 'business') \
-        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null')
-    # Queued ones (held) aren't timed: at most cast.MAX_HELD wait, and each gets its full time once it arrives.
-    for m in q().neq('held', True).lt('week', cutoff).execute().data or []:
+    for m in lapsed if lapsed is not None else _lapsed_texts(uid, before_week):
         supabase.table('cast_messages').update({'replied_with': '_none'}).eq('id', m['id']).execute()
         fx = ((m.get('replies') or [{}])[0].get('fx') or {})
         if fx.get('holding') and m.get('read_at'):
@@ -517,40 +529,117 @@ def settle_week(uid, week):
     """
     The week you just played, for every business: customers, money, reputation. Pays the profit (or takes
     the loss). Returns the receipt lines [{label, detail, amount, sanity, causes, ...}] (empty without one).
+
+    Read everything at once, work every business out, claim the week for all of them in one insert, then
+    move the money: five businesses take about as long as one.
     """
     uid, week = str(uid), int(week)
-    hs = holdings(uid)
+    hs, runs, settled, lapsed = parallel(
+        lambda: holdings(uid),
+        lambda: _runs_of(uid),
+        lambda: supabase.table('business_weeks').select('*').eq('user_id', uid).eq('week', week).execute().data or [],
+        lambda: _lapsed_texts(uid, week),
+    )
     if not hs:
         return []
-    _expire_texts(uid, week)
-    runs = _ensure_runs(uid, hs, week)
-    done = {str(r['user_asset_id']): r for r in supabase.table('business_weeks').select('*').eq('user_id', uid).eq('week', week).execute().data or []}
+    if lapsed:      # an ignored text costs reputation: this week is worked out with what's left of it
+        _expire_texts(uid, week, lapsed)
+        runs = _runs_of(uid)
+    runs = _ensure_runs(uid, hs, week, runs=runs)
+    done = {str(r['user_asset_id']): r for r in settled}
     # Running lean costs you sanity, but only down to SANITY_FLOOR a week in all: each line shows what it really took,
     # so the receipt's business lines add up to the change applied (a week settled earlier counts toward the floor).
     taken = sum(int(r.get('sanity') or 0) for r in done.values())
-    lines, sanity_total = [], 0
-    for h in hs:
-        if h['id'] in done:
-            lines.append(_line(h, done[h['id']]))
-            continue
-        run = runs[h['id']]
-        if int(run.get('since_week') or week) > week:
-            continue
-        row, sanity = _settle_one(uid, h, run, week, room=min(0, SANITY_FLOOR - taken - sanity_total))
-        if row is None:
-            continue
-        sanity_total += sanity
-        lines.append(_line(h, row))
-    if sanity_total:
+    todo = [h for h in hs if h['id'] not in done and int(runs[h['id']].get('since_week') or week) <= week]
+
+    def work_out(h, spent):
+        return _work_out(uid, h, runs[h['id']], week, room=min(0, SANITY_FLOOR - taken - spent))
+    new, spent = [], 0          # [(holding, row, what's left of its next_fx)]
+    for h in todo:
+        row, rest = work_out(h, spent)
+        spent += row['sanity']
+        new.append((h, row, rest))
+    if new and not _claim([row for _, row, _ in new]):
+        # Another request got to some of them first: claim one at a time, and settle only those that are ours.
+        new, spent = [], 0
+        for h in todo:
+            row, rest = work_out(h, spent)
+            if _claim([row]):
+                spent += row['sanity']
+                new.append((h, row, rest))
+
+    saving = [start(lambda h=h, row=row, rest=rest: _update_run(h['id'], reputation=row['reputation'], next_fx=rest)) for h, row, rest in new]
+    if spent:
+        saving.append(start(lambda: supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': spent}).execute()))
+    unpaid = _move_money(uid, [(h, _money(row['profit'])) for h, row, _ in new])
+    for s in saving:
         try:
-            supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': sanity_total}).execute()
+            s.result()
         except Exception as e:
-            logger.warning(f'Business sanity for {uid} failed: {e}')
+            logger.error(f'Saving the business week {week} of {uid} failed: {e}')
+
+    done.update({h['id']: row for h, row, _ in new})
+    lines = [_line(h, done[h['id']]) for h in hs if h['id'] in done]
+    for line in lines:
+        if line['id'] in unpaid:
+            line.update(amount=0.0, detail="Something went wrong on our side: this week's money didn't move.")
     return lines
 
 
-def _settle_one(uid, h, run, week, room=SANITY_FLOOR):
-    """One business's week. room: how much more sanity running lean may still cost this week (0 or less)."""
+def _runs_of(uid):
+    rows = supabase.table('business_runs').select('*').eq('user_id', str(uid)).execute().data or []
+    return {str(r['user_asset_id']): r for r in rows}
+
+
+def _claim(rows) -> bool:
+    """Record these weeks, all or none. False: one was already settled (a retried request)."""
+    try:
+        supabase.table('business_weeks').insert(rows).execute()
+        return True
+    except Exception as e:
+        if '23505' in str(e) or 'duplicate' in str(e).lower():
+            return False
+        raise
+
+
+def _move_money(uid, profits):
+    """
+    Pay each business's profit or take its loss, in order. Profits next to each other go together; a loss waits for
+    everything before it, as it takes only what you have. Returns the ids whose money failed to move.
+    """
+    failed, paying = set(), []
+
+    def arrive():
+        for h, pay in paying:
+            try:
+                pay.result()
+            except Exception as e:
+                logger.error(f"Paying {h['name']} of {uid} failed: {e}")
+                failed.add(h['id'])
+        paying.clear()
+    for h, profit in profits:
+        reason = f"{h['name']}: this week"
+        if profit > 0:
+            paying.append((h, start(lambda p=profit, r=reason: BalanceService.add_balance(uid, p, r, category='business'))))
+        elif profit < 0:
+            arrive()
+            try:
+                if not BalanceService.try_subtract(uid, -profit, reason, category='business'):
+                    take = min(-profit, BalanceService.get_current_balance(uid))
+                    if take > 0:
+                        BalanceService.subtract_balance(uid, take, reason, category='business')
+            except Exception as e:
+                logger.error(f"Taking the loss of {h['name']} from {uid} failed: {e}")
+                failed.add(h['id'])
+    arrive()
+    return failed
+
+
+def _work_out(uid, h, run, week, room=SANITY_FLOOR):
+    """
+    One business's week, on paper: (its business_weeks row, the effects left for later weeks). Nothing is saved.
+    room: how much more sanity running lean may still cost this week (0 or less).
+    """
     e = ECON[h['kind']]
     plan = plan_of(h, run)
     dr = drivers(uid, h, week)
@@ -595,21 +684,7 @@ def _settle_one(uid, h, run, week, room=SANITY_FLOOR):
         'customers': round(r['sold'] * c0), 'lost': lost, 'causes': shown, 'plan': plan,
         'reputation': new_rep, 'sanity': sanity, 'outlook': outlook(uid, h, week)['label'],
     }
-    try:
-        supabase.table('business_weeks').insert(row).execute()
-    except Exception as ex:   # already settled (a retried request): nothing more to do
-        if '23505' in str(ex) or 'duplicate' in str(ex).lower():
-            return None, 0
-        raise
-    _update_run(h['id'], reputation=new_rep, next_fx=rest)
-    reason = f"{h['name']}: this week"
-    if profit > 0:
-        BalanceService.add_balance(uid, profit, reason, category='business')
-    elif profit < 0:
-        take = min(-profit, BalanceService.get_current_balance(uid))
-        if take > 0:
-            BalanceService.subtract_balance(uid, take, reason, category='business')
-    return row, sanity
+    return row, rest
 
 
 def _line(h, row):
@@ -789,11 +864,13 @@ def apply_event(uid, step, chips):
 
 # --- payday -------------------------------------------------------------------------------------------
 
-def month(uid, summ, week):
-    """Payday: a line per business on the month's statement (the money was paid week by week)."""
+def for_month(uid, week):
+    """The month's statement: [(label, note)], a line per business (the money was paid week by week)."""
     uid, week = str(uid), int(week)
     rows = supabase.table('business_weeks').select('*').eq('user_id', uid).gte('week', week - 3).lte('week', week).execute().data or []
-    by = {}
+    if not rows:
+        return []
+    by, out = {}, []
     for r in rows:
         by.setdefault(str(r['user_asset_id']), []).append(r)
     hs = {h['id']: h for h in holdings(uid)}
@@ -808,4 +885,11 @@ def month(uid, summ, week):
         usual = _money(Decimal(str(h['p0'])) * len(weeks))
         note = (f"${profit:,.0f} profit over {len(weeks)} week{'s' if len(weeks) != 1 else ''} (usual ~${usual:,.0f}) · "
                 f"{customers:,} customers" + (f", {lost:,} turned away" if lost else '') + f" · {rep_label(last.get('reputation') or REP_START)}")
-        summ.note(f"{h['emoji']} {h['name']} this month", note)
+        out.append((f"{h['emoji']} {h['name']} this month", note))
+    return out
+
+
+def month(uid, summ, week, known=None):
+    """Payday: the businesses' lines on the month's statement. known: for_month(uid, week), if already read."""
+    for label, note in known if known is not None else for_month(uid, week):
+        summ.note(label, note)

@@ -8,6 +8,8 @@ Fewer, faster trips to the database.
   net worth through one, and a session can't be used by two tasks at once. Don't pass a loaded model
   (a Profile) into a task; pass its id.
 
+* start(fn): the same for one thing at a time: begin a read or a save now and wait for it later.
+
 * cached(name, loader): catalogs that rarely change (homes for sale, items, businesses, courses,
   life events) are kept in memory for CATALOG_CACHE_SECONDS (default 300). A catalog edited in the
   SQL Editor shows up within 5 minutes. Tests set the variable to 0.
@@ -17,7 +19,7 @@ import contextvars
 import os
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 
 from flask import current_app, has_app_context
 
@@ -47,6 +49,22 @@ def parallel(*fns):
     # Each call runs in a copy of this context, so current_app and the request still work inside it.
     futures = [pool.submit(contextvars.copy_context().run, _at, depth + 1, f) for f in fns]
     return [f.result() for f in futures]
+
+
+def start(fn):
+    """
+    Begin fn now, at the same time as whatever comes next; .result() waits for it (and raises its error).
+    Same rules as parallel(). Whoever starts it must wait for it before the request ends.
+    """
+    depth = _depth.get()
+    if depth >= 2:
+        done = Future()
+        try:
+            done.set_result(fn())
+        except Exception as e:
+            done.set_exception(e)
+        return done
+    return (_pool if depth == 0 else _inner_pool).submit(contextvars.copy_context().run, _at, depth + 1, fn)
 
 
 # --- counting trips to the database ---------------------------------------------------------------
