@@ -22,10 +22,14 @@ one-off bonus the first time a streak reaches each of STREAK_BONUS's lengths.
 No push of its own: the game promises at most one push a day, and the week-ready push already
 brings players back. The question waits on the Life tab.
 """
+import logging
+import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
 from app import supabase
 from app.game.daily_bank import BANK, schedule_length
+
+logger = logging.getLogger(__name__)
 
 NAIROBI = timezone(timedelta(hours=3))
 START = date(2026, 12, 11)          # question #1
@@ -147,6 +151,36 @@ def state(uid, now=None, tz=NAIROBI):
     }
 
 
+def _save_and_pay(uid, day, q, choice, correct, earned):
+    """
+    The answer and its reward in one database step: both happen or neither does, so nobody is left answered and
+    unpaid. It's tried twice. If both fail nothing was saved, and the player can tap their answer again.
+    """
+    number = number_for(day)
+    reason = f'Daily Money Question #{number}'
+    for last_try in (False, True):
+        try:
+            supabase.rpc('daily_question_answer', {
+                'p_user': uid, 'p_day': day.isoformat(), 'p_number': number, 'p_question': q['id'], 'p_choice': choice,
+                'p_correct': correct, 'p_amount': earned, 'p_reason': reason}).execute()
+            break
+        except Exception as e:
+            if '23505' in str(e) or 'duplicate' in str(e).lower():
+                # On the second try it's usually our own first one: it went through, but its reply got lost.
+                mine = _mine(uid, day) if last_try else None
+                if mine and mine['choice'] == choice:
+                    break
+                raise DailyError('ALREADY_ANSWERED', "You've answered today's question. A new one comes out at midnight.", 409)
+            if last_try:
+                raise
+            logger.warning('Daily question answer for %s failed, trying again: %s', uid, e)
+    try:
+        from app.services.profile_service import ProfileService
+        ProfileService.recalculate_net_worth(uuid.UUID(uid))
+    except Exception as e:      # the leaderboard catches up with the next change
+        logger.warning('Net worth of %s not updated after the daily question: %s', uid, e)
+
+
 def answer(uid, question_id, choice, now=None, tz=NAIROBI):
     uid = str(uid)
     day = today(now, tz)
@@ -162,26 +196,11 @@ def answer(uid, question_id, choice, now=None, tz=NAIROBI):
         raise DailyError('ALREADY_ANSWERED', "You've answered today's question. A new one comes out at midnight.", 409)
 
     correct = choice == q['answer']
-    row = {'user_id': uid, 'day': day.isoformat(), 'number': number_for(day), 'question_id': q['id'],
-           'choice': choice, 'correct': correct, 'created_at': datetime.now(timezone.utc).isoformat()}
-    try:
-        supabase.table('daily_question_answers').insert(row).execute()
-    except Exception as e:      # two taps at once: the first one counts
-        if '23505' in str(e) or 'duplicate' in str(e).lower():
-            raise DailyError('ALREADY_ANSWERED', "You've answered today's question. A new one comes out at midnight.", 409)
-        raise
-
     current, _, _, _ = streaks([{'day': day.isoformat(), 'correct': correct}] + before_rows, day)
     milestone = STREAK_BONUS.get(current) if current > best_before else None
     earned = ANSWER_REWARD + (CORRECT_BONUS if correct else 0) + (milestone or 0)
 
-    from app.services.balance_service import BalanceService
-    try:
-        BalanceService.add_balance(uid, earned, f'Daily Money Question #{number_for(day)}', category='daily_question')
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception('Daily question reward failed for %s', uid)
-        earned, milestone = 0, None
+    _save_and_pay(uid, day, q, choice, correct, earned)
 
     out = state(uid, now, tz)
     out['earned'] = {'total': earned, 'streak_bonus': milestone}

@@ -142,6 +142,16 @@ def env(fake_supabase, balance):
         picks = Counter(str(r['choice']) for r in day)
         return {'answered': len(day), 'correct': sum(1 for r in day if r['correct']), 'picks': dict(picks)}
     fake_supabase.rpc_handlers['daily_question_stats'] = stats
+
+    def save_and_pay(fake, p_user, p_day, p_number, p_question, p_choice, p_correct, p_amount, p_reason):
+        """supabase/migrations/20270110000000_daily_answer_paid.sql"""
+        rows = fake.rows('daily_question_answers')
+        if any(r['user_id'] == p_user and r['day'] == p_day for r in rows):
+            raise Exception('23505 duplicate key value')
+        rows.append({'user_id': p_user, 'day': p_day, 'number': p_number, 'question_id': p_question, 'choice': p_choice, 'correct': p_correct})
+        balance['amount'] += p_amount
+        balance['log'].append(('add', p_amount, p_reason))
+    fake_supabase.rpc_handlers['daily_question_answer'] = save_and_pay
     return fake_supabase
 
 
@@ -322,3 +332,48 @@ def test_every_lesson_is_taught_by_a_life_event_that_exists():
     titles = _event_titles()
     assert [k for k, lesson in LESSONS.items() if not lesson['events']] == []
     assert [(k, t) for k, lesson in LESSONS.items() for t in lesson['events'] if t not in titles] == []
+
+
+# --- the answer and its reward go together ----------------------------------------------------------------------
+
+def _flaky(env, fails, after=False):
+    """The database step fails `fails` times: before anything is saved, or `after` it went through (the reply is lost)."""
+    real, calls = env.rpc_handlers['daily_question_answer'], []
+
+    def step(fake, **kw):
+        calls.append(1)
+        if after:
+            real(fake, **kw)
+        if len(calls) <= fails:
+            raise Exception('timed out')
+        if not after:
+            real(fake, **kw)
+    env.rpc_handlers['daily_question_answer'] = step
+    return calls
+
+
+@pytest.mark.parametrize('after', [False, True])
+def test_a_hiccup_is_tried_again_and_paid_once(env, balance, user_id, after):
+    calls = _flaky(env, 1, after)
+    out = dq.answer(user_id, dq.question_for(DAY)['id'], right(), at(DAY))
+    assert len(calls) == 2 and out['earned']['total'] == 100 and balance['amount'] == 100
+    assert len(env.rows('daily_question_answers')) == 1
+
+
+def test_if_it_keeps_failing_nothing_is_saved_and_you_can_answer_again(env, balance, user_id):
+    _flaky(env, 2)
+    qid = dq.question_for(DAY)['id']
+    with pytest.raises(Exception, match='timed out'):
+        dq.answer(user_id, qid, right(), at(DAY))
+    assert not env.rows('daily_question_answers') and balance['amount'] == 0
+    assert dq.state(user_id, at(DAY))['answered'] is None
+    assert dq.answer(user_id, qid, right(), at(DAY))['earned']['total'] == 100 and balance['amount'] == 100
+
+
+def test_two_taps_at_once_pay_once(env, balance, user_id, monkeypatch):
+    qid = dq.question_for(DAY)['id']
+    dq.answer(user_id, qid, right(), at(DAY))
+    monkeypatch.setattr(dq, '_days', lambda uid: [])        # the second tap looked before the first was saved
+    with pytest.raises(dq.DailyError) as e:
+        dq.answer(user_id, qid, right(), at(DAY))
+    assert e.value.code == 'ALREADY_ANSWERED' and balance['amount'] == 100
