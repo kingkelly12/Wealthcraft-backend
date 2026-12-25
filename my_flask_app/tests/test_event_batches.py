@@ -263,3 +263,30 @@ def test_the_events_that_assume_time_has_passed_wait_for_it():
     events = {e['title']: e for e in _events('17_business.txt') + _events('18_home.txt')}
     for title, cond in want.items():
         assert cond in events[title]['conditions'], title
+
+
+def test_mums_loan_pays_the_app_not_your_dearest_debt(fake_supabase, user_id, balance):
+    fake_supabase.rows('liabilities').extend([
+        {'id': 'app', 'user_id': user_id, 'name': 'Loan app', 'interest_rate': 30, 'remaining_balance': 102.5, 'liability_type': 'personal_loan'},
+        {'id': 'card', 'user_id': user_id, 'name': 'Store card', 'interest_rate': 35, 'remaining_balance': 400, 'liability_type': 'personal_loan'}])
+    balance['amount'] = Decimal('10')
+    story.apply_choice(user_id, [{'act': 'borrow', 'n': 130, 'name': 'Loan from Mum', 'rate': 0, 'months': 1},
+                                 {'act': 'pay_debt', 'n': 130, 'name': 'loan app'}], 10, {})
+    left = {l['name']: float(l['remaining_balance']) for l in fake_supabase.rows('liabilities')}
+    assert left == {'Store card': 400.0, 'Loan from Mum': 130.0}
+    assert balance['amount'] == Decimal('37.50')
+
+
+def test_only_someone_who_owes_a_loan_app_gets_its_events():
+    assert story.fits(['loan_app_debt'], {'loan_app_debt': True}, story.blank(), 10)
+    assert not story.fits(['loan_app_debt'], {'debt': True}, story.blank(), 10)
+
+
+def test_a_choice_says_when_it_can_move_hidden_money():
+    event = {'id': 'e', 'title': 'Fees', 'description': 'd', 'conditions': None}
+    choice = lambda i, fx: {'id': i, 'choice_label': i, 'outcome_description': 'o', 'cost': 0, 'benefit': 0,
+                            'impact_sanity': 0, 'impact_income': 0, 'effects': fx}
+    card = week_service._life_event_card(event, [
+        choice('a', [{'chance': 0.5, 'do': [{'cash': -96}], 'else': []}]), choice('b', [{'m': 'boss', 'd': 5}])])
+    shown = week_service.public_card(card)['choices']
+    assert shown[0]['money'] is True and 'money' not in shown[1] and 'effects' not in shown[0]

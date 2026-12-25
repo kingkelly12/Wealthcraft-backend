@@ -225,6 +225,7 @@ def _player_context(uid: str, week=None) -> dict:
         # Money you owe (a mortgage doesn't count) and money in the stock market: life events "debt" and "invests".
         'debt': debts > 0,
         'debts': debts,
+        'loan_app_debt': any('loan app' in (l.get('name') or '').lower() for l in loans.data or []),
         'invests': any((a.get('asset_type') or '') == 'stocks' for a in assets.data or []),
         'crypto': any((a.get('asset_type') or '') == 'crypto' for a in assets.data or []),
         # The startup you run {id, name, stage, crunch}, or None (app/game/startup.py).
@@ -415,6 +416,8 @@ def _life_event_card(event, choices, user_life_event_id=None, story_data=None, w
         if ch.get('effects'):
             out['effects'] = ch['effects']
             out.update(story.preview(ch['effects']))
+            if story.moves_money(ch['effects']):
+                out['money'] = True
             # The player's own dreams this choice can change (app/game/dreams.py): their emoji go on it.
             from app.game import dreams
             touched = dreams.touched(ch['effects'], d)

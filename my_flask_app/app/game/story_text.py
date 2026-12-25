@@ -39,6 +39,7 @@ Steps:
     raise -N              a pay cut of N a month
     gig_pay ±N            your side gig pays N more (or less) a week;  gig_end  the gig ends
     pay_debt N            pay N (or what you have, or what's owed) off your costliest debt, from your cash
+                          (in the JSON, "name" picks a debt by name: {"act": "pay_debt", "n": 130, "name": "loan app"})
 
 Conditions (the event header's 4th field, comma separated; also after "if"):
     job no_job (a main job or not: a gig alone is no_job)  rental no_rental vehicle student_loan payday owner
@@ -55,7 +56,7 @@ Conditions (the event header's 4th field, comma separated; also after "if"):
     home_owned:A-B (months in the home you own and live in)  biz_owned:A-B (months you've run your biggest business)
     hosted:A-B (months your room has been on Staybnb)  mortgage_paid:A-B (percent of your mortgage paid off)
     Text: {job} (your main job's title) and {company} (its employer).
-    debt (you owe money; a mortgage doesn't count)  invests (you hold stocks)  balance<N, balance>=N (cash in hand)
+    debt (you owe money; a mortgage doesn't count)  loan_app_debt (you owe a loan app)  invests (you hold stocks)  balance<N, balance>=N (cash in hand)
     crypto (you hold some)  debts:A-B (how many debts, a mortgage not counted)  jobless:A-B (weeks without a main job)
     startup (you run one: app/game/startup.py)  startup:build|fit|grow|scale|lead (its stage)   Text: {startup} (its name)
     just:NAME (it happened in the last few weeks: app/game/moments.py, MOMENTS plus laid_off, fired, quit)
@@ -101,7 +102,7 @@ def is_major(all_steps) -> bool:
 _COND_WORDS = {'job', 'no_job', 'rental', 'no_rental', 'vehicle', 'student_loan', 'payday', 'owner', 'single',
                'partner', 'cohabiting', 'opposite_sex', 'same_sex', 'kids', 'kids_home', 'pregnant', 'ex', 'divorced',
                'pays_support', 'followup', 'urgent', 'has_roommate', 'mom_goal', 'business', 'staybnb', 'mortgage',
-               'employed', 'gig', 'debt', 'invests', 'crypto', 'startup'}
+               'employed', 'gig', 'debt', 'loan_app_debt', 'invests', 'crypto', 'startup'}
 # Things that just happened (app/game/moments.py keeps them; a test checks this list matches).
 JUST = ('job_lost', 'laid_off', 'fired', 'quit', 'breakup', 'startup_ended', 'crunch', 'new_baby', 'married', 'engaged', 'bought_home',
         'mortgage_free', 'founded', 'new_business', 'lost_business', 'new_job', 'promoted', 'moved_back', 'moved', 'moved_in', 'new_love',

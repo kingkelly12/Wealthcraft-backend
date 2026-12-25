@@ -271,7 +271,7 @@ def _test(t, ctx, d, week) -> bool:
         return bool(ctx.get('startup'))
     if t.startswith('startup:'):
         return (ctx.get('startup') or {}).get('stage') == t[8:]
-    if t in ('staybnb', 'mortgage', 'gig', 'debt', 'invests', 'crypto'):
+    if t in ('staybnb', 'mortgage', 'gig', 'debt', 'loan_app_debt', 'invests', 'crypto'):
         return bool(ctx.get(t))
     m = _BALANCE.match(t)
     if m:   # cash in hand
@@ -413,6 +413,15 @@ def preview(steps):
         if area and area not in areas:
             areas.append(area)
     return {'areas': areas, 'risky': risky}
+
+
+# Steps that move money, or what you're paid or pay each month.
+MONEY_STEPS = ('cash', 'income', 'borrow', 'pay_debt', 'alimony', 'child_support')
+
+
+def moves_money(steps) -> bool:
+    """Can this choice move money beyond the cost and pay already on the card? The card then shows 💵 (no amount)."""
+    return any(_kind(s) in MONEY_STEPS for s in _walk(steps))
 
 
 def resolve(steps, ctx, d, week, rng):
@@ -646,13 +655,14 @@ def _hire(uid):
     return job
 
 
-def _pay_debt(uid, amount):
+def _pay_debt(uid, amount, named=None):
     """Pay up to `amount` off your costliest debt (not a mortgage or a friend's loan), from your cash.
+    `named`: only a debt with this in its name ("loan app").
     Returns (paid, name, cleared) or None if there's nothing to pay or nothing to pay with."""
     from app.services.balance_service import BalanceService
     loans = [l for l in supabase.table('liabilities').select('*').eq('user_id', uid).gt('remaining_balance', 0).execute().data or []
              if not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage')
-             and l.get('liability_type') != 'p2p_loan']
+             and l.get('liability_type') != 'p2p_loan' and (not named or named.lower() in (l.get('name') or '').lower())]
     if not loans:
         return None
     loan = max(loans, key=lambda l: float(l.get('interest_rate') or 0))
@@ -758,7 +768,7 @@ def _external(uid, s, chips, totals):
             totals['income'] += got
             chips.append({'area': 'work', 'text': f"💼 Pay cut: −${float(-got):,.0f} a month", 'tone': 'bad'})
     elif kind == 'pay_debt':
-        got = _pay_debt(uid, Decimal(str(s['n'])))
+        got = _pay_debt(uid, Decimal(str(s['n'])), s.get('name'))
         if got:
             paid, name, cleared = got
             totals['cash'] -= paid
