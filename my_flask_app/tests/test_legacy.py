@@ -60,7 +60,7 @@ def test_locked_backgrounds_are_refused_until_earned(client, auth_headers, playe
     locked = {b['key']: b for b in state['backgrounds'] if b['locked']}
     assert set(locked) == set(life.UNLOCKABLE_BACKGROUNDS)
     assert locked['inheritance']['unlock_hint'].startswith('🏡 Homeowner')
-    assert state['legacy'] == {'level': 1, 'bonus_cash': 200, 'achievements_total': len(legacy.ACHIEVEMENTS)}
+    assert state['legacy'] == {'level': 1, 'bonus_cash': 200, 'achievements_total': len(legacy.keys_for(user_id))}
 
 
 def test_the_inheritance_starts_rent_free_with_the_legacy_bonus(client, auth_headers, player, fake_supabase, user_id, balance):
@@ -122,6 +122,12 @@ def test_hall_of_lives(client, auth_headers, player, fake_supabase, user_id):
     assert hall['lives'][0]['achievements'] == ['made_it_to_30', 'six_figures']
 
 
+def test_ten_million_earns_the_multi_millionaire_badge_too():
+    worth = {'six_figures', 'millionaire', 'multi_millionaire'}
+    assert worth & set(legacy.earned([_summary(1, net_worth=5_000_000)])) == {'six_figures', 'millionaire'}
+    assert worth <= set(legacy.earned([_summary(1, net_worth=10_000_000)]))
+
+
 def test_a_life_cut_short_only_earns_one_down():
     short = _summary(1, weeks_lived=4, net_worth=15_000, debt=0, credit_score=800, owns_home=True)
     assert legacy.earned([short]) == {'first_life': 1}
@@ -134,3 +140,64 @@ def test_short_lives_dont_count_towards_living_every_background():
     assert 'tried_everything' not in legacy.earned(lives)
     lives[2]['weeks_lived'] = 60
     assert legacy.earned(lives)['tried_everything'] == 4
+
+
+NEW = {'founder', 'exit', 'unicorn', 'superhost', 'happily_ever_after', 'full_house', 'dream_life'}
+
+
+def test_startups_family_dreams_and_staybnb_earn_achievements():
+    dream = lambda k, age, reached=True: {'key': k, 'reached': reached, 'age': age}
+    full = dict(startup_weeks=52, sold_startup=True, startup_peak=1e9, staybnb_weeks=52, married=True, children=2,
+                dreams=[dream('own_home', 30), dream('business', 25), dream('family', 32)])
+    assert NEW <= set(legacy.earned([_summary(1, **full)]))
+    short = dict(startup_weeks=51, startup_peak=9.9e8, staybnb_weeks=51, children=1,
+                 dreams=[dream('own_home', 30), dream('business', None), dream('family', 32)])     # one was true when picked
+    assert not NEW & set(legacy.earned([_summary(1, **short), _summary(2)]))
+
+
+def test_the_end_of_a_life_records_what_it_did(client, auth_headers, player, fake_supabase, user_id):
+    from app.game import story
+    _with_progress(fake_supabase, user_id)
+    _begin(client, auth_headers, 'original')
+    fake_supabase.rows('player_game_clock')[0]['week'] = 200
+    startup = {'founder_id': user_id, 'outcome': None}
+    fake_supabase.rows('startups').extend([
+        {**startup, 'id': 's1', 'life_number': 1, 'status': 'sold', 'state': {'age_weeks': 60}, 'rounds': [{'post': 2e9}, {'post': 5e8}]},
+        {**startup, 'id': 's2', 'life_number': 1, 'status': 'running', 'state': {'age_weeks': 3}, 'rounds': []},
+        {**startup, 'id': 's0', 'founder_id': 'someone', 'life_number': 1, 'status': 'running', 'state': {'age_weeks': 900}, 'rounds': []}])
+    fake_supabase.rows('staybnb_weeks').extend([{'listing_id': 'l', 'user_id': user_id, 'week': w, 'created_at': '2026-11-20T00:00:00+00:00'} for w in range(60)])
+    story.mutate(user_id, lambda d: d.update(partner={'name': 'Amani', 'stage': 'married'}, kids=[{'name': 'Leo', 'born': 1}, {'name': 'Neema', 'born': 9}]))
+    summary = client.post('/api/life/end/', headers=auth_headers).get_json()['data']
+    assert summary['owns_business'] and summary['ending']['key'] == 'business'         # a startup is a business too
+    assert (summary['startup_weeks'], summary['startup_peak'], summary['staybnb_weeks']) == (60, 2e9, 60)
+    got = {a['key'] for a in summary['legacy']['achievements']}
+    assert got == {'first_life', 'business_owner', 'founder', 'exit', 'unicorn', 'superhost', 'happily_ever_after', 'full_house'}
+    assert [b['key'] for b in summary['legacy']['unlocked_backgrounds']] == ['family_business']
+
+
+def test_a_later_life_only_counts_its_own(player, fake_supabase, user_id):
+    from app.game import story
+    fake_supabase.rows('startups').append({'id': 's1', 'founder_id': user_id, 'life_number': 1, 'status': 'sold', 'state': {'age_weeks': 99}, 'rounds': [{'post': 2e9}]})
+    fake_supabase.rows('staybnb_weeks').extend([{'listing_id': 'l', 'user_id': user_id, 'week': 1, 'created_at': f'2026-{m}-01T00:00:00+00:00'} for m in (10, 12)])
+    story.mutate(user_id, lambda d: d.update(partner={'name': 'Amani', 'stage': 'married'}, flags={'separated': None}))
+    did = life._this_life(user_id, {'life_number': 2, 'started_at': '2026-11-15T00:00:00+00:00'})
+    assert did == {'runs_startup': False, 'startup_weeks': 0, 'sold_startup': False, 'startup_peak': 0.0, 'staybnb_weeks': 1,
+                   'married': False, 'children': 0}
+
+
+def test_an_acquihire_isnt_the_exit(fake_supabase, player, user_id):
+    from app.game import life
+    row = {'id': 's1', 'founder_id': user_id, 'life_number': 1, 'status': 'sold', 'state': {}, 'rounds': [], 'outcome': {'kind': 'acquihire'}}
+    fake_supabase.rows('startups').append(row)
+    sold = lambda: life._this_life(user_id, {'life_number': 1})['sold_startup']
+    assert sold() is False
+    row['outcome'] = {'kind': 'sold'}
+    assert sold() is True
+
+
+def test_players_without_dreams_arent_shown_dream_life(client, auth_headers, player, monkeypatch):
+    from app.game import dreams
+    monkeypatch.setattr(dreams, 'variant', lambda uid: 'control')
+    hall = client.get('/api/life/legacy/', headers=auth_headers).get_json()['data']['achievements']
+    assert 'dream_life' not in {a['key'] for a in hall} and len(hall) == len(legacy.ACHIEVEMENTS) - 1
+    assert _get(client, auth_headers)['legacy']['achievements_total'] == len(hall)

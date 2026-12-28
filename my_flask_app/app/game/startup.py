@@ -432,17 +432,17 @@ def found(uid, sector, idea_index, name, money, mode='side', cofounder_index=Non
     _update_founder(uid, founded=n + 1)
     _text(uid, f"🚀 {name} is registered. You own {holders[0]['share'] * 100:.0f}%. The company has {fmt(money)} in the bank.\n"
                f"First week tip: talk to the people you want as customers before you build much.", week)
-    _tell_followers(uid, name)
+    _tell_followers(uid, name, row['id'])
     return row
 
 
-def _tell_followers(uid, name):
+def _tell_followers(uid, name, startup_id):
     """A new company goes on the founder's timeline, and their followers see it in their notifications
-    screen (no push: founding is news, not an alert)."""
+    screen (no push: founding is news, not an alert). It opens the company's page."""
     try:
         from app.services.push_notification_service import ExpoPushService
         ExpoPushService.notify_followers_of_financial_move(
-            supabase_client=supabase, user_id=uid, move_type='start_startup', item_name=name, push=False)
+            supabase_client=supabase, user_id=uid, move_type='start_startup', item_name=name, asset_id=startup_id, push=False)
     except Exception as e:   # never undoes the founding
         logger.warning(f'Startup follower update for {uid} failed: {e}')
 
@@ -2469,18 +2469,19 @@ def last_outcome(uid):
     return row if row and (row.get('outcome') or {}).get('kind') != 'new_life' else None
 
 
-def paper_value_of(uid):
-    """For net worth: the founder's shares at 50% of the last round's price (or their share of the company's cash), and
-    their stakes in other players' startups."""
-    from app.game import backers
+def own_value_of(uid):
+    """The founder's shares in the startup they run: 50% of the last round's price (or their share of the company's cash)."""
+    try:
+        row = current(uid)
+    except Exception:
+        return 0.0
+    return E.paper_value(row['state'], row.get('holders') or []) if row else 0.0
 
-    def own():
-        try:
-            row = current(uid)
-        except Exception:
-            return 0.0
-        return E.paper_value(row['state'], row.get('holders') or []) if row else 0.0
-    return sum(parallel(own, lambda: backers.stakes_value(uid)))
+
+def paper_value_of(uid):
+    """For net worth: their shares in the startup they run, and their stakes in other players' startups."""
+    from app.game import backers
+    return sum(parallel(lambda: own_value_of(uid), lambda: backers.stakes_value(uid)))
 
 
 def _net_worth(uid):

@@ -282,7 +282,7 @@ def state(user_id):
         'can_keep_current': life is None and not past and _has_progress(uid),
         'backgrounds': [{'key': k, **{f: v for f, v in b.items()}, 'locked': False} for k, b in BACKGROUNDS.items()] + unlockables,
         # Carried between lives: +$ per achievement on every new life.
-        'legacy': {'level': len(got), 'bonus_cash': legacy.bonus_cash(got), 'achievements_total': len(legacy.ACHIEVEMENTS)},
+        'legacy': {'level': len(got), 'bonus_cash': legacy.bonus_cash(got), 'achievements_total': len(legacy.keys_for(uid, got))},
         'past_lives': past,
         'max_age': MAX_AGE,
         'min_weeks_before_retiring': MIN_WEEKS_BEFORE_RETIRING,
@@ -297,6 +297,30 @@ def _dream_options(uid):
 
 
 # --- endings ------------------------------------------------------------------------
+
+def _this_life(uid, life):
+    """What this life did with startups, Staybnb and family (for the achievements in legacy.py). A failed read raises,
+    like the rest of the snapshot: the life stays open to end again, instead of losing what it earned for good."""
+    from app.game import story
+    n = int(life['life_number'])
+    # Anything from before the first life was set up belongs to it.
+    startups = supabase.table('startups').select('status, state, rounds, outcome').eq('founder_id', uid) \
+        .in_('life_number', [0, 1] if n == 1 else [n]).execute().data or []
+    hosted = supabase.table('staybnb_weeks').select('week').eq('user_id', uid)
+    if n > 1 and life.get('started_at'):
+        hosted = hosted.gte('created_at', life['started_at'])
+    d, _ = story.load(uid)
+    return {
+        'runs_startup': any(s['status'] == 'running' for s in startups),
+        'startup_weeks': max([int((s.get('state') or {}).get('age_weeks') or 0) for s in startups] or [0]),
+        # Being bought for the team (an acqui-hire) isn't a sale, as with the exit badge in startup.py.
+        'sold_startup': any(s['status'] == 'sold' and (s.get('outcome') or {}).get('kind') != 'acquihire' for s in startups),
+        'startup_peak': max([float(r.get('post') or 0) for s in startups for r in s.get('rounds') or []] or [0.0]),
+        'staybnb_weeks': len({r['week'] for r in hosted.execute().data or []}),
+        'married': (d.get('partner') or {}).get('stage') == 'married' and 'separated' not in (d.get('flags') or {}),
+        'children': len(d.get('kids') or []),
+    }
+
 
 def _snapshot(uid):
     prof = supabase.table('profiles').select('username, net_worth, monthly_income, sanity, credit_score') \
@@ -331,6 +355,7 @@ def _snapshot(uid):
 
 ENDINGS = {
     'burnout': ('Burnout at {age}', '🫠', 'You gave it everything. It took everything back.'),
+    'multi_millionaire': ('Multi-millionaire by {age}', '🏛️', 'Ten million and counting. Now the bank calls you.'),
     'millionaire': ('Millionaire by {age}', '💎', 'Seven figures. Your financial advisor calls you "sir" now.'),
     'business': ('Built a business by {age}', '🏗️', "You're the boss. Nobody approves your time off, including you."),
     'debt_free': ('Debt-free by {age}', '🕊️', 'You owe nobody anything. Genuinely rare. Frame this.'),
@@ -345,6 +370,8 @@ ENDINGS = {
 def pick_ending(snap, age, reason):
     if reason == 'burnout':
         key = 'burnout'
+    elif snap['net_worth'] >= 10_000_000:
+        key = 'multi_millionaire'
     elif snap['net_worth'] >= 1_000_000:
         key = 'millionaire'
     elif snap['owns_business']:
@@ -442,7 +469,8 @@ def end_life(user_id):
 
     week = _clock_week(uid)
     age = age_at(week, life['start_age'])['years']
-    snap = _snapshot(uid)
+    snap = {**_snapshot(uid), **_this_life(uid, life)}
+    snap['owns_business'] = snap['owns_business'] or snap['runs_startup']     # a startup is a business too
     weeks_lived = week - 1
     if snap['sanity'] <= 0:
         reason = 'burnout'

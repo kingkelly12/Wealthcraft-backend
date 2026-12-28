@@ -1,7 +1,7 @@
 """
 Legacy: what carries over from one life to the next.
 
-* Achievements: earned once, ever, by how a life ENDS (worked out from each
+* Achievements: earned once, ever, by how a life went and how it ENDS (worked out from each
   finished life's summary, so lives played before this existed count too).
 * Legacy bonus: every achievement adds LEGACY_CASH_PER to the starting cash
   of every future life.
@@ -36,8 +36,9 @@ ACHIEVEMENTS = [
     ('made_it_to_30', '🎂', 'A Full Life', 'Live a whole life, all the way to 50.', lambda s: s.get('reason') == 'max_age'),
     ('six_figures', '📈', 'Six Figures', 'End a life worth $100,000 or more.', lambda s: _f(s, 'net_worth') >= 100_000),
     ('millionaire', '💎', 'Millionaire', 'End a life worth $1,000,000 or more.', lambda s: _f(s, 'net_worth') >= 1_000_000),
+    ('multi_millionaire', '🏛️', 'Multi-millionaire', 'End a life worth $10,000,000 or more.', lambda s: _f(s, 'net_worth') >= 10_000_000),
     ('homeowner', '🏡', 'Homeowner', 'End a life owning a home.', lambda s: bool(s.get('owns_home'))),
-    ('business_owner', '🏪', 'Business Owner', 'End a life owning a business.', lambda s: bool(s.get('owns_business'))),
+    ('business_owner', '🏪', 'Business Owner', 'End a life owning a business or running a startup.', lambda s: bool(s.get('owns_business'))),
     ('corner_office', '👔', 'Corner Office', 'End a life in an executive job.', lambda s: s.get('job_level') == 'executive'),
     ('debt_free', '🕊️', 'Debt-Free', 'End a life owing nothing, with at least $10,000 to your name.',
      lambda s: s.get('debt') is not None and _f(s, 'debt') == 0 and _f(s, 'net_worth') >= 10_000),
@@ -46,11 +47,26 @@ ACHIEVEMENTS = [
     ('retired_mom', '👩‍🦱', 'Retired Mum', 'Help Mum retire: cover her month with a fund and an allowance.',
      lambda s: bool(s.get('mom_retired'))),
     ('high_flyer', '🛩️', 'High Flyer', 'End a life owning a helicopter or a plane.', lambda s: bool(s.get('owns_aircraft'))),
+    ('founder', '🚀', 'Founder', 'Run a startup for a game year (52 weeks).', lambda s: _f(s, 'startup_weeks') >= 52),
+    ('exit', '🎉', 'The Exit', 'Sell a startup.', lambda s: bool(s.get('sold_startup'))),
+    ('unicorn', '🦄', 'Unicorn', 'Raise a round that values your startup at $1 billion or more.', lambda s: _f(s, 'startup_peak') >= 1e9),
+    ('superhost', '🛏️', 'Superhost', 'Host on Staybnb for a game year (52 weeks) in one life.', lambda s: _f(s, 'staybnb_weeks') >= 52),
+    ('happily_ever_after', '💍', 'Happily Ever After', 'End a life married.', lambda s: bool(s.get('married'))),
+    ('full_house', '👶', 'Full House', 'End a life with two or more children.', lambda s: _f(s, 'children') >= 2),
+    # age: None = already true when picked, so not something this life worked for.
+    ('dream_life', '🌟', 'Dream Life', "Pick three dreams and reach them all in one life. One that's already true when you pick it doesn't count.",
+     lambda s: sum(1 for x in s.get('dreams') or [] if x.get('reached') and x.get('age') is not None) >= 3),
     ('against_the_odds', '🔥', 'Against All Odds', 'Start as "Moved Out at 17" and end worth $50,000 or more.',
      lambda s: (s.get('background') or {}).get('key') == 'moved_out_17' and _f(s, 'net_worth') >= 50_000),
     ('tried_everything', '🌍', 'Lived Every Life', 'Finish a life with each of the four starting backgrounds.', None),
 ]
 ACHIEVEMENT_KEYS = [a[0] for a in ACHIEVEMENTS]
+
+
+def keys_for(uid, got=()) -> list:
+    """The achievements this player can earn: a few players aren't shown dreams (dreams.variant), so not Dream Life."""
+    from app.game import dreams
+    return [k for k in ACHIEVEMENT_KEYS if k != 'dream_life' or k in got or dreams.variant(uid) != 'control']
 
 
 def finished_lives(uid) -> list:
@@ -129,7 +145,7 @@ def view(uid) -> dict:
         'bonus_cash': bonus_cash(got),
         'cash_per_achievement': LEGACY_CASH_PER,
         'min_weeks_for_achievements': MIN_WEEKS_FOR_ACHIEVEMENTS,
-        'achievements': [{**achievement(k), 'earned': k in got, 'earned_in_life': got.get(k)} for k in ACHIEVEMENT_KEYS],
+        'achievements': [{**achievement(k), 'earned': k in got, 'earned_in_life': got.get(k)} for k in keys_for(uid, got)],
         'endings': [{'key': k, 'emoji': e, 'title': t.replace(' at {age}', '').replace(' by {age}', ''), 'line': line,
                      'collected': k in ending_counts, 'times': ending_counts.get(k, 0)}
                     for k, (t, e, line) in ENDINGS.items()],

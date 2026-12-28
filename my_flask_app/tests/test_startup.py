@@ -171,9 +171,9 @@ def test_followers_see_a_new_startup_in_their_notifications_without_a_push(fake_
     told = []
     monkeypatch.setattr(ExpoPushService, 'notify_followers_of_financial_move', classmethod(lambda cls, **kw: told.append(kw)))
     _found(player)
-    name = _row(fake_supabase, player)['name']
-    assert [(t['move_type'], t['item_name'], t['push']) for t in told] == [('start_startup', name, False)]
-    assert ExpoPushService.follower_destination('start_startup', 'u1') == ('discover_startup', '/startup')
+    row = _row(fake_supabase, player)
+    assert [(t['move_type'], t['item_name'], t['asset_id'], t['push']) for t in told] == [('start_startup', row['name'], row['id'], False)]
+    assert ExpoPushService.follower_destination('start_startup', 'u1', 's1') == ('discover_startup', '/company?id=s1')
 
 
 def test_a_failed_follower_update_never_undoes_the_founding(fake_supabase, player, monkeypatch):
@@ -194,9 +194,10 @@ def test_in_app_only_follower_updates_skip_the_push(fake_supabase, monkeypatch):
     monkeypatch.setattr(ExpoPushService, 'send_notifications_to_users', classmethod(lambda cls, **kw: pushed.append(kw)))
     fake_supabase.rows('profiles').append({'user_id': 'f-1', 'username': 'ada'})
     fake_supabase.rows('user_follows').append({'id': 'x', 'follower_id': 'fan', 'following_id': 'f-1'})
-    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'f-1', 'start_startup', 'Loop', push=False)
+    ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'f-1', 'start_startup', 'Loop', asset_id='s1', push=False)
     note = [n for n in fake_supabase.rows('notifications') if n['user_id'] == 'fan']
     assert len(note) == 1 and note[0]['type'] == 'discover_startup' and 'ada just founded Loop' in note[0]['message']
+    assert note[0]['asset_id'] == 's1' and note[0]['title'] == ExpoPushService.FOUNDED_TITLE
     assert not pushed
     ExpoPushService.notify_followers_of_financial_move(fake_supabase, 'f-1', 'buy_asset', 'Gold')
     assert len(pushed) == 1   # everything else still pushes

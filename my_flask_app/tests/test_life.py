@@ -34,6 +34,8 @@ def _snap(**kw):
 @pytest.mark.parametrize('snap,age,reason,expected', [
     (_snap(), 23, 'burnout', 'burnout'),
     (_snap(net_worth=1_500_000), 29, 'started_over', 'millionaire'),
+    (_snap(net_worth=9_999_999), 40, 'started_over', 'millionaire'),
+    (_snap(net_worth=10_000_000, owns_business=True), 47, 'started_over', 'multi_millionaire'),
     (_snap(owns_business=True), 25, 'started_over', 'business'),
     (_snap(debt=0, net_worth=20_000), 25, 'started_over', 'debt_free'),
     (_snap(net_worth=150_000), 27, 'started_over', 'six_figures'),

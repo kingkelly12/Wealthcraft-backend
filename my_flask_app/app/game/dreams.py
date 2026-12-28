@@ -32,10 +32,11 @@ DREAMS = {
     'family': ('👶', 'Start a family', 'A partner, a home and room in the budget'),
     'owe_nobody': ('🕊️', 'Owe nobody', 'Saying no to easy credit, and $10,000 to your name'),
     'business': ('🏪', 'Your own business', 'Savings to risk, and nerve'),
-    'millionaire': ('💎', 'Millionaire by 50', 'Starting early and letting money grow'),
+    # The key stays 'millionaire': players' saved picks and its first-step event use it.
+    'millionaire': ('💎', 'Multi-millionaire', 'Starting early and owning things that grow'),
 }
 DEBT_FREE_WORTH = Decimal('10000')
-MILLION = Decimal('1000000')
+MULTI_MILLION = Decimal('10000000')      # $10M: a startup can take a player past $1M quickly
 
 # The milestone texts (milestones.py) that belong to each dream: those come first.
 MILESTONE_OF = {'retire_mom': 'mom_freedom', 'own_home': 'first_home', 'owe_nobody': 'debt_free',
@@ -245,9 +246,9 @@ def status(key, f, d) -> dict:
         return {'done': False, 'progress': prog, 'line': line}
     if key == 'millionaire':
         worth = f['net_worth']
-        done = worth >= MILLION
-        return {'done': done, 'progress': 1.0 if done else max(0.0, float(worth / MILLION)),
-                'line': 'A millionaire' if done else f'Net worth {_money(worth)} of $1,000,000'}
+        done = worth >= MULTI_MILLION
+        return {'done': done, 'progress': 1.0 if done else max(0.0, float(worth / MULTI_MILLION)),
+                'line': 'A multi-millionaire' if done else f'Net worth {_money(worth)} of {_money(MULTI_MILLION)}'}
     raise KeyError(key)
 
 

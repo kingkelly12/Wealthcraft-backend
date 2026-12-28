@@ -96,7 +96,8 @@ def test_profile_overview_has_the_grid_timeline_balance_sheet_and_relationship(c
     assert data['relationship'] == {'is_following': False, 'follows_you': True}
     assert [(t['kind'], t['name'], t['value']) for t in data['owned']] == [('item', 'Supercar', 342000.0), ('business', 'Coffee Kiosk', 22000.0)]
     assert data['owned'][0]['image_url'] == 'https://x/car.jpg'
-    assert data['balance_sheet'] == {'cash': 12000.0, 'investments': 5000.0, 'businesses': 22000.0, 'homes': 0, 'possessions': 342000.0, 'debt': 18000.0}
+    assert data['balance_sheet'] == {'cash': 12000.0, 'investments': 5000.0, 'businesses': 22000.0, 'homes': 0, 'possessions': 342000.0,
+                                     'land': 0, 'startup': 0, 'startup_stakes': 0, 'debt': 18000.0}
     assert data['activity'][0]['text'] == 'Bought the Supercar'
     # Investments come as their own tiles (not businesses), with this week's move from their market.
     assert [(t['kind'], t['name'], t['value'], t['category']) for t in data['investments']] == [('investment', 'Index Fund', 5000.0, 'stocks')]
@@ -104,6 +105,33 @@ def test_profile_overview_has_the_grid_timeline_balance_sheet_and_relationship(c
     # Your own profile has no relationship block.
     assert client.get('/api/profile/overview/', headers=hm).get_json()['data']['relationship'] is None
 
+
+
+def test_the_balance_sheet_shows_where_a_founders_net_worth_comes_from(client, social, wallets, monkeypatch):
+    from app.game import backers, land, startup
+    _, hm = _person(social, 'me')
+    them, _ = _person(social, 'founder', net_worth=400000)
+    wallets[them] = Decimal('100')
+    monkeypatch.setattr(startup, 'own_value_of', lambda uid: 306000.456 if str(uid) == them else 0.0)
+    monkeypatch.setattr(backers, 'stakes_value', lambda uid: 500.0 if str(uid) == them else 0.0)
+    monkeypatch.setattr(land, 'total_value', lambda uid: Decimal('9000'))
+    # $1,200 left of a $1,000 loan with $200 interest: clearing it today costs $1,000, as net worth counts it.
+    social.rows('liabilities').append({'user_id': them, 'amount': 1000, 'total_interest': 200, 'remaining_balance': 1200})
+    sheet = client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['balance_sheet']
+    assert (sheet['startup'], sheet['land'], sheet['debt']) == (306000.46, 9000.0, 1000.0)
+
+
+def test_only_you_see_what_you_put_in_other_startups(client, social, wallets, monkeypatch):
+    from app.game import backers
+    _, hm = _person(social, 'me')
+    them, ht = _person(social, 'backer')
+    monkeypatch.setattr(backers, 'stakes_value', lambda uid: 500.0 if str(uid) == them else 0.0)
+    social.rows('user_assets').append({'id': 'ua1', 'user_id': them, 'name': 'Index Fund', 'asset_type': 'stocks', 'value': 2000})
+    sheet = client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['balance_sheet']
+    assert (sheet['startup'], sheet['startup_stakes'], sheet['investments']) == (0, 0, 2500.0)     # to others: an investment
+    for url in ('/api/profile/overview/', f'/api/profile/overview/?user_id={them}'):
+        sheet = client.get(url, headers=ht).get_json()['data']['balance_sheet']
+        assert (sheet['startup'], sheet['startup_stakes'], sheet['investments']) == (0, 500.0, 2000.0)
 
 
 def test_profiles_show_a_relationship_status(client, social):

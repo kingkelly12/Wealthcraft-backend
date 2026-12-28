@@ -3,6 +3,7 @@ Texts from the cast and roommate co-op (see app/game/cast.py, roommates.py).
 
 GET  /api/texts/                              threads (cast) + unread count
 GET  /api/texts/<character>/                  one thread (marks it read)
+GET  /api/texts/<character>/peek/             the same, without marking it read (loading it ahead)
 POST /api/texts/messages/<id>/reply/          {"reply_id": "a"|"b"}
 
 GET  /api/roommates/                          your arrangement and invites
@@ -46,6 +47,12 @@ def list_threads(current_user_id: str):
 @require_auth
 def get_thread(current_user_id: str, character: str):
     return _run(cast.thread, current_user_id, character)
+
+
+@texts_bp.route('/<character>/peek/', methods=['GET'])
+@require_auth
+def peek_thread(current_user_id: str, character: str):
+    return _run(cast.thread, current_user_id, character, False)
 
 
 @texts_bp.route('/messages/<message_id>/reply/', methods=['POST'])

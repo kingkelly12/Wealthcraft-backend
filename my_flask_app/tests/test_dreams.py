@@ -97,8 +97,12 @@ def test_retire_mom_opens_at_twenty_and_then_follows_her_stage():
     assert dreams.status('retire_mom', _f(), {'mom': {'stage': 'retired', 'best': 'retired'}})['done']
 
 
-def test_millionaire_is_net_worth_out_of_a_million():
-    assert dreams.status('millionaire', _f(net_worth=Decimal('250000')), {})['progress'] == 0.25
+def test_multi_millionaire_is_net_worth_out_of_ten_million():
+    assert dreams.DREAMS['millionaire'][1] == 'Multi-millionaire'
+    s = dreams.status('millionaire', _f(net_worth=Decimal('2500000')), {})
+    assert s == {'done': False, 'progress': 0.25, 'line': 'Net worth $2,500,000 of $10,000,000'}
+    assert not dreams.status('millionaire', _f(net_worth=Decimal('9999999')), {})['done']
+    assert dreams.status('millionaire', _f(net_worth=Decimal('10000000')), {})['done']
 
 
 @pytest.mark.parametrize('key', list(dreams.DREAMS))

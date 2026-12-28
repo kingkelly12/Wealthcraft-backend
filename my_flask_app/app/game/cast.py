@@ -243,14 +243,22 @@ def ensure_intros(uid):
 
 def _was_sent(template, recent):
     """Has this line gone out lately? A line with {age}, {what}, {kid}... counts whatever was filled in."""
-    pattern = re.sub(r'\\\{\w+\\\}', '.+', re.escape(template))
+    # ({age}th goes out as 21st, 22nd...: see _fill)
+    pattern = re.sub(r'\\\{\w+\\\}(?:th\b|TH\b)?', '.+', re.escape(template))
     return any(re.fullmatch(pattern, body, re.DOTALL) for body in recent)
+
+
+def _ordinal(n):
+    return f"{n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
 def _fill(text, fill):
     if not text:
         return text
     for key, value in fill.items():
+        if key == 'age':        # "happy {age}th": 21st, 22nd, 23rd
+            nth = _ordinal(int(value))
+            text = text.replace('{age}th', nth).replace('{age}TH', nth.upper())
         text = text.replace('{' + key + '}', str(value))
     return text
 
@@ -673,15 +681,26 @@ def inbox(uid):
     return {'threads': out, 'unread': sum(1 for r in unread_rows if r['character'] in here)}
 
 
-def thread(uid, character):
+THREAD_LIMIT = 60
+
+
+def thread(uid, character, read=True):
+    """One conversation. Opening it marks it read; read=False only looks (the app loading it ahead of a tap)."""
     uid = str(uid)
-    d = _story(uid)
-    if character not in CAST or (character == 'partner' and not d.get('partner')):
+    if character not in CAST:
         raise CastError('NOT_FOUND', 'Unknown contact.', 404)
-    msgs = supabase.table('cast_messages').select('*').eq('user_id', uid).eq('character', character).neq('held', True) \
-        .order('created_at', desc=True).limit(60).execute().data or []
-    mark_read(uid, character)
-    rel = relationships(uid, d)[character]
+    d, msgs, scores = parallel(
+        lambda: _story(uid),
+        lambda: supabase.table('cast_messages').select('*').eq('user_id', uid).eq('character', character).neq('held', True)
+        .order('created_at', desc=True).limit(THREAD_LIMIT).execute().data or [],
+        lambda: relationships(uid, {}),      # your partner's score is in the story, below
+    )
+    if character == 'partner' and not d.get('partner'):
+        raise CastError('NOT_FOUND', 'Unknown contact.', 404)
+    # Nothing unread: no need to wait for a save. (A full page may have older unread ones behind it.)
+    if read and (len(msgs) >= THREAD_LIMIT or any(not m['from_player'] and not m.get('read_at') for m in msgs)):
+        mark_read(uid, character)
+    rel = int(d['partner'].get('score', START_SCORE)) if character == 'partner' else scores[character]
     return {
         'character': character, **people(uid, d)[character],
         'relationship': _relationship(character, rel),

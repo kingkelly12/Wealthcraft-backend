@@ -361,7 +361,7 @@ class ExpoPushService:
     DISCOVER = {
         'list_staybnb': 'discover_staybnb',     # their own Staybnb screen: set up a listing, or why they can't yet
         'start_business': 'discover_business',  # the Business shelf in Investments, with that business picked out
-        'start_startup': 'discover_startup',    # the Startup app: their own company, or the founding screen
+        'start_startup': 'discover_startup',    # that company's page
     }
 
     @classmethod
@@ -373,8 +373,12 @@ class ExpoPushService:
             focus = f'&focus={asset_id}' if asset_id else ''
             return kind, f'/(tabs)/investments?category=business&from={user_id}{focus}'
         if kind == 'discover_startup':
-            return kind, '/startup'
+            return kind, f'/company?id={asset_id}' if asset_id else f'/profile?id={user_id}'
         return 'student_move', f'/profile?id={user_id}'
+
+    # Tells this news apart from messages about your own company, which share its type (app/game/backers.py _tell).
+    # The app looks for it too (app/notifications/index.tsx).
+    FOUNDED_TITLE = '🚀 Friend Founded a Startup'
 
     # The player's own timeline (their profile's Activity tab): (emoji, what they did).
     _ACTIVITY = {
@@ -462,8 +466,8 @@ class ExpoPushService:
             logger.warning(f"Activity time not readable for {user_id}: {stamp!r}")
             return None
 
-    @staticmethod
-    def _follower_copy(move_type: str, username: str, item_name: str,
+    @classmethod
+    def _follower_copy(cls, move_type: str, username: str, item_name: str,
                        amount: Optional[float], profit: Optional[float]) -> Tuple[str, str]:
         money = f"${amount:,.2f}" if isinstance(amount, (int, float)) else "some money"
         copy = {
@@ -483,7 +487,7 @@ class ExpoPushService:
             'buy_home': ('🔑 Friend Bought a Home', f'{username} just bought the {item_name} for {money}. Homeowner era.'),
             'list_staybnb': ('🛏️ Friend Hosting on Staybnb',
                              f'{username} put their {item_name} on Staybnb. Got a spare room or a sofa? You could host too.'),
-            'start_startup': ('🚀 Friend Founded a Startup',
+            'start_startup': (cls.FOUNDED_TITLE,
                               f'{username} just founded {item_name}. Every company on the Rich List started as one idea. Got yours?'),
             'rich_list': ('📰 Friend Made the List', f'{username} made {item_name}. How far are you from it?'),
             'start_business': ('🏪 Friend Runs a Business',

@@ -77,12 +77,23 @@ def _land_value(uid):
         return 0.0
 
 
-def _startup_value(uid):
+def _own_startup_value(uid):
+    """Their shares in the startup they run."""
     from app.game import startup
     try:
-        return float(startup.paper_value_of(uid))
+        return float(startup.own_value_of(uid))
     except Exception as e:
         logger.warning(f"Startup value failed for {uid}: {e}")
+        return 0.0
+
+
+def _startup_stakes_value(uid):
+    """Money they put in other players' startups."""
+    from app.game import backers
+    try:
+        return float(backers.stakes_value(uid))
+    except Exception as e:
+        logger.warning(f"Startup stakes failed for {uid}: {e}")
         return 0.0
 
 
@@ -129,7 +140,7 @@ def get_consolidated_dashboard(current_user_id: str):
         # Every read below is independent: make them all at once (was 15 trips one after another).
         (profile_res, balance_res, assets_res, liabilities_res, loans_res, jobs_res, rental_res,
          mission_progress_res, completed_missions_res, top_players, news_res, homes_value,
-         land_value, startup_value) = parallel(
+         land_value, own_startup, startup_stakes) = parallel(
             lambda: supabase.table('profiles').select('*').in_('user_id', user_ids).execute(),
             lambda: supabase.table('user_balances').select('current_balance').in_('user_id', user_ids).execute(),
             lambda: supabase.table('user_assets').select('*').in_('user_id', user_ids).execute(),
@@ -145,7 +156,8 @@ def get_consolidated_dashboard(current_user_id: str):
             q(lambda: news(limit=10, columns='id, headline, body, analyst_tip, category, created_at, sentiment')),
             lambda: _homes_value(current_user_id),
             lambda: _land_value(current_user_id),
-            lambda: _startup_value(current_user_id),
+            lambda: _own_startup_value(current_user_id),
+            lambda: _startup_stakes_value(current_user_id),
         )
 
         if not profile_res.data:
@@ -198,7 +210,9 @@ def get_consolidated_dashboard(current_user_id: str):
                 'homes_value': homes_value,
                 # Plots, and a founder's shares: also in net worth (ProfileService.recalculate_net_worth).
                 'land_value': land_value,
-                'startup_value': startup_value,
+                # startup_value is all of it; startup_stakes is the part of it that's in other players' startups.
+                'startup_value': own_startup + startup_stakes,
+                'startup_stakes': startup_stakes,
                 'liabilities': all_liabilities,
                 'jobs': jobs,
                 'rental': rental,

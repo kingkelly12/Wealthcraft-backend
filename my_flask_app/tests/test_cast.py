@@ -719,3 +719,32 @@ def test_payday_tells_a_roommate_whose_place_is_gone(player, fake_supabase, user
     process_month_for_user(user_id)
     assert roommates.active_for(user_id) is None
     assert any(n['user_id'] == user_id and 'new place' in n['title'] for n in fake_supabase.rows('notifications'))
+
+
+def test_birthday_texts_say_21st_and_still_count_as_sent():
+    from app.game import cast
+    line = 'Happy {age}th!! You are {age} now'
+    assert [cast._fill(line, {'age': a}) for a in (20, 21, 22, 23, 31)] == [
+        f'Happy {x}!! You are {x[:2]} now' for x in ('20th', '21st', '22nd', '23rd', '31st')]
+    assert cast._fill('{age}TH BIRTHDAY', {'age': 21}) == '21ST BIRTHDAY'
+    assert cast._was_sent(line, [cast._fill(line, {'age': 21})]) and cast._was_sent(line, ['Happy 20th!! You are 20 now'])
+    assert not cast._was_sent(line, ['Something else'])
+
+
+def test_loading_a_thread_ahead_doesnt_mark_it_read(client, auth_headers, player):
+    unread = lambda: client.get('/api/texts/', headers=auth_headers).get_json()['data']['unread']
+    before = unread()
+    assert before > 0
+    ahead = client.get('/api/texts/mom/peek/', headers=auth_headers).get_json()['data']
+    assert ahead['messages'] and unread() == before
+    opened = client.get('/api/texts/mom/', headers=auth_headers).get_json()['data']
+    assert [m['id'] for m in opened['messages']] == [m['id'] for m in ahead['messages']]
+    assert opened['relationship'] == ahead['relationship'] and unread() < before
+    assert client.get('/api/texts/partner/peek/', headers=auth_headers).status_code == 404   # nobody yet
+
+
+def test_your_partners_thread_shows_the_score_from_your_story(client, auth_headers, player, user_id):
+    from app.game import story
+    story.mutate(user_id, lambda d: d.update(partner={'name': 'Amani', 'stage': 'dating', 'score': 73}))
+    got = client.get('/api/texts/partner/', headers=auth_headers).get_json()['data']
+    assert got['name'] == 'Amani' and got['relationship']['score'] == 73

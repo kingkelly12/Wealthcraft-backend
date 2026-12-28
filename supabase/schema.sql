@@ -41,7 +41,7 @@ create table public.profiles (
   base_monthly_income          numeric(15,2) not null default 0,   -- permanent boosts (courses, life events)
   monthly_income               numeric(15,2) not null default 0,   -- cached: base + job salaries/12 + asset yield
   credit_score                 integer not null default 650 check (credit_score between 300 and 850),
-  wealth_level                 text not null default 'Beginner',
+  wealth_level                 text not null default 'Beginner',   -- set by a trigger from net_worth
   experience_points            integer not null default 0,
   profile_picture_url          text,
   trading_profits              numeric(15,2) not null default 0,
@@ -1243,6 +1243,52 @@ $function$;
 revoke execute on function public.suggest_usernames(integer) from public, anon, authenticated;
 grant execute on function public.suggest_usernames(integer) to service_role;
 
+-- The label for a net worth: the same names as the app (Adulting/lib/wealthLevels.ts).
+create or replace function public.wealth_level_for(p_net_worth numeric)
+ returns text
+ language sql
+ immutable
+ set search_path to ''
+as $function$
+  select case
+    when p_net_worth >= 10000000000 then 'Generational Wealth'
+    when p_net_worth >= 1000000000 then 'Billionaire'
+    when p_net_worth >= 100000000 then 'Centimillionaire'
+    when p_net_worth >= 10000000 then 'Multi-millionaire'
+    when p_net_worth >= 1000000 then 'Millionaire'
+    when p_net_worth >= 500000 then 'Halfway to a Million'
+    when p_net_worth >= 250000 then 'Quarter-Millionaire'
+    when p_net_worth >= 100000 then 'Six-Figure Saver'
+    when p_net_worth >= 50000 then 'Index Fund Enjoyer'
+    when p_net_worth >= 15000 then 'Getting Comfortable'
+    when p_net_worth >= 5000 then 'Emergency Fund Haver'
+    when p_net_worth >= 1000 then 'Paycheck to Paycheck'
+    when p_net_worth >= 0 then 'Broke Intern'
+    when p_net_worth >= -25000 then 'In the Red'
+    when p_net_worth is null then 'Broke Intern'
+    else 'Drowning'
+  end;
+$function$;
+revoke execute on function public.wealth_level_for(numeric) from public, anon, authenticated;
+
+-- The label follows the net worth, whoever saves it.
+create or replace function public.set_wealth_level()
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+begin
+  new.wealth_level := public.wealth_level_for(new.net_worth);
+  return new;
+end $function$;
+revoke execute on function public.set_wealth_level() from public, anon, authenticated;
+
+drop trigger if exists profiles_wealth_level on public.profiles;
+create trigger profiles_wealth_level
+  before insert or update of net_worth, wealth_level on public.profiles
+  for each row execute function public.set_wealth_level();
+
 -- Sign-up. Same as before apart from the name.
 create or replace function public.handle_new_user()
  returns trigger
@@ -1274,8 +1320,9 @@ begin
     v_avatar := null;
   end if;
 
-  insert into public.profiles (user_id, username, profile_picture_url)
-  values (new.id, v_username, v_avatar);
+  -- Their cash is all they have, so it's their net worth too.
+  insert into public.profiles (user_id, username, profile_picture_url, net_worth)
+  values (new.id, v_username, v_avatar, c_starting_balance);
 
   if v_ask then
     insert into public.username_prompts (user_id, reason) values (new.id, 'new') on conflict do nothing;

@@ -246,6 +246,7 @@ def get_comprehensive_dashboard(current_user_id: str):
     Optimized to avoid redundant resolve_user_ids calls.
     """
     from app.game import economy
+    from app.routes.dashboard_routes import _land_value, _own_startup_value, _startup_stakes_value
     try:
         # Check if we're looking at another user's profile
         target_user_id = request.args.get('user_id', current_user_id)
@@ -337,7 +338,7 @@ def get_comprehensive_dashboard(current_user_id: str):
                 return []
 
         (assets, liabilities, jobs, rental, followers_res, following_res, rank_res,
-         relationship, activity, love) = parallel(
+         relationship, activity, love, land_value, startup_value, stakes_value) = parallel(
             lambda: supabase.table('user_assets').select('*').in_('user_id', user_ids).execute().data or [],
             liabilities_of,
             lambda: supabase.table('jobs').select('*').in_('user_id', user_ids).eq('is_current', True).execute().data or [],
@@ -348,25 +349,39 @@ def get_comprehensive_dashboard(current_user_id: str):
             relationship_of,
             activity_of,
             love_of,
+            lambda: _land_value(target_user_id),
+            lambda: _own_startup_value(target_user_id),
+            lambda: _startup_stakes_value(target_user_id),
         )
         rank = (rank_res.count or 0) + 1
 
-        # 8d. The balance sheet: what they own and what they owe
+        # 8d. The balance sheet: what they own and what they owe. It adds up to their net worth, so it counts the
+        #     same things the same way (ProfileService.recalculate_net_worth).
         homes_list = _homes_for(target_user_id)
         try:
-            loans = supabase.table('liabilities').select('remaining_balance').in_('user_id', user_ids).execute().data or []
+            loans = supabase.table('liabilities').select('*').in_('user_id', user_ids).execute().data or []
         except Exception as e:
             logger.warning(f"Debt lookup failed: {e}")
             loans = []
         owned = _owned_grid(assets, liabilities, homes_list)
         investments = sum(_num(a.get('value')) for a in assets) - sum(t['value'] for t in owned if t['kind'] == 'business')
+        # What a player put in others' startups is theirs to know: a company's page names its backers, never their amounts
+        # (backers.company_page). On someone else's profile it's counted in their investments, so the cards still add up.
+        own_profile = str(current_user_id) in {str(u) for u in user_ids}
+        shown_stakes = stakes_value if own_profile else 0.0
         balance_sheet = {
             'cash': float(balance),
-            'investments': round(max(investments, 0), 2),
+            'investments': round(max(investments, 0) + stakes_value - shown_stakes, 2),
             'businesses': round(sum(t['value'] for t in owned if t['kind'] == 'business'), 2),
             'homes': round(sum(t['value'] for t in owned if t['kind'] == 'home'), 2),
             'possessions': round(sum(t['value'] for t in owned if t['kind'] == 'item'), 2),
-            'debt': round(sum(max(_num(l.get('remaining_balance')), 0) for l in loans), 2),
+            'land': round(land_value, 2),
+            # Their shares in the startup they run (at half the last round's price). Money they put in other players'
+            # startups is separate, or a backer would look like a founder. Only on your own profile.
+            'startup': round(startup_value, 2),
+            'startup_stakes': round(shown_stakes, 2),
+            # What clearing the loans costs today: interest not yet earned isn't owed.
+            'debt': round(sum(max(float(economy.payoff_amount(l)), 0) for l in loans), 2),
         }
 
         # 9. Education (Enrolled & Completed Courses)

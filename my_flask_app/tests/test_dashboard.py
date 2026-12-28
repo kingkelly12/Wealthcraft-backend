@@ -3,7 +3,7 @@ import uuid
 
 import pytest
 
-from app.game import startup
+from app.game import backers, startup
 from app.services.balance_service import BalanceService
 from app.services.profile_service import ProfileService
 from tests.test_economy import _player
@@ -20,14 +20,15 @@ def _wealthy(world, monkeypatch):
     world.table('player_liabilities').insert({'player_id': uid, 'current_value': 700, 'is_active': True}).execute()
     world.table('liabilities').insert({'user_id': uid, 'amount': 144000, 'total_interest': 100000,
                                        'remaining_balance': 244000}).execute()
-    monkeypatch.setattr(startup, 'paper_value_of', lambda _uid: 9000.0)
+    monkeypatch.setattr(startup, 'own_value_of', lambda _uid: 8500.0)
+    monkeypatch.setattr(backers, 'stakes_value', lambda _uid: 500.0)
     return uid, headers
 
 
 def test_the_parts_add_up_to_the_servers_net_worth(client, fake_supabase, monkeypatch):
     uid, headers = _wealthy(fake_supabase, monkeypatch)
     d = client.get(URL, headers=headers).get_json()['data']
-    assert (d['homes_value'], d['land_value'], d['startup_value']) == (180000, 50000, 9000)
+    assert (d['homes_value'], d['land_value'], d['startup_value'], d['startup_stakes']) == (180000, 50000, 9000, 500)
 
     # The same sum as the app's hooks/useDashboard.ts.
     items = sum(l['current_value'] for l in d['liabilities'] if 'payoff_amount' not in l)

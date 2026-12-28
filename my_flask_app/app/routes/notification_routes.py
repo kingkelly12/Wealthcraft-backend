@@ -10,7 +10,7 @@ from app.services import fcm
 from app import supabase
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from app.utils.errors import oops
 
@@ -291,9 +291,32 @@ def get_all_notifications(current_user_id: str):
         user_ids = resolve_user_ids(current_user_id)
         limit = request.args.get('limit', 20, type=int)
         response = supabase.table('notifications').select('*').in_('user_id', user_ids).order('created_at', desc=True).limit(limit).execute()
-        return jsonify({'success': True, 'data': _with_people(response.data or [])}), 200
+        return jsonify({'success': True, 'data': _with_people(_with_startups(response.data or []))}), 200
     except Exception as e:
         return jsonify({'success': False, 'error': oops(e)}), 500
+
+
+def _with_startups(rows):
+    """Add 'startup_id' to "Friend Founded a Startup" rows, so they open that company's page. Rows from before the id was
+    saved: the newest company that player had founded by then."""
+    news = [r for r in rows if r.get('type') == 'discover_startup' and r.get('title') == ExpoPushService.FOUNDED_TITLE]
+    for r in news:
+        r['startup_id'] = r.get('asset_id')
+    old = [r for r in news if not r['startup_id'] and r.get('related_user_id')]
+    if not old:
+        return rows
+    try:
+        when = lambda t: datetime.fromisoformat(str(t).replace('Z', '+00:00'))
+        made = supabase.table('startups').select('id, founder_id, created_at') \
+            .in_('founder_id', list({str(r['related_user_id']) for r in old})).execute().data or []
+        for r in old:
+            # A minute's grace: the company is stamped by our clock, the notification by the database's.
+            by_then = [(when(s['created_at']), str(s['id'])) for s in made if str(s['founder_id']) == str(r['related_user_id'])
+                       and when(s['created_at']) <= when(r['created_at']) + timedelta(minutes=1)]
+            r['startup_id'] = max(by_then)[1] if by_then else None
+    except Exception as e:  # the app opens the founder's profile instead
+        logger.warning(f'Could not match startups to notifications: {e}')
+    return rows
 
 
 def _with_people(rows):
