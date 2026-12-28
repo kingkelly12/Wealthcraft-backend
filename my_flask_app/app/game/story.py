@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from app import supabase
+from app.game import partners
 from app.services.balance_service import BalanceService
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ STANDING_START = {'landlord': 50, 'boss': 50, 'friends': 50, 'car': 80, 'neighbo
 CAST_METERS = {'mom', 'bestie', 'roommate', 'ex'}
 PREGNANCY_WEEKS = 38
 BIRTH_EVENT = 'The Baby Is Here'
+AWAY_EVENT = 'The Long-Distance Months'   # comes a few weeks after your partner takes a job in another city
 WEEKS_PER_YEAR = 52
 
 from app.game.story_text import MAJOR, kind as _kind, walk as _walk, is_major  # noqa: E402,F401
@@ -67,12 +69,6 @@ WARNINGS = {'warn_landlord': '⚠️ Warning from your landlord', 'warn_boss': '
             'crb_listed': '🚫 Listed with the credit bureau', 'uninsured': '🚗 Car not insured',
             'heartbreak': '💔 Heartbroken', 'separated': '🏚️ Separated'}
 
-NAMES = {
-    'girl': ['Nicole', 'Milan', 'Amani', 'Zawadi', 'Nia', 'Imani', 'Sasha', 'Maya', 'Leila', 'Grace', 'Whitney', 'Jada', 'Aaliyah',
-             'Palmer', 'Chloe', 'Aisha', 'Zuri', 'Naomi', 'Joy', 'Kendi', 'Melanie', 'Vanessa', 'Tamara', 'Sofia', 'Ivy', 'Natalia'],
-    'guy': ['Kelly', 'Wayne', 'Martin', 'Kamau', 'Mark', 'Baraka', 'Tevin', 'Liam', 'Marcus', 'Jabari', 'Omar', 'Curtis', 'Darius',
-            'Mike', 'Ian', 'Kiptoo', 'Lucas', 'Nathan', 'Malik', 'Tariq', 'Noah', 'Ryan', 'Collins', 'Jack', 'Andre', 'Sami'],
-}
 KID_NAMES = {
     'girl': ['Amara', 'Neema', 'Britney', 'Zara', 'Lily', 'Celine', 'Merlin', 'Ella', 'Adele', 'Mariah', 'Jasmine', 'Ruby', 'Rose'],
     'guy': ['Jayden', 'Kendrick', 'Leo', 'Nasir', 'Lewis', 'Bob', 'Jamie', 'Pharrell', 'Morgan', 'Chris', 'Max', 'Cole', 'Ari'],
@@ -143,13 +139,41 @@ def set_identity(uid, gender, into):
     if gender not in ('guy', 'girl') or into not in ('guys', 'girls'):
         raise ValueError('gender must be guy or girl, into must be guys or girls')
 
+    left = []
+
     def fn(d):
+        left.clear()
         d['identity'] = {'gender': gender, 'into': into}
         p = d.get('partner')
         if p and p.get('gender') != _partner_gender(d):   # changed who you're into: that relationship ends quietly
-            d['exes'].append({'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'was': p.get('stage')})
+            d['exes'].append({'key': p.get('key'), 'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'was': p.get('stage'),
+                              'ended_at': datetime.now(timezone.utc).isoformat()})
             d['partner'] = None
-    return mutate(uid, fn)
+            d['flags'].pop('separated', None)
+            _not_away(d)
+            left.append(p)
+    after = mutate(uid, fn)
+    if left:
+        try:
+            _partner_gone(uid, left[0])
+        except Exception as e:   # your answer is saved: never fail it over texts
+            logger.warning(f'Tidying up after a partner failed for {uid}: {e}')
+    return after
+
+
+def _partner_gone(uid, was):
+    """Outside the story, after a relationship ends: their half of the rent, and their texts (now your ex's)."""
+    from app.game import cast, roommates
+    uid = str(uid)
+    if was.get('cohabiting'):
+        roommates.partner_moves_out(uid)
+    theirs = cast.partner_became_ex(uid, int(was.get('score', 50)))
+
+    def remember(d):   # which texts are theirs, in case you two get back together
+        if not d['exes'] or d['exes'][-1].get('name') != was.get('name'):
+            return False
+        d['exes'][-1]['texts'] = theirs
+    mutate(uid, remember)
 
 
 # --- reading the story ------------------------------------------------------------------
@@ -226,6 +250,12 @@ def _test(t, ctx, d, week) -> bool:
         return STAGES.index(stage(d)) >= STAGES.index(want) if plus else stage(d) == want
     if t == 'partner':
         return d.get('partner') is not None
+    if t == 'partner_known':     # on the list (app/game/partners.py), so {partner_job} and the like have something to say
+        return partners.find(d.get('partner')) is not None
+    if t == 'partner_working':   # ...and not between jobs
+        return partners.working(d.get('partner'), week)
+    if t == 'partner_from:africa':
+        return ((partners.find(d.get('partner')) or {}).get('background') or '').startswith('African')
     if t == 'cohabiting':
         return bool((d.get('partner') or {}).get('cohabiting'))
     if t in ('opposite_sex', 'same_sex'):
@@ -361,7 +391,8 @@ def the_kid(d, conditions=None, week=None):
 
 
 def fill(text, d, conditions=None, week=None):
-    """{partner} and {he}/{him}/{his}/{himself} (capitalised: {He}...), {ex}, {kid} and {kid_he}..."""
+    """{partner} and {he}/{him}/{his}/{himself} (capitalised: {He}...), {ex}, {kid} and {kid_he}...,
+    {partner_job}, {partner_brother}... (partners.words)"""
     if not text or '{' not in text:
         return text
     p = d.get('partner')
@@ -375,6 +406,8 @@ def fill(text, d, conditions=None, week=None):
         cap = key[0].isupper()
         if low == 'partner':
             out = person['name']
+        elif low.startswith('partner_') and low in partners.words(person):
+            out = partners.words(person)[low]
         elif low == 'ex':
             out = (ex or person)['name']
         elif low == 'kid':
@@ -441,28 +474,72 @@ def resolve(steps, ctx, d, week, rng):
     return out
 
 
-def _avatar(gender, rng):
+def _avatar(gender, rng, skin):
     hair = rng.choice([0, 2, 4, 5, 6] if gender == 'guy' else [1, 2, 3, 5, 0])
-    return {'skin': rng.randrange(6), 'hair': hair, 'hairColor': rng.randrange(6), 'eyes': rng.randrange(4),
+    return {'skin': skin, 'hair': hair, 'hairColor': rng.randrange(6), 'eyes': rng.randrange(4),
             'accessory': rng.choice([0, 0, 1, 2, 4] if gender == 'guy' else [0, 0, 1, 3, 3]), 'bg': rng.randrange(6)}
 
 
-def _new_person(d, rng, gender=None):
-    gender = gender or _partner_gender(d) or 'girl'
-    taken = {e['name'] for e in d.get('exes') or []}
-    names = [n for n in NAMES[gender] if n not in taken] or NAMES[gender]
-    return {'name': rng.choice(names), 'gender': gender, 'avatar': _avatar(gender, rng)}
+def _new_person(d, rng, avoid=(), field=None):
+    person = partners.pick(_partner_gender(d) or 'girl', rng, exes=d.get('exes') or [], avoid=avoid, field=field)
+    return {'key': person['key'], 'name': person['name'], 'gender': person['gender'],
+            'avatar': _avatar(person['gender'], rng, partners.skin(person))}
+
+
+def _take_back(d):
+    """Your latest ex, back in your life (off the list of exes), or None if there's nobody to go back to."""
+    exes = d.get('exes') or []
+    if not exes or exes[-1].get('gender') != (_partner_gender(d) or exes[-1].get('gender')):   # or you're into someone else now
+        return None
+    d['furthest'] = _furthest(d)   # they leave the list, but what you two reached still happened
+    ex = exes.pop()
+    d['flags'].pop('heartbreak', None)
+    if ex.get('divorced'):
+        d['payments'].pop('alimony', None)
+    # 'again': which texts are theirs, until _tell_the_cast has moved them back.
+    return {**{k: ex.get(k) for k in ('key', 'name', 'gender', 'avatar')}, 'again': {k: ex.get(k) for k in ('texts', 'ended_at')}}
+
+
+def _furthest(d) -> int:
+    """The furthest a relationship has gone in this life, as an index of STAGES."""
+    p, exes = d.get('partner') or {}, d.get('exes') or []
+    reached = [STAGES.index(x) for x in [p.get('stage'), *(e.get('was') for e in exes)] if x in STAGES]
+    return max([0, int(d.get('furthest') or 0), *reached, *(STAGES.index('married') for e in exes if e.get('divorced'))])
+
+
+def _family_reunited(d, chips):
+    """Living with (or married to) an ex again: the children you had together are home, with no support between you."""
+    p = d['partner']
+    if not p.get('again'):
+        return
+    home = [k for k in d['kids'] if k.get('other_parent') == p['name'] and k.get('lives_with') == 'ex']
+    for k in home:
+        k['lives_with'] = 'you'
+    if home:
+        names = ' and '.join(k['name'] for k in home) if len(home) < 3 else 'The kids'
+        chips.append({'area': 'family', 'text': f"🏠 {names} {'lives' if len(home) == 1 else 'live'} with you both now", 'tone': 'good'})
+    if not any(k.get('other_parent') not in (None, p['name']) for k in d['kids']):   # else it may be for another ex's child
+        d['payments'].pop('child_support', None)
+
+
+def _not_away(d):
+    """Long distance is over: they're home, or it's over between you. What was coming about it doesn't come."""
+    was = d['flags'].pop('long_distance', None)
+    d['flags'].pop('visiting', None)
+    d['followups'] = [f for f in d.get('followups') or [] if f['title'] != AWAY_EVENT]
+    return was
 
 
 def _end_partner(d, week, divorced=False):
     p = d.get('partner')
     if not p:
         return None
-    d['exes'].append({'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'was': p.get('stage'),
-                      'divorced': divorced, 'until': week})
+    d['exes'].append({'key': p.get('key'), 'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'was': p.get('stage'),
+                      'divorced': divorced, 'until': week, 'ended_at': datetime.now(timezone.utc).isoformat()})
     d['partner'] = None
     d['flags']['heartbreak'] = week + 8
-    d['flags'].pop('separated', None)
+    d['flags'].pop('separated', None)   # about this partner, not the next one
+    _not_away(d)
     return p
 
 
@@ -470,8 +547,9 @@ def _clamp(v):
     return max(0, min(100, int(v)))
 
 
-def _story_step(d, s, week, rng, chips):
-    """One step's change to the story itself (safe to re-apply on a retry: it only touches d)."""
+def _story_step(d, s, week, rng, chips, avoid=(), field=None):
+    """One step's change to the story itself (safe to re-apply on a retry: it only touches d). avoid: who your friends
+    are with; field: your line of work."""
     kind = _kind(s)
     p = d.get('partner')
     if 'm' in s and s['m'] not in CAST_METERS and s['m'] != 'credit':
@@ -488,6 +566,8 @@ def _story_step(d, s, week, rng, chips):
         d['left_job'] = {'how': kind, 'week': week}
     elif kind == 'flag':
         d['flags'][s['flag']] = (week + int(s['w'])) if s.get('w') else None
+        if s['flag'] == 'long_distance' and p:
+            p.pop('no_job_until', None)   # they left for a job
         if s['flag'] in WARNINGS:
             chips.append({'area': AREA_OF.get(s['flag'][5:], 'life'), 'text': WARNINGS[s['flag']], 'tone': 'bad'})
     elif kind == 'unflag':
@@ -496,9 +576,16 @@ def _story_step(d, s, week, rng, chips):
         d['followups'].append({'title': s['then'], 'week': week + max(1, int(s.get('w') or 1))})
     elif kind == 'meet':
         if not p:
-            person = _new_person(d, rng)
+            back = _take_back(d) if s.get('again') else None
+            person = back or _new_person(d, rng, avoid, field if s.get('colleague') else None)
             d['partner'] = {**person, 'stage': 'dating', 'score': 55, 'since': week, 'cohabiting': False}
-            chips.append({'area': 'love', 'text': f"💘 You're seeing {person['name']}", 'tone': 'good'})
+            chips.append({'area': 'love', 'text': f"💘 You're seeing {person['name']}{' again' if back else ''}", 'tone': 'good'})
+    elif kind == 'partner_job_loss':   # shown on their page until they find the next one
+        if p:
+            p['no_job_until'] = week + int(s.get('w') or 8)
+            chips.append({'area': 'love', 'text': f"💼 {p['name']} is between jobs", 'tone': 'bad'})
+            if int(_not_away(d) or 0) >= int(week):   # the job was what kept them in another city
+                chips.append({'area': 'love', 'text': f"📍 {p['name']} is back from the other city", 'tone': 'good'})
     elif kind in ('stage', 'engage', 'marry'):
         to = {'engage': 'engaged', 'marry': 'married'}.get(kind) or s.get('to')
         if p and to in STAGES and to != 'single':
@@ -506,11 +593,14 @@ def _story_step(d, s, week, rng, chips):
             text = {'dating': f"💘 Dating {p['name']}", 'committed': "❤️ It's official",
                     'engaged': '💍 Engaged', 'married': f"💒 Married to {p['name']}"}[to]
             chips.append({'area': 'love', 'text': text, 'tone': 'good'})
+            if to == 'married':
+                _family_reunited(d, chips)
     elif kind == 'move_in':
         if p:
             p['cohabiting'] = True
             p['rent_share'] = float(s.get('n') or 300)
             chips.append({'area': 'love', 'text': f"🏠 Living with {p['name']}", 'tone': 'good'})
+            _family_reunited(d, chips)
     elif kind == 'move_out':
         if p and p.get('cohabiting'):
             p['cohabiting'] = False
@@ -841,18 +931,22 @@ def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
     if (ctx or {}).get('startup'):
         data = {**data, 'startup_name': ctx['startup']['name']}
     flat = resolve(effects, ctx, data, week, rng)
-    totals['say'] = ' '.join(fill(s['say'], data, conditions, week) for s in flat if 'say' in s)
 
     # 1. The story (pure, retried on a conflict). The same random generator state is replayed each try.
     seed = rng.random()
     story_chips = []
+    avoid = partners.taken_around(uid) if any(_kind(s) == 'meet' for s in flat) and not data.get('partner') else ()
+    field = ((ctx or {}).get('work') or {}).get('field')
 
     def fn(d):
         story_chips.clear()
         local = random.Random(seed)
         for s in flat:
-            _story_step(d, s, week, local, story_chips)
+            _story_step(d, s, week, local, story_chips, avoid, field)
     after = mutate(uid, fn)
+    # As things were before the choice (a breakup's words are about who you just left), but someone you met is in it.
+    told = data if data.get('partner') else {**data, 'partner': after.get('partner')}
+    totals['say'] = ' '.join(fill(s['say'], told, conditions, week) for s in flat if 'say' in s)
 
     # 2. Everything outside the story, once.
     chips = list(story_chips)
@@ -883,15 +977,20 @@ def _tell_the_cast(uid, flat, before, after):
     kinds = {_kind(s) for s in flat}
     was, now = before.get('partner'), after.get('partner')
     try:
-        if (was or {}).get('cohabiting') and not (now or {}).get('cohabiting'):
+        if was and kinds & {'breakup', 'divorce'} and (not now or now.get('name') != was.get('name')):
+            _partner_gone(uid, was)
+        elif (was or {}).get('cohabiting') and not (now or {}).get('cohabiting'):   # moved out, still together
             from app.game import roommates
             roommates.partner_moves_out(uid)
-        if was and kinds & {'breakup', 'divorce'} and (not now or now.get('name') != was.get('name')):
-            cast.partner_became_ex(uid, int(was.get('score', 50)))
         stages = {s.get('to') for s in flat if _kind(s) == 'stage'}
         moments = set()
         if 'meet' in kinds and now and (not was or now.get('name') != was.get('name')):
-            moments.add('met')
+            # An ex taken back has no "nice to meet you" to send: their old texts come back with them.
+            if now.get('again'):
+                cast.ex_became_partner(uid, **now['again'])
+                mutate(uid, lambda d: d['partner'].update(again=True) if (d.get('partner') or {}).get('again') else False)
+            else:
+                moments.add('met')
         if 'committed' in stages:
             moments.add('committed')
         if 'engage' in kinds or 'engaged' in stages:
@@ -965,7 +1064,12 @@ def month_lines(uid, week, game_years, rent=None, partner_share=0.5, d=None):
 
 # --- the app's view ---------------------------------------------------------------------------
 
-def love_status(d):
+def away(d, week) -> bool:
+    """Your partner took a job in another city and you're long distance for now."""
+    return bool(d.get('partner')) and flag_on(d, 'long_distance', week)
+
+
+def love_status(d, week=None):
     """
     A player's relationship status for their profile, as everyone sees it: "💍 Engaged to Amani",
     "📄 Divorced", "💘 Single". {'emoji', 'text', 'stage'}.
@@ -981,7 +1085,9 @@ def love_status(d):
             'engaged': ('💍', f'Engaged to {name}'),
             'married': ('💒', f'Married to {name}'),
         }.get(p.get('stage'), ('💘', f'Seeing {name}'))
-        if p.get('cohabiting') and p.get('stage') in ('dating', 'committed'):
+        if week is not None and away(d, week):
+            text += ', long distance'
+        elif p.get('cohabiting') and p.get('stage') in ('dating', 'committed'):
             text += ', living together'
         return {'emoji': emoji, 'text': text, 'stage': p.get('stage')}
     if any(e.get('divorced') for e in d.get('exes') or []):
@@ -991,8 +1097,9 @@ def love_status(d):
 
 def partner_card(d, week):
     """
-    The partner as their own little card on a profile: name, face, stage and how long together
-    ("2 years together"). None when single.
+    The partner's card on a profile, and all their own page needs: name, face, stage, how long together
+    ("2 years together", or 'together_short' "2 yrs"), and 'details' (app/game/partners.py). None when single.
+    Anyone can see it, so how close the two are (the score) isn't in it.
     """
     p = d.get('partner')
     if not p:
@@ -1003,9 +1110,13 @@ def partner_card(d, week):
     together = (f"{years} year{'s' if years != 1 else ''} together" if years
                 else f"{months} month{'s' if months != 1 else ''} together" if months
                 else 'Just started')
+    short = (f"{years} yr{'s' if years != 1 else ''}" if years else f'{months} mo' if months
+             else f"{weeks} wk{'s' if weeks != 1 else ''}" if weeks else 'New')
     stage = 'Separated' if 'separated' in (d.get('flags') or {}) else STAGE_LABEL.get(p.get('stage'), 'Dating')
-    return {'name': p['name'], 'gender': p.get('gender'), 'avatar': p.get('avatar'), 'stage_label': stage,
-            'together': together, 'living_together': bool(p.get('cohabiting'))}
+    return {'name': p['name'], 'gender': p.get('gender'), 'avatar': partners.face(p),
+            'stage': p.get('stage'), 'stage_label': stage,
+            'together': together, 'together_short': short,
+            'living_together': bool(p.get('cohabiting')) and not away(d, week), 'details': partners.details(p, week, away(d, week))}
 
 
 def family_status(d, week):
@@ -1027,10 +1138,7 @@ def milestones(d, ctx):
     """
     p = d.get('partner') or {}
     exes = d.get('exes') or []
-    reached = {STAGES.index(p['stage'])} if p.get('stage') in STAGES else set()
-    reached |= {STAGES.index(e['was']) for e in exes if e.get('was') in STAGES}
-    reached |= {STAGES.index('married') for e in exes if e.get('divorced')}
-    top = max(reached) if reached else 0
+    top = _furthest(d)
     path = [
         ('job', '💼', 'First job', bool(ctx.get('job'))),
         ('place', '🔑', 'Own place', bool(ctx.get('rental') or ctx.get('owner'))),
@@ -1067,9 +1175,9 @@ def public(uid, week, ctx=None):
         'identity': d.get('identity') or None,
         'standing': [{'key': k, 'label': METER_LABEL[k], 'score': meter(d, ctx, k)} for k in standing_keys(d, ctx)],
         'partner': p and {
-            'name': p['name'], 'gender': p['gender'], 'avatar': p.get('avatar'), 'stage': p.get('stage'),
+            'name': p['name'], 'gender': p['gender'], 'avatar': partners.face(p), 'stage': p.get('stage'),
             'stage_label': STAGE_LABEL.get(p.get('stage'), ''), 'score': int(p.get('score', 50)),
-            'label': cast.relationship_label(int(p.get('score', 50))), 'cohabiting': bool(p.get('cohabiting')),
+            'label': cast.relationship_label(int(p.get('score', 50))), 'cohabiting': bool(p.get('cohabiting')) and not away(d, week),
             'weeks': max(0, int(week) - int(p.get('since') or week)),
         },
         'exes': [{'name': e['name'], 'divorced': bool(e.get('divorced'))} for e in d.get('exes') or []],

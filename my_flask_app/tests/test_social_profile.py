@@ -141,9 +141,12 @@ def test_profiles_show_a_relationship_status(client, social):
     assert client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['love']['text'] == 'Single'
     story.set_identity(them, 'girl', 'guys')
     story.mutate(them, lambda d: d.update(partner={'name': 'Baraka', 'gender': 'guy', 'stage': 'engaged', 'score': 70}))
-    assert client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['love'] == \
+    love = client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['love']
+    assert love['partner'].pop('details')['gig'] == 'Handyman'   # for the partner's own page
+    assert love == \
         {'emoji': '💍', 'text': 'Engaged to Baraka', 'stage': 'engaged', 'family': None,
-         'partner': {'name': 'Baraka', 'gender': 'guy', 'avatar': None, 'stage_label': 'Engaged', 'together': 'Just started', 'living_together': False}}
+         'partner': {'name': 'Baraka', 'gender': 'guy', 'avatar': None, 'stage': 'engaged', 'stage_label': 'Engaged',
+                     'together': 'Just started', 'together_short': 'New', 'living_together': False}}
     social.rows('player_game_clock').append({'user_id': them, 'week': 3 * 52})
     story.mutate(them, lambda d: d.update(kids=[{'name': 'Neema', 'gender': 'girl', 'born': 52}]))
     assert client.get(f'/api/profile/overview/?user_id={them}', headers=hm).get_json()['data']['love']['family'] == '👧 Neema (2)'

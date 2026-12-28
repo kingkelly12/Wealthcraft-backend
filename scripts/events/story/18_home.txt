@@ -803,7 +803,7 @@ Your aunts and uncles have gathered to discuss "your plans". There's tea and pre
 > mom +4
 - Smile and nod | 0 | 0 | -2 | 0 | They decide you should marry a pastor's son. You were not consulted.
 
-# Bringing a Date Home | neutral | Heart | !rental, !owner, partner |
+# Bringing a Date Home | neutral | Heart | !rental, !owner, partner, !flag:separated |
 You want to bring {partner} home for dinner. Your whole family will be there. Your grandmother too.
 - Do it | 15 | 0 | 2 | 0 | Grandma asks {partner} about {his} intentions within four minutes. It goes well, somehow.
 > partner +4; mom +2
@@ -899,7 +899,7 @@ The house help who's been with your family for ten years is going home to retire
 > mom +3
 - Say goodbye | 0 | 0 | 1 | 0 | She hugs you and tells you to eat properly.
 
-# Living at Home With a Partner | challenge | Heart | !rental, !owner, partner, stage:committed+ |
+# Living at Home With a Partner | challenge | Heart | !rental, !owner, partner, stage:committed+, !flag:separated |
 {partner} sleeps over sometimes. Your mother has started setting a place at breakfast without asking.
 - Talk about your own place together | 0 | 0 | 2 | 0 | You start looking at flats. Moving in together means splitting rent, and knowing each other's spending.
 > partner +4

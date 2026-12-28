@@ -323,7 +323,7 @@ def get_comprehensive_dashboard(current_user_id: str):
                         break
                 clock = supabase.table('player_game_clock').select('week').in_('user_id', user_ids).limit(1).execute().data
                 week = int(clock[0]['week']) if clock else 1
-                return {**story.love_status(d), 'family': story.family_status(d, week), 'partner': story.partner_card(d, week)}
+                return {**story.love_status(d, week), 'family': story.family_status(d, week), 'partner': story.partner_card(d, week)}
             except Exception as e:
                 logger.warning(f"Relationship status lookup failed: {e}")
                 return None
@@ -415,7 +415,7 @@ def get_comprehensive_dashboard(current_user_id: str):
                 'relationship': relationship,
                 # Relationship status {'emoji', 'text', 'stage'} ("💍 Engaged to Amani") and their children
                 # {'family': "👧 Neema (6) · 👦 Leo (2)" or None}, and their partner's card {'partner': {name, avatar,
-                # stage_label, together, living_together} or None}.
+                # stage_label, together, living_together, details...} or None} (story.partner_card).
                 'love': love,
                 'jobs': jobs,
                 'rental': rental,

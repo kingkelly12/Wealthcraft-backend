@@ -168,7 +168,7 @@ Jordan just had a baby, and asks you to be the godparent.
 - Say yes, but do the minimum | 30 | 0 | 2 | 0 | You show up once a year with a gift.
 > bestie +5
 
-# The Friend Who Saw Your Partner | challenge | Eye | partner |
+# The Friend Who Saw Your Partner | challenge | Eye | partner, !flag:separated |
 A friend says they saw {partner} out with someone else, "looking close".
 - Ask {partner} calmly | 0 | 0 | -1 | 0 | You ask.
 > 70%: partner +5, say "It was {his} cousin. You all laugh about it later." | else: partner -20, say "{He} stammers. It wasn't a cousin."

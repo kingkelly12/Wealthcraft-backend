@@ -148,7 +148,7 @@ It's your weekend with {kid}. {Kid_he} lives with {ex} and has been looking forw
 - Cancel, work is crazy | 0 | 0 | -5 | 0 | {kid} cries on the phone. {ex} says nothing. That's worse.
 > kids -20; ex -10
 
-# A Second Baby? | challenge | Baby | kids, partner, opposite_sex, !pregnant |
+# A Second Baby? | challenge | Baby | kids, partner, opposite_sex, !pregnant, !flag:separated |
 {partner} wants a second child. {kid} wants "a brother, or a puppy".
 - Yes, let's try | 0 | 0 | 4 | 0 | You talk about money, space and sleep. Mostly sleep.
 > partner +10; 50%: pregnant, then "Baby on the Way" in 2w
@@ -218,7 +218,7 @@ Mum mentions, casually, that she's been forgetting things and her knees are bad.
 - Tell her she's fine | 0 | 0 | -1 | 0 | She probably is. Probably.
 > mom -5
 
-# Mum Wants Grandchildren | neutral | Baby | partner, !kids |
+# Mum Wants Grandchildren | neutral | Baby | partner, !kids, !flag:separated |
 Mum asks {partner} at dinner: "So when are you giving me grandchildren?" {partner} chokes on rice.
 - Laugh and change the subject | 0 | 0 | 2 | 0 | You ask Mum about her garden. She knows what you're doing.
 > partner +3
@@ -238,7 +238,7 @@ The whole family expects gifts this Christmas, and your aunt has sent a list wit
 > kids +10
 - Just buy the toy | 25 | 0 | 2 | 0 | The toy is forgotten in a week. The lesson wasn't learned.
 
-# The Stepfamily Dinner | challenge | Users | partner, kids |
+# The Stepfamily Dinner | challenge | Users | partner, kids, !flag:separated |
 {partner} wants a big dinner with {kid} and {his} side of the family. {kid} is nervous.
 - Prepare {kid}, then go together | 40 | 0 | 4 | 0 | {kid} sits next to {partner}'s nephew and they become instant best friends.
 > partner +10; kids +5

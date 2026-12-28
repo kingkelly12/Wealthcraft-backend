@@ -624,21 +624,21 @@ Your date talked about their ex... for two hours.
 - Rely on charm
 > 50%: partner +5 | else: partner -10, say "{His} mother asks {partner} later if you're 'serious about life'."
 
-@ The Birthday Present Budget | partner
+@ The Birthday Present Budget | partner, !flag:separated
 {partner}'s birthday is next week. {He} said "don't get me anything". You know that's a test.
 - Plan something thoughtful | $60 and a handwritten card. {He} cries. You win. Never believe "don't get me anything".
 > partner +15
 - Believe {him} | You get nothing. {He} gets you a present on your birthday. You'll be paying for this one for years.
 > partner -20
 
-@ Valentine's Set Menu | partner
+@ Valentine's Set Menu | partner, !flag:separated
 Every restaurant has a "special set menu" at double the price. {partner} wants something romantic.
 - Book the set menu
 > partner +10
 - Cook at home
 > partner +10
 
-@ The Valentine's Gift Panic | partner
+@ The Valentine's Gift Panic | partner, !flag:separated
 - Buy the fish teddy | $18. {He} laughs so hard {he} cries. The fish teddy becomes a family member.
 > partner +5
 - Make a card yourself | A handmade card with a drawing of the two of you as potatoes. {He} frames it.

@@ -66,8 +66,9 @@ def people(uid, d=None):
     out = {k: dict(v) for k, v in CAST.items()}
     p = (d or {}).get('partner')
     if p:
+        from app.game.partners import face
         from app.game.story import STAGE_LABEL
-        out['partner'].update(name=p['name'], avatar=p.get('avatar'),
+        out['partner'].update(name=p['name'], avatar=face(p),
                               bio=f"{STAGE_LABEL.get(p.get('stage'), 'Dating')}{' · living together' if p.get('cohabiting') else ''}.")
     exes = (d or {}).get('exes') or []
     if exes:
@@ -78,7 +79,8 @@ def people(uid, d=None):
 
 
 def _ex_avatar(d, ex):
-    return ex.get('avatar')
+    from app.game.partners import face
+    return face(ex)
 
 
 def relationships(uid, d=None):
@@ -533,12 +535,34 @@ def milestone(uid, situations, d):
         return
 
 
-def partner_became_ex(uid, score):
-    """A breakup: the partner's thread becomes the ex's thread, and the ex starts where you two left off."""
+def partner_became_ex(uid, score) -> list:
+    """
+    A breakup: the partner's thread becomes the ex's thread, and the ex starts where you two left off.
+    Returns the ids of the texts that moved, the newest THREAD_LIMIT (all a chat ever shows), oldest first.
+    """
     uid = str(uid)
-    supabase.table('cast_messages').update({'character': 'ex'}).eq('user_id', uid).eq('character', 'partner').execute()
+    moved = supabase.table('cast_messages').update({'character': 'ex'}).eq('user_id', uid).eq('character', 'partner').execute().data or []
     current = relationships(uid, {}).get('ex', START_SCORE)
     adjust(uid, 'ex', int(score) - current, current=current)
+    return [str(m['id']) for m in sorted(moved, key=lambda m: str(m.get('created_at') or ''))][-THREAD_LIMIT:]
+
+
+def ex_became_partner(uid, texts=None, ended_at=None):
+    """
+    Back together: their texts move back to your partner's thread, and the ex's seat is a clean slate. Only
+    theirs: `texts` (ids, from partner_became_ex) and anything since `ended_at`. Another ex's stay where they
+    are, and so do all of them for a breakup from before these were kept.
+    """
+    uid = str(uid)
+
+    def ex_texts():
+        return supabase.table('cast_messages').update({'character': 'partner'}).eq('user_id', uid).eq('character', 'ex')
+    if texts:
+        ex_texts().in_('id', texts).execute()
+    if ended_at:
+        ex_texts().gt('created_at', ended_at).execute()
+    current = relationships(uid, {}).get('ex', START_SCORE)
+    adjust(uid, 'ex', START_SCORE - current, current=current)
 
 
 class CastError(Exception):

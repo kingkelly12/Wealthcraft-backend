@@ -1,0 +1,1336 @@
+[
+ {
+  "key": "amani",
+  "name": "Amani",
+  "gender": "girl",
+  "background": "African, warm brown skin",
+  "job": "Registered Nurse",
+  "field": "health",
+  "gig": "Event Photographer",
+  "bio": "Night shifts, strong tea, terrible at replying.",
+  "likes": "Thrifted jackets, old love songs, window seats",
+  "dislikes": "People who say \"calm down\"",
+  "parents": [
+   "Esther",
+   "Daniel"
+  ],
+  "siblings": [
+   {
+    "name": "Rehema",
+    "relation": "older sister"
+   },
+   {
+    "name": "Juma",
+    "relation": "younger brother"
+   }
+  ],
+  "photos": [
+   "1b4d96526a8db434",
+   "73dadc8978d60114",
+   "48fb885442f818a7",
+   "e2866831fc6eca87"
+  ]
+ },
+ {
+  "key": "zuri",
+  "name": "Zuri",
+  "gender": "girl",
+  "background": "African, black skin",
+  "job": "First Officer",
+  "field": "aviation",
+  "gig": "Content Creator",
+  "bio": "Lands planes smoothly. Parks cars terribly.",
+  "likes": "Sunrises above the clouds, hot samosas, clean suitcases",
+  "dislikes": "People who clap when the plane lands",
+  "parents": [
+   "Rose",
+   "Joseph"
+  ],
+  "siblings": [
+   {
+    "name": "Halima",
+    "relation": "older sister"
+   },
+   {
+    "name": "Otieno",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "nia",
+  "name": "Nia",
+  "gender": "girl",
+  "background": "African, black skin",
+  "job": "UX Designer",
+  "field": "creative",
+  "gig": "Freelance Designer",
+  "bio": "Will move a button two pixels and call it a big day.",
+  "likes": "Big plants, sharp pencils, breakfast for dinner",
+  "dislikes": "Doors that say push but need a pull",
+  "parents": [
+   "Abena",
+   "Kwame"
+  ],
+  "siblings": [
+   {
+    "name": "Efua",
+    "relation": "older sister"
+   },
+   {
+    "name": "Kofi",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "kendi",
+  "name": "Kendi",
+  "gender": "girl",
+  "background": "African, black skin",
+  "job": "Policy Officer",
+  "field": "public",
+  "gig": "Translator",
+  "bio": "Speaks four languages. Still can't say no to cake.",
+  "likes": "Second-hand books, long walks, winning an argument politely",
+  "dislikes": "Meetings that could have been a message",
+  "parents": [
+   "Muthoni",
+   "Peter"
+  ],
+  "siblings": [
+   {
+    "name": "Karimi",
+    "relation": "younger sister"
+   },
+   {
+    "name": "Murithi",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "naomi",
+  "name": "Naomi",
+  "gender": "girl",
+  "background": "African, brown skin",
+  "job": "Teacher",
+  "field": "education",
+  "gig": "Music Teacher",
+  "bio": "Has a teacher voice. Uses it on the TV remote.",
+  "likes": "Sunflowers, sing-alongs, freshly sharpened pencils",
+  "dislikes": "People who read the last page first",
+  "parents": [
+   "Hannah",
+   "Samuel"
+  ],
+  "siblings": [
+   {
+    "name": "Ruth",
+    "relation": "older sister"
+   },
+   {
+    "name": "Caleb",
+    "relation": "younger brother"
+   }
+  ],
+  "photos": [
+   "7ba542a1c8d6eac6",
+   "e45faa6953c9af0a",
+   "ebe2c9fb14d18c31",
+   "f27a4d21a8edccd8"
+  ]
+ },
+ {
+  "key": "aisha",
+  "name": "Aisha",
+  "gender": "girl",
+  "background": "African, brown skin",
+  "job": "Financial Analyst",
+  "field": "finance",
+  "gig": "Online Reseller",
+  "bio": "Reads spreadsheets for fun. Yes, really.",
+  "likes": "A good bargain, spiced coffee, neat receipts",
+  "dislikes": "Splitting the bill evenly when she only had tea",
+  "parents": [
+   "Hodan",
+   "Yusuf"
+  ],
+  "siblings": [
+   {
+    "name": "Amina",
+    "relation": "older sister"
+   },
+   {
+    "name": "Idris",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "grace",
+  "name": "Grace",
+  "gender": "girl",
+  "background": "African, chocolate skin",
+  "job": "Pharmacy Technician",
+  "field": "health",
+  "gig": "Babysitter",
+  "bio": "Never forgets a birthday. Often forgets her keys.",
+  "likes": "Baking, gospel on Sundays, board games",
+  "dislikes": "Cold tea and rude queues",
+  "parents": [
+   "Lydia",
+   "Moses"
+  ],
+  "siblings": [
+   {
+    "name": "Joan",
+    "relation": "older sister"
+   },
+   {
+    "name": "Elijah",
+    "relation": "younger brother"
+   }
+  ],
+  "photos": [
+   "ef1b78ec1824af45",
+   "83bb0a62becf161e",
+   "065e16b10f67701e",
+   "4f16c6959aa22f5f"
+  ]
+ },
+ {
+  "key": "imani",
+  "name": "Imani",
+  "gender": "girl",
+  "background": "African, chocolate skin",
+  "job": "Site Manager",
+  "field": "construction",
+  "gig": "Weekend Market Stall",
+  "bio": "Runs a site of forty people. Scared of one moth.",
+  "likes": "Handmade bowls, early starts, loud laughter",
+  "dislikes": "\"We'll fix it later\"",
+  "parents": [
+   "Nomsa",
+   "Themba"
+  ],
+  "siblings": [
+   {
+    "name": "Lerato",
+    "relation": "younger sister"
+   },
+   {
+    "name": "Sipho",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "zawadi",
+  "name": "Zawadi",
+  "gender": "girl",
+  "background": "African, chocolate skin",
+  "job": "Restaurant Manager",
+  "field": "hospitality",
+  "gig": "Wedding DJ / MC",
+  "bio": "Can seat sixty people. Can't sit still herself.",
+  "likes": "Sea air, loud speakers, extra chilli",
+  "dislikes": "Guests who are \"five minutes away\"",
+  "parents": [
+   "Mwende",
+   "Hassan"
+  ],
+  "siblings": [
+   {
+    "name": "Zainabu",
+    "relation": "older sister"
+   },
+   {
+    "name": "Kito",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "mei",
+  "name": "Mei",
+  "gender": "girl",
+  "background": "East Asian (Chinese)",
+  "job": "Software Engineer",
+  "field": "tech",
+  "gig": "Online Tutor",
+  "bio": "Fixed the bug. Made two new ones. Fixed those too.",
+  "likes": "Night noodles, rainy evenings, quiet keyboards",
+  "dislikes": "\"It worked yesterday\"",
+  "parents": [
+   "Lan",
+   "Jun"
+  ],
+  "siblings": [
+   {
+    "name": "Xia",
+    "relation": "older sister"
+   },
+   {
+    "name": "Hao",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "hana",
+  "name": "Hana",
+  "gender": "girl",
+  "background": "East Asian (Japanese)",
+  "job": "Graphic Designer",
+  "field": "creative",
+  "gig": "Weekend Market Stall",
+  "bio": "Has opinions about fonts. You didn't ask.",
+  "likes": "Tiny shops, cycling slowly, good paper",
+  "dislikes": "Stretched pictures",
+  "parents": [
+   "Yumi",
+   "Takeshi"
+  ],
+  "siblings": [
+   {
+    "name": "Emi",
+    "relation": "older sister"
+   },
+   {
+    "name": "Ren",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "linh",
+  "name": "Linh",
+  "gender": "girl",
+  "background": "Southeast Asian (Vietnamese)",
+  "job": "Quality Control Technician",
+  "field": "manufacturing",
+  "gig": "Translator",
+  "bio": "Notices everything. Says half of it.",
+  "likes": "River sunsets, iced coffee, perfect stitching",
+  "dislikes": "Things that are \"close enough\"",
+  "parents": [
+   "Thu",
+   "Minh"
+  ],
+  "siblings": [
+   {
+    "name": "Mai",
+    "relation": "older sister"
+   },
+   {
+    "name": "Duc",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "joy",
+  "name": "Joy",
+  "gender": "girl",
+  "background": "Southeast Asian (Filipina)",
+  "job": "Cabin Crew",
+  "field": "aviation",
+  "gig": "Social Media Manager",
+  "bio": "Been to thirty cities. Cried at karaoke in most of them.",
+  "likes": "Karaoke, window seats, sour mangoes",
+  "dislikes": "Seats that recline at dinner time",
+  "parents": [
+   "Marites",
+   "Ramon"
+  ],
+  "siblings": [
+   {
+    "name": "Liza",
+    "relation": "older sister"
+   },
+   {
+    "name": "Jun-jun",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "maya",
+  "name": "Maya",
+  "gender": "girl",
+  "background": "Indian",
+  "job": "Investment Analyst",
+  "field": "finance",
+  "gig": "Personal Trainer",
+  "bio": "Up at 5am. Asks about your savings by 6.",
+  "likes": "Filter coffee, long runs, compound interest",
+  "dislikes": "\"I'll start on Monday\"",
+  "parents": [
+   "Lakshmi",
+   "Ravi"
+  ],
+  "siblings": [
+   {
+    "name": "Divya",
+    "relation": "younger sister"
+   },
+   {
+    "name": "Karthik",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "tara",
+  "name": "Tara",
+  "gender": "girl",
+  "background": "Indian",
+  "job": "Programme Manager",
+  "field": "public",
+  "gig": "Tour Guide",
+  "bio": "Knows a story about every old building. Makes up a few.",
+  "likes": "Old forts, roadside tea, maps on paper",
+  "dislikes": "Walking tours on an empty stomach",
+  "parents": [
+   "Sunita",
+   "Harish"
+  ],
+  "siblings": [
+   {
+    "name": "Neha",
+    "relation": "older sister"
+   },
+   {
+    "name": "Aman",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "kavya",
+  "name": "Kavya",
+  "gender": "girl",
+  "background": "Indian",
+  "job": "Process Engineer",
+  "field": "energy",
+  "gig": "Content Creator",
+  "bio": "Explains power plants. Burns toast.",
+  "likes": "Kites, spicy snacks, before and after videos",
+  "dislikes": "Recipes that start with a life story",
+  "parents": [
+   "Jyoti",
+   "Nilesh"
+  ],
+  "siblings": [
+   {
+    "name": "Pooja",
+    "relation": "older sister"
+   },
+   {
+    "name": "Yash",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "diya",
+  "name": "Diya",
+  "gender": "girl",
+  "background": "Indian",
+  "job": "Marketing Manager",
+  "field": "marketing",
+  "gig": "Event Photographer",
+  "bio": "Can sell anything except her own old clothes.",
+  "likes": "Marigolds, big earrings, a last-minute plan",
+  "dislikes": "Blurry group photos",
+  "parents": [
+   "Anjali",
+   "Subir"
+  ],
+  "siblings": [
+   {
+    "name": "Mitali",
+    "relation": "older sister"
+   },
+   {
+    "name": "Rishi",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "chloe",
+  "name": "Chloe",
+  "gender": "girl",
+  "background": "American (white)",
+  "job": "Barista",
+  "field": "hospitality",
+  "gig": "Dog Walker & Pet Sitter",
+  "bio": "Spells your name right on the cup. Always.",
+  "likes": "Dogs, porch evenings, cinnamon in everything",
+  "dislikes": "People who don't pet the dog",
+  "parents": [
+   "Karen",
+   "Doug"
+  ],
+  "siblings": [
+   {
+    "name": "Megan",
+    "relation": "older sister"
+   },
+   {
+    "name": "Tyler",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "jada",
+  "name": "Jada",
+  "gender": "girl",
+  "background": "American (Black)",
+  "job": "Store Manager",
+  "field": "retail",
+  "gig": "Mobile Hairdresser",
+  "bio": "Will fix your hair and your attitude.",
+  "likes": "Old school R&B, fresh braids, honest friends",
+  "dislikes": "Shoppers who unfold everything",
+  "parents": [
+   "Denise",
+   "Curtis"
+  ],
+  "siblings": [
+   {
+    "name": "Tiana",
+    "relation": "older sister"
+   },
+   {
+    "name": "Isaiah",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "whitney",
+  "name": "Whitney",
+  "gender": "girl",
+  "background": "American (white)",
+  "job": "Service Technician",
+  "field": "automotive",
+  "gig": "Handyman",
+  "bio": "Fixes your car, your shelf and your excuses.",
+  "likes": "Lakes, loud guitars, the right screwdriver",
+  "dislikes": "\"It's been making that noise for months\"",
+  "parents": [
+   "Linda",
+   "Russ"
+  ],
+  "siblings": [
+   {
+    "name": "Amber",
+    "relation": "older sister"
+   },
+   {
+    "name": "Cody",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "ivy",
+  "name": "Ivy",
+  "gender": "girl",
+  "background": "American (mixed heritage)",
+  "job": "Production Assistant",
+  "field": "creative",
+  "gig": "Freelance Designer",
+  "bio": "Cries at trailers.",
+  "likes": "Old cinemas, salted popcorn, thunderstorms",
+  "dislikes": "Talking during the film",
+  "parents": [
+   "Renee",
+   "Scott"
+  ],
+  "siblings": [
+   {
+    "name": "Hazel",
+    "relation": "older sister"
+   },
+   {
+    "name": "Miles",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "sofia",
+  "name": "Sofia",
+  "gender": "girl",
+  "background": "Latin American (Mexican)",
+  "job": "Junior Accountant",
+  "field": "finance",
+  "gig": "Weekend Bartender",
+  "bio": "Balances the books by day and three trays by night.",
+  "likes": "Street food, dancing in the kitchen, round numbers",
+  "dislikes": "Missing receipts",
+  "parents": [
+   "Guadalupe",
+   "Ernesto"
+  ],
+  "siblings": [
+   {
+    "name": "Ximena",
+    "relation": "older sister"
+   },
+   {
+    "name": "Emilio",
+    "relation": "younger brother"
+   }
+  ],
+  "photos": [
+   "60d01a25d139bd68",
+   "c7dbf55d12fbdfdf",
+   "ffd7c9fcc3560b82",
+   "5699a669e1f1fe9c"
+  ]
+ },
+ {
+  "key": "natalia",
+  "name": "Natalia",
+  "gender": "girl",
+  "background": "Latin American (Colombian)",
+  "job": "Social Media Assistant",
+  "field": "marketing",
+  "gig": "Personal Trainer",
+  "bio": "Posts at 9. Squats at 6.",
+  "likes": "Mountain views, salsa, strong coffee",
+  "dislikes": "Skipping the warm-up",
+  "parents": [
+   "Marcela",
+   "Jairo"
+  ],
+  "siblings": [
+   {
+    "name": "Daniela",
+    "relation": "older sister"
+   },
+   {
+    "name": "Samuelito",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "valentina",
+  "name": "Valentina",
+  "gender": "girl",
+  "background": "Latin American (Brazilian)",
+  "job": "Hotel Operations Manager",
+  "field": "hospitality",
+  "gig": "Tour Guide",
+  "bio": "Knows the best room. Won't tell you which.",
+  "likes": "Samba, sea views, perfectly folded towels",
+  "dislikes": "Rushing breakfast",
+  "parents": [
+   "Beatriz",
+   "Marcelo"
+  ],
+  "siblings": [
+   {
+    "name": "Larissa",
+    "relation": "older sister"
+   },
+   {
+    "name": "Thiago",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "camila",
+  "name": "Camila",
+  "gender": "girl",
+  "background": "Latin American (Afro-Dominican)",
+  "job": "Care Assistant",
+  "field": "health",
+  "gig": "Mobile Hairdresser",
+  "bio": "Knows everyone's grandma. And all the gossip.",
+  "likes": "Bachata, Sunday lunch, big hair days",
+  "dislikes": "Humid mornings",
+  "parents": [
+   "Altagracia",
+   "Rafael"
+  ],
+  "siblings": [
+   {
+    "name": "Yesenia",
+    "relation": "older sister"
+   },
+   {
+    "name": "Junior",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "rohan",
+  "name": "Rohan",
+  "gender": "guy",
+  "background": "Indian, golden-brown skin",
+  "job": "Automotive Engineer",
+  "field": "automotive",
+  "gig": "Wedding DJ / MC",
+  "bio": "Fixes engines all week. Ruins his voice at weddings all weekend.",
+  "likes": "Long drives, his mum's cooking, songs with a big drop",
+  "dislikes": "A warning light that someone ignored",
+  "parents": [
+   "Meera",
+   "Suresh"
+  ],
+  "siblings": [
+   {
+    "name": "Priya",
+    "relation": "older sister"
+   },
+   {
+    "name": "Anika",
+    "relation": "younger sister"
+   },
+   {
+    "name": "Dev",
+    "relation": "younger brother"
+   }
+  ],
+  "photos": [
+   "23de77af44240e71",
+   "09a53970aab7f8c1",
+   "32cd113d30c2af89",
+   "1d31689ebc266f66"
+  ]
+ },
+ {
+  "key": "kiptoo",
+  "name": "Kiptoo",
+  "gender": "guy",
+  "background": "African, black skin",
+  "job": "Electrician",
+  "field": "construction",
+  "gig": "Personal Trainer",
+  "bio": "Ten kilometres before breakfast. Then complains about stairs.",
+  "likes": "Morning runs, milky tea, tidy wiring",
+  "dislikes": "Tangled chargers",
+  "parents": [
+   "Chebet",
+   "Kiprono"
+  ],
+  "siblings": [
+   {
+    "name": "Jepkosgei",
+    "relation": "older sister"
+   },
+   {
+    "name": "Kibet",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "jabari",
+  "name": "Jabari",
+  "gender": "guy",
+  "background": "African, black skin",
+  "job": "Creative Director",
+  "field": "creative",
+  "gig": "Event Photographer",
+  "bio": "Says \"one more idea\" at midnight.",
+  "likes": "Vinyl, bold colours, slow Sundays",
+  "dislikes": "Making the logo bigger",
+  "parents": [
+   "Folake",
+   "Tunde"
+  ],
+  "siblings": [
+   {
+    "name": "Sade",
+    "relation": "older sister"
+   },
+   {
+    "name": "Femi",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "malik",
+  "name": "Malik",
+  "gender": "guy",
+  "background": "African, black skin",
+  "job": "Supply Chain Manager",
+  "field": "logistics",
+  "gig": "Weekend Bartender",
+  "bio": "Knows where every parcel is. Lost his own phone.",
+  "likes": "Grilled fish, five-a-side, calm mornings",
+  "dislikes": "\"Arriving today\" when it isn't",
+  "parents": [
+   "Awa",
+   "Mamadou"
+  ],
+  "siblings": [
+   {
+    "name": "Fatou",
+    "relation": "older sister"
+   },
+   {
+    "name": "Ousmane",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "kamau",
+  "name": "Kamau",
+  "gender": "guy",
+  "background": "African, brown skin",
+  "job": "Head of Department",
+  "field": "education",
+  "gig": "Music Teacher",
+  "bio": "Marks essays with a red pen and a kind heart.",
+  "likes": "Roast meat, old guitars, dad jokes",
+  "dislikes": "\"Will this be in the exam?\"",
+  "parents": [
+   "Wairimu",
+   "Njoroge"
+  ],
+  "siblings": [
+   {
+    "name": "Nyambura",
+    "relation": "younger sister"
+   },
+   {
+    "name": "Mwangi",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "tariq",
+  "name": "Tariq",
+  "gender": "guy",
+  "background": "African, brown skin",
+  "job": "Senior Software Engineer",
+  "field": "tech",
+  "gig": "Translator",
+  "bio": "Has a dark mode for everything, including his flat.",
+  "likes": "Mint tea, chess, rooftops",
+  "dislikes": "Meetings with no plan",
+  "parents": [
+   "Samira",
+   "Karim"
+  ],
+  "siblings": [
+   {
+    "name": "Lina",
+    "relation": "older sister"
+   },
+   {
+    "name": "Yassine",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "sami",
+  "name": "Sami",
+  "gender": "guy",
+  "background": "African, brown skin",
+  "job": "Bank Teller",
+  "field": "finance",
+  "gig": "Tour Guide",
+  "bio": "Counts money all day. Still loses coins in the sofa.",
+  "likes": "Slow coffee, ancient history, slow jazz",
+  "dislikes": "Jumping the queue",
+  "parents": [
+   "Tigist",
+   "Dawit"
+  ],
+  "siblings": [
+   {
+    "name": "Selam",
+    "relation": "older sister"
+   },
+   {
+    "name": "Yonas",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "baraka",
+  "name": "Baraka",
+  "gender": "guy",
+  "background": "African, chocolate skin",
+  "job": "Field Technician",
+  "field": "energy",
+  "gig": "Handyman",
+  "bio": "Can fix anything except his sleep schedule.",
+  "likes": "Fishing, solar panels, second helpings",
+  "dislikes": "Instructions with no pictures",
+  "parents": [
+   "Neema",
+   "Joseph"
+  ],
+  "siblings": [
+   {
+    "name": "Furaha",
+    "relation": "older sister"
+   },
+   {
+    "name": "Daudi",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "tevin",
+  "name": "Tevin",
+  "gender": "guy",
+  "background": "African, chocolate skin",
+  "job": "Marketing Coordinator",
+  "field": "marketing",
+  "gig": "Content Creator",
+  "bio": "Has a trend for every situation.",
+  "likes": "Bright trainers, street food, first takes",
+  "dislikes": "\"Can you make it go viral?\"",
+  "parents": [
+   "Atieno",
+   "George"
+  ],
+  "siblings": [
+   {
+    "name": "Akinyi",
+    "relation": "older sister"
+   },
+   {
+    "name": "Ochieng",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "omar",
+  "name": "Omar",
+  "gender": "guy",
+  "background": "African, chocolate skin",
+  "job": "Captain",
+  "field": "aviation",
+  "gig": "Event Photographer",
+  "bio": "Calm at forty thousand feet. Panics in supermarkets.",
+  "likes": "The coast, sailing boats, coconut rice",
+  "dislikes": "Turbulence, but only in traffic",
+  "parents": [
+   "Mariam",
+   "Salim"
+  ],
+  "siblings": [
+   {
+    "name": "Khadija",
+    "relation": "older sister"
+   },
+   {
+    "name": "Rashid",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "kenji",
+  "name": "Kenji",
+  "gender": "guy",
+  "background": "East Asian (Japanese)",
+  "job": "Brewing Engineer",
+  "field": "manufacturing",
+  "gig": "Weekend Market Stall",
+  "bio": "Takes three weeks to choose a mug.",
+  "likes": "Snow, handmade cups, slow cooking",
+  "dislikes": "Rushed noodles",
+  "parents": [
+   "Naoko",
+   "Hiroshi"
+  ],
+  "siblings": [
+   {
+    "name": "Aya",
+    "relation": "older sister"
+   },
+   {
+    "name": "Sota",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "minho",
+  "name": "Minho",
+  "gender": "guy",
+  "background": "East Asian (Korean)",
+  "job": "Junior Developer",
+  "field": "tech",
+  "gig": "Online Reseller",
+  "bio": "Learned to code from videos. Learned to cook from regret.",
+  "likes": "Midnight snacks, rare trainers, sad songs",
+  "dislikes": "Low battery",
+  "parents": [
+   "Eunji",
+   "Sangwoo"
+  ],
+  "siblings": [
+   {
+    "name": "Soyeon",
+    "relation": "older sister"
+   },
+   {
+    "name": "Jiho",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "wei",
+  "name": "Wei",
+  "gender": "guy",
+  "background": "East Asian (Chinese)",
+  "job": "Senior Battery Engineer",
+  "field": "automotive",
+  "gig": "Dog Walker & Pet Sitter",
+  "bio": "Charges everything to exactly 80%.",
+  "likes": "Big dogs, dumplings, quiet bridges",
+  "dislikes": "Running out of battery at 3pm",
+  "parents": [
+   "Fang",
+   "Guowei"
+  ],
+  "siblings": [
+   {
+    "name": "Ling",
+    "relation": "older sister"
+   },
+   {
+    "name": "Bin",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "paolo",
+  "name": "Paolo",
+  "gender": "guy",
+  "background": "Southeast Asian (Filipino)",
+  "job": "Shift Supervisor",
+  "field": "hospitality",
+  "gig": "Wedding DJ / MC",
+  "bio": "Voice of an angel. Timing of a late bus.",
+  "likes": "Basketball, ballads, garlic rice",
+  "dislikes": "Decaf",
+  "parents": [
+   "Luz",
+   "Eduardo"
+  ],
+  "siblings": [
+   {
+    "name": "Carla",
+    "relation": "older sister"
+   },
+   {
+    "name": "Migs",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "arjun",
+  "name": "Arjun",
+  "gender": "guy",
+  "background": "Indian",
+  "job": "Network Technician",
+  "field": "telecoms",
+  "gig": "Rideshare Driver",
+  "bio": "Five-star driver. Two-star singer.",
+  "likes": "Beach cricket, long playlists, strong signal",
+  "dislikes": "\"Have you tried turning it off?\"",
+  "parents": [
+   "Revathi",
+   "Mohan"
+  ],
+  "siblings": [
+   {
+    "name": "Deepa",
+    "relation": "older sister"
+   },
+   {
+    "name": "Vijay",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "kabir",
+  "name": "Kabir",
+  "gender": "guy",
+  "background": "Indian",
+  "job": "Assistant Store Manager",
+  "field": "retail",
+  "gig": "Social Media Manager",
+  "bio": "Takes forty photos. Posts none.",
+  "likes": "Mountain roads, mangoes, good lighting",
+  "dislikes": "Shelves that aren't straight",
+  "parents": [
+   "Simran",
+   "Rajeev"
+  ],
+  "siblings": [
+   {
+    "name": "Jasleen",
+    "relation": "older sister"
+   },
+   {
+    "name": "Armaan",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "vikram",
+  "name": "Vikram",
+  "gender": "guy",
+  "background": "Indian",
+  "job": "Operations Manager",
+  "field": "energy",
+  "gig": "Online Tutor",
+  "bio": "Runs a power plant. Grows three tomatoes a year.",
+  "likes": "Gardening, quiz nights, early trains",
+  "dislikes": "Being nearly on time",
+  "parents": [
+   "Hetal",
+   "Ramesh"
+  ],
+  "siblings": [
+   {
+    "name": "Riddhi",
+    "relation": "older sister"
+   },
+   {
+    "name": "Jay",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "liam",
+  "name": "Liam",
+  "gender": "guy",
+  "background": "American (white)",
+  "job": "Delivery Driver",
+  "field": "logistics",
+  "gig": "Moving Helper",
+  "bio": "Never misses a delivery. Always misses the bus.",
+  "likes": "Baseball, pancakes, open roads",
+  "dislikes": "Third floor, no lift",
+  "parents": [
+   "Colleen",
+   "Pat"
+  ],
+  "siblings": [
+   {
+    "name": "Erin",
+    "relation": "older sister"
+   },
+   {
+    "name": "Sean",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "marcus",
+  "name": "Marcus",
+  "gender": "guy",
+  "background": "American (Black)",
+  "job": "Deputy Principal",
+  "field": "education",
+  "gig": "Personal Trainer",
+  "bio": "Says \"walk, don't run\" on treadmills too.",
+  "likes": "Porch evenings, soul music, clean trainers",
+  "dislikes": "Excuses, but he'll hear you out",
+  "parents": [
+   "Yvonne",
+   "Reggie"
+  ],
+  "siblings": [
+   {
+    "name": "Monique",
+    "relation": "older sister"
+   },
+   {
+    "name": "Elijah James",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "noah",
+  "name": "Noah",
+  "gender": "guy",
+  "background": "American (mixed heritage)",
+  "job": "Warehouse Team Lead",
+  "field": "logistics",
+  "gig": "Food Delivery Rider",
+  "bio": "Knows every shortcut. Takes the scenic one.",
+  "likes": "Night rides, skate parks, tidy shelves",
+  "dislikes": "Hills with a headwind",
+  "parents": [
+   "Michiko",
+   "Greg"
+  ],
+  "siblings": [
+   {
+    "name": "Claire",
+    "relation": "older sister"
+   },
+   {
+    "name": "Owen",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "ryan",
+  "name": "Ryan",
+  "gender": "guy",
+  "background": "American (white)",
+  "job": "Construction Labourer",
+  "field": "construction",
+  "gig": "Handyman",
+  "bio": "Built his own table. It only wobbles a bit.",
+  "likes": "Pine forests, country songs, big breakfasts",
+  "dislikes": "Flat-pack furniture",
+  "parents": [
+   "Debbie",
+   "Wayne"
+  ],
+  "siblings": [
+   {
+    "name": "Kelsey",
+    "relation": "older sister"
+   },
+   {
+    "name": "Hunter",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "mateo",
+  "name": "Mateo",
+  "gender": "guy",
+  "background": "Latin American (Mexican)",
+  "job": "Plant Manager",
+  "field": "manufacturing",
+  "gig": "Weekend Bartender",
+  "bio": "Makes a perfect schedule. Then someone calls a party.",
+  "likes": "Family lunches, old boleros, fresh limes",
+  "dislikes": "Silent dance floors",
+  "parents": [
+   "Rosario",
+   "Hector"
+  ],
+  "siblings": [
+   {
+    "name": "Paulina",
+    "relation": "older sister"
+   },
+   {
+    "name": "Leonel",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "diego",
+  "name": "Diego",
+  "gender": "guy",
+  "background": "Latin American (Colombian)",
+  "job": "Logistics Coordinator",
+  "field": "logistics",
+  "gig": "Freelance Designer",
+  "bio": "Plans every route. Still gets lost on purpose.",
+  "likes": "Steep bike rides, sketchbooks, sweet bread",
+  "dislikes": "\"Just wing it\"",
+  "parents": [
+   "Luz Marina",
+   "Alvaro"
+  ],
+  "siblings": [
+   {
+    "name": "Juliana",
+    "relation": "older sister"
+   },
+   {
+    "name": "Nico",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "andre",
+  "name": "Andre",
+  "gender": "guy",
+  "background": "Latin American (Afro-Brazilian)",
+  "job": "Retail Associate",
+  "field": "retail",
+  "gig": "Personal Trainer",
+  "bio": "Will race you to the fridge.",
+  "likes": "Beach football, samba, finding your size first time",
+  "dislikes": "Laces left undone",
+  "parents": [
+   "Rosangela",
+   "Edson"
+  ],
+  "siblings": [
+   {
+    "name": "Bianca",
+    "relation": "older sister"
+   },
+   {
+    "name": "Caio",
+    "relation": "younger brother"
+   }
+  ]
+ },
+ {
+  "key": "lucas",
+  "name": "Lucas",
+  "gender": "guy",
+  "background": "Latin American (Argentine)",
+  "job": "Ground Services Agent",
+  "field": "aviation",
+  "gig": "Tour Guide",
+  "bio": "Waves goodbye to planes. Every single one.",
+  "likes": "Football on the radio, tango, grilled everything",
+  "dislikes": "Overweight suitcases",
+  "parents": [
+   "Graciela",
+   "Osvaldo"
+  ],
+  "siblings": [
+   {
+    "name": "Florencia",
+    "relation": "older sister"
+   },
+   {
+    "name": "Bautista",
+    "relation": "younger brother"
+   }
+  ]
+ }
+]

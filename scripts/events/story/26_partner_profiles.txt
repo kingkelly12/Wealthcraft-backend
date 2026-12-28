@@ -1,0 +1,83 @@
+# What Does {He} Do Again? | neutral | MessageCircle | partner_working, stage:dating |
+Jordan asks what {partner} actually does for work. You've been told. At least twice.
+- {partner_job}. Obviously. | 0 | 0 | 4 | 0 | Jordan is impressed. {partner} hears about it later and is even more impressed.
+> partner +6
+- "Something with... people?" | 0 | 0 | -1 | 0 | Jordan tells {partner}. {He} now introduces {himself} to you every morning.
+> partner -4
+
+# Saturday Is Taken | challenge | Calendar | partner_known, stage:dating+, !flag:separated, !flag:long_distance |
+You planned a big date for Saturday. Now {partner}'s side gig ({partner_gig}) has work for {him} that same night, and it's good money.
+- Move the date to Sunday | 0 | 0 | 2 | 0 | Sunday is quieter and cheaper, and {he} buys dessert with Saturday's money.
+> partner +7
+- Ask {him} to skip it | 0 | 0 | 0 | 0 | You ask {him} to turn the money down.
+> 40%: partner +3, say "{He} does, and it's a lovely night." | else: partner -6, say "{He} does, and checks the time all evening."
+
+# {partner_brother} Needs a Favour | challenge | Bus | partner_known, stage:committed+, !flag:separated |
+{partner_brother}, {partner}'s little brother, texts you. He's $40 short for a school trip. "Please don't tell {partner}."
+- Send him the $40 | 40 | 0 | 3 | 0 | "You're my favourite," he replies. He says this to everyone who sends him $40.
+> 50%: partner +6, say "{partner} finds out, and likes you even more." | else: say "{partner} never finds out. You have a secret ally now."
+- Tell {partner} | 0 | 0 | 1 | 0 | {partner} pays for the trip and adds a long message about budgeting. {partner_brother} calls you a snitch.
+> partner +3
+
+# Lunch With {partner_sister} | neutral | ClipboardList | partner_known, stage:dating+, !flag:separated |
+{partner_sister}, {partner}'s sister, asks you to lunch. Just you. She has brought questions, and they're numbered.
+- Answer every one honestly | 15 | 0 | 2 | 0 | By question nine she's laughing. By question twelve she's telling you stories {partner} hoped you'd never hear.
+> partner +8
+- Talk about the food instead | 15 | 0 | 1 | 0 | You discuss the soup for an hour. She writes "avoids question 4" in her phone.
+> partner -3
+
+# A Day for {partner} | opportunity | ListChecks | partner_known, stage:dating+, !flag:separated, !flag:long_distance |
+You have a free Saturday, and a secret list on your phone of what {partner} likes: {partner_likes}.
+- Plan the whole day around the list | 45 | 0 | 6 | 0 | You tick off as much as you can by midnight. "How did you remember all that?" {he} asks. You'll never mention the list.
+> partner +12
+- Ask {him} what {he} wants to do | 10 | 0 | 2 | 0 | "I don't mind, what do you want to do?" You go round like this until lunch, then get chips.
+> partner +2
+
+# The One Thing {He} Can't Stand | challenge | CloudRain | partner_known, stage:dating+, !flag:separated |
+{partner} puts up with a lot. But today brought the one thing {he} really can't stand ({partner_dislike}), and it happened twice.
+- Listen and agree with all of it | 0 | 0 | 2 | 0 | You say "unbelievable" eleven times and mean nine of them. {He} feels better by dinner.
+> partner +7
+- Offer three solutions | 0 | 0 | -1 | 0 | They're good solutions. Nobody asked for solutions.
+> partner -4
+
+# The Fourth Late Night | challenge | Moon | partner_working, stage:committed+, !flag:separated, !flag:long_distance |
+{partner} has worked late four nights in a row. This week {he} is a job title first ({partner_job}) and a person second.
+- Take {him} dinner at work | 12 | 0 | 3 | 0 | You eat out of boxes, sitting on the stairs. {He} says it's the best part of {his} week.
+> partner +9
+- Let {him} sleep all weekend | 0 | 0 | 1 | 0 | {He} wakes up at noon on Sunday, human again, and makes you breakfast at one.
+> partner +5
+
+# An Extra Pair of Hands | opportunity | Hand | partner_known, stage:committed+, !flag:separated, !flag:long_distance |
+{partner}'s side gig ({partner_gig}) is suddenly busy. {He} asks if you'll help on Saturday, for a share of the money.
+- Help out | 0 | 60 | -2 | 0 | You take over whatever {he} can't get to, and you're not bad at it. Your share is $60.
+> partner +7
+- Say you need the rest | 0 | 0 | 4 | 0 | {He} understands. You rest so hard that you feel slightly guilty.
+> partner -2
+
+# The Full-Time Dream | neutral | Lightbulb | partner_working, stage:committed+, !flag:separated |
+{partner} wants to leave {his} job ({partner_job}) and live off {his} side gig ({partner_gig}). {He} asks what you think.
+- Do the sums together | 0 | 0 | 2 | 0 | Rent, food, a slow month, a terrible month. {He} keeps both for now, and starts saving six months of costs first.
+> partner +8
+- Say "Follow your heart" | 0 | 0 | 1 | 0 | {He} sleeps on it and keeps both for now, because hearts don't pay rent. But {he} remembers that you believed in {him}.
+> partner +5
+
+# {partner_mum} Called You First | neutral | PhoneCall | partner_known, stage:engaged+, !flag:separated |
+{partner_mum}, {partner}'s mum, has big news about her neighbours. She rang you before she rang {partner}. {He} has noticed.
+- Put her on speaker | 0 | 0 | 4 | 0 | You both get the whole story, twice. Then she asks {partner} why {he} never calls.
+> partner +5
+- Say {partner} would love to hear this | 0 | 0 | 2 | 0 | She rings {him} next. It takes fifty minutes. {He} knows exactly what you did.
+> partner -2
+
+# {partner_dad} Needs a Hand | challenge | Hammer | partner_known, stage:engaged+, !flag:separated |
+{partner_dad}, {partner}'s dad, is moving a wardrobe on Sunday. He says it's a two-person job. He's looking at you.
+- Turn up early | 0 | 0 | -1 | 0 | It doesn't fit through the door. It didn't last time either. You're family now.
+> partner +9
+- Pay for movers | 50 | 0 | 1 | 0 | They're quick and careful. {partner_dad} watches them like a referee.
+> partner +2
+
+# The Work Party | neutral | PartyPopper | partner_working, stage:committed+, !flag:separated, !flag:long_distance |
+You're {partner}'s plus one at {his} work party. Your name badge says "with {partner}, {partner_job}". Everyone is talking about work.
+- Ask people what they love about it | 0 | 0 | 4 | 0 | By ten o'clock you could pass the interview. {partner}'s boss says to bring you every time.
+> partner +8
+- Guard the snacks | 0 | 0 | 5 | 0 | You meet the other plus ones by the crisps. You now have a group chat.
+> partner +2; friends +4

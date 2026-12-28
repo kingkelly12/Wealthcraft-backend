@@ -190,7 +190,7 @@ def _player_context(uid: str, week=None) -> dict:
         lambda: BalanceService.get_current_balance(uid),
         lambda: cast.relationships(uid),
         lambda: supabase.table('player_liabilities').select('liability_items(category)').eq('player_id', uid).eq('is_active', True).execute(),
-        lambda: supabase.table('liabilities').select('name, player_home_id, amount, total_interest, remaining_balance').eq('user_id', uid).gt('remaining_balance', 0).execute(),
+        lambda: supabase.table('liabilities').select('name, player_home_id, liability_type, amount, total_interest, remaining_balance').eq('user_id', uid).gt('remaining_balance', 0).execute(),
         lambda: story.load(uid),
         lambda: supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data,
         lambda: life_mod.current_life(uid),
@@ -225,6 +225,9 @@ def _player_context(uid: str, week=None) -> dict:
         # Money you owe (a mortgage doesn't count) and money in the stock market: life events "debt" and "invests".
         'debt': debts > 0,
         'debts': debts,
+        # A debt an event can pay off (story._pay_debt): a loan from another player is paid back to them, on its own screen.
+        'payable_debt': any(not l.get('player_home_id') and not (l.get('name') or '').startswith('Mortgage')
+                            and l.get('liability_type') != 'p2p_loan' for l in loans.data or []),
         'loan_app_debt': any('loan app' in (l.get('name') or '').lower() for l in loans.data or []),
         'invests': any((a.get('asset_type') or '') == 'stocks' for a in assets.data or []),
         'crypto': any((a.get('asset_type') or '') == 'crypto' for a in assets.data or []),
@@ -320,6 +323,14 @@ def _event_fits(event, ctx) -> bool:
         return True
     from app.game import story
     return story.fits(conditions, ctx, ctx.get('story') or story.blank(), ctx.get('week') or 0)
+
+
+def _debt_to_pay(event_choices, ctx) -> bool:
+    """False for "pay $300 off your debt" events when the only money you owe is to another player (nothing would be paid)."""
+    if ctx.get('payable_debt', True) or not ctx.get('debt'):
+        return True
+    from app.game.story_text import kind, walk
+    return not any(kind(s) == 'pay_debt' for c in event_choices or [] for s in walk(c.get('effects')))
 
 
 def _followup_only(event) -> bool:
@@ -497,7 +508,8 @@ def _life_event_cards(uid, rng, ctx, want):
 
     now, today = datetime.now(timezone.utc), _today()
     by_id = {e['id']: e for e in all_events}           # pending ones are always answerable
-    events = [e for e in all_events if released(e, now) and in_season(e, today) and _event_fits(e, ctx)]
+    events = [e for e in all_events if released(e, now) and in_season(e, today) and _event_fits(e, ctx)
+              and _debt_to_pay(choices.get(e['id']), ctx)]
 
     for p in pending:
         event = by_id.get(p['life_event_id'])
@@ -512,7 +524,8 @@ def _life_event_cards(uid, rng, ctx, want):
     spent = set()   # dealt now, or no longer possible; the rest wait for next week
     for title in _due_followups(uid, ctx):
         event = by_title.get(title)
-        if not event or event['id'] in used or len(choices.get(event['id'], [])) < 2 or not _event_fits(event, ctx):
+        if not event or event['id'] in used or len(choices.get(event['id'], [])) < 2 or not _event_fits(event, ctx) \
+                or not _debt_to_pay(choices[event['id']], ctx):
             spent.add(title)
             continue
         if len(cards) >= MAX_LIFE_EVENTS:
@@ -976,8 +989,8 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
 
         # 3b. Consequences: home, job, car, credit, relationships (app/game/story.py).
         if story_ctx is not None and choice.get('effects'):
-            from app.game import story
-            fx = story.apply_choice(uid, choice['effects'], week, story_ctx,
+            from app.game import partners, story
+            fx = story.apply_choice(uid, partners.effects_for(card.get('title'), choice['effects']), week, story_ctx,
                                     rng=random.Random(f"{uid}:{week}:{card_id}:{choice_id}"), conditions=card.get('conditions'))
             consequences = fx
             if fx['cash']:

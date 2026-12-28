@@ -131,7 +131,7 @@ Three weeks in and {partner} says "I've never felt like this", has planned your 
 > 60%: breakup, say "A week later {his} number is disconnected. So is the $400." | else: partner +5, say "{He} pays you back, slowly. You never lend again."
 
 # The Expensive Taste | neutral | ShoppingBag | stage:dating |
-{partner} loves rooftop bars, weekend brunches and $14 cocktails. Your budget loves staying in.
+{partner} has found a rooftop bar with $14 cocktails, and a brunch place to match. Your budget has found the sofa.
 - Suggest a mix: one fancy, one free | 0 | 0 | 3 | 0 | Picnic on Saturday, rooftop next month.
 > 70%: partner +5, say "{He} loves the picnic more than the rooftop. Who knew." | else: partner -5, say "{He} says picnics are 'for students'."
 - Keep up with {him} | 120 | 0 | 2 | 0 | Brunch $45, cocktails $56, taxi $19. Every weekend.
@@ -164,14 +164,14 @@ You're not feeling it with {partner} anymore. {He} just sent "dinner Friday? ğŸ˜
 - Just stop replying | 0 | 0 | -3 | 0 | You ghost.
 > breakup; friends -5; say "Three of your friends know {his} friends. You are now 'the one who ghosted'."
 
-# The Second Phone | emergency | Smartphone | stage:dating+ |
+# The Second Phone | emergency | Smartphone | stage:dating+, !flag:separated |
 You spot a second phone in {partner}'s bag. {He} says it's "for work". {He} has never mentioned needing one.
 - Ask {him} directly | 0 | 0 | -2 | 0 | You ask. {He} pauses for too long.
 > 55%: breakup, say "There's someone else. There's been someone else the whole time." | else: partner -10, say "It really is for a side business. Selling phones. {He} was embarrassed. Awkward, but okay."
 - Pretend you didn't see | 0 | 0 | -5 | 0 | You say nothing and think about it every day.
 > partner -10; flag suspicious 12w
 
-# The Relationship Check-In | opportunity | MessageCircle | stage:committed+ |
+# The Relationship Check-In | opportunity | MessageCircle | stage:committed+, !flag:separated |
 {partner} suggests a monthly "check-in": what's working, what isn't, money, plans. Like a meeting, but with snacks.
 - Make it a habit | 0 | 0 | 5 | 0 | Once a month, snacks, honesty. Small problems never get big.
 > partner +10; flag check_ins 52w
@@ -185,7 +185,7 @@ You spot a second phone in {partner}'s bag. {He} says it's "for work". {He} has 
 - Ask {him} to cut all contact | 0 | 0 | -1 | 0 | You ask for no more contact, ever.
 > 60%: partner +5, say "{He} blocks the ex in front of you." | else: partner -10, say "{He} says {he} doesn't like being told what to do. Fair, but ouch."
 
-# The Fight About Nothing | challenge | Zap | stage:committed+ |
+# The Fight About Nothing | challenge | Zap | stage:committed+, !flag:separated |
 You and {partner} are arguing about how to load the dishwasher. It is not about the dishwasher.
 - Stop and ask what's really wrong | 0 | 0 | 4 | 0 | It was work. It was money. It's never the dishwasher.
 > partner +10

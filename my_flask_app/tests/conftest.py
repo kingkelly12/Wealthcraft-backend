@@ -144,3 +144,11 @@ def balance(monkeypatch):
     monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(add_balance))
     monkeypatch.setattr(BalanceService, 'subtract_balance', staticmethod(subtract_balance))
     return wallet
+
+
+@pytest.fixture(autouse=True)
+def no_partner_photos(monkeypatch):
+    """Partners start without photos, so uploading someone's (scripts/upload_partner_photos.py) can't fail a test."""
+    from app.game import partners
+    for person in partners.PEOPLE.values():
+        monkeypatch.delitem(person, 'photos', raising=False)

@@ -54,7 +54,7 @@ You've started job hunting at the library. So have five others. You've all notic
 > friends +4; 35%: hired, say "The retired teacher in your group knows a manager. She rings him 'dear boy' and he hires you."
 - Nod, and stay focused | 0 | 0 | 2 | 0 | You send six applications. Somebody leaves a biscuit on your keyboard.
 
-# {Partner} Says It's Okay | opportunity | Heart | just:job_lost, no_job, partner |
+# {Partner} Says It's Okay | opportunity | Heart | just:job_lost, no_job, partner, !flag:separated |
 You've been acting cheerful about the job for days. {partner} turns off the light and says, in the dark, "You don't have to be fine."
 - Stop being fine | 0 | 0 | 8 | 0 | You cry a bit. {He} doesn't fix it. {He} just doesn't let go. In the morning there are pancakes shaped like nothing in particular.
 > partner +8
@@ -74,7 +74,7 @@ You updated your CV. It includes a swimming certificate from when you were eight
 - Negotiate the stickers | 0 | 0 | 8 | 0 | You get two an hour and a crayon allowance. {kid} drives a hard bargain.
 > kids +6
 
-# Emergency Budget, Family Edition | challenge | Calculator | just:job_lost, no_job, partner |
+# Emergency Budget, Family Edition | challenge | Calculator | just:job_lost, no_job, partner, !flag:separated |
 You and {partner} are going through the bills with a red pen. You've reached a subscription for "Premium Whale Sounds".
 - Cut everything that isn't food or home | 0 | 0 | 3 | 0 | The whales go. It's thirty minutes of work, and you've bought yourselves an extra month.
 > partner +4; income +15
@@ -177,7 +177,7 @@ There are no assigned desks at {company}. A man has been standing behind you for
 - Stay put | 0 | 0 | -1 | 0 | Dennis works on the windowsill, facing you, for eight hours.
 > friends -3
 
-# {partner} Wants the Tour | opportunity | Heart | just:new_job, employed, partner |
+# {partner} Wants the Tour | opportunity | Heart | just:new_job, employed, partner, !flag:separated |
 {partner} meets you after work and wants to see everything: the building, your window, the bin you told that story about.
 - Give the full tour | 0 | 0 | 8 | 0 | "That's THE BIN," {he} says, delighted. You realise {he} has listened to every word all along.
 > partner +7
@@ -399,11 +399,11 @@ You've washed everything together for the first time. Everything's now pink. Inc
 - Blame the machine | 0 | 0 | 3 | 0 | "The machine," says {partner}, holding one red sock, "has a lot to answer for."
 > partner +4
 
-# The Photo on {His} Desk | opportunity | Image | just:committed, stage:committed |
-You visited {partner} at work. There's a photo of you on {his} desk. You're asleep in it, with a crisp on your cheek.
+# The Photo at {His} Work | opportunity | Image | just:committed, stage:committed |
+You visited {partner} at work. There's a photo of you up next to {his} things. You're asleep in it, with a crisp on your cheek.
 - "THAT one?" | 0 | 0 | 7 | 0 | "It's the one where you're not posing," {he} says. You can't argue. You also can't get the crisp out of your mind.
 > partner +7
-- Get one of {him} for yours | 0 | 0 | 7 | 0 | You pick the one mid-sneeze. Fair's fair. You look at it eleven times a day.
+- Put one of {him} on your phone | 0 | 0 | 7 | 0 | You pick the one mid-sneeze. Fair's fair. You look at it eleven times a day.
 > partner +7
 
 # Cake Tasting Isn't Dinner | opportunity | Gift | just:engaged, stage:engaged |
@@ -455,55 +455,55 @@ A marriage book says to practise disagreeing. You and {partner} are trying to ha
 - Talk about the real thing | 0 | 0 | 5 | 0 | It was never napkins. It's where you'll live. You talk until late, and nobody has to win.
 > partner +8; flag money_talk 26w
 
-# The Hotel Thinks It's Your Honeymoon | opportunity | Gift | just:married, stage:married |
+# The Hotel Thinks It's Your Honeymoon | opportunity | Gift | just:married, stage:married, !flag:separated |
 You told one receptionist you'd just got married. There are now swans on the bed. Towel swans. There are thirteen of them.
 - Name all the swans | 0 | 0 | 7 | 0 | By the time you reach Gregory you can't breathe for laughing. You dry yourselves with Gregory.
 > partner +6
 - Mention it everywhere from now on | 0 | 0 | 7 | 0 | Free dessert, better seats, a round of applause at a petrol station. You can do this for about a year.
 > partner +5
 
-# Who Takes Whose Name? | challenge | PenTool | just:married, stage:married |
+# Who Takes Whose Name? | challenge | PenTool | just:married, stage:married, !flag:separated |
 You and {partner} are trying to decide about surnames. You've joined them together. It sounds like a sneeze.
 - Keep your own | 0 | 0 | 5 | 0 | Two names on the doorbell, one door. The postman adds a tiny heart between them.
 > partner +5
 - Go with the sneeze | 40 | 0 | 6 | 0 | People say "bless you" when you introduce yourselves. You've decided to take it as a blessing.
 > partner +7
 
-# Wedding Shoes in Aisle Four | neutral | Footprints | just:married, stage:married |
+# Wedding Shoes in Aisle Four | neutral | Footprints | just:married, stage:married, !flag:separated |
 {partner} is wearing {his} wedding shoes to the supermarket. "I'm not saving them for anything," {he} says. "It already happened."
 - Put yours on too | 0 | 0 | 8 | 0 | You waltz past the yoghurts. A woman with a trolley dabs her eyes. It's Tuesday.
 > partner +8
 - Buy {him} a flower for {his} buttonhole | 3 | 0 | 7 | 0 | {He} wears it until it's basically soup.
 > partner +7
 
-# The Couple Next to You | neutral | Heart | just:married, stage:married |
+# The Couple Next to You | neutral | Heart | just:married, stage:married, !flag:separated |
 Next to you at breakfast is a couple in their eighties. He cuts her toast without looking. She salts his eggs without asking.
 - Pay for their breakfast | 16 | 0 | 8 | 0 | The old man stops by on the way out. "Learn how she likes her toast," he says. "The rest is weather."
 > partner +6
 - Watch, and squeeze {partner}'s hand | 0 | 0 | 7 | 0 | {partner} squeezes back twice. You've no idea what the second one meant. You've got fifty years to find out.
 > partner +6
 
-# The Bank Asks Who You Trust | opportunity | Shield | just:married, stage:married |
+# The Bank Asks Who You Trust | opportunity | Shield | just:married, stage:married, !flag:separated |
 You're updating your accounts. "Who gets this if something happens?" It's a dull form about the biggest thing there is.
 - Name {partner} on everything | 0 | 0 | 5 | 0 | Four accounts, twenty minutes. {partner} does the same. You celebrate with crisps and don't talk about buses.
 > partner +6; flag will 104w
 - Another time | 0 | 0 | 0 | 0 | The form goes in the drawer, with the other forms about the biggest thing there is.
 
-# {partner} Kept Every Ticket | opportunity | Ticket | just:married, stage:married |
+# {partner} Kept Every Ticket | opportunity | Ticket | just:married, stage:married, !flag:separated |
 While looking for the scissors, you found a tin. Bus tickets, a napkin, a cinema stub. It's you. It's all of you, from the start.
 - Put it back and say nothing | 0 | 0 | 9 | 0 | The next day you slip in something of your own: the receipt from last night's chips.
 > partner +7
 - Go through it together | 0 | 0 | 9 | 0 | "What's this button?" "You lost it on our second date. You looked for ages." "You HAD it?"
 > partner +8
 
-# Dinner With the Married People | challenge | Utensils | just:married, stage:married |
+# Dinner With the Married People | challenge | Utensils | just:married, stage:married, !flag:separated |
 You've been invited to a dinner of only married people. They're discussing gutters. You find, to your horror, that you're interested.
 - Ask a follow-up about gutters | 0 | 0 | 6 | 0 | Three hours. You leave with a phone number for a gutter man. You feel powerful.
 > friends +5
 - Signal {partner} to escape | 0 | 0 | 6 | 0 | You climb out laughing by nine and go dancing. On the way home you both look up at people's gutters.
 > partner +6
 
-# Your First Married Budget | challenge | PieChart | just:married, stage:married |
+# Your First Married Budget | challenge | PieChart | just:married, stage:married, !flag:separated |
 After the wedding, the account is down to the bare floorboards. {partner} has made a chart. It's mostly one colour. It's called "Ouch".
 - Three cheap months, together | 0 | 0 | 5 | 0 | Beans, library films, walks. When you look back, these will be the months you miss. The chart grows a second colour.
 > partner +6; flag saver_habit 26w
@@ -584,7 +584,7 @@ You're going to the corner shop for milk. You've packed for a polar expedition. 
 - Take the lot | 0 | 0 | 3 | 0 | You use all of it. ALL of it. In four minutes, outside a pharmacy.
 - Travel light, be brave | 0 | 0 | 4 | 0 | You last ten minutes. A stranger lends you a scarf. You don't talk about the scarf.
 
-# {partner} Asleep With {kid} | opportunity | Heart | just:new_baby, kids_home, partner |
+# {partner} Asleep With {kid} | opportunity | Heart | just:new_baby, kids_home, partner, !flag:separated |
 You come in. {partner} is asleep in the armchair, mouth open. {kid} is asleep on {him}, mouth open. They've got the same face.
 - Take the photo | 0 | 0 | 9 | 0 | It'll be on every phone you ever own.
 > partner +6; kids +3
@@ -679,7 +679,7 @@ Property tax. You'd forgotten that was a thing. You read it twice. It feels like
 > flag house_fund 52w
 - Deal with it next year too | 0 | 0 | 0 | 0 | It'll be back. It knows exactly where you live. That's rather the point of it.
 
-# The Dinner on Boxes | opportunity | Utensils | just:bought_home, owner, partner |
+# The Dinner on Boxes | opportunity | Utensils | just:bought_home, owner, partner, !flag:separated |
 There's no furniture yet. You and {partner} are eating noodles off a box marked "BATHROOM??", with one candle, in your own house.
 - Toast with the noodles | 0 | 0 | 9 | 0 | "To the bathroom, question mark, question mark," says {partner}. You'll have proper chairs one day. You'll tell this story in them.
 > partner +8
@@ -746,7 +746,7 @@ You've bought seventy-two web addresses for {startup}, "just in case". One of th
 > income +20
 - What if we get big? | 60 | 0 | 1 | 0 | You add the .pizza one. For safety.
 
-# {partner} Believes in {startup} | opportunity | Heart | just:founded, startup, partner |
+# {partner} Believes in {startup} | opportunity | Heart | just:founded, startup, partner, !flag:separated |
 You came home sure it's all a terrible idea. {partner} listens, then says, "I've seen you assemble a wardrobe with no instructions. I'm not worried."
 - Let that be enough for today | 0 | 0 | 8 | 0 | The wardrobe leans. It's held for three years. You look at it before every big meeting now.
 > partner +7
@@ -963,7 +963,7 @@ Your monthly investment goes out tomorrow. The market is down. Putting money in 
 > flag auto_invest 52w
 - Pause it until things calm down | 0 | 0 | 1 | 0 | Things calm down. You restart three months later, at a higher price, feeling much safer.
 
-# {partner} Hides Your Phone | opportunity | Heart | just:market_down, partner |
+# {partner} Hides Your Phone | opportunity | Heart | just:market_down, partner, !flag:separated |
 You've checked your falling investments nineteen times since lunch. {partner} has quietly put your phone in a saucepan, with the lid on.
 - Leave it in the saucepan | 0 | 0 | 8 | 0 | You play cards. You lose to {partner} eight times. For three hours, that's the only thing you lose.
 > partner +7
@@ -997,7 +997,7 @@ You're up. You could sell a slice and pay for something real. Or you could leave
 > flag clear_goals 26w
 - Sell because it's exciting | 0 | 60 | 3 | 0 | It's a lovely evening out. The shares have an even lovelier year.
 
-# {partner} Heard "We're Rich" | neutral | Heart | just:market_up, partner |
+# {partner} Heard "We're Rich" | neutral | Heart | just:market_up, partner, !flag:separated |
 You shouted "WE'RE RICH" when you saw the market. {partner} came running. It's up $41.
 - Celebrate the $41 | 12 | 0 | 8 | 0 | You dress up. You go for chips. {partner} says "keep the change" about nine cents, like a duke.
 > partner +7
@@ -1067,7 +1067,7 @@ Your bank has noticed your balance. There's a letter inviting you for "a convers
 - Sign up for the shiny one | 0 | 0 | 1 | 0 | It's got a gold logo and a fee on page nine.
 > income -10
 
-# A Present for Somebody Who Waited | opportunity | Heart | just:cash_milestone, partner, balance>=1000 |
+# A Present for Somebody Who Waited | opportunity | Heart | just:cash_milestone, partner, balance>=1000, !flag:separated |
 Through all the lean months, {partner} never once complained. {He} just kept saying, "One day." You've had a look at the balance. It's one day.
 - Get {him} the thing {he} never asked for | 90 | 0 | 9 | 0 | It's what {he}'s stopped at in that window, every time, for a year. {partner} can't speak. {He} just keeps touching it.
 > partner +10
@@ -1201,7 +1201,7 @@ Clear of debt for the first time in ages, you're in front of a television. "Noth
 - It IS until March | 0 | 0 | 2 | 0 | March comes, on time, as it does every year.
 > debt 480 26% 12m "The television"
 
-# {partner} Made You a Medal | opportunity | Award | just:debt_free, !debt, partner |
+# {partner} Made You a Medal | opportunity | Award | just:debt_free, !debt, partner, !flag:separated |
 {partner} is holding something behind {his} back. It's a jar lid on a ribbon. In marker pen, it says: "OWES NOBODY. (Owes me one dance.)"
 - Pay up | 0 | 0 | 9 | 0 | In the kitchen, in your socks, to the radio. It's the only debt you've ever been sorry to clear.
 > partner +8

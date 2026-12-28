@@ -143,7 +143,7 @@ A recruiter says a rival company will pay you 20% more for the same job.
 - Tell your manager and ask for a match | 0 | 0 | 1 | 0 | You mention the offer to your manager.
 > 50%+boss: raise 200, say "Your manager matches it." | else: boss -10, say "Your manager says 'then go'. Awkward."
 
-# The Office Romance Goes Public | challenge | Heart | flag:office_romance, partner |
+# The Office Romance Goes Public | challenge | Heart | flag:office_romance, partner, !flag:separated |
 Someone saw you and {partner} holding hands in the car park. By lunch, the whole office knows.
 - Tell HR and your manager properly | 0 | 0 | 2 | 0 | You follow the policy. Your manager says "congratulations, and keep it out of meetings".
 > boss +3; partner +5

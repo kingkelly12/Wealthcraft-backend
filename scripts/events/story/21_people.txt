@@ -211,7 +211,7 @@ You're bringing {partner} to a family wedding. Everyone will ask questions.
 - Change the subject | 0 | 0 | -1 | 0 | You change the subject. {He} notices.
 > partner -2
 
-# The Big Job Offer | challenge | Plane | stage:committed+ |
+# The Big Job Offer | challenge | Plane | stage:committed+, !flag:long_distance, !flag:separated |
 {partner} has a job offer in another city. {He} wants to know what you think.
 - Tell {him} to take it | 0 | 0 | 0 | 0 | You say "go for it". You'll figure it out.
 > partner +6; flag long_distance 26w
@@ -237,35 +237,35 @@ You and {partner} do a Sunday reset: clean, cook for the week, plan.
 - Wake {him} up every time | 0 | 0 | -2 | 0 | You both sleep badly now.
 > partner -3
 
-# Whose Family for the Holidays? | challenge | Calendar | stage:committed+ |
+# Whose Family for the Holidays? | challenge | Calendar | stage:committed+, !flag:separated |
 Both families want you for the holidays. Both have already bought food.
 - Split the day between both | 0 | 0 | -1 | 0 | Lunch at one, dinner at the other. A lot of driving, a lot of food.
 > partner +3; mom +2
 - Alternate years | 0 | 0 | 1 | 0 | This year it's {his} family. Your mum is quiet on the phone.
 > partner +4; mom -2
 
-# {His} Friends | challenge | Users | stage:committed+ |
+# {His} Friends | challenge | Users | stage:committed+, !flag:separated |
 You don't really like {partner}'s best friend. They're loud and always borrow money.
 - Make an effort for {his} sake | 0 | 0 | -1 | 0 | You make an effort. They're nicer one-on-one.
 > partner +4
 - Say how you feel | 0 | 0 | 1 | 0 | You tell {him}.
 > 50%: partner +1, say "{He} gets it. They're a lot." | else: partner -5, say "{He} gets defensive."
 
-# The Job Loss | emergency | HeartCrack | stage:committed+ |
+# The Job Loss | emergency | HeartCrack | stage:committed+, !flag:separated |
 {partner} just lost {his} job. {He} is pretending to be fine.
 - Plan a cheap, lovely night in | 10 | 0 | 2 | 0 | A home-cooked dinner and a long talk.
 > partner +7
 - Help {him} update {his} CV | 0 | 0 | 1 | 0 | You spend Sunday on {his} CV.
 > partner +4
 
-# The Rut | neutral | Clock | stage:committed+ |
+# The Rut | neutral | Clock | stage:committed+, !flag:separated |
 Same takeaway, same show, same Saturday. Every week.
 - Plan a surprise date | 40 | 0 | 4 | 0 | Pottery class. You both make terrible bowls and love it.
 > partner +6
 - It's comfy | 0 | 0 | 0 | 0 | Comfy is fine. Comfy is also a bit grey.
 > partner -2
 
-# Small Things | neutral | Heart | stage:committed+ |
+# Small Things | neutral | Heart | stage:committed+, !flag:separated |
 {partner} remembered you hate the crust and cut it off your sandwich.
 - Do something small back | 0 | 0 | 3 | 0 | You leave a note in {his} bag.
 > partner +5
@@ -278,7 +278,7 @@ You snapped at {partner} after a bad day. It wasn't {his} fault.
 - Act like it didn't happen | 0 | 0 | -2 | 0 | You act normal. {He} doesn't.
 > partner -5
 
-# The Colleague {He} Mentions | neutral | Eye | stage:committed+ |
+# The Colleague {He} Mentions | neutral | Eye | stage:committed+, !flag:separated |
 {partner} keeps mentioning a colleague. "Sam said the funniest thing."
 - Ask about Sam, lightly | 0 | 0 | 1 | 0 | You ask. Sam is married with three kids. You relax.
 > partner +2
@@ -298,48 +298,48 @@ You both scroll in bed every night until 1am.
 - Not yet | 0 | 0 | 0 | 0 | "Not yet." {He} sends 40 more.
 > partner -2
 
-# When {He}'s Sick | neutral | Thermometer | stage:committed+ |
+# When {He}'s Sick | neutral | Thermometer | stage:committed+, !flag:separated |
 {partner} has a cold and is acting like it's the end of the world.
 - Make soup and be patient | 8 | 0 | 2 | 0 | You make soup. {He} says you saved {his} life.
 > partner +5
 - Tell {him} it's a cold | 0 | 0 | 1 | 0 | "It's a cold." {He} looks betrayed.
 > partner -2
 
-# {His} Big Dream | opportunity | Star | stage:committed+ |
+# {His} Big Dream | opportunity | Star | stage:committed+, !flag:separated |
 {partner} wants to go back to school. It'll mean less money for two years.
 - Back {him} all the way | 0 | 0 | 1 | 0 | You tighten the budget together.
 > partner +8
 - Ask {him} to wait a year | 0 | 0 | 0 | 0 | You ask {him} to wait.
 > partner -4
 
-# The Inside Joke | neutral | Sparkles | stage:committed+ |
+# The Inside Joke | neutral | Sparkles | stage:committed+, !flag:separated |
 You and {partner} have an inside joke about a goat. Nobody else understands it.
 - Get {him} a goat mug | 12 | 0 | 4 | 0 | {He} laughs for five minutes.
 > partner +4
 - Keep it between you | 0 | 0 | 2 | 0 | The goat lives on.
 
-# Meeting {His} Ex at a Wedding | challenge | Gem | stage:committed+ |
+# Meeting {His} Ex at a Wedding | challenge | Gem | stage:committed+, !flag:separated |
 {partner}'s ex is at a friend's wedding. They're seated right next to you.
 - Be friendly and confident | 0 | 0 | 1 | 0 | You chat. They're nice. It's fine.
 > partner +3
 - Glare all evening | 0 | 0 | -2 | 0 | You glare. Everyone notices.
 > partner -4
 
-# Our Song | neutral | Music | stage:committed+ |
+# Our Song | neutral | Music | stage:committed+, !flag:separated |
 "Your song" comes on in the supermarket.
 - Dance in the aisle | 0 | 0 | 5 | 0 | You dance next to the cereal. A grandma claps.
 > partner +5
 - Hum along | 0 | 0 | 2 | 0 | You hum along and squeeze {his} hand.
 > partner +2
 
-# The Long-Distance Weekend | neutral | Luggage | stage:committed+, flag:long_distance |
+# The Long-Distance Weekend | neutral | Luggage | stage:committed+, flag:long_distance, !flag:visiting, !flag:separated |
 You haven't seen {partner} in a month. A bus ticket is $45.
 - Go | 45 | 0 | 5 | 0 | A whole weekend. It goes too fast.
 > partner +6
 - Video call instead | 0 | 0 | -1 | 0 | A call. It isn't the same.
 > partner -2
 
-# The First Year of Marriage | neutral | Heart | stage:married |
+# The First Year of Marriage | neutral | Heart | stage:married, !flag:separated |
 The first year of marriage. Some days it's magic. Some days it's laundry.
 - Write {him} a letter | 0 | 0 | 4 | 0 | A letter about the year so far. {He} keeps it in a drawer.
 > partner +6
@@ -353,56 +353,56 @@ The first year of marriage. Some days it's magic. Some days it's laundry.
 - Change the locks | 30 | 0 | 2 | 0 | You change the locks.
 > partner -5
 
-# Date Night Is Back | opportunity | Wine | stage:married |
+# Date Night Is Back | opportunity | Wine | stage:married, !flag:separated |
 You haven't had a proper date in three months.
 - Book a real date | 60 | 0 | 5 | 0 | Dressed up, phones off. You remember why.
 > partner +6
 - Next month | 0 | 0 | -1 | 0 | Next month. Again.
 > partner -2
 
-# The Career Sacrifice | challenge | Briefcase | stage:married, employed |
+# The Career Sacrifice | challenge | Briefcase | stage:married, employed, !flag:separated |
 One of you needs to take a step back at work for a while. Neither of you wants to.
 - Offer to step back | 0 | 0 | -2 | 0 | You offer. {He} is moved.
 > partner +8
 - Ask {him} to step back | 0 | 0 | 0 | 0 | You ask. {He} agrees, but it costs {him}.
 > partner -3
 
-# The Renovation Fight | challenge | Hammer | stage:married |
+# The Renovation Fight | challenge | Hammer | stage:married, !flag:separated |
 You're painting the living room. You've argued about the colour for three hours.
 - Let {him} pick | 0 | 0 | 1 | 0 | It's green. It's fine. It's very green.
 > partner +4
 - Insist on yours | 0 | 0 | 0 | 0 | You win. {He} sighs at the wall every day.
 > partner -2
 
-# Drifting Apart | emergency | HeartCrack | stage:married, partner<50 |
+# Drifting Apart | emergency | HeartCrack | stage:married, partner<50, !flag:separated |
 You and {partner} have become flatmates who share a bed.
 - Book a weekend away together | 150 | 0 | 3 | 0 | Two days, no screens, lots of talking.
 > partner +10
 - Hope it passes | 0 | 0 | -3 | 0 | It doesn't pass.
 > partner -5
 
-# The Old Photos | neutral | Camera | stage:married |
+# The Old Photos | neutral | Camera | stage:married, !flag:separated |
 You find photos from your first date with {partner}. You both look so young.
 - Recreate the photo | 0 | 0 | 5 | 0 | Same pose, same place, years older. It's perfect.
 > partner +5
 - Put them in a frame | 10 | 0 | 3 | 0 | They go on the wall.
 > partner +3
 
-# Married Friends Only | neutral | Users | stage:married |
+# Married Friends Only | neutral | Users | stage:married, !flag:separated |
 You only hang out with other married couples now. Your single friends feel far away.
 - Plan a night with your single friends | 0 | 0 | 3 | 0 | A loud night out like old times.
 > friends +5
 - Couples' dinners are easier | 0 | 0 | 0 | 0 | Another dinner party with board games.
 > friends -2
 
-# The Money Secret | challenge | Wallet | stage:married |
+# The Money Secret | challenge | Wallet | stage:married, !flag:separated |
 {partner} bought something expensive without telling you.
 - Talk about a spending limit | 0 | 0 | 1 | 0 | You agree: anything over $100, you talk first.
 > partner +4
 - Buy something back in revenge | 100 | 0 | 2 | 0 | Petty and satisfying.
 > partner -4
 
-# Saying "I Love You" Less | neutral | MessageCircle | stage:married |
+# Saying "I Love You" Less | neutral | MessageCircle | stage:married, !flag:separated |
 You realise you've stopped saying "I love you". It's just assumed.
 - Start saying it again | 0 | 0 | 3 | 0 | You say it at breakfast. {He} smiles all day.
 > partner +5
@@ -468,7 +468,7 @@ Every time {ex} posts, you spiral. Jordan says block {ex_him}.
 > unflag heartbreak
 - You can handle it | 0 | 0 | -3 | 0 | You can't handle it.
 
-# The Perfect Gift | challenge | Gift | stage:committed+ |
+# The Perfect Gift | challenge | Gift | stage:committed+, !flag:separated |
 {partner}'s birthday is next week. {He} says "don't get me anything". {He} means "get me something".
 - Get something thoughtful | 40 | 0 | 3 | 0 | The book {he} mentioned once, months ago. {He} can't believe you remembered.
 > partner +7
@@ -482,7 +482,7 @@ Every time {ex} posts, you spiral. Jordan says block {ex_him}.
 - Just be yourself | 0 | 0 | 1 | 0 | Grandpa tells you a 40-minute story. You laugh in the right places.
 > partner +3
 
-# The Couple Photo | neutral | Camera | stage:committed+ |
+# The Couple Photo | neutral | Camera | stage:committed+, !flag:separated |
 {partner} wants a proper couple photo for the wall. You hate photos.
 - Smile for it | 0 | 0 | 2 | 0 | You look awkward. {He} loves it anyway.
 > partner +4
@@ -495,7 +495,7 @@ You've been added to {partner}'s siblings' group chat. It moves fast and has its
 > partner +4
 - Lurk quietly | 0 | 0 | 0 | 0 | You read 300 messages a day and say nothing.
 
-# A Weekend Apart | neutral | Luggage | stage:committed+ |
+# A Weekend Apart | neutral | Luggage | stage:committed+, !flag:separated |
 {partner} is away with {his} friends for the weekend. You have the place to yourself.
 - Enjoy it fully | 0 | 0 | 4 | 0 | Your snacks, your shows, your rules.
 - Miss {him} loudly | 0 | 0 | 1 | 0 | You text every hour. {He} finds it sweet, then a lot.

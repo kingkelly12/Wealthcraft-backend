@@ -26,7 +26,7 @@ Your mum has added 60 people to the guest list. You've met eleven of them. {part
 - Let everyone invite everyone | 1500 | 0 | -2 | 0 | 290 guests, $1,500 more in food, and a cousin of a cousin gives a speech.
 > mom +10; partner -5
 
-# The Ruracio Talks | challenge | Users | stage:engaged |
+# The Bride Price Talks | challenge | Users | stage:engaged, partner_from:africa |
 {partner}'s family has set the bride price talks for next month. The elders on both sides have opinions, and a list.
 - Agree a budget, then negotiate | 800 | 0 | 3 | 0 | You and {partner} agree your limit first. The elders argue, eat, laugh and land close to it.
 > partner +10; mom +5
@@ -53,42 +53,42 @@ Today is the day. The tent is up, the music is loud and {partner} looks unreal.
 - Run | 0 | 0 | -10 | 0 | You walk out of the back door. You can't explain it, even to yourself.
 > breakup; mom -30; friends -10; cash -2000; say "The deposits, the food, the hired chairs: $2,000. The family group chat will never be the same."
 
-# The Honeymoon | opportunity | Plane | stage:married |
+# The Honeymoon | opportunity | Plane | stage:married, !flag:separated |
 You're married. The honeymoon options: a week at the coast for $1,500, or a weekend nearby for $300.
 - The week at the coast | 1500 | 0 | 8 | 0 | Seven days of sea, sleep and room service. You come home tanned and broke.
 > partner +15
 - The weekend nearby | 300 | 0 | 5 | 0 | Two perfect days and money left to start your married life.
 > partner +5
 
-# Joint or Separate? | challenge | Landmark | stage:married |
+# Joint or Separate? | challenge | Landmark | stage:married, !flag:separated |
 Now you're married, {partner} wants one bank account for everything. You've always kept your own.
 - One joint, one personal each | 0 | 0 | 5 | 0 | Bills and goals together, a little private money each for guilt-free coffees.
 > partner +10; credit +10
 - Keep everything separate | 0 | 0 | 0 | 0 | You keep your money apart. Every dinner becomes a calculation.
 > partner -10
 
-# The In-Laws Visit | challenge | Home | stage:married |
+# The In-Laws Visit | challenge | Home | stage:married, !flag:separated |
 {partner}'s parents are visiting for two weeks. {His} mother rearranges your kitchen on day one.
 - Welcome them and set kind limits | 150 | 0 | 2 | 0 | $150 in extra food. You let her have the kitchen, but not your bedroom drawers.
 > partner +10
 - Escape to work and the gym | 0 | 0 | -3 | 0 | You are always "busy". Everyone notices.
 > partner -15
 
-# Hidden Debt Revealed | emergency | CreditCard | stage:married |
+# Hidden Debt Revealed | emergency | CreditCard | stage:married, !flag:separated |
 Your bank turned down a joint loan. The reason: {partner} has $9,000 of debt {he} never told you about.
 - Make a plan, no more secrets | 0 | 0 | -3 | 0 | It's a long night. Then a budget. Then, slowly, trust.
 > partner -5; flag partner_debt 104w; credit -15
 - Say you can't trust {him} anymore | 0 | 0 | -6 | 0 | You sleep on the sofa for a week.
 > partner -30; if partner<30: separate, then "The Separation" in 3w
 
-# Baby Talk | opportunity | Baby | stage:committed+, opposite_sex, !pregnant |
+# Baby Talk | opportunity | Baby | stage:committed+, opposite_sex, !pregnant, !flag:separated |
 {partner} asks over dinner: "Do you think about having kids? Like, soon?"
 - Say yes, let's try | 0 | 0 | 5 | 0 | You talk about names, money and sleep. Mostly sleep.
 > partner +10; 50%: pregnant, then "Baby on the Way" in 2w | else: then "Still Trying" in 8w
 - Say not yet | 0 | 0 | 0 | 0 | You say you want to be more ready first: savings, a bigger place.
 > 70%: partner -3, say "{He} agrees: a plan first." | else: partner -15, say "{He} wanted a different answer."
 
-# Still Trying | neutral | Baby | followup, stage:committed+, opposite_sex, !pregnant |
+# Still Trying | neutral | Baby | followup, stage:committed+, opposite_sex, !pregnant, !flag:separated |
 Months of trying, and nothing yet. {partner} cries in the bathroom one morning.
 - See a fertility doctor together | 600 | 0 | 2 | 0 | Tests, a plan and a doctor who says this is very common.
 > partner +10; 60%: pregnant, then "Baby on the Way" in 2w
@@ -102,7 +102,7 @@ A baby is coming. The clinic says: monthly checks, vitamins, and "start saving n
 - Buy everything now | 900 | 0 | 6 | 0 | Cot, pram, clothes in three sizes and a $120 baby monitor that has an app.
 > partner +5
 
-# The Adoption Interview | opportunity | Baby | stage:committed+, same_sex, !kids |
+# The Adoption Interview | opportunity | Baby | stage:committed+, same_sex, !kids, !flag:separated |
 You and {partner} have talked about it for months. The adoption agency has an interview slot next week.
 - Go to the interview | 400 | 0 | 5 | 0 | $400 in fees, a home visit, a lot of paperwork, and a social worker who smiles at the end.
 > partner +10; then "The Call From the Agency" in 8w
@@ -116,7 +116,7 @@ The adoption agency calls. "We have a match." A little one is waiting.
 - Say you need more time | 0 | 0 | -4 | 0 | The agency understands. The match goes to another family.
 > partner -10
 
-# Date Night Drought | neutral | Moon | stage:married |
+# Date Night Drought | neutral | Moon | stage:married, !flag:separated |
 You and {partner} haven't been on a date in four months. You mostly talk about bills and whose turn it is to cook.
 - Book a monthly date night | 40 | 0 | 5 | 0 | First Friday of the month, no phones. It feels like dating again.
 > partner +10
@@ -144,7 +144,7 @@ On a work trip, a colleague you've always got on with knocks on your hotel door 
 - Bury it | 0 | 0 | -7 | 0 | You never mention it. It's always there anyway.
 > flag guilt 52w; 30%: then "The Message on Your Screen" in 6w
 
-# The Suspicious Texts | emergency | Smartphone | partner |
+# The Suspicious Texts | emergency | Smartphone | partner, !flag:separated |
 {partner} has started taking calls outside, and changed {his} phone password.
 - Ask {him} directly | 0 | 0 | -2 | 0 | You ask, calmly, what's going on.
 > 70%: partner +5, say "{He} is planning a surprise party for you. Now it's ruined. You've never been happier to be wrong." | else: partner -20, say "{He} admits {he}'s been talking to someone. Not anything physical. Not nothing either."
@@ -227,21 +227,21 @@ Someone lovely wants to take you out. You have a babysitter for exactly three ho
 - Leave it in the past | 0 | 0 | 3 | 0 | You don't reply. Growth.
 > ex -5
 
-# The Wedding You Can't Afford to Attend | challenge | Gem | partner |
+# The Wedding You Can't Afford to Attend | challenge | Gem | partner, !flag:separated |
 {partner}'s best friend is getting married abroad. Flights and hotel for two: $1,800.
 - Go together, cut back after | 1800 | 0 | 6 | 0 | A beautiful wedding and three months of rice and beans.
 > partner +15
 - {partner} goes alone | 0 | 0 | -2 | 0 | {He} goes alone and sends you photos of a beach.
 > partner -10
 
-# The Anniversary Trip | opportunity | Plane | stage:married |
+# The Anniversary Trip | opportunity | Plane | stage:married, !flag:separated |
 It's your wedding anniversary. {partner} has left a travel brochure on your pillow. Not subtle.
 - Book the trip | 900 | 0 | 7 | 0 | Three days away. You remember why you married {him}.
 > partner +15
 - Plan something at home | 60 | 0 | 4 | 0 | Candles, {his} favourite meal, your wedding video. {He} says it's better than a hotel. You'll take it.
 > partner +8
 
-# The Second Income | opportunity | Briefcase | stage:married, !job, just:job_lost |
+# The Second Income | opportunity | Briefcase | stage:married, !job, just:job_lost, !flag:separated |
 You lost your job. {partner} says {he} can cover the bills for a few months while you find the right thing.
 - Accept, and make job hunting your job | 0 | 0 | 3 | 0 | Nine to five, every day: applications, calls, a course. {partner} sees how hard you're trying.
 > partner +10
@@ -255,14 +255,14 @@ You and {partner} have a combined deposit of $8,000 and a dream: a home of your 
 - Keep renting, stay flexible | 0 | 0 | 1 | 0 | No mortgage, no stress. Also no home.
 > partner -3
 
-# The Family Holiday Dispute | challenge | Calendar | stage:married |
+# The Family Holiday Dispute | challenge | Calendar | stage:married, !flag:separated |
 Both families expect you for Christmas. Both live five hours apart. Neither will compromise.
 - Alternate years | 0 | 0 | 3 | 0 | This year {his} family, next year yours. Both mothers sigh. Both accept.
 > partner +5; mom -5
 - Do both, in one exhausting week | 250 | 0 | -4 | 0 | Two Christmases, two long bus rides, $250 in fares and gifts.
 > partner +5; mom +5
 
-# Renewing Your Vows | opportunity | Gem | stage:married, partner>=80 |
+# Renewing Your Vows | opportunity | Gem | stage:married, partner>=80, !flag:separated |
 {partner} wants to renew your vows with a small party. {He} says once wasn't enough.
 - Do it, small and sweet | 400 | 0 | 7 | 0 | 30 guests, a cake, new vows. Funnier than the first ones.
 > partner +10; friends +5

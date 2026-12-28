@@ -160,7 +160,7 @@ A friend writes down every payment toward her debt in a little notebook.
 > flag debt_plan 26w; then "Debt Diary, Month Three" in 12w
 - Keep it in your head | 0 | 0 | 0 | 0 | Your head forgets.
 
-# Debt Diary, Month Three | neutral | ClipboardCheck | followup, debt |
+# Debt Diary, Month Three | neutral | ClipboardCheck | followup, debt, balance>=150 |
 Three months of the debt diary. Every page is a bit smaller than the last.
 - Add $150 extra this month | 0 | 0 | 3 | 0 | A big number in the diary, and a smaller debt.
 > pay_debt 150
@@ -179,23 +179,23 @@ You have $500 spare. It could finish one of your debts.
 > pay_debt 500
 - Keep it for a rainy day | 0 | 0 | 1 | 0 | Rainy days do happen.
 
-# Payment Due Date | challenge | CreditCard | debt, balance<300 |
+# Payment Due Date | challenge | CreditCard | debt, balance>=50, balance<300 |
 A debt payment is due. You can pay the usual amount, or $50 more.
 - Pay $50 more | 0 | 0 | 1 | 0 | Tight week, smaller debt.
 > pay_debt 50
 - Pay the usual | 0 | 0 | 0 | 0 | The usual. The interest keeps growing.
 
-# Gig Money to Debt | opportunity | Coins | debt, gig |
+# Gig Money to Debt | opportunity | Coins | debt, gig, balance>=200 |
 This month's side gig money is extra. You could put it all on your debt.
 - Put $200 on the debt | 0 | 0 | 2 | 0 | Every gig this month went to your debt.
 > pay_debt 200
 - Keep it as fun money | 0 | 0 | 3 | 0 | Your fun money is very fun this month.
 
-# The Settlement Offer | challenge | FileText | debt, credit<600 |
-A lender offers to close your account if you pay $300 now. It'll show as "settled", not "paid in full".
-- Pay and close it | 0 | 0 | 3 | 0 | $300 off, and your report shows "settled".
+# The Settlement Offer | challenge | FileText | debt, credit<600, balance>=300 |
+A lender wants $300 from you today. The catch is in the small print: it'll show on your report as a "part settlement".
+- Pay the $300 | 0 | 0 | 3 | 0 | $300 off what you owe, and two words on your report you'd rather not explain.
 > pay_debt 300; credit -5
-- Keep paying in full | 0 | 0 | 0 | 0 | You'll pay it all, slowly. Your report will thank you.
+- Keep paying in full | 0 | 0 | 0 | 0 | You'll pay it all, slowly, the normal way. Your report will thank you.
 
 # The Savings Jar | neutral | PiggyBank | balance<300 |
 Your grandma always kept a jar for loose change. You find an empty one.
@@ -252,7 +252,7 @@ You meant to start investing months ago. You still haven't bought anything.
 - Do it tonight, $20 | 0 | 0 | 2 | 0 | You open the investments screen and buy something small.
 - Wait one more month | 0 | 0 | -1 | 0 | One more month. Again.
 
-# Investing or Paying Debt? | challenge | Scale | invests, debt |
+# Investing or Paying Debt? | challenge | Scale | invests, debt, balance>=300 |
 You're investing, and you're also paying high interest on a debt. The debt costs more than your investments earn.
 - Put $300 on the debt | 0 | 0 | 2 | 0 | The debt shrinks. Every dollar saves its interest, guaranteed.
 > pay_debt 300
@@ -282,13 +282,13 @@ You decide this is the year you get debt-free.
 > flag debt_plan 52w
 - Just try your best | 0 | 0 | 0 | 0 | You'll try.
 
-# No More Minimums | neutral | CreditCard | debt, flag:debt_plan |
+# No More Minimums | neutral | CreditCard | debt, flag:debt_plan, balance>=100 |
 You've stopped paying the minimum. Every month, a bit more.
 - Add $100 this month | 0 | 0 | 3 | 0 | A big chunk off the dearest debt.
 > pay_debt 100
 - Hold steady | 0 | 0 | 1 | 0 | Steady is still progress.
 
-# The Last Loan App | opportunity | Smartphone | debt, flag:loan_app |
+# The Last Loan App | opportunity | Smartphone | loan_app_debt, flag:loan_app, balance>=200 |
 You still owe a loan app. It's the dearest debt you have.
 - Clear $200 of it now | 0 | 0 | 3 | 0 | You pay. You delete the app.
 > pay_debt 200; unflag loan_app

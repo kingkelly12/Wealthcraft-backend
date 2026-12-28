@@ -174,7 +174,7 @@ You wouldn't be the {job} without the person who gave you your first chance. You
 - Write to them tonight | 0 | 0 | 8 | 0 | They reply at midnight: "I've been having a hard month. I read this four times."
 - Add it to the list | 0 | 0 | -1 | 0 | It's been on the list for two years. The list is very long and very polite.
 
-# {Partner} Made You a Badge | opportunity | Heart | just:promoted, employed, partner |
+# {Partner} Made You a Badge | opportunity | Heart | just:promoted, employed, partner, !flag:separated |
 {partner} has made you a badge out of cardboard. It says "VERY IMPORTANT {job}". There's glitter.
 - Wear it to work | 0 | 0 | 7 | 0 | You forget to take it off before the board meeting. Nobody says a word. Two people ask where to get one.
 > partner +6
@@ -382,21 +382,21 @@ You ring your oldest friend with the news. "About time," Jordan says. "I bought 
 - Ask Jordan to stand beside you | 0 | 0 | 8 | 0 | Silence. Then a noise like a goose. That's a yes.
 > bestie +9
 
-# The Leftover Cake | neutral | Gift | just:married, stage:married |
+# The Leftover Cake | neutral | Gift | just:married, stage:married, !flag:separated |
 There's still a whole tier of wedding cake in the freezer. Tradition says wait a year. It's been twelve days, and it's midnight.
 - Eat it now, with two spoons | 0 | 0 | 8 | 0 | Sitting on the kitchen floor in your pyjamas. Traditions have to start somewhere.
 > partner +7
 - Guard it for a year | 0 | 0 | 4 | 0 | You label it "SOUP" so nobody touches it. {partner} labels it "NOT SOUP".
 > partner +5
 
-# Ninety-Four Thank-You Cards | challenge | Mail | just:married, stage:married |
+# Ninety-Four Thank-You Cards | challenge | Mail | just:married, stage:married, !flag:separated |
 Ninety-four cards to write. Six people gave you the same toaster. One gift is a brick, and there's no name on it.
 - Write them together, with music | 15 | 0 | 5 | 0 | By card sixty you're writing poems about toasters. Aunt Rose frames hers.
 > partner +5; friends +4
 - Send one group message | 0 | 0 | -1 | 0 | Aunt Rose replies with a single full stop.
 > friends -3
 
-# Joint, Yours and Mine | opportunity | CreditCard | just:married, stage:married |
+# Joint, Yours and Mine | opportunity | CreditCard | just:married, stage:married, !flag:separated |
 Two bank cards, one marriage. {partner} suggests three pots: ours, yours and mine. {He} has drawn actual pots.
 - Set up the three pots | 0 | 0 | 5 | 0 | Bills come from "ours". Nobody has to explain a third pair of headphones. The drawing goes on the fridge.
 > partner +7; flag money_talk 26w
@@ -410,14 +410,14 @@ The video came. In the background of the first dance, clearly, your uncle asks i
 - Ask them to edit him out | 25 | 0 | 2 | 0 | They do. It's perfect, and somehow worse. You ask for the rice back.
 > partner +3
 
-# Newlyweds, Lost | neutral | MapPin | just:married, stage:married |
+# Newlyweds, Lost | neutral | MapPin | just:married, stage:married, !flag:separated |
 First married argument: {partner} is sure it's left. The map says right. You're both hungry and there's a cow.
 - Go left with {him} | 0 | 0 | 6 | 0 | It's wrong. It's also a lake at sunset that isn't on any map. {partner} will never let this go.
 > partner +7
 - Ask the cow's owner | 0 | 0 | 5 | 0 | He says "straight on". Neither of you had considered straight on. There's probably a lesson.
 > partner +5
 
-# The Ordinary Tuesday Toast | opportunity | Heart | just:married, stage:married |
+# The Ordinary Tuesday Toast | opportunity | Heart | just:married, stage:married, !flag:separated |
 It's Tuesday. There are socks drying on the lamp. {partner} raises {his} mug of tea and says, "To this."
 - "To this." | 0 | 0 | 9 | 0 | The wedding was one day. This is the thing you were actually promising.
 > partner +8
@@ -814,7 +814,7 @@ You offered to help out on the front line at {startup}. The new hire gently took
 - Ask Mum to stop chasing it | 0 | 0 | 6 | 0 | She's followed it for three stops. She needs one with "good light".
 > mom +4
 
-# {partner} Booked a Meeting With You | challenge | Calendar | startup, partner |
+# {partner} Booked a Meeting With You | challenge | Calendar | startup, partner, !flag:separated |
 A calendar invite for the founder of {startup}, from {partner}. Subject: "Dinner. Agenda: my face."
 - Accept, and be early | 25 | 0 | 7 | 0 | {He} brought an agenda. Item one: soup. Item two: "how are you, actually?" You run over, gladly.
 > partner +8
@@ -1019,7 +1019,7 @@ You found a 1.8% yearly fee hiding on page seven of your fund's papers. It's in 
 > flag index_fund 52w
 - It's only 1.8% | 0 | 0 | 0 | 0 | Page seven breathes out.
 
-# {partner} Found the Spreadsheet | neutral | FileText | invests, partner |
+# {partner} Found the Spreadsheet | neutral | FileText | invests, partner, !flag:separated |
 {partner} has opened your investment spreadsheet. There's a tab called "someday". {He}'s gone very quiet.
 - Show {him} the whole thing | 0 | 0 | 8 | 0 | "Someday" has a small house in it, a big garden and two chairs. "You put in two chairs," {he} says.
 > partner +9
@@ -1098,15 +1098,15 @@ You haven't told anyone about the money you owe. It sits with you at dinner like
 > bestie +6
 - Keep it to yourself | 0 | 0 | -3 | 0 | It has seconds. It stays for coffee.
 
-# What Did I Buy, Again? | neutral | Package | just:new_debt, debt |
+# What Did I Buy, Again? | neutral | Package | just:new_debt, debt, balance>=30 |
 You'll be paying this debt for months. You've just realised you can't quite remember what you bought with it.
-- Pay a bit extra while it stings | 30 | 0 | 3 | 0 | Every dollar now is one that never grows teeth.
+- Pay $30 extra while it stings | 0 | 0 | 3 | 0 | Every dollar now is one that never grows teeth.
 > pay_debt 30; credit +3
 - Remember, and be sad | 0 | 0 | -1 | 0 | It was mostly taxis. Taxis to the bank.
 
-# The Smallest Win | opportunity | CheckCircle | just:loan_cleared, debt |
+# The Smallest Win | opportunity | CheckCircle | just:loan_cleared, debt, balance>=25 |
 One debt is gone. Others remain, but this one is completely, permanently gone. You looked for it twice, just to see it not there.
-- Aim its payment at the next one | 25 | 0 | 6 | 0 | It's called a snowball. You always liked snowballs.
+- Aim $25 at the next one | 0 | 0 | 6 | 0 | It's called a snowball. You always liked snowballs.
 > pay_debt 25; credit +4
 - Take the evening off from worrying | 0 | 0 | 6 | 0 | You lie on the floor and listen to music with your whole body. Tomorrow, the next one.
 
@@ -1141,7 +1141,7 @@ You're holding scissors and a credit card. Jordan has brought a small speech, a 
 - Keep it, locked away, for emergencies | 0 | 0 | 5 | 0 | It goes in the freezer inside a tub of ice. You'd need to really want something, and a hammer.
 > bestie +4; credit +3
 
-# The Two-Tab Budget | neutral | FileText | debt, partner |
+# The Two-Tab Budget | neutral | FileText | debt, partner, !flag:separated |
 You and {partner} are looking at what you owe, side by side, in your socks. {He} has named the debt "Kevin".
 - Make a plan to evict Kevin | 0 | 0 | 6 | 0 | Kevin has a chart on the fridge. Every payment, {partner} draws him a little shorter.
 > partner +7; flag debt_plan 26w

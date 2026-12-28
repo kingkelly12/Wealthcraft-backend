@@ -352,13 +352,21 @@ def test_children_on_the_profile():
 
 
 
-def test_partner_card_on_the_profile():
-    assert story.partner_card(story.blank(), 10) is None
-    d = _with(partner={'name': 'Amani', 'gender': 'girl', 'avatar': {'skin': 2}, 'stage': 'married', 'since': 10, 'cohabiting': True})
-    assert story.partner_card(d, 10 + 2 * 52 + 5) == {'name': 'Amani', 'gender': 'girl', 'avatar': {'skin': 2}, 'stage_label': 'Married',
-                                                      'together': '2 years together', 'living_together': True}
-    assert story.partner_card(d, 10 + 9)['together'] == '2 months together'
-    assert story.partner_card(d, 12)['together'] == 'Just started'
+def test_partner_card_on_the_profile(app):
+    with app.app_context():
+        assert story.partner_card(story.blank(), 10) is None
+        d = _with(partner={'name': 'Amani', 'gender': 'girl', 'avatar': {'skin': 2}, 'stage': 'married', 'since': 10, 'cohabiting': True, 'score': 12})
+        card = story.partner_card(d, 10 + 2 * 52 + 5)
+        details = card.pop('details')
+        assert card == {'name': 'Amani', 'gender': 'girl', 'avatar': {'skin': 3}, 'stage': 'married', 'stage_label': 'Married',
+                        'together': '2 years together', 'together_short': '2 yrs', 'living_together': True}
+        assert details['job'] == 'Registered Nurse' and len(details['parents']) == 2   # from before the list: matched by name
+        assert 'score' not in details
+        for week, together, short in ((19, '2 months together', '2 mo'), (12, 'Just started', '2 wks'), (11, 'Just started', '1 wk'), (10, 'Just started', 'New')):
+            card = story.partner_card(d, week)
+            assert (card['together'], card['together_short']) == (together, short)
+        d['partner']['name'] = 'Nobody'   # not on the list: the card still works
+        assert story.partner_card(d, 20)['details'] is None
 
 
 # --- Your life card: only the people (and car) in your life ---------------------------------

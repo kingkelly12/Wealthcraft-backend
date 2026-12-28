@@ -55,3 +55,26 @@ def test_every_choice_runs(title, i, choice, fake_supabase, user_id, balance):
         for seed in range(3):   # different chance branches
             out = story.apply_choice(user_id, choice['effects'], 200, ctx, rng=random.Random(seed))
             assert '{' not in out['say'] and all('{' not in c['text'] for c in out['chips'])
+
+
+# The only events that can reach a married couple who are separated: part of it, the result of an earlier choice, or
+# just as true apart. Anything else about a partner needs "!flag:separated".
+WHILE_SEPARATED = {
+    'The Separation', 'Marriage Counselling', 'The Divorce Papers', 'The Custody Question', 'The Couples Therapy Offer',
+    'We Need to Talk', '{His} Affair', 'The Guilt', 'The Message on Your Screen', 'The Smoothie Becomes Dinner',
+    'The Test Is Positive', 'Two Lines', 'Asking Permission to Spend', 'The Joint Emergency Fund', "Jordan's Honest Opinion",
+    'The Sorry You Owe', 'In-Law Boundaries', 'The Baby Name Fight', 'Their Family Needs Money',
+    'Holding Your Bank Card', 'Next of Kin', 'Temptation on the Work Trip', 'The Wandering Eye', 'The Gym Partner',
+    'The Call From the Agency', 'The Long-Distance Months',
+    'The Statement on the Counter', 'The Song at the Wedding',
+}
+
+
+def test_events_about_a_couple_wait_while_they_are_separated():
+    apart = ('cohabiting', 'single', '!partner', 'stage:single', 'stage:dating', 'stage:committed', 'stage:engaged',
+             'just:new_love', 'just:committed', 'just:engaged', 'just:moved_in')   # never true of a separated couple
+    for e in EVENTS + UPGRADES:
+        conds = e['conditions']
+        if not any(c.startswith(('partner', 'stage:')) for c in conds) or set(conds) & set(apart):
+            continue
+        assert ('!flag:separated' in conds) != (e['title'] in WHILE_SEPARATED), e['title']

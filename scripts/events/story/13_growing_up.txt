@@ -151,7 +151,7 @@ Mum can't live alone any more. A care home costs $500 a month. She could also mo
 - Split a care home with siblings | 200 | 0 | 1 | 0 | Your share is $200 a month. You visit every Sunday.
 > mom +10
 
-# The Empty Nest | neutral | Home | kids, !kids_home, partner |
+# The Empty Nest | neutral | Home | kids, !kids_home, partner, !flag:separated |
 The kids have moved out. It's just you and {partner} at dinner again.
 - Plan a trip, just the two of you | 600 | 0 | 8 | 0 | A week away. You remember why you liked each other.
 > partner +15

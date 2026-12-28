@@ -689,7 +689,7 @@ A man pitches you a fast food franchise. "Just $25,000 and it runs itself."
 > flag biz_curious 26w
 - Ask where to sign | 0 | 0 | -1 | 0 | You read the contract. Page 14 says you pay for the uniforms. And the sign. And his car.
 
-# Your Partner's Business Idea | neutral | Heart | !business, partner |
+# Your Partner's Business Idea | neutral | Heart | !business, partner, !flag:separated |
 {partner} has a business idea and wants your honest opinion. It's a mobile car wash.
 - Do the maths together | 0 | 0 | 3 | 0 | You work out costs, prices and how many cars a day. Business partners and life partners can both work. Just do the numbers first.
 > partner +4; flag biz_curious 26w

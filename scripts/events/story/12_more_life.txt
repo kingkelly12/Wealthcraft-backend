@@ -1,32 +1,32 @@
-# The Valentine's Budget | challenge | Heart | partner | 02-07..02-14 Valentine's 💘
+# The Valentine's Budget | challenge | Heart | partner, !flag:separated | 02-07..02-14 Valentine's 💘
 It's Valentine's Day. Restaurants have "special menus" at double the price. {partner} is dropping hints.
 - Cook a romantic dinner at home | 40 | 0 | 5 | 0 | Candles, {his} favourite meal, and a playlist you made. {He} says it's the best Valentine's yet.
 > partner +15
 - Book the fancy set menu | 180 | 0 | 5 | 0 | $180 for five tiny courses. {He} loves the effort.
 > partner +10
 
-# The Forgotten Anniversary | emergency | Calendar | stage:committed+ |
+# The Forgotten Anniversary | emergency | Calendar | stage:committed+, !flag:separated |
 {partner} walks in with flowers and a card. It's your anniversary. You forgot.
 - Admit it and make it up properly | 60 | 0 | -1 | 0 | You apologise, then plan a whole day for the weekend.
 > partner -5
 - Pretend you planned a surprise | 0 | 0 | -3 | 0 | "Your surprise is... later!" You have six hours to invent one.
 > 50%: partner +5, say "You pull it off. Barely." | else: partner -20, say "{He} sees through it in a second."
 
-# Meeting {His} Friends' Expectations | challenge | Users | stage:dating+ |
+# Meeting {His} Friends' Expectations | challenge | Users | stage:dating+, !flag:separated |
 {partner}'s friends go out to expensive clubs every weekend and expect you to keep up.
 - Join some weekends, not all | 50 | 0 | 3 | 0 | You go once a month and host a games night the other weeks. Everyone comes.
 > partner +5; friends +5
 - Keep up every weekend | 200 | 0 | 2 | 0 | $200 a month in nights out. Fun, and expensive.
 > partner +5
 
-# The Ex at the Party | challenge | UserX | partner, ex |
+# The Ex at the Party | challenge | UserX | partner, ex, !flag:separated |
 {ex} is at the same party as you and {partner}. {Ex_he} keeps looking over.
 - Introduce {partner} and keep it short | 0 | 0 | 3 | 0 | "This is {partner}." Polite, brief, done.
 > partner +10
 - Avoid {ex_him} all night | 0 | 0 | -2 | 0 | You spend the party hiding by the snacks. {partner} notices.
 > partner -5
 
-# The Relationship Goals Post | neutral | Camera | partner |
+# The Relationship Goals Post | neutral | Camera | partner, !flag:separated |
 A couple online has posted their "$10,000 surprise holiday". {partner} sends it to you with "😍".
 - Laugh and plan a realistic trip | 0 | 0 | 3 | 0 | You plan a weekend away for $200. {He} loves that you took the hint, sensibly.
 > partner +5
@@ -40,7 +40,7 @@ A couple online has posted their "$10,000 surprise holiday". {partner} sends it 
 - Say you don't need it | 0 | 0 | 0 | 0 | You keep guessing who paid what.
 > partner -5
 
-# The Moving Abroad Dream | challenge | Plane | partner |
+# The Moving Abroad Dream | challenge | Plane | partner, !flag:separated |
 {partner} wants to move abroad for a better life. You love your life here.
 - Agree to try it for a year | 600 | 0 | 2 | 0 | Visas, flights, a new start. Hard, and exciting.
 > partner +15; quit
@@ -198,7 +198,7 @@ Your car is due its yearly inspection. It needs new brakes to pass.
 - Pay someone to "help" it pass | 40 | 0 | -3 | 0 | It passes. The brakes are still bad.
 > car -10; 20%: then "The Accident" in 4w
 
-# The Flat Battery Before a Date | emergency | Battery | vehicle, partner |
+# The Flat Battery Before a Date | emergency | Battery | vehicle, partner, !flag:separated |
 Your car won't start, and you're picking {partner} up for dinner in 20 minutes.
 - Call {him} and take a taxi | 20 | 0 | 2 | 0 | You arrive five minutes late with a funny story.
 > partner +3
@@ -264,21 +264,21 @@ A friend who just got a bonus wants to pay for your whole dinner.
 > friends +5
 - Insist on paying your half | 40 | 0 | 2 | 0 | They insist harder. You compromise on dessert.
 
-# The Bride Price Contribution | challenge | Users | partner, stage:engaged |
+# The Bride Price Contribution | challenge | Users | partner, stage:engaged, partner_from:africa |
 {partner}'s family has asked your family for the agreed bride price, and your uncles want you to cover part of it.
 - Pay your agreed share | 600 | 0 | 3 | 0 | $600, and both families feast.
 > partner +10; mom +10
 - Ask for a smaller, symbolic amount | 150 | 0 | 2 | 0 | The elders negotiate. They agree on something symbolic, after two long afternoons.
 > partner +5; mom -5
 
-# The Holiday at the In-Laws | challenge | Home | stage:married |
+# The Holiday at the In-Laws | challenge | Home | stage:married, !flag:separated |
 You're spending two weeks at {partner}'s family home for the holidays.
 - Help with everything and bring gifts | 120 | 0 | 2 | 0 | Your mother-in-law tells everyone you're "a good one".
 > partner +10
 - Spend most of it on your phone | 0 | 0 | 1 | 0 | They notice.
 > partner -10
 
-# The Big Family Loan Request | challenge | HandCoins | partner |
+# The Big Family Loan Request | challenge | HandCoins | partner, !flag:separated |
 {partner}'s parents ask you both for $2,000 to fix their roof.
 - Agree an amount you can afford together | 600 | 0 | 2 | 0 | You give $600 between you, with love.
 > partner +10
@@ -292,7 +292,7 @@ Your friends want to throw you and {partner} an engagement party.
 - A big party at a venue | 700 | 0 | 6 | 0 | A huge party and a big bill before the wedding.
 > partner +5
 
-# The Wedding Gift Money | opportunity | Gift | stage:married |
+# The Wedding Gift Money | opportunity | Gift | stage:married, !flag:separated |
 Your wedding guests gave $3,000 in cash gifts.
 - Start an emergency fund together | 0 | 3000 | 5 | 0 | $3,000 for a rainy day. A strong start.
 > partner +10

@@ -15,7 +15,7 @@ Valentine's Day. Your feed is roses and couple selfies.
 > friends +4
 - Treat yourself to flowers | 15 | 0 | 3 | 0 | You buy yourself flowers. They're the nicest in the house.
 
-# Valentine's Together | opportunity | Heart | partner | 02-10..02-15 Valentine's 💘
+# Valentine's Together | opportunity | Heart | partner, !flag:separated | 02-10..02-15 Valentine's 💘
 Every restaurant is fully booked and charging double for a "special menu".
 - Cook a special dinner at home | 25 | 0 | 4 | 0 | Candles, your best dish and no queue. {partner} loves it.
 > partner +6

@@ -1,4 +1,4 @@
-# The Money Talk | opportunity | Wallet | stage:committed+ |
+# The Money Talk | opportunity | Wallet | stage:committed+, !flag:separated |
 {partner} asks how much you earn, how much you owe and what you're saving for. Nobody has ever asked you all three at once.
 - Tell {him} everything | 0 | 0 | 4 | 0 | Salary, debts, the savings goal you've never said out loud. {He} does the same. It's the most romantic spreadsheet you've ever seen.
 > partner +15; flag money_talk 104w
@@ -12,14 +12,14 @@
 - Postpone it again | 0 | 0 | 0 | 0 | Third time you've postponed.
 > partner -15
 
-# Your Mum Meets {partner} | challenge | Home | stage:committed+ |
+# Your Mum Meets {partner} | challenge | Home | stage:committed+, !flag:separated |
 Mum wants to meet {partner}. She's already told the whole family group chat.
 - Bring {him} for Sunday lunch | 30 | 0 | 3 | 0 | Mum asks {him} 40 questions and loves the answers.
 > mom +10; partner +10
 - Keep them apart a bit longer | 0 | 0 | -1 | 0 | You say "soon". Mum hears "never".
 > mom -10
 
-# Moving In Together? | opportunity | Home | stage:committed+, !cohabiting |
+# Moving In Together? | opportunity | Home | stage:committed+, !cohabiting, !flag:separated |
 {partner} says: "We practically live together anyway. Why pay two rents?"
 - Move in together | 120 | 0 | 5 | 0 | $120 for a van and pizza for the friends who helped. One home, half the rent.
 > move_in 350; partner +15; then "Living Together, Week One" in 2w
@@ -54,56 +54,56 @@ Mum wants to meet {partner}. She's already told the whole family group chat.
 - Keep everything separate | 0 | 0 | 0 | 0 | You keep paying each other back for groceries with bank transfers labelled "eggs".
 > partner -5
 
-# {His} Secret Debt | emergency | CreditCard | stage:committed+ |
+# {His} Secret Debt | emergency | CreditCard | stage:committed+, !flag:separated |
 A letter arrives for {partner}: {he} owes $6,000 on three credit cards. {He} never mentioned it.
 - Make a payoff plan together | 0 | 0 | -2 | 0 | It's a hard conversation. Then a spreadsheet. Then a plan: two years, together.
 > partner +10; flag partner_debt 104w
 - Say it's a dealbreaker | 0 | 0 | -4 | 0 | Hiding $6,000 is a lot. You say so.
 > if partner<60: breakup, say "{He} says you never trusted {him}. It ends badly." | else: partner -20, say "{He} cries and promises full honesty from now on. You'll see."
 
-# The Long-Distance Offer | challenge | Plane | stage:committed+ |
+# The Long-Distance Offer | challenge | Plane | stage:committed+, !flag:long_distance, !flag:separated |
 {partner} got a dream job offer in another city, eight hours away. {He} wants to know what you think before {he} answers.
 - Tell {him} to go, you'll manage | 0 | 0 | 2 | 0 | You support it completely. Then you learn about bus timetables.
 > partner +15; flag long_distance 26w; then "The Long-Distance Months" in 6w
 - Ask {him} to stay | 0 | 0 | -2 | 0 | You ask {him} to turn it down.
 > 50%: partner -20, say "{He} stays. {He} also mentions the job every time you argue." | else: partner +5, say "{He} was hoping you'd ask. {He} stays happily."
 
-# The Long-Distance Months | challenge | Plane | followup, partner |
+# The Long-Distance Months | challenge | Plane | followup, partner, flag:long_distance |
 Six weeks of video calls, bus tickets and falling asleep on the phone. Visiting costs $70 a trip.
 - Visit every other weekend | 140 | 0 | 3 | 0 | $140 a month in bus tickets. Every arrival feels like a film.
-> partner +10; unflag long_distance
+> partner +10; flag visiting 20w
 - Keep it to video calls for a while | 0 | 0 | -3 | 0 | Cheaper. Lonelier. The calls get shorter.
 > partner -15; if partner<30: breakup, say "Distance won. {He} calls to say it kindly."
 
-# The Anniversary | opportunity | Heart | stage:committed+ |
+# The Anniversary | opportunity | Heart | stage:committed+, !flag:separated |
 It's your first anniversary with {partner}. {He} says "let's keep it simple". You have heard this before.
 - Plan something personal | 40 | 0 | 5 | 0 | A picnic in the same spot as your first date, the same snacks, a letter. {He} cries a little.
 > partner +15
 - Forget until the day | 0 | 0 | -4 | 0 | You remember at 6pm. The petrol station sells flowers. Sad flowers.
 > partner -20
 
-# The Holiday Together | opportunity | Plane | stage:committed+ |
+# The Holiday Together | opportunity | Plane | stage:committed+, !flag:separated |
 {partner} wants a week at the coast: flights, hotel, everything. $900 each.
 - Go, on a budget you agree on | 600 | 0 | 7 | 0 | You find a cheaper place by the beach and cook half the meals. Best week of the year.
 > partner +15
 - Say you can't afford it this year | 0 | 0 | -1 | 0 | You say it plainly.
 > 70%: partner -3, say "{He} suggests a weekend nearby instead. Sensible people are attractive." | else: partner -10, say "{He} goes with {his} friends. The photos are great. You're not in them."
 
-# Phone Passwords | challenge | Smartphone | stage:committed+ |
+# Phone Passwords | challenge | Smartphone | stage:committed+, !flag:separated |
 {partner} asks for your phone password. "If you have nothing to hide, why not?"
 - Swap passwords | 0 | 0 | 2 | 0 | You swap. Neither of you looks. That was the point.
 > partner +5
 - Say privacy isn't secrecy | 0 | 0 | 1 | 0 | You explain calmly that you'd like to keep your own phone yours.
 > 60%: partner +3, say "{He} thinks about it and agrees. Trust isn't a password." | else: partner -15, flag suspicious 8w, say "{He} goes quiet. {He} now wonders what's in there."
 
-# Jealous of Your Friend | challenge | UserX | stage:committed+ |
+# Jealous of Your Friend | challenge | UserX | stage:committed+, !flag:separated |
 {partner} doesn't like how much time you spend with your close friend from work. "You text them more than me."
 - Introduce them properly | 15 | 0 | 3 | 0 | Coffee, the three of you. {partner} realises your friend is lovely and very much not a threat.
 > partner +10; friends +3
 - See your friend less | 0 | 0 | -4 | 0 | You cancel lunch three times. Your friend stops asking.
 > partner +5; friends -15
 
-# The Pregnancy Scare | emergency | AlertTriangle | stage:dating+, opposite_sex, !pregnant |
+# The Pregnancy Scare | emergency | AlertTriangle | stage:dating+, opposite_sex, !pregnant, !flag:separated |
 A period is late. Very late. You and {partner} stare at a $10 test on the bathroom shelf.
 - Take the test together | 10 | 0 | -2 | 0 | Three minutes. The longest three minutes of your life.
 > 30%: pregnant, then "The Test Is Positive" in 1w, then "Two Lines" in 1w, say "Two lines." | else: partner +5, say "One line. You both laugh, then sit very quietly. Then you buy condoms in bulk."

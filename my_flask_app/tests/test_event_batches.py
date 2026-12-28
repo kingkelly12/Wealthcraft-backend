@@ -12,14 +12,14 @@ BATCHES = ('17_business.txt', '18_home.txt', '19_work.txt', '20_money.txt', '21_
            '24_good_timing.txt', '25_good_timing_more.txt')
 
 
-def _events(name):
+def _events(name=None):   # None: every file
     path = os.path.join(os.path.dirname(__file__), '..', '..', 'scripts', 'events', 'build_story_events.py')
     spec = importlib.util.spec_from_file_location('build_story_events', path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     events, errors = mod.parse_new()
     assert not errors
-    return [e for e in events if e['file'] == name]
+    return [e for e in events if name in (None, e['file'])]
 
 
 @pytest.fixture
@@ -188,9 +188,57 @@ def test_the_money_batch_is_180_events_for_every_money_situation():
     events = _events('20_money.txt')
     assert len(events) == 180
     has = lambda pred: sum(1 for e in events if any(pred(c) for c in e['conditions']))
-    assert has(lambda c: c == 'debt') >= 35 and has(lambda c: c == 'balance<300') >= 24
-    assert has(lambda c: c.startswith('balance>=')) >= 20 and has(lambda c: c in ('invests', '!invests')) >= 25
+    assert has(lambda c: c == 'debt') >= 35 and has(lambda c: c.startswith('balance<')) >= 24
+    assert has(lambda c: c.startswith('balance>=')) >= 20 and has(lambda c: c in ('invests', '!invests')) >= 24
     assert has(lambda c: c.startswith('credit')) >= 20
+
+
+def test_no_event_claims_a_debt_payment_you_cannot_afford_or_charges_it_twice():
+    from app.game.story_text import kind, walk
+    for e in _events():
+        have = max([int(c[9:]) for c in e['conditions'] if c.startswith('balance>=')] or [0])
+        for c in e['choices']:
+            steps = list(walk(c['effects']))
+            paid = max([s['n'] for s in steps if kind(s) == 'pay_debt'] or [0])
+            if not paid:
+                continue
+            given = sum(s['cash'] for s in steps if kind(s) == 'cash') + sum(s['n'] for s in steps if kind(s) == 'borrow')
+            assert paid <= have + given + c['benefit'], e['title']
+            assert not c['cost'], f"{e['title']}: pay_debt already takes the money"
+
+
+def test_money_events_that_assume_months_have_passed_come_as_follow_ups():
+    from app.game.story_text import followup_titles
+    events = {e['title']: e for e in _events('20_money.txt')}
+    booked = {t for e in events.values() for c in e['choices'] for t in followup_titles(c['effects'])}
+    for t in ('Halfway There', 'One Debt Nearly Gone', 'The Plan Is Working', 'The Habit Pays Off', 'Your Score Is Climbing',
+              'Six Months In', 'One Year of Investing', 'Before the 0% Ends'):
+        assert 'followup' in events[t]['conditions'] and t in booked, t
+
+
+def test_money_events_reach_the_right_players():
+    c = {e['title']: e['conditions'] for e in _events('20_money.txt')}
+    jobless = {'payday': True, 'work': None, 'balance': 40, 'debt': True, 'debts': 1}
+    for t in ('Payday Feeling', 'The $250 Payday Cart', 'Walk or Bus?', 'Three Days Till Payday', "I'm Broke This Month"):
+        assert not story.fits(c[t], jobless, {}, 10) and story.fits(c[t], {**jobless, 'work': {'title': 'Clerk'}}, {}, 10), t
+    rich = {'balance': 5_000_000}
+    assert not story.fits(c['Five Digits'], rich, {}, 10) and story.fits(c['Five Digits'], {'balance': 11000}, {}, 10)
+    assert not story.fits(c['Gold, Land or Stocks?'], rich, {}, 10)
+    assert not story.fits(c['The Rent Is $80 Short'], {'balance': 290, 'rental': True}, {}, 10)
+    assert not story.fits(c['Your Limit Went Up'], jobless, {}, 10) and not story.fits(c['Adding It All Up'], jobless, {}, 10)
+    assert not story.fits(c['The Rainy Day'], {'balance': 5000}, {}, 10)
+    assert next(e for e in _events('20_money.txt') if e['title'] == 'Christmas in Debt')['season'][:2] == ('12-01', '12-24')
+
+
+def test_debt_payment_events_skip_someone_who_only_owes_a_player(fake_supabase, user_id, balance):
+    pays = [{'effects': [{'chance': 50, 'do': [{'act': 'pay_debt', 'n': 300}]}]}, {'effects': None}]
+    fake_supabase.rows('liabilities').append({'user_id': user_id, 'name': 'Loan from a friend', 'liability_type': 'p2p_loan',
+                                              'remaining_balance': 400})
+    ctx = week_service._player_context(user_id, 30)
+    assert ctx['debt'] and not ctx['payable_debt']
+    assert not week_service._debt_to_pay(pays, ctx) and week_service._debt_to_pay([{'effects': None}], ctx)
+    fake_supabase.rows('liabilities').append({'user_id': user_id, 'name': 'Card', 'liability_type': 'personal_loan', 'remaining_balance': 90})
+    assert week_service._debt_to_pay(pays, week_service._player_context(user_id, 30))
 
 
 def test_the_people_batch_is_200_events_of_love_family_and_friends():

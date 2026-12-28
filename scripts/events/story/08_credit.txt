@@ -177,7 +177,7 @@ A TV is 40% off for Black Friday. You'd need to put it on your card.
 - Buy it on credit | 0 | 0 | 5 | 0 | A $600 TV on a card at 24%.
 > debt 600 24% 12m "Black Friday TV"
 
-# The Joint Debt Question | challenge | Users | partner |
+# The Joint Debt Question | challenge | Users | partner, !flag:separated |
 {partner} wants to take a loan together for a car. You'd both be responsible for all of it.
 - Agree, with a plan for who pays what | 0 | 0 | 3 | 0 | A car you share, a loan you share.
 > partner +10; debt 4000 13% 36m "Joint car loan"
