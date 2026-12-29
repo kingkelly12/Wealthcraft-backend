@@ -28,6 +28,8 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from app import supabase
 from app.game.daily_bank import BANK, schedule_length
+from app.utils.background_task import run_in_background
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -135,10 +137,23 @@ def _reveal(q, row):
 
 def state(uid, now=None, tz=NAIROBI):
     day = today(now, tz)
-    mine = _mine(uid, day)
+    mine, rows = parallel(lambda: _mine(uid, day), lambda: _days(uid))
+    return _view(day, tz, mine, rows)
+
+
+def _reward(before, day, correct):
+    """What answering pays: {'total', 'streak_bonus'}. `before`: the player's answers without this day's, newest first."""
+    _, best_before, _, _ = streaks(before, day)
+    current, _, _, _ = streaks([{'day': day.isoformat(), 'correct': correct}] + before, day)
+    milestone = STREAK_BONUS.get(current) if current > best_before else None
+    return {'total': ANSWER_REWARD + (CORRECT_BONUS if correct else 0) + (milestone or 0), 'streak_bonus': milestone}
+
+
+def _view(day, tz, mine, rows):
+    """What the screen shows: `mine` is today's answer (or None), `rows` every answer, newest first."""
     # The question they answered, even if the schedule has changed since (a deploy mid-day).
     q = next((b for b in BANK if mine and b['id'] == mine['question_id']), None) or question_for(day)
-    current, best, done, right = streaks(_days(uid), day)
+    current, best, done, right = streaks(rows, day)
     return {
         'number': number_for(day),
         'day': day.isoformat(),
@@ -148,6 +163,8 @@ def state(uid, now=None, tz=NAIROBI):
         'streak': {'current': current, 'best': best, 'today_done': done, 'total_right': right},
         'reward': {'answer': ANSWER_REWARD, 'correct': CORRECT_BONUS},
         'next_at': next_at(day, tz),
+        # What today's answer paid: also here, for an app whose own reply got lost.
+        'earned': _reward([r for r in rows if str(r['day'])[:10] != day.isoformat()], day, bool(mine['correct'])) if mine else None,
     }
 
 
@@ -174,6 +191,10 @@ def _save_and_pay(uid, day, q, choice, correct, earned):
             if last_try:
                 raise
             logger.warning('Daily question answer for %s failed, trying again: %s', uid, e)
+
+
+def _update_net_worth(uid):
+    """The saved net worth (the leaderboard's). The app adds up its own from the balance, so nobody waits for this."""
     try:
         from app.services.profile_service import ProfileService
         ProfileService.recalculate_net_worth(uuid.UUID(uid))
@@ -191,17 +212,15 @@ def answer(uid, question_id, choice, now=None, tz=NAIROBI):
         raise DailyError('VALIDATION_ERROR', 'Pick one of the answers.')
 
     before_rows = _days(uid)
-    _, best_before, done, _ = streaks(before_rows, day)
+    _, _, done, _ = streaks(before_rows, day)
     if done:
         raise DailyError('ALREADY_ANSWERED', "You've answered today's question. A new one comes out at midnight.", 409)
 
     correct = choice == q['answer']
-    current, _, _, _ = streaks([{'day': day.isoformat(), 'correct': correct}] + before_rows, day)
-    milestone = STREAK_BONUS.get(current) if current > best_before else None
-    earned = ANSWER_REWARD + (CORRECT_BONUS if correct else 0) + (milestone or 0)
+    _save_and_pay(uid, day, q, choice, correct, _reward(before_rows, day, correct)['total'])
 
-    _save_and_pay(uid, day, q, choice, correct, earned)
+    run_in_background(_update_net_worth, uid)
 
-    out = state(uid, now, tz)
-    out['earned'] = {'total': earned, 'streak_bonus': milestone}
-    return out
+    # Everything but how the others did is already known: no need to read it back.
+    return _view(day, tz, {'question_id': q['id'], 'choice': choice, 'correct': correct},
+                 [{'day': day.isoformat(), 'correct': correct}] + before_rows)

@@ -136,7 +136,8 @@ def test_streaks():
 # --- answering ------------------------------------------------------------------------------------
 
 @pytest.fixture
-def env(fake_supabase, balance):
+def env(fake_supabase, balance, monkeypatch):
+    monkeypatch.setattr(dq, 'run_in_background', lambda fn, *a: fn(*a))     # done before the test looks
     def stats(fake, p_day):
         day = [r for r in fake.rows('daily_question_answers') if r['day'] == p_day]
         picks = Counter(str(r['choice']) for r in day)
@@ -170,7 +171,7 @@ def test_state_before_answering_hides_the_answer(env, user_id):
     s = dq.state(user_id, at(DAY))
     assert s['number'] == 10 and s['day'] == '2026-12-20'
     assert set(s['question']) == {'id', 'topic', 'concept', 'text', 'options'}
-    assert s['answered'] is None and s['stats'] is None
+    assert s['answered'] is None and s['stats'] is None and s['earned'] is None
     assert s['streak'] == {'current': 0, 'best': 0, 'today_done': False, 'total_right': 0}
 
 
@@ -222,6 +223,7 @@ def test_a_seven_day_streak_pays_its_bonus_once(env, balance, user_id):
         out = dq.answer(user_id, dq.question_for(d)['id'], wrong(d), at(d))
     assert out['streak']['current'] == 7
     assert out['earned']['streak_bonus'] == dq.STREAK_BONUS[7]
+    assert dq.state(user_id, at(d))['earned'] == out['earned']      # an app that lost the reply finds it here
     # break the streak, then build 7 again: no second bonus
     restart = first + timedelta(days=9)
     for i in range(7):
@@ -247,6 +249,20 @@ def test_stats_failing_does_not_break_the_screen(env, user_id):
     env.rpc_handlers.pop('daily_question_stats')
     out = dq.answer(user_id, dq.question_for(DAY)['id'], right(), at(DAY))
     assert out['stats'] is None and out['answered']['correct']
+
+
+def test_an_answer_makes_three_trips_and_leaves_net_worth_for_later(env, user_id, monkeypatch):
+    """Check, save, how the others did. Net worth is worked out after the reply, once the reward is in."""
+    later = []
+    monkeypatch.setattr(dq, 'run_in_background', lambda fn, *a: later.append((fn, a, len(env.rows('daily_question_answers')))))
+    reads = []
+    for name in ('_mine', '_days', 'stats'):
+        real = getattr(dq, name)
+        monkeypatch.setattr(dq, name, lambda *a, _real=real, _name=name: reads.append(_name) or _real(*a))
+    out = dq.answer(user_id, dq.question_for(DAY)['id'], right(), at(DAY))
+    assert reads == ['_days', 'stats']
+    assert later == [(dq._update_net_worth, (user_id,), 1)]
+    assert out['earned']['total'] == 100 and out == dq.state(user_id, at(DAY))     # the same as opening the screen again
 
 
 # --- routes ---------------------------------------------------------------------------------------

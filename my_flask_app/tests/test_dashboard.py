@@ -50,3 +50,11 @@ def test_one_part_failing_does_not_take_the_dashboard_down(client, fake_supabase
     res = client.get(URL, headers=headers)
     assert res.status_code == 200
     assert res.get_json()['data']['land_value'] == 0
+
+
+def test_the_news_read_does_not_fail(client, fake_supabase, monkeypatch, caplog):
+    _uid, headers = _wealthy(fake_supabase, monkeypatch)
+    fake_supabase.table('market_news').insert({'headline': 'Bread is up', 'created_at': '2026-12-01'}).execute()
+    res = client.get(URL, headers=headers)
+    assert [n['headline'] for n in res.get_json()['data']['news']] == ['Bread is up']
+    assert 'Dashboard read failed' not in caplog.text
