@@ -21,10 +21,10 @@ Roommate co-op: a real friend moves into your rental.
 import logging
 from datetime import datetime, timezone
 
-from flask import has_request_context
 
 from app import supabase
-from app.utils import background_task
+from app.utils import after_reply
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -142,15 +142,24 @@ def _rental_view(rental):
 def state(uid):
     from app.game.life import avatars_for
     uid = str(uid)
-    arr = active_for(uid)
-    pending = supabase.table('roommates').select('*').eq('status', 'pending').or_(f'leaseholder_id.eq.{uid},roommate_id.eq.{uid}').execute().data or []
-    people_ids = {r['leaseholder_id'] for r in pending} | {r['roommate_id'] for r in pending}
-    if arr:
-        people_ids |= {arr['leaseholder_id'], arr['roommate_id']}
-    people_ids |= {r['roommate_id'] for r in housemates(uid)}
-    people_ids.discard(uid)
-    names = _usernames(people_ids)
-    avatars = avatars_for(list(people_ids))
+    rows, my_rental = parallel(
+        lambda: supabase.table('roommates').select('*').in_('status', ['active', 'pending'])
+        .or_(f'leaseholder_id.eq.{uid},roommate_id.eq.{uid}').order('accepted_at').execute().data or [],
+        lambda: _active_rental(uid))
+    pending = [r for r in rows if r['status'] == 'pending']
+    living = [r for r in rows if r['status'] == 'active']
+    # A leaseholder can live with several people: one per spare bedroom.
+    mine = [r for r in living if str(r['leaseholder_id']) == uid]
+    arr = next(iter(mine or living), None)
+    guest = bool(arr and str(arr['roommate_id']) == uid)
+    hosting = bool(my_rental and not guest)     # could have (more) roommates of your own
+    received = [r for r in pending if str(r['roommate_id']) == uid]
+    people_ids = {i for r in rows for i in (r['leaseholder_id'], r['roommate_id'])} - {uid}
+    names, avatars, their_rental, on_staybnb, partner, splits = parallel(
+        lambda: _usernames(people_ids), lambda: avatars_for(list(people_ids)),
+        lambda: _active_rental(arr['leaseholder_id']) if guest else my_rental,
+        lambda: _on_staybnb(uid) if hosting else 0, lambda: _cohabiting(uid) if hosting else False,
+        lambda: parallel(*[(lambda h=r['leaseholder_id']: _split_text(_share(h, len(housemates(h)) + 1))) for r in received]))
 
     def person(pid):
         p = names.get(str(pid), {})
@@ -161,17 +170,13 @@ def state(uid):
     if arr:
         is_leaseholder = str(arr['leaseholder_id']) == uid
         other = arr['roommate_id'] if is_leaseholder else arr['leaseholder_id']
-        rental = _active_rental(arr['leaseholder_id'])
-        view = _rental_view(rental)
+        view = _rental_view(their_rental)
         active = {
             'id': arr['id'], 'role': 'leaseholder' if is_leaseholder else 'roommate', 'with': person(other),
             'rental': view, 'rent_share': float(arr['rent_share']),
             'share_amount': round((view or {}).get('monthly_rent', 0) * float(arr['rent_share']), 2),
         }
-    # A leaseholder can live with several people: one per spare bedroom.
-    mine = housemates(uid)
-    my_rental = _active_rental(uid)
-    rooms = max(0, spare_rooms(my_rental) - _on_staybnb(uid)) if my_rental and not (arr and str(arr['roommate_id']) == uid) else 0
+    rooms = max(0, spare_rooms(my_rental) - on_staybnb) if hosting else 0
     my_view = _rental_view(my_rental)
     living_with = [{
         'id': r['id'], 'with': person(r['roommate_id']), 'rent_share': float(r['rent_share']),
@@ -180,9 +185,8 @@ def state(uid):
     sent = [r for r in pending if str(r['leaseholder_id']) == uid]
     return {
         'active': active,
-        'invites_received': [{'id': r['id'], 'from': person(r['leaseholder_id']),
-                              'split': _split_text(_share(r['leaseholder_id'], len(housemates(r['leaseholder_id'])) + 1))}
-                             for r in pending if str(r['roommate_id']) == uid],
+        'invites_received': [{'id': r['id'], 'from': person(r['leaseholder_id']), 'split': split}
+                             for r, split in zip(received, splits)],
         'invites_sent': [{'id': r['id'], 'to': person(r['roommate_id'])} for r in sent],
         # Everyone who lives at your place (you hold the lease).
         'roommates': living_with,
@@ -191,7 +195,7 @@ def state(uid):
         'rooms_free': max(0, rooms - len(mine) - len(sent)),
         'can_invite': rooms - len(mine) - len(sent) > 0,
         # How the rent would split with one more roommate ("50/50", "three ways"), for the invite copy.
-        'next_split': _split_text(_share(uid, len(mine) + len(sent) + 1)) if rooms - len(mine) - len(sent) > 0 else None,
+        'next_split': _split_text(_share(uid, len(mine) + len(sent) + 1, partner)) if rooms - len(mine) - len(sent) > 0 else None,
     }
 
 
@@ -377,6 +381,11 @@ def lease_ended(arr):
               f'{_name(holder)} left the place you shared. Find a new home on the Rentals screen.', about=holder)
 
 
+def _push(uid, title, message):
+    from app.services.push_notification_service import ExpoPushService
+    ExpoPushService.send_notification_to_user(supabase, uid, title, message, notification_type='social', data={'screen': '/(tabs)/squad'})
+
+
 def _tell(uid, title, message, about=None, push=True):
     """
     An entry in Notifications, and a push, for the other side of an arrangement. Never raises: what
@@ -391,20 +400,7 @@ def _tell(uid, title, message, about=None, push=True):
         logger.error(f'Roommate notification for {uid} was not saved: {e}')
     if not push:
         return
-
-    def send():
-        try:
-            from app.services.push_notification_service import ExpoPushService
-            ExpoPushService.send_notification_to_user(supabase, str(uid), title, message, notification_type='social',
-                                                      data={'screen': '/(tabs)/squad'})
-        except Exception as e:
-            logger.warning(f'Roommate push failed: {e}')
-
-    # A player is waiting for the answer: push after it. Jobs send it now (their process may be about to end).
-    if has_request_context():
-        background_task.run_in_background(send)
-    else:
-        send()
+    after_reply.later('roommate_push', str(uid), title, message)     # a player may be waiting for the answer
 
 
 def _name(uid):

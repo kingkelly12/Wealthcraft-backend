@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from pydantic import ValidationError
 from app.utils.jwt_helper import require_auth
+from app.utils.ids import resolve_user_ids
 from app.services.balance_service import BalanceService
 from app.services.mentor_service import MentorService
 from app.schemas.asset_schema import AssetPurchase
@@ -14,29 +15,6 @@ from app.services.push_notification_service import ExpoPushService
 import logging
 from app.services.profile_service import ProfileService
 from app.utils.errors import oops
-
-def resolve_user_ids(user_id):
-    """
-    Given a user_id (could be Auth UID or Profile ID),
-    return a list of both possible IDs to ensure robust matching across tables.
-    """
-    try:
-        uuid_obj = uuid.UUID(user_id)
-        # Try finding profile by user_id First
-        profile = ProfileService.get_profile_by_user_id(uuid_obj)
-        if profile:
-            return [str(profile.user_id), str(profile.id)]
-        
-        # If not found, try finding by profile ID
-        from app.models.profile import Profile
-        profile = Profile.query.filter_by(id=uuid_obj).first()
-        if profile:
-            return [str(profile.user_id), str(profile.id)]
-            
-        return [user_id]
-    except:
-        return [user_id]
-
 
 asset_bp = Blueprint('asset', __name__)
 

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import logging
 from datetime import timedelta
 from app.services.push_notification_service import ExpoPushService
-from app.utils import background_task
+from app.utils import after_reply
 from app.utils.perf import parallel
 from app.utils.errors import oops
 
@@ -24,6 +24,32 @@ SEND_LIMIT, SEND_WINDOW_S = 20, 60
 
 
 chat_bp = Blueprint('chat', __name__)
+
+
+def tell_recipient(sender_id, sender_name, recipient_id, message_id, start):
+    """The notification row and the push, after the reply: the sender's message is already saved.
+    start: its first 81 characters (one more than is shown, to know if it goes on)."""
+    supabase.table('notifications').insert({
+        'user_id': recipient_id,
+        'type': 'system',
+        'title': 'New Message',
+        'message': start[:80] + ('...' if len(start) > 80 else ''),
+        'related_user_id': sender_id,
+        'read': False
+    }).execute()
+    ExpoPushService.send_notification_to_user(
+        supabase_client=supabase,
+        user_id=recipient_id,
+        title=f'💬 Message from {sender_name}',
+        body=start[:50] + ('...' if len(start) > 50 else ''),
+        notification_type='message',
+        data={
+            'sender_id': sender_id,
+            'sender_name': sender_name,
+            'message_id': message_id,
+            'screen': f'/chat/{sender_id}'
+        }
+    )
 
 
 @chat_bp.route('/send/', methods=['POST'])
@@ -116,31 +142,7 @@ def send_message(current_user_id: str):
 
         sender_name = ((me or [{}])[0].get('username')) or 'Someone'
 
-        def tell_recipient():
-            """The notification row and the push, after the reply: the sender's message is already saved."""
-            supabase.table('notifications').insert({
-                'user_id': recipient_id,
-                'type': 'system',
-                'title': 'New Message',
-                'message': content[:80] + ('...' if len(content) > 80 else ''),
-                'related_user_id': current_user_id,
-                'read': False
-            }).execute()
-            ExpoPushService.send_notification_to_user(
-                supabase_client=supabase,
-                user_id=recipient_id,
-                title=f'💬 Message from {sender_name}',
-                body=content[:50] + ('...' if len(content) > 50 else ''),
-                notification_type='message',
-                data={
-                    'sender_id': current_user_id,
-                    'sender_name': sender_name,
-                    'message_id': message_id,
-                    'screen': f'/chat/{current_user_id}'
-                }
-            )
-
-        background_task.run_in_background(tell_recipient)
+        after_reply.later('chat_push', current_user_id, sender_name, recipient_id, message_id, content[:81])
 
         return jsonify({
             'success': True,

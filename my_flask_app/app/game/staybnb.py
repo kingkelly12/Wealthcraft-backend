@@ -133,16 +133,17 @@ def place_of(uid):
     """(place, None) for where you live and could host, or (None, (code, why))."""
     from app.game import homes, roommates
     uid = str(uid)
-    if supabase.table('roommates').select('id').eq('roommate_id', uid).eq('status', 'active').limit(1).execute().data:
+    staying, rental, home = parallel(
+        lambda: supabase.table('roommates').select('id').eq('roommate_id', uid).eq('status', 'active').limit(1).execute().data,
+        lambda: roommates._active_rental(uid), lambda: homes.lived_in(uid))
+    if staying:
         return None, ('ROOMMATE', "You live at someone else's place. Only whoever holds the lease can host.")
-    rental = roommates._active_rental(uid)
     if rental:
         prop = rental.get('rental_properties') or {}
         if (prop.get('property_type') or '').lower() == 'room':
             return None, ('SHARED_ROOM', "You rent a shared room. There's no space to host guests.")
         return _shape('rental', rental['id'], prop.get('name') or 'Your place', rental.get('monthly_rent') or prop.get('monthly_rent'),
                       prop.get('bedrooms'), prop.get('property_type'), prop.get('image_url')), None
-    home = homes.lived_in(uid)
     if home:
         h = home.get('home') or {}
         return _shape('home', home['id'], h.get('name') or 'Your home', h.get('market_rent'), h.get('bedrooms'),
@@ -166,9 +167,8 @@ def _free_rooms(uid, place):
     spare = roommates.spare_rooms({'rental_properties': {'bedrooms': place['bedrooms']}})
     if place['kind'] != 'rental':
         return spare
-    mates = len(roommates.housemates(uid))
-    waiting = len(supabase.table('roommates').select('id').eq('leaseholder_id', str(uid)).eq('status', 'pending').execute().data or [])
-    return spare - mates - waiting
+    # Roommates and the ones you've asked.
+    return spare - len(supabase.table('roommates').select('id').eq('leaseholder_id', str(uid)).in_('status', ['active', 'pending']).execute().data or [])
 
 
 # --- listings ------------------------------------------------------------------------------
@@ -188,16 +188,22 @@ def _matches(listing, place):
 
 def current(uid):
     """(listing or None, place or None). A listing whose place you no longer live in closes here."""
+    return _look(uid)[:2]
+
+
+def _look(uid):
+    """current(), and why you can't host when there's no place: (code, text) or None."""
     uid = str(uid)
-    listing = _listing(uid)
-    place, _ = place_of(uid)
+    listing, (place, why) = parallel(lambda: _listing(uid), lambda: place_of(uid))
+    if listing and not _matches(listing, place):
+        place, why = place_of(uid)      # closing can't be undone: only on where you live now, read after the listing
     if listing and not _matches(listing, place):
         try:
             close(uid, listing, reason='moved')
         except Exception as e:      # it stays open and the next look closes it; what you were doing goes on
             logger.error(f'Closing the old Staybnb listing of {uid} failed: {e}', exc_info=True)
         listing = None
-    return listing, place
+    return listing, place, why
 
 
 def after_move(uid):
@@ -265,6 +271,9 @@ def rating(listing_id):
     return (round(sum(stars) / len(stars), 2) if len(stars) >= RATING_MIN else None), len(rows)
 
 
+UNREAD = object()
+
+
 # --- demand --------------------------------------------------------------------------------
 
 def season(week):
@@ -279,9 +288,9 @@ def price_factor(price, market):
     return 2 / (1 + math.exp(K * (float(price) / float(market) - 1)))
 
 
-def demand_context(uid, listing, place, week, stars=None):
-    """Everything p_night needs that doesn't change night to night."""
-    stars = rating(listing['id'])[0] if stars is None else stars
+def demand_context(uid, listing, place, week, stars=UNREAD):
+    """Everything p_night needs that doesn't change night to night. stars: the rating if it's known (None: too few reviews)."""
+    stars = rating(listing['id'])[0] if stars is UNREAD else stars
     tier = TIERS[listing['tier']]
     quality = tier['quality'] * ((stars / 4.6) ** 4 if stars else 1.0)
     rules = (PARTY_DEMAND if listing.get('parties') else 1.0) * MIN_NIGHTS_DEMAND.get(int(listing.get('min_nights') or 1), 1.0)
@@ -1450,9 +1459,9 @@ def _on_the_way(uid, rows):
 
 def state(uid):
     uid = str(uid)
-    listing, place = current(uid)
-    week = _clock_week(uid)
-    _, why = place_of(uid) if not place else (None, None)
+    (listing, place, why), week = parallel(lambda: _look(uid), lambda: _clock_week(uid))
+    draft = not listing or listing['status'] == 'draft'
+    free, past = parallel(lambda: _free_rooms(uid, place) if place and draft else 0, lambda: _record(uid, place) if not listing else {})
     out = {
         'week': week,
         'eligible': False, 'reason': None, 'reason_code': None,
@@ -1465,13 +1474,12 @@ def state(uid):
     }
     if why:
         out.update(reason=why[1], reason_code=why[0])
-    elif not listing or listing['status'] == 'draft':
-        free = _free_rooms(uid, place)
+    elif draft:
         out['eligible'] = free >= 1
         if free < 1:
             out.update(reason='Every spare room is taken or promised to a roommate.', reason_code='NO_FREE_ROOM')
     if place and place['kind'] == 'rental':
-        l = listing or _record(uid, place)
+        l = listing or past
         asked = l.get('permission_asked_week')
         wait = max(0, ASK_COOLDOWN - (week - int(asked))) if l.get('permission') == 'refused' and asked is not None else 0
         out['permission'] = {
@@ -1480,13 +1488,16 @@ def state(uid):
             'fee_monthly': float(_money(Decimal(str(place['monthly'])) * HOSTING_FEE)),
             'strikes': int(l.get('strikes') or 0), 'eviction_week': l.get('eviction_week'),
         }
-    if not listing or listing['status'] == 'draft':
+    if draft:
         return out
 
-    stars, count = rating(listing['id'])
+    # Every stay from the last 30 weeks on: what's coming, the calendar and the latest reviews all come out of it.
+    (stars, count), recent, rows = parallel(
+        lambda: rating(listing['id']), lambda: _stays(listing['id'], from_week=week - 30),
+        lambda: supabase.table('staybnb_weeks').select('*').eq('listing_id', listing['id']).gte('week', week - 4).execute().data or [])
     market = market_price(place, listing['tier'])
     ctx = demand_context(uid, listing, place, week, stars=stars)
-    stays = _stays(listing['id'], from_week=week - 7, to_week=week + 4)
+    stays = [s for s in recent if week - 7 <= int(s['start_week']) <= week + 4]
     by_night = {}
     for s in stays:
         if s['status'] in LIVE or s['status'] == 'completed':
@@ -1502,17 +1513,16 @@ def state(uid):
                          **({'stay': {'id': s['id'], 'guest': s.get('guest'), 'nights': s['nights'], 'price': float(s['price']),
                                       'first': n == min(_nights(s))}} if s else {})})
         calendar.append({'week': w, 'days': days})
-    rows = supabase.table('staybnb_weeks').select('*').eq('listing_id', listing['id']).gte('week', week - 4).execute().data or []
     month_start = ((week - 1) // 4) * 4 + 1
     this_month = [r for r in rows if int(r['week']) >= month_start]
-    reviews = sorted([s for s in _stays(listing['id'], from_week=week - 30) if s.get('review_stars') is not None],
+    reviews = sorted([s for s in recent if s.get('review_stars') is not None],
                      key=lambda s: (int(s['start_week']), int(s['start_day'])), reverse=True)[:5]
     # The landlord's hosting fee is charged on payday: spread over the weeks hosted this month, so profit already counts it.
     uplift = float(listing.get('permission_rent_uplift') or 0) if listing['permission'] == 'approved' and place['kind'] == 'rental' else 0.0
     hosted = max(1, month_start + 4 - max(month_start, int(listing.get('listed_week') or month_start)))
     fee_so_far = round(uplift * min(1.0, len(this_month) / hosted), 2)
     waiting = _on_the_way(uid, rows)
-    live = [s for s in _stays(listing['id'], status=LIVE) if max(_nights(s)) >= week * 7]
+    live = [s for s in recent if s['status'] in LIVE and max(_nights(s)) >= week * 7]
     last = max(rows, key=lambda r: int(r['week'])) if rows else None
     out['listing'] = {
         'id': listing['id'], 'status': listing['status'], 'tier': listing['tier'], 'tier_label': TIERS[listing['tier']]['label'],

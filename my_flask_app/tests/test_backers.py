@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.utils import after_reply
 from app.game import backers as B, startup as S, startup_engine as E
 from app.game.startup import StartupError
 from app.services.balance_service import BalanceService
@@ -32,7 +33,7 @@ def g(fake_supabase, monkeypatch):
     monkeypatch.setattr(BalanceService, 'add_balance', staticmethod(add))
     monkeypatch.setattr(BalanceService, 'subtract_balance', staticmethod(sub))
     monkeypatch.setattr(S, '_net_worth', lambda uid: None)
-    monkeypatch.setattr(B, '_later', lambda fn: fn())
+    monkeypatch.setattr(B, '_later', lambda name, *a: after_reply._run(name, a))
 
     class G:
         fake = fake_supabase
@@ -538,7 +539,7 @@ def test_a_round_you_just_filled_says_it_is_closing(g, monkeypatch):
     assert B.pledge(g.a, r['id'], 1250)['stakes'][0]['closing'] is False
     B.pledge(g.b, r['id'], 1250)
     B.pledge(g.c, r['id'], 1250)
-    monkeypatch.setattr(B, '_later', lambda fn: None)
+    monkeypatch.setattr(B, '_later', lambda *a: None)
     assert B.pledge(g.d, r['id'], 1250)['stakes'][0]['closing'] is True
 
 
@@ -619,11 +620,11 @@ def test_the_sheet_knows_what_is_paid_before_you(g):
 def test_backers_are_paid_after_the_founder_has_their_answer(g, monkeypatch):
     r = funded(g)
     waiting = []
-    monkeypatch.setattr(B, '_later', waiting.append)
+    monkeypatch.setattr(B, '_later', lambda *a: waiting.append(a))
     S.close(g.f)
     assert g.money[g.a] == 48_750 and r['status'] == 'funded'
-    for fn in waiting:
-        fn()
+    for name, *args in waiting:
+        after_reply._run(name, args)
     B.tick()
     assert r['status'] == 'ended' and g.money[g.a] == 50_000
 

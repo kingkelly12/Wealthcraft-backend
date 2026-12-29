@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from app import supabase
 from app.services.balance_service import BalanceService
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -187,17 +188,12 @@ def _clock_week(uid):
 
 def _has_progress(uid):
     """Anything worth keeping: weeks played, a job, a home or investments."""
-    if _clock_week(uid) > 1:
-        return True
-    for table, col, extra in (('jobs', 'user_id', ('is_current', True)), ('player_rentals', 'player_id', ('is_active', True)), ('user_assets', 'user_id', None),
-                              ('player_homes', 'player_id', ('is_active', True)),
-                              ('player_land', 'player_id', ('is_active', True))):
+    def any_in(table, col, extra):
         q = supabase.table(table).select('id').eq(col, uid)
-        if extra:
-            q = q.eq(*extra)
-        if q.limit(1).execute().data:
-            return True
-    return False
+        return bool((q.eq(*extra) if extra else q).limit(1).execute().data)
+    places = (('jobs', 'user_id', ('is_current', True)), ('player_rentals', 'player_id', ('is_active', True)), ('user_assets', 'user_id', None),
+              ('player_homes', 'player_id', ('is_active', True)), ('player_land', 'player_id', ('is_active', True)))
+    return any(parallel(lambda: _clock_week(uid) > 1, *[(lambda p=p: any_in(*p)) for p in places]))
 
 
 def _valid_uuid(value):
@@ -215,11 +211,10 @@ def avatars_for(user_ids):
     ids = list(dict.fromkeys(i for i in (_valid_uuid(x) for x in user_ids) if i))[:200]
     if not ids:   # nothing valid to ask for: Postgres would answer a malformed id with a 500
         return {}
-    lives = supabase.table('player_lives').select('user_id, avatar, start_age, background') \
-        .in_('user_id', ids).eq('is_current', True).execute().data or []
-    if not lives:
-        return {}
-    clocks = supabase.table('player_game_clock').select('user_id, week').in_('user_id', ids).execute().data or []
+    lives, clocks = parallel(
+        lambda: supabase.table('player_lives').select('user_id, avatar, start_age, background')
+        .in_('user_id', ids).eq('is_current', True).execute().data or [],
+        lambda: supabase.table('player_game_clock').select('user_id, week').in_('user_id', ids).execute().data or [])
     weeks = {str(c['user_id']): int(c['week']) for c in clocks}
     out = {}
     for l in lives:
@@ -263,13 +258,12 @@ def public_life(life, week=None):
 
 def state(user_id):
     uid = str(user_id)
-    life = current_life(uid)
-    past = supabase.table('player_lives').select('life_number, background, ending, summary, ended_at') \
-        .eq('user_id', uid).eq('is_current', False).order('life_number', desc=True).limit(20).execute().data or []
     from app.game import legacy
+    life, ended = parallel(lambda: current_life(uid), lambda: legacy.past_lives(uid))
+    past = ended[::-1][:20]      # the latest first
     # Every finished life counts, not just the 20 listed below: begin_life uses them all, so the
     # level shown here used to drop once you'd played more than 20 lives.
-    got = legacy.earned([r['summary'] for r in legacy.finished_lives(uid)])
+    got = legacy.earned([r['summary'] for r in legacy.finished(ended)])
     unlocked = legacy.unlocked_backgrounds(got)
     unlockables = []
     for k, b in UNLOCKABLE_BACKGROUNDS.items():

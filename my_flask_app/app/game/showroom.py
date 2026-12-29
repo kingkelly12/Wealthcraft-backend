@@ -89,6 +89,11 @@ def _life_number(uid):
     return int(res[0]['life_number']) if res else 1
 
 
+def _where(uid):
+    """(life, week)"""
+    return tuple(parallel(lambda: _life_number(uid), lambda: _clock(uid)))
+
+
 def _cash_needed(kind, entry):
     """Cash to buy it now: a home only needs the 20% down payment."""
     return entry['price'] * Decimal('0.2') if kind == 'home' else entry['price']
@@ -195,12 +200,16 @@ def mark_seen(uid, items):
 
 def _owned_keys(uid):
     owned = set()
-    for h in supabase.table('player_homes').select('home_id').eq('player_id', uid).eq('is_active', True).execute().data or []:
+    homes, assets, items = parallel(
+        lambda: supabase.table('player_homes').select('home_id').eq('player_id', uid).eq('is_active', True).execute().data or [],
+        lambda: supabase.table('user_assets').select('asset_id').eq('user_id', uid).execute().data or [],
+        lambda: supabase.table('player_liabilities').select('liability_id').eq('player_id', uid).eq('is_active', True).execute().data or [])
+    for h in homes:
         owned.add(('home', str(h['home_id'])))
-    for a in supabase.table('user_assets').select('asset_id').eq('user_id', uid).execute().data or []:
+    for a in assets:
         if a.get('asset_id'):
             owned.add(('business', str(a['asset_id'])))
-    for li in supabase.table('player_liabilities').select('liability_id').eq('player_id', uid).eq('is_active', True).execute().data or []:
+    for li in items:
         owned.add(('item', str(li['liability_id'])))
     return owned
 
@@ -234,9 +243,9 @@ def what_if(kind, entry, months):
             'detail': f'${float(lost):,.0f} of lost value plus ${float(running):,.0f} of running costs.'}
 
 
-def passed(uid, catalog, owned, limit=3):
-    """The items you scrolled past longest ago, with what they would have done since."""
-    life, week = _life_number(uid), _clock(uid)
+def passed(uid, catalog, owned, limit=3, at=None):
+    """The items you scrolled past longest ago, with what they would have done since. at: (life, week), when known."""
+    life, week = at or _where(uid)
     rows = supabase.table('showroom_seen').select('*').eq('user_id', uid).eq('life_number', life).execute().data or []
     out = []
     for r in sorted(rows, key=lambda r: int(r['first_seen_week'])):
@@ -259,10 +268,10 @@ def _window(week):
     return start, start + DEAL_WINDOW - 1
 
 
-def deals(uid, catalog=None, balance=None, income=None, today=None):
-    """This window's deals, made on first visit and then fixed until the window ends."""
+def deals(uid, catalog=None, balance=None, income=None, today=None, at=None):
+    """This window's deals, made on first visit and then fixed until the window ends. at: (life, week), when known."""
     catalog = catalog if catalog is not None else _catalog()
-    life, week = _life_number(uid), _clock(uid)
+    life, week = at or _where(uid)
     start, end = _window(week)
     rows = supabase.table('showroom_deals').select('*').eq('user_id', uid).eq('life_number', life).eq('window_start_week', start).execute().data or []
     if not rows:
@@ -373,12 +382,16 @@ def friends(uid, catalog, limit=6, now=None):
         return []
     since = ((now or datetime.now(timezone.utc)) - timedelta(days=FRIEND_DAYS)).isoformat()
     buys = []
-    for h in supabase.table('player_homes').select('player_id, home_id, purchased_at').in_('player_id', following).gte('purchased_at', since).execute().data or []:
+    homes, assets, items = parallel(
+        lambda: supabase.table('player_homes').select('player_id, home_id, purchased_at').in_('player_id', following).gte('purchased_at', since).execute().data or [],
+        lambda: supabase.table('user_assets').select('user_id, asset_id, created_at').in_('user_id', following).gte('created_at', since).execute().data or [],
+        lambda: supabase.table('player_liabilities').select('player_id, liability_id, purchase_date').in_('player_id', following).gte('purchase_date', since).execute().data or [])
+    for h in homes:
         buys.append((str(h['player_id']), 'home', str(h['home_id']), h['purchased_at']))
-    for a in supabase.table('user_assets').select('user_id, asset_id, created_at').in_('user_id', following).gte('created_at', since).execute().data or []:
+    for a in assets:
         if a.get('asset_id'):
             buys.append((str(a['user_id']), 'business', str(a['asset_id']), a['created_at']))
-    for li in supabase.table('player_liabilities').select('player_id, liability_id, purchase_date').in_('player_id', following).gte('purchase_date', since).execute().data or []:
+    for li in items:
         buys.append((str(li['player_id']), 'item', str(li['liability_id']), li['purchase_date']))
     buys = [b for b in buys if (b[1], b[2]) in catalog]
     buys.sort(key=lambda b: str(b[3]), reverse=True)
@@ -401,22 +414,22 @@ def friends(uid, catalog, limit=6, now=None):
 # --- Everything the feed needs -------------------------------------------------------------------------
 
 def state(uid):
-    catalog, balance, prof, owned, week = parallel(
+    catalog, balance, prof, owned, at = parallel(
         _catalog,
         lambda: BalanceService.get_current_balance(uid),
         lambda: supabase.table('profiles').select('monthly_income, net_worth').eq('user_id', uid).limit(1).execute().data,
         lambda: _owned_keys(uid),
-        lambda: _clock(uid),
+        lambda: _where(uid),
     )
     prof = prof[0] if prof else {}
     wish, deal, gone, pals = parallel(
         lambda: wishlist(uid, catalog, balance),
-        lambda: deals(uid, catalog, balance, prof.get('monthly_income') or 0),
-        lambda: passed(uid, catalog, owned),
+        lambda: deals(uid, catalog, balance, prof.get('monthly_income') or 0, at=at),
+        lambda: passed(uid, catalog, owned, at=at),
         lambda: friends(uid, catalog),
     )
     return {
-        'week': week,
+        'week': at[1],
         'balance': float(balance),
         'net_worth': float(prof.get('net_worth') or 0),
         'season': season(),

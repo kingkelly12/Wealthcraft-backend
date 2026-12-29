@@ -492,6 +492,10 @@ def _push(uids, title, body, related=None):
         pass
 
 
+def tell_friends_of_offer(uid, title, body):
+    _push(economy.friend_ids(uid), title, body, related=uid)
+
+
 def _parse_terms(data):
     """(amount, annual rate %, term months) or an error response."""
     try:
@@ -689,11 +693,9 @@ def post_p2p_offer(current_user_id: str):
             # On their profile, as before. Their friends get an alert they can act on (it opens the
             # Bank), instead of the generic "friend made a move" one.
             ExpoPushService.record_activity(supabase, current_user_id, 'post_p2p_offer', purpose, float(amount))
-            from app.utils.background_task import run_in_background
-            run_in_background(lambda: _push(
-                economy.friend_ids(current_user_id), f'🤝 {me} has an open loan offer',
-                f'${amount:,.0f} at {rate}% a year over {term} months. First friend to take it gets it.',
-                related=current_user_id))
+            from app.utils.after_reply import later
+            later('loan_offer', current_user_id, f'🤝 {me} has an open loan offer',
+                  f'${amount:,.0f} at {rate}% a year over {term} months. First friend to take it gets it.')
         return jsonify({'success': True, 'message': 'Loan offer posted.', 'loan_id': loan_id}), 201
     except Exception as e:
         return _err('OPERATION_FAILED', oops(e), 500)

@@ -5,6 +5,7 @@ Handles push token registration and notification management with JWT authenticat
 from flask import Blueprint, request, jsonify
 from pydantic import ValidationError, BaseModel, Field
 from app.utils.jwt_helper import require_auth
+from app.utils.ids import resolve_user_ids
 from app.services.push_notification_service import ExpoPushService
 from app.services import fcm
 from app import supabase
@@ -265,22 +266,6 @@ def mark_notification_read(current_user_id: str, notification_id: str):
             'error': 'OPERATION_FAILED',
             'message': oops(e)
         }), 500
-
-
-def resolve_user_ids(user_id: str) -> list:
-    """Resolve both Auth UID and Profile UUID"""
-    try:
-        res = supabase.table('profiles').select('id, user_id').eq('user_id', user_id).limit(1).execute()
-        if res.data:
-            p = res.data[0]
-            return list({str(p['user_id']), str(p['id'])})
-        res = supabase.table('profiles').select('id, user_id').eq('id', user_id).limit(1).execute()
-        if res.data:
-            p = res.data[0]
-            return list({str(p['user_id']), str(p['id'])})
-    except:
-        pass
-    return [user_id]
 
 
 @notification_bp.route('/', methods=['GET'])

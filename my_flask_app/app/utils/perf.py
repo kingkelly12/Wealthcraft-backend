@@ -161,6 +161,7 @@ def count_trips():
 
 _cache = {}
 _lock = threading.Lock()
+WAIT_FOR_LOAD = 15   # seconds
 _loading = {}   # name -> the lock held while that catalog is being loaded
 
 
@@ -227,9 +228,15 @@ def cached(name, loader, client=None, stale=0):
             else:
                 _refresh(name, loader, client, ttl, loading)
         return _cache.get(name, old)[2]
-    with loading:
+    # A refresh left behind by a request that has ended can stall (the server sleeps between requests): don't
+    # wait for it for ever.
+    got = loading.acquire(timeout=WAIT_FOR_LOAD)
+    try:
         hit = _fresh(name, client)   # loaded while this one waited
         return hit[2] if hit else _load(name, loader, client, ttl)
+    finally:
+        if got:
+            loading.release()
 
 
 def clear_cache(name=None):

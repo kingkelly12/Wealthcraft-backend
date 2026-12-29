@@ -222,10 +222,20 @@ def file(uid):
     S._save(row, state=s)
     emoji = E.SECTORS[row['sector']]['emoji']
     S._text(uid, f"{ICON} {row['name']} is going public. It takes {WEEKS} weeks. First, pick a bank in the Startup app.", week, push=True)
-    backers._later(lambda: backers._tell(
-        [p['user_id'] for p in _pledges(row['id'])], f"{ICON} {row['name']} plans to go public",
-        f"If it does, your stake in {emoji} {row['name']} turns into shares you can sell. You'd no longer get your money back first.", related=uid, company=row['id']))
+    backers._later('listing_planned', _named(row), emoji)
     return {'said': f"You've filed. {WEEKS} game weeks to go.", **S.view(uid)}
+
+
+def _named(row):
+    """All that telling people about a company needs of it."""
+    return {k: row[k] for k in ('id', 'name', 'founder_id')}
+
+
+def _tell_planned(row, emoji):
+    from app.game import backers
+    backers._tell([p['user_id'] for p in _pledges(row['id'])], f"{ICON} {row['name']} plans to go public",
+                  f"If it does, your stake in {emoji} {row['name']} turns into shares you can sell. You'd no longer get your money back first.",
+                  related=row['founder_id'], company=row['id'])
 
 
 def choose(uid, step, choice):
@@ -269,7 +279,7 @@ def call_off(uid):
         raise StartupError('NOT_FILED', "You aren't going public right now.", 404)
     _call_off(row['state'], S._clock_week(uid))
     S._save(row, state=row['state'])
-    backers._later(lambda: _tell_off(row))
+    backers._later('listing_off', _named(row))
     return {'said': f'Called off. You can try again in {AGAIN} game weeks.', **S.view(uid)}
 
 
@@ -390,7 +400,7 @@ def _go_public(uid, row, s, week, climate):
                lambda: S._text(uid, f"{ICON} {head} Your shares are worth {S.fmt(mine)}. A new boss runs it from here, and you can start "
                                     f"selling in {OPENS.days} days.", week, push=True),
                lambda: S._net_worth(uid),
-               lambda: backers._later(lambda: _tell_listed(row, shares, head))):
+               lambda: backers._later('listed', _named(row), shares, head)):
         try:
             fn()
         except Exception as e:

@@ -14,6 +14,7 @@ This consolidates 9+ separate API calls into 1, improving performance by 70%+
 """
 from flask import Blueprint, jsonify
 from app.utils.jwt_helper import require_auth
+from app.utils.ids import resolve_user_ids
 from app import supabase
 from app.utils.news import news as latest_news
 import logging
@@ -24,39 +25,6 @@ from app.utils.errors import oops
 logger = logging.getLogger(__name__)
 
 dashboard_bp = Blueprint('dashboard', __name__)
-
-
-def resolve_user_ids(user_id: str) -> list:
-    """
-    Given a user_id (could be Supabase Auth UID or Profile UUID),
-    return a list of both possible IDs so lookups work regardless of which
-    UUID was used when creating a given record.
-
-    Uses Supabase directly (not SQLAlchemy) to ensure this works in production
-    where the SQLAlchemy DB connection may not be active.
-    """
-    try:
-        # Try resolving by user_id (auth UID)
-        res = supabase.table('profiles').select('id, user_id').eq('user_id', user_id).limit(1).execute()
-        if res.data:
-            p = res.data[0]
-            ids = list({str(p['user_id']), str(p['id'])})
-            logger.debug(f"resolve_user_ids({user_id}) → {ids}")
-            return ids
-
-        # Try resolving by profile id (profile UUID)
-        res = supabase.table('profiles').select('id, user_id').eq('id', user_id).limit(1).execute()
-        if res.data:
-            p = res.data[0]
-            ids = list({str(p['user_id']), str(p['id'])})
-            logger.debug(f"resolve_user_ids({user_id}) via profile.id → {ids}")
-            return ids
-
-    except Exception as e:
-        logger.warning(f"resolve_user_ids failed for {user_id}: {e}")
-
-    # Fallback: use whatever was passed in
-    return [user_id]
 
 
 def _homes_value(uid):

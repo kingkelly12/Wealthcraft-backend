@@ -23,12 +23,11 @@ No push of its own: the game promises at most one push a day, and the week-ready
 brings players back. The question waits on the Life tab.
 """
 import logging
-import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
 from app import supabase
 from app.game.daily_bank import BANK, schedule_length
-from app.utils.background_task import run_in_background
+from app.utils.after_reply import later
 from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
@@ -193,15 +192,6 @@ def _save_and_pay(uid, day, q, choice, correct, earned):
             logger.warning('Daily question answer for %s failed, trying again: %s', uid, e)
 
 
-def _update_net_worth(uid):
-    """The saved net worth (the leaderboard's). The app adds up its own from the balance, so nobody waits for this."""
-    try:
-        from app.services.profile_service import ProfileService
-        ProfileService.recalculate_net_worth(uuid.UUID(uid))
-    except Exception as e:      # the leaderboard catches up with the next change
-        logger.warning('Net worth of %s not updated after the daily question: %s', uid, e)
-
-
 def answer(uid, question_id, choice, now=None, tz=NAIROBI):
     uid = str(uid)
     day = today(now, tz)
@@ -219,7 +209,8 @@ def answer(uid, question_id, choice, now=None, tz=NAIROBI):
     correct = choice == q['answer']
     _save_and_pay(uid, day, q, choice, correct, _reward(before_rows, day, correct)['total'])
 
-    run_in_background(_update_net_worth, uid)
+    # The saved net worth (the leaderboard's). The app adds up its own from the balance, so nobody waits for this.
+    later('net_worth', uid)
 
     # Everything but how the others did is already known: no need to read it back.
     return _view(day, tz, {'question_id': q['id'], 'choice': choice, 'correct': correct},

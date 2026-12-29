@@ -7,6 +7,7 @@ from app.services.push_notification_service import ExpoPushService
 from app.utils.mission_constraints import earlier_runs, emotion_sanity_delta, life_started_at, story_event_due
 from app.game.mission_decisions import DecisionError, apply_decision, deadline
 from app.utils.db import fetch_one
+from app.utils.perf import cached, parallel
 from app.utils.errors import oops
 
 mission_bp = Blueprint('mission', __name__)
@@ -19,11 +20,23 @@ def get_mission_status(current_user_id: str):
     Lightweight endpoint to check mission status without heavy joins.
     """
     try:
-        # 1. Check for active mission
-        active_response = supabase.table('player_mission_progress').select(
-            'id, mission_id, current_month, integrated_missions!mission_id(name, duration_months)'
-        ).eq('player_id', current_user_id).eq('is_active', True).execute()
-        
+        def completed():
+            life_start = life_started_at(current_user_id)   # missions done in a past life can be played again
+            done = supabase.table('mission_completion_results').select('id', count='exact').eq('player_id', current_user_id).eq('completed', True)
+            return (done.gte('completed_at', life_start) if life_start else done).execute().count or 0
+
+        # The active mission, how many there are and you've done (for "available"), and the latest two.
+        active_response, all_missions_count, completed_count, recent_history = parallel(
+            lambda: supabase.table('player_mission_progress').select(
+                'id, mission_id, current_month, integrated_missions!mission_id(name, duration_months)'
+            ).eq('player_id', current_user_id).eq('is_active', True).execute(),
+            lambda: cached('missions_count', lambda: supabase.table('integrated_missions').select('id', count='exact').execute().count or 0,
+                           client=supabase),
+            completed,
+            lambda: supabase.table('mission_completion_results').select(
+                'id, completed_at, success_percentage, integrated_missions!mission_id(name)'
+            ).eq('player_id', current_user_id).order('completed_at', desc=True).limit(2).execute().data or [])
+
         has_active = bool(active_response.data)
         active_summary = None
         if has_active:
@@ -34,18 +47,6 @@ def get_mission_status(current_user_id: str):
                 'name': progress['integrated_missions']['name'],
                 'progress_text': f"Month {progress['current_month']}/{progress['integrated_missions']['duration_months']}"
             }
-
-        # 2. Get counts for available and history
-        # (Available missions count - we need to know how many missions exist vs completed)
-        all_missions_count = supabase.table('integrated_missions').select('id', count='exact').execute().count or 0
-        life_start = life_started_at(current_user_id)   # missions done in a past life can be played again
-        done = supabase.table('mission_completion_results').select('id', count='exact').eq('player_id', current_user_id).eq('completed', True)
-        completed_count = (done.gte('completed_at', life_start) if life_start else done).execute().count or 0
-        
-        # 3. Get recent history summary (minimal)
-        recent_history = supabase.table('mission_completion_results').select(
-            'id, completed_at, success_percentage, integrated_missions!mission_id(name)'
-        ).eq('player_id', current_user_id).order('completed_at', desc=True).limit(2).execute().data or []
 
         return jsonify({
             'success': True,

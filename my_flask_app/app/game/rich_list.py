@@ -13,6 +13,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from app import supabase
+from app.utils.perf import parallel
 
 logger = logging.getLogger(__name__)
 
@@ -302,18 +303,25 @@ def _announce(number, lists, prev_entries, since):
 
 # --- reading it ---------------------------------------------------------------------------------------
 
-def _display(entries):
-    """Entries with name, photo and avatar (hidden for anonymous ones)."""
-    ids = [e['user_id'] for e in entries]
-    profs = {}
-    for batch in _batches(ids):
-        for p in supabase.table('profiles').select('user_id, username, profile_picture_url').in_('user_id', batch).execute().data or []:
-            profs[str(p['user_id'])] = p
-    try:
-        from app.game.life import avatars_for
-        avatars = avatars_for(ids)
-    except Exception:
-        avatars = {}
+def _people(entries):
+    """(profiles, avatars) of everyone in these entries, by id."""
+    ids = list(dict.fromkeys(str(e['user_id']) for e in entries))
+
+    def looks():
+        try:
+            from app.game.life import avatars_for
+            return avatars_for(ids)
+        except Exception:
+            return {}
+    avatars, *batches = parallel(looks, *[
+        (lambda b=b: supabase.table('profiles').select('user_id, username, profile_picture_url').in_('user_id', b).execute().data or [])
+        for b in _batches(ids)])
+    return {str(p['user_id']): p for rows in batches for p in rows}, avatars
+
+
+def _display(entries, people=None):
+    """Entries with name, photo and avatar (hidden for anonymous ones). people: from _people, when already read."""
+    profs, avatars = people or _people(entries)
     out = []
     for e in sorted(entries, key=lambda e: e['rank']):
         p = profs.get(str(e['user_id']), {})
@@ -334,8 +342,9 @@ def _display(entries):
 def _rung(nw):
     """The next goal on the live ranking: your place, and what passes the next 10 players. None if nobody's ahead."""
     try:
-        ahead = supabase.table('profiles').select('id', count='exact', head=True).gt('net_worth', nw).execute().count or 0   # the count only
-        nxt = supabase.table('profiles').select('net_worth').gt('net_worth', nw).order('net_worth').limit(10).execute().data or []
+        ahead, nxt = parallel(
+            lambda: supabase.table('profiles').select('id', count='exact', head=True).gt('net_worth', nw).execute().count or 0,   # the count only
+            lambda: supabase.table('profiles').select('net_worth').gt('net_worth', nw).order('net_worth').limit(10).execute().data or [])
     except Exception as e:
         logger.warning(f'Live rank for the Rich List failed: {e}')
         return None
@@ -351,9 +360,10 @@ def _rung(nw):
             'text': f"You're #{ahead + 1:,} on the live ranking. {fmt(max(1, target - nw))} more passes {n} player{'' if n == 1 else 's'}."}
 
 
-def _founders_hook(uid, entries):
-    """Founders to watch has no money bar: the one list a player can reach by starting a company. None if you're on it."""
-    from app.game import startup, startup_engine as E
+def _founders_hook(uid, entries, running):
+    """Founders to watch has no money bar: the one list a player can reach by starting a company. None if you're on it.
+    running: their company, as (row or None,), or None if it couldn't be read."""
+    from app.game import startup_engine as E
     on = [e for e in entries if e['list'] == 'founders']
     if any(str(e['user_id']) == str(uid) for e in on):
         return None
@@ -361,11 +371,9 @@ def _founders_hook(uid, entries):
     open_ = max(0, size - len(on))
     cutoff = min((float(e['value']) for e in on), default=0.0) if open_ == 0 else 0.0
     places = f"{open_} open place{'' if open_ == 1 else 's'}"
-    try:
-        row = startup.current(uid)
-    except Exception as e:      # unknown: say nothing rather than tell a founder to start a company
-        logger.warning(f'Startup lookup for the Founders to watch card ({uid}) failed: {e}')
+    if running is None:         # unknown: say nothing rather than tell a founder to start a company
         return None
+    row = running[0]
     if not row:
         text = (f"Founders to watch has {places}. Start a company and raise a round to get on it." if open_
                 else f"Founders to watch starts at a {fmt(cutoff)} valuation. Start a company to get on it.")
@@ -387,13 +395,27 @@ def _age(uid):
         return None
 
 
-def _your_place(uid, issue, entries):
-    out = _place(uid, issue, entries)
-    out['founders'] = _founders_hook(uid, entries)
-    return out
+def _worth(uid):
+    p = supabase.table('profiles').select('net_worth').eq('user_id', str(uid)).limit(1).execute().data
+    return float((p[0] if p else {}).get('net_worth') or 0)
 
 
-def _place(uid, issue, entries):
+def _running(uid):
+    """Their company, as (row or None,), or None if it couldn't be read."""
+    try:
+        from app.game import startup
+        return (startup.current(uid),)
+    except Exception as e:
+        logger.warning(f'Startup lookup for the Founders to watch card ({uid}) failed: {e}')
+        return None
+
+
+def _next_goal(uid, nw):
+    """(age, the next goal on the live ranking), which only a player far from $1M is shown."""
+    return (None, None) if nw >= UNDER30_MIN else parallel(lambda: _age(uid), lambda: _rung(nw))
+
+
+def _place(uid, issue, entries, prefs, nw, goal_info):
     mine = [e for e in entries if str(e['user_id']) == str(uid)]
     if mine:
         order = ('billionaires', 'rich', 'under30', 'founders')
@@ -402,11 +424,9 @@ def _place(uid, issue, entries):
         change = None if prev is None else prev - e['rank']
         if e.get('anonymous'):
             return {'kind': 'anonymous', 'text': f"You're listed as Anonymous (#{e['rank']} on {LISTS[e['list']]['title']})", 'rank': e['rank'], 'list': e['list'], 'change': change}
-        shared = _prefs(uid).get('shared_issue') == issue.get('number')
+        shared = prefs.get('shared_issue') == issue.get('number')
         return {'kind': 'listed', 'text': f"You're #{e['rank']} on {LISTS[e['list']]['title']} No. {issue['number']}", 'rank': e['rank'],
                 'list': e['list'], 'list_title': LISTS[e['list']]['title'], 'change': change, 'can_share': not shared and 'id' in issue}
-    p = supabase.table('profiles').select('net_worth').eq('user_id', str(uid)).limit(1).execute().data
-    nw = float((p[0] if p else {}).get('net_worth') or 0)
     if nw >= RICH_MIN:
         return {'kind': 'close', 'text': f"You're worth {fmt(nw)}. Play {MIN_WEEKS_PLAYED} weeks before the next issue to be on it",
                 'net_worth': nw, 'target': RICH_MIN, 'progress': 1.0}
@@ -414,10 +434,9 @@ def _place(uid, issue, entries):
         return {'kind': 'close', 'text': f"You're {fmt(RICH_MIN - nw)} away from The Rich List", 'net_worth': nw, 'target': RICH_MIN,
                 'progress': min(1.0, nw / RICH_MIN)}
     # Far from $1M: the long goal fits your age, and the bar shows a goal you can reach soon (the next 10 players).
-    age = _age(uid)
+    age, rung = goal_info
     goal = (f"30 under 30 starts at $1M. You're at {fmt(max(0, nw))}." if age is None or age < 30
             else f"The Rich List starts at $10M. You're at {fmt(max(0, nw))}.")
-    rung = _rung(nw)
     if not rung:
         target = UNDER30_MIN if age is None or age < 30 else RICH_MIN
         return {'kind': 'far', 'text': goal, 'net_worth': nw, 'target': target, 'progress': max(0.0, min(1.0, nw / target))}
@@ -432,23 +451,25 @@ def _prefs(uid):
 
 def view(uid):
     """The Worth tab: the cover, your place, the side lists and who on the live ranking is in this issue."""
-    issue = latest_issue()
-    prefs = _prefs(uid)
+    issue, prefs, nw, running = parallel(latest_issue, lambda: _prefs(uid), lambda: _worth(uid), lambda: _running(uid))
+    entries, goal_info = parallel(
+        lambda: (supabase.table('rich_list_entries').select('*').eq('issue_id', issue['id']).execute().data or []) if issue else [],
+        lambda: _next_goal(uid, nw))
+    me = {**_place(uid, issue or {'number': 1}, entries, prefs, nw, goal_info), 'founders': _founders_hook(uid, entries, running)}
     if not issue:
         return {'issue': None, 'anonymous': bool(prefs.get('anonymous')), 'lists': [{'key': k, **v} for k, v in LISTS.items()],
-                'me': _your_place(uid, {'number': 1}, []), 'listed_ids': [], 'reveal': False}
-    entries = supabase.table('rich_list_entries').select('*').eq('issue_id', issue['id']).execute().data or []
+                'me': me, 'listed_ids': [], 'reveal': False}
     by = {k: [e for e in entries if e['list'] == k] for k in LISTS}
-    cover = _display(sorted(by['rich'], key=lambda e: e['rank'])[:3])
-    side = []
-    for k in ('under30', 'founders', 'billionaires'):
-        top = sorted(by[k], key=lambda e: e['rank'])[:1]
-        side.append({'key': k, **LISTS[k], 'count': len(by[k]), 'top': (_display(top) or [None])[0]})
+    first = {k: sorted(by[k], key=lambda e: e['rank'])[:3 if k == 'rich' else 1] for k in LISTS}
+    people = _people([e for top in first.values() for e in top])
+    cover = _display(first['rich'], people)
+    side = [{'key': k, **LISTS[k], 'count': len(by[k]), 'top': (_display(first[k], people) or [None])[0]}
+            for k in ('under30', 'founders', 'billionaires')]
     days = max(0, (_parse(issue['next_at']) - _now()).days + (1 if (_parse(issue['next_at']) - _now()).seconds else 0))
     return {
         'issue': {'number': issue['number'], 'title': issue['title'], 'published_at': issue['published_at'], 'next_at': issue['next_at'],
                   'days_to_next': days, 'size': len(by['rich'])},
-        'cover': cover, 'side': side, 'me': _your_place(uid, issue, entries),
+        'cover': cover, 'side': side, 'me': me,
         'listed_ids': sorted({str(e['user_id']) for e in entries if not e.get('anonymous')}),
         'reveal': prefs.get('seen_issue') != issue['number'], 'anonymous': bool(prefs.get('anonymous')),
         'lists': [{'key': k, **v} for k, v in LISTS.items()],
@@ -473,9 +494,10 @@ def list_view(uid, key):
         return {'issue': None, 'list': {'key': key, **LISTS[key]}, 'entries': [], 'anonymous': bool(_prefs(uid).get('anonymous')),
                 'you_run_startup': _runs_startup(uid), 'you': None}
     entries = supabase.table('rich_list_entries').select('*').eq('issue_id', issue['id']).eq('list', key).execute().data or []
+    shown, prefs, runs = parallel(lambda: _display(entries), lambda: _prefs(uid), lambda: _runs_startup(uid))
     return {'issue': {'number': issue['number'], 'title': issue['title'], 'published_at': issue['published_at'], 'next_at': issue['next_at']},
-            'list': {'key': key, **LISTS[key]}, 'entries': _display(entries), 'anonymous': bool(_prefs(uid).get('anonymous')),
-            'you_run_startup': _runs_startup(uid), 'you': _you_in(uid, entries)}
+            'list': {'key': key, **LISTS[key]}, 'entries': shown, 'anonymous': bool(prefs.get('anonymous')),
+            'you_run_startup': runs, 'you': _you_in(uid, entries)}
 
 
 def _save_prefs(uid, **fields):

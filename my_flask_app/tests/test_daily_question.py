@@ -137,7 +137,7 @@ def test_streaks():
 
 @pytest.fixture
 def env(fake_supabase, balance, monkeypatch):
-    monkeypatch.setattr(dq, 'run_in_background', lambda fn, *a: fn(*a))     # done before the test looks
+    monkeypatch.setattr(dq, 'later', lambda *a: None)
     def stats(fake, p_day):
         day = [r for r in fake.rows('daily_question_answers') if r['day'] == p_day]
         picks = Counter(str(r['choice']) for r in day)
@@ -254,14 +254,14 @@ def test_stats_failing_does_not_break_the_screen(env, user_id):
 def test_an_answer_makes_three_trips_and_leaves_net_worth_for_later(env, user_id, monkeypatch):
     """Check, save, how the others did. Net worth is worked out after the reply, once the reward is in."""
     later = []
-    monkeypatch.setattr(dq, 'run_in_background', lambda fn, *a: later.append((fn, a, len(env.rows('daily_question_answers')))))
+    monkeypatch.setattr(dq, 'later', lambda name, *a: later.append((name, a, len(env.rows('daily_question_answers')))))
     reads = []
     for name in ('_mine', '_days', 'stats'):
         real = getattr(dq, name)
         monkeypatch.setattr(dq, name, lambda *a, _real=real, _name=name: reads.append(_name) or _real(*a))
     out = dq.answer(user_id, dq.question_for(DAY)['id'], right(), at(DAY))
     assert reads == ['_days', 'stats']
-    assert later == [(dq._update_net_worth, (user_id,), 1)]
+    assert later == [('net_worth', (user_id,), 1)]
     assert out['earned']['total'] == 100 and out == dq.state(user_id, at(DAY))     # the same as opening the screen again
 
 

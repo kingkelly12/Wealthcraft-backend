@@ -13,7 +13,7 @@ REAL = E.first_day
 @pytest.fixture
 def p(g, monkeypatch):  # noqa: F811
     """A company with two backers that could file today."""
-    monkeypatch.setattr(S, 'climate', lambda uid, week: g.climate)
+    monkeypatch.setattr(S, 'climate', lambda uid, week, life=None: g.climate)
     monkeypatch.setattr(E, 'first_day', lambda rng, picks, let_down=False: g.day)
     g.climate, g.day = 'normal', .20
     g.company(g.f)

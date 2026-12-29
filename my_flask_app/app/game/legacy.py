@@ -69,10 +69,19 @@ def keys_for(uid, got=()) -> list:
     return [k for k in ACHIEVEMENT_KEYS if k != 'dream_life' or k in got or dreams.variant(uid) != 'control']
 
 
-def finished_lives(uid) -> list:
-    rows = supabase.table('player_lives').select('life_number, background, ending, summary, ended_at') \
+def past_lives(uid) -> list:
+    """Every life that has ended, the first one first."""
+    return supabase.table('player_lives').select('life_number, background, ending, summary, ended_at') \
         .eq('user_id', str(uid)).eq('is_current', False).order('life_number').execute().data or []
-    return [r for r in rows if r.get('summary')]
+
+
+def finished(lives) -> list:
+    """The ended lives that count: the ones with a summary."""
+    return [r for r in lives if r.get('summary')]
+
+
+def finished_lives(uid) -> list:
+    return finished(past_lives(uid))
 
 
 def _full_life(s) -> bool:

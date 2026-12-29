@@ -16,6 +16,7 @@ from jobs.inactive_users_monitor import run_inactive_users_monitor
 from jobs.week_ready_nudge import run_week_ready_nudge
 from jobs.cast_pushes import run_cast_pushes
 from jobs.tester_quiz import run_tester_quiz
+from app.utils import after_reply
 from app.utils.errors import oops
 
 cron_bp = Blueprint('cron', __name__)
@@ -39,6 +40,7 @@ def require_cron_secret(f):
         if not hmac.compare_digest(token.encode(), cron_secret.encode()):
             return jsonify({'success': False, 'error': 'Invalid cron secret'}), 401
 
+        after_reply.nobody_waits()
         return f(*args, **kwargs)
     return decorated
 
@@ -181,11 +183,29 @@ def cron_health():
     }), 200
 
 
+@cron_bp.route('/after-reply/', methods=['POST'], strict_slashes=False)
+@require_cron_secret
+def cron_after_reply():
+    """Work saved for after a reply (app/utils/after_reply.py). The database calls this whenever a note is saved."""
+    try:
+        return jsonify({'success': True, 'data': {'done': after_reply.run_waiting()}}), 200
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception('After-reply work failed')
+        return jsonify({'success': False, 'error': oops(e)}), 500
+
+
 @cron_bp.route('/cast-pushes/', methods=['POST'], strict_slashes=False)
 @require_cron_secret
 def cron_cast_pushes():
     """Unread texts from the cast, an hour after they were written, backer rounds whose time is up
-    (app/game/backers.py), and the day's price for listed startups (app/game/listing.py). Schedule: */15 * * * *"""
+    (app/game/backers.py), the day's price for listed startups (app/game/listing.py), and after-reply work whose call got lost
+    (app/utils/after_reply.py). Schedule: */15 * * * *"""
+    try:
+        after_reply.tidy()
+    except Exception as e:      # (or the table isn't there yet)
+        import logging
+        logging.getLogger(__name__).warning(f"After-reply work not checked: {e}")
     try:
         from app.game import backers
         backers.tick()

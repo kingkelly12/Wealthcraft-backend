@@ -15,6 +15,7 @@ one-time notice that paid roles have ended; acknowledging it clears the role.
 from datetime import date, datetime, timedelta, timezone
 
 from app import supabase
+from app.utils.perf import parallel
 
 NAIROBI = timezone(timedelta(hours=3))
 FIRST_WEEK = date(2026, 12, 7)          # a Monday: challenge 1 opens; one more each Monday
@@ -122,13 +123,13 @@ def save_profile(uid, body):
 
 def contributions(uid):
     uid = str(uid)
-    sent = supabase.table('tester_feedback').select('challenge').eq('user_id', uid).execute().data or []
-    weeks = (supabase.table('player_weeks').select('completed_at').eq('user_id', uid)
-             .eq('status', 'completed').execute().data or [])
+    from app.game import money_quiz
+    sent, weeks, quiz = parallel(
+        lambda: supabase.table('tester_feedback').select('challenge').eq('user_id', uid).execute().data or [],
+        lambda: supabase.table('player_weeks').select('completed_at').eq('user_id', uid).eq('status', 'completed').execute().data or [],
+        lambda: money_quiz.attempts(uid))
     days = {datetime.fromisoformat(str(w['completed_at']).replace('Z', '+00:00')).astimezone(NAIROBI).date()
             for w in weeks if w.get('completed_at')}
-    from app.game import money_quiz
-    quiz = money_quiz.attempts(uid)
     return {
         'feedback_sent': len(sent),
         'challenges_done': sorted({r['challenge'] for r in sent if r.get('challenge')}),
@@ -142,7 +143,7 @@ def contributions(uid):
 
 def state(uid, now=None):
     now = _now(now)
-    mine = contributions(uid)
+    mine, me = parallel(lambda: contributions(uid), lambda: profile(uid))
     done = set(mine['challenges_done'])
     challenges, current = [], None
     for i, c in enumerate(CHALLENGES):
@@ -150,7 +151,6 @@ def state(uid, now=None):
         if start <= now:
             current = c['id']
         challenges.append({**c, 'week': i + 1, 'opens_at': start.isoformat(), 'open': start <= now, 'done': c['id'] in done})
-    me = profile(uid)
     return {
         # For app versions from before the volunteer change (December 2026), which read these: `open`
         # false hides their hiring card, and the empty fields stop them crashing. Remove once every

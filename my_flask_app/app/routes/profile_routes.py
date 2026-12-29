@@ -5,6 +5,7 @@ from app.services.profile_service import ProfileService
 from app.schemas.profile_schema import ProfileCreate, ProfileUpdate, ProfileResponse
 from app.routes.rental_routes import get_current_rental_internal
 from app.utils.perf import parallel
+from app.utils.ids import resolve_user_ids
 from app.utils.photos import allowed_profile_photo
 from app import supabase
 from app.utils.news import news
@@ -13,28 +14,6 @@ import logging
 from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
-
-def resolve_user_ids(user_id):
-    """
-    Given a user_id (could be Auth UID or Profile ID),
-    return a list of both possible IDs to ensure robust matching across tables.
-    """
-    try:
-        uuid_obj = uuid.UUID(user_id)
-        # Try finding profile by user_id First
-        profile = ProfileService.get_profile_by_user_id(uuid_obj)
-        if profile:
-            return [str(profile.user_id), str(profile.id)]
-        
-        # If not found, try finding by profile ID
-        from app.models.profile import Profile
-        profile = Profile.query.filter_by(id=uuid_obj).first()
-        if profile:
-            return [str(profile.user_id), str(profile.id)]
-            
-        return [user_id]
-    except:
-        return [user_id]
 
 profile_bp = Blueprint('profile', __name__)
 

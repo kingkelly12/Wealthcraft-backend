@@ -215,13 +215,13 @@ def _current_jobs(uid):
     return supabase.table('jobs').select('id, kind').eq('user_id', str(uid)).eq('is_current', True).execute().data or []
 
 
-def _has_job(uid):
-    return any((j.get('kind') or 'job') != 'gig' for j in _current_jobs(uid))
+def _has_job(uid, jobs=None):
+    return any((j.get('kind') or 'job') != 'gig' for j in (_current_jobs(uid) if jobs is None else jobs))
 
 
-def _gig_count(uid):
+def _gig_count(uid, jobs=None):
     """Gigs held now. A startup is your side gig: you can't found one while you have gigs, or take one while you run it."""
-    return sum(1 for j in _current_jobs(uid) if j.get('kind') == 'gig')
+    return sum(1 for j in (_current_jobs(uid) if jobs is None else jobs) if j.get('kind') == 'gig')
 
 
 def runs_startup(uid):
@@ -278,9 +278,9 @@ def fmt(x):
 
 # --- the climate --------------------------------------------------------------------------------------
 
-def climate(uid, week):
+def climate(uid, week, life=None):
     """Hot / normal / winter for this player's game: drifts every 13 weeks; a stock crash brings winter, a bull run heat."""
-    life = _life_number(uid)
+    life = _life_number(uid) if life is None else life
     c = 'normal'
     for q in range(1, int(week) // 13 + 1):
         r = _rng(uid, life, q, 'climate').random()
@@ -300,10 +300,10 @@ def climate(uid, week):
     return c
 
 
-def hot_sector(uid, week):
+def hot_sector(uid, week, life=None):
     """One sector is in fashion each game year."""
     year = (int(week) - 1) // 52
-    return _rng(uid, _life_number(uid), year, 'hot_sector').choice(list(E.SECTORS))
+    return _rng(uid, _life_number(uid) if life is None else life, year, 'hot_sector').choice(list(E.SECTORS))
 
 
 CLIMATE_LINE = {'hot': '🔥 Investors are excited right now', 'normal': 'Investors are in a normal mood',
@@ -343,18 +343,18 @@ def _public_idea(i):
             'proven': bool(proven), 'history': proven[0] if proven else None}
 
 
-def founding_view(uid):
+def founding_view(uid, life=None):
     uid = str(uid)
-    f = _founder(uid)
-    life = _life_number(uid)
+    f, life, cash, jobs = parallel(lambda: _founder(uid), lambda: _life_number(uid) if life is None else life,
+                                   lambda: BalanceService.get_current_balance(uid), lambda: _current_jobs(uid))
     extra = min(MAX_EXPERIENCE, int(f.get('experience') or 0))
     n = int(f.get('founded') or 0)
     return {
         'sectors': [{'key': k, 'label': v['label'], 'emoji': v['emoji'], 'pitch': L.SECTOR_PITCH[k],
                      'ideas': [_public_idea(i) for i in _deal(uid, life, n, k, extra)]} for k, v in E.SECTORS.items()],
         'cofounders': _cofounders(uid, life, n),
-        'fee': FOUNDING_FEE, 'min_money': MIN_MONEY_IN, 'cash': float(BalanceService.get_current_balance(uid)),
-        'has_job': _has_job(uid), 'gigs': _gig_count(uid), 'experience': extra,
+        'fee': FOUNDING_FEE, 'min_money': MIN_MONEY_IN, 'cash': float(cash),
+        'has_job': _has_job(uid, jobs), 'gigs': _gig_count(uid, jobs), 'experience': extra,
         'stats': ["Most startups close within 2 years.", "Founders who talk to customers early do better.",
                   "A big exit can change your life."],
         'history': (f.get('history') or [])[-5:],
@@ -582,10 +582,11 @@ def view(uid, deck=None):
     """The Startup app screen: the company, or the founding screen's data. shares: what they hold in ones they took public."""
     from app.game import listing
     uid = str(uid)
-    row, shares = parallel(lambda: current(uid), lambda: listing.my_shares(uid, 'founder'))
+    row, shares, week, life = parallel(lambda: current(uid), lambda: listing.my_shares(uid, 'founder'),
+                                       lambda: _clock_week(uid), lambda: _life_number(uid))
     if not row:
-        last = last_outcome(uid)
-        return {'startup': None, 'founding': founding_view(uid), 'earnout': _earnout_view(uid), 'shares': shares,
+        last, founding, earnout = parallel(lambda: last_outcome(uid, life), lambda: founding_view(uid, life), lambda: _earnout_view(uid))
+        return {'startup': None, 'founding': founding, 'earnout': earnout, 'shares': shares,
                 'last': last and {'name': last['name'], 'sector': last['sector'], 'outcome': last.get('outcome'),
                                   'celebrate': (last.get('state') or {}).get('celebrate') or []}}
     s = row['state']
@@ -595,14 +596,14 @@ def view(uid, deck=None):
     gross, parts = E.burn_parts(s, team, power, plan['pace'], plan['price'])
     runway = E.runway_months(s, team, power, plan['pace'], plan['price'])
     progress, gate = E.stage_progress(s, power, plan['price'])
-    weeks = _last_weeks(row['id'])
+    weeks, cl, talks, backing, earnout = parallel(
+        lambda: _last_weeks(row['id']), lambda: climate(uid, week, life), lambda: _interview_view(uid, row, week, deck),
+        lambda: _backers_view(uid, row), lambda: _earnout_view(uid))
     last = weeks[-1] if weeks else None
     holders = row.get('holders') or []
     post = float(s.get('post') or 0)
     r, why_not = E.can_raise(s, row['mode'])
-    week = _clock_week(uid)
-    cl = climate(uid, week)
-    hot = hot_sector(uid, week)
+    hot = hot_sector(uid, week, life)
     closing = bool(s.get('closing'))
     if closing:
         r, why_not = None, "You agreed not to raise while the sale closes."
@@ -640,15 +641,15 @@ def view(uid, deck=None):
             'offers': [_offer_view(row, o) for o in row.get('offers') or []],
             'week': int(week), 'alerts': _alerts(row, week, plan)[1], 'runway_tone': _runway_tone(runway),
             'path': _path(s), 'goal': _goal(row, power, plan, (last or {}).get('signal') or None),
-            'road': _road(s), 'launch_weeks': _launch_weeks(row, power, plan), 'interview': _interview_view(uid, row, week, deck),
+            'road': _road(s), 'launch_weeks': _launch_weeks(row, power, plan), 'interview': talks,
             'crunch': _crunch_view(s, team), 'two_year': _two_year(s),
             'team_buyout': None if closing else (lambda p: p and {'price': p, 'you_get': round(founder_take(row, p)[0], 2)})(E.team_buyout_price(s)),
             'can_pivot': pivot_ok, 'pivots': int(s.get('pivots') or 0),
             'celebrate': s.get('celebrate') or [],
-            'backers': _backers_view(uid, row), 'listing': _listing_view(uid, row, cl, week),
+            'backers': backing, 'listing': _listing_view(uid, row, cl, week),
             'closing': _closing_view(row, s, week), 'default_alive': _alive_view(s, team, power, plan), 'big_customer': _big_view(s),
         },
-        'earnout': _earnout_view(uid), 'shares': shares,
+        'earnout': earnout, 'shares': shares,
     }
 
 
@@ -1428,7 +1429,7 @@ def _start_closing(uid, row, o, week, earnout=False):
         listing._call_off(s, week, 'sale')
     _save(row, state=s, offers=[])
     if stopped:
-        backers._later(lambda: listing._tell_off(row))
+        backers._later('listing_off', listing._named(row))
     _text(uid, L.DILIGENCE_START.format(buyer=o['buyer'][0].upper() + o['buyer'][1:], weeks=weeks), week, push=True)
     return {'said': f"Agreed. {o['buyer'][0].upper() + o['buyer'][1:]} starts due diligence: {weeks} weeks until it closes.", **view(uid)}
 
@@ -2307,8 +2308,7 @@ def _tell_backers(row):
     if not row['state'].get('backer_round') and not E.backer_holders(row.get('holders') or []):
         return
     from app.game import backers
-    ended = dict(row)                   # as it is now: the request goes on with `row`
-    backers._later(lambda: backers.company_ended(ended))        # in the background; backers.tick() pays any it misses
+    backers._later('company_ended', row)        # after the reply; backers.tick() pays any it misses
 
 
 def _drop_questions(uid):
@@ -2510,10 +2510,11 @@ def reset_for_new_life(uid):
         logger.warning(f'Earn-out reset for {uid} failed: {e}')
 
 
-def last_outcome(uid):
+def last_outcome(uid, life=None):
     """The last company of this life that was sold or shut down (a new life's closing isn't an ending to show)."""
+    life = _life_number(uid) if life is None else life
     rows = supabase.table('startups').select('*').eq('founder_id', str(uid)).neq('status', 'running') \
-        .eq('life_number', _life_number(uid)).order('created_at', desc=True).limit(1).execute().data
+        .eq('life_number', life).order('created_at', desc=True).limit(1).execute().data
     row = rows[0] if rows else None
     return row if row and (row.get('outcome') or {}).get('kind') != 'new_life' else None
 

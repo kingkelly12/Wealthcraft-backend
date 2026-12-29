@@ -4,6 +4,7 @@ from app.services.liability_service import LiabilityService
 from app.services.balance_service import BalanceService
 from app.services.mentor_service import MentorService
 from app.utils.jwt_helper import require_auth
+from app.utils.ids import resolve_user_ids
 from app.schemas.liability_schema import LiabilityPurchaseRequest, LiabilityPurchaseResponse, LiabilitySellResponse
 import uuid
 from datetime import datetime, timezone
@@ -11,51 +12,31 @@ from decimal import Decimal
 from app.services.push_notification_service import ExpoPushService
 from app import supabase
 from app.utils.news import news
+from app.utils.perf import cached, parallel
 from app.utils.mission_constraints import enforce_mission_constraints
 from app.services.profile_service import ProfileService
 import logging
 
 logger = logging.getLogger(__name__)
 
-def resolve_user_ids(user_id):
-    """
-    Given a user_id (could be Auth UID or Profile ID),
-    return a list of both possible IDs to ensure robust matching across tables.
-    """
-    try:
-        uuid_obj = uuid.UUID(user_id)
-        # Try finding profile by user_id First
-        profile = ProfileService.get_profile_by_user_id(uuid_obj)
-        if profile:
-            return [str(profile.user_id), str(profile.id)]
-        
-        # If not found, try finding by profile ID
-        from app.models.profile import Profile
-        profile = Profile.query.filter_by(id=uuid_obj).first()
-        if profile:
-            return [str(profile.user_id), str(profile.id)]
-            
-        return [user_id]
-    except:
-        return [user_id]
-
-
 from app.game import economy
 from app.utils.errors import oops
 
 liability_bp = Blueprint('liability', __name__)
 
+def _items_for_sale():
+    """The items to browse, the same for everyone (kept for a few minutes). Buying one reads its price again."""
+    return cached('liability_items', lambda: supabase.table('liability_items').select('*').execute().data or [], client=supabase)
+
+
 def get_active_liabilities_internal(user_id):
     """Internal function to fetch active liabilities (luxury + loans)"""
     try:
         user_ids = resolve_user_ids(user_id)
-        # 1. Fetch luxury items
-        luxury_res = supabase.table('player_liabilities').select('*, liability_items(*)').in_('player_id', user_ids).eq('is_active', True).execute()
-        luxury_items = luxury_res.data or []
-        
-        # 2. Fetch loans
-        loans_res = supabase.table('liabilities').select('*').in_('user_id', user_ids).execute()
-        loans = loans_res.data or []
+        # 1. Fetch luxury items and loans
+        luxury_items, loans = parallel(
+            lambda: supabase.table('player_liabilities').select('*, liability_items(*)').in_('player_id', user_ids).eq('is_active', True).execute().data or [],
+            lambda: supabase.table('liabilities').select('*').in_('user_id', user_ids).execute().data or [])
         
         # 3. Normalize luxury items
         normalized_luxury = []
@@ -286,21 +267,13 @@ def get_luxury_overview(current_user_id: str):
     Returns both available luxury items and user's current luxury assets.
     """
     try:
-        user_ids = resolve_user_ids(current_user_id)
-        
-        # 1. Fetch available items
-        available_res = supabase.table('liability_items').select('*').execute()
-        available_items = [{**i, 'economics': economy.item_economics(i)} for i in (available_res.data or [])]
-        
-        # 2. Fetch active items (using internal helper)
-        all_active = get_active_liabilities_internal(current_user_id)
+        catalog, all_active, balance, news_res = parallel(
+            _items_for_sale,
+            lambda: get_active_liabilities_internal(current_user_id),
+            lambda: BalanceService.get_current_balance(current_user_id),
+            lambda: news('lifestyle'))
+        available_items = [{**i, 'economics': economy.item_economics(i)} for i in catalog]
         active_luxury = [li for li in all_active if li.get('category') == 'luxury']
-        
-        # 3. Get balance (already imported or using Service)
-        balance = BalanceService.get_current_balance(current_user_id)
-        
-        # 4. Lifestyle News (AI)
-        news_res = news('lifestyle')
         
         return jsonify({
             'success': True,
@@ -325,9 +298,7 @@ def get_luxury_overview(current_user_id: str):
 def get_luxury_items():
     """Get available luxury items"""
     try:
-        # Query luxury items from liability_items table
-        response = supabase.table('liability_items').select('*').execute()
-        return jsonify({'success': True, 'data': response.data}), 200
+        return jsonify({'success': True, 'data': _items_for_sale()}), 200
     except Exception as e:
          return jsonify({'success': False, 'error': oops(e)}), 500
 

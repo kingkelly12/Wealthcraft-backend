@@ -145,9 +145,9 @@ def _tell(uids, title, body, raise_id=None, related=None, push=True, mine=False,
         logger.warning(f'Backer push failed: {e}')
 
 
-def _later(fn):
-    from app.utils.background_task import run_in_background
-    run_in_background(fn)
+def _later(name, *args):
+    from app.utils.after_reply import later
+    later(name, *args)
 
 
 # --- what the rest of the game asks ------------------------------------------------------------------
@@ -306,7 +306,7 @@ def open_round(uid, goal, pitch, public=True, ask=None):
             _unmark(uid, r['id'])
             raise
     _send_asks(r, ask)
-    _later(lambda: _announce(r, ask))
+    _later('round_opened', r, ask)
     return {'said': f"Your round is open for {ROUND_DAYS} days.", **S.view(uid)}
 
 
@@ -354,7 +354,7 @@ def cancel_round(uid):
     if not _claim(r):
         raise StartupError('BUSY', 'The round is closing right now. Take another look in a moment.', 409)
     _set_why(r, 'cancelled')
-    _later(lambda: _fail(r, 'cancelled'))       # (tick() finishes it if this stops halfway)
+    _later('round_failed', r, 'cancelled')       # (tick() finishes it if this stops halfway)
     return {'said': 'You called it off. Everyone gets their money back.', **S.view(uid)}
 
 
@@ -386,8 +386,8 @@ def _send_asks(r, ids):
     supabase.table('startup_asks').insert([{'raise_id': r['id'], 'startup_id': r['startup_id'], 'founder_id': me, 'user_id': u,
                                             'declined': False, 'created_at': _iso(_now())} for u in ids]).execute()
     who = _name(me)
-    _later(lambda: _tell(ids, f'{emoji} {who} asked you to back {name}',
-                         f"The goal is ${float(r['goal']):,.0f}. Take a look and decide. It's fine to say no.", r['id'], related=me))
+    _later('backers_tell', ids, f'{emoji} {who} asked you to back {name}',
+           f"The goal is ${float(r['goal']):,.0f}. Take a look and decide. It's fine to say no.", r['id'], me)
 
 
 def ask_friends(uid, ids):
@@ -557,19 +557,21 @@ def pledge(uid, raise_id, amount):
         raise StartupError('OVER_LIMIT', f'You can put in up to ${most:,.0f} here.')
     raised = float(_rpc('startup_pledge', {'p_raise': r['id'], 'p_user': uid, 'p_amount': amount, 'p_max': here + most}) or 0)
     full = raised >= float(r['goal'])
-
-    def after():                        # nobody waits for this, and tick() finishes a full round if it stops halfway
-        try:
-            S._net_worth(uid)
-            if first:
-                _new_backer(r, uid, amount, raised)
-        finally:
-            if full:
-                finish(_one('startup_raises', r['id']))
-    _later(after)
+    _later('round_pledged', r, uid, amount, raised, first, full)
     name = _company(r)[0]
     return {'said': f"You're in. {name}'s round is full!" if full else
             f"${amount:,.0f} is set aside for {name}. You get it back if the round falls short.", **market(uid)}
+
+
+def _after_pledge(r, uid, amount, raised, first, full):
+    """Nobody waits for this, and tick() finishes a full round if it stops halfway."""
+    try:
+        S._net_worth(uid)
+        if first:
+            _new_backer(r, uid, amount, raised)
+    finally:
+        if full:
+            finish(_one('startup_raises', r['id']))
 
 
 def _new_backer(r, uid, amount, raised):
@@ -599,7 +601,7 @@ def take_back(uid, raise_id):
     if not _rpc('startup_pledge_settle', {'p_pledge': p['id'], 'p_from': 'held', 'p_to': 'withdrawn', 'p_amount': float(p['amount']),
                                           'p_reason': f"Taken back: {_company(r or {})[0]}"}):
         raise StartupError('ROUND_CLOSED', 'That round has just closed.', 409)
-    _later(lambda: S._net_worth(uid))
+    _later('net_worth', uid)
     return {'said': f"${float(p['amount']):,.0f} is back in your account.", **market(uid)}
 
 

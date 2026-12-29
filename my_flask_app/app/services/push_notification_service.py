@@ -314,48 +314,11 @@ class ExpoPushService:
         """Record the move on the player's own profile, then tell everyone following them (push + in-app
         feed) in the background. push=False puts it in their notifications screen only, with no alert. Most moves open the player's profile; a move that shows followers
         something they could do too (DISCOVER) opens the screen where they'd start it."""
-        from app.utils.background_task import run_in_background
-        from app.utils.perf import every_row
+        from app.utils.after_reply import later
 
         at = cls.record_activity(supabase_client, user_id, move_type, item_name, amount, profit)
 
-        def background_task():
-            try:
-                if cls._burst(supabase_client, user_id, move_type, item_name, at):
-                    return
-                profile_res = supabase_client.table('profiles').select('username').eq('user_id', user_id).limit(1).execute()
-                username = profile_res.data[0].get('username', 'A friend') if profile_res.data else 'A friend'
-
-                follower_ids = [f['follower_id'] for f in every_row(
-                    lambda: supabase_client.table('user_follows').select('follower_id').eq('following_id', user_id).order('id'))]
-                if not follower_ids:
-                    return
-
-                title, body = cls._follower_copy(move_type, username, item_name, amount, profit)
-                if cls._told_recently(supabase_client, user_id, title, body):
-                    return
-                kind, screen = cls.follower_destination(move_type, user_id, asset_id)
-
-                # The in-app feed is the history; the push is the alert (left off for quieter moves).
-                supabase_client.table('notifications').insert([{
-                    'user_id': fid, 'type': kind, 'title': title, 'message': body,
-                    'related_user_id': user_id, 'read': False, **({'asset_id': str(asset_id)} if asset_id else {}),
-                } for fid in follower_ids]).execute()
-
-                if not push:
-                    return
-                cls.send_notifications_to_users(
-                    supabase_client=supabase_client,
-                    user_notifications=[{
-                        'user_id': fid, 'title': title, 'body': body,
-                        'data': {'type': kind, 'student_id': user_id, 'screen': screen},
-                    } for fid in follower_ids],
-                    notification_type=kind,
-                )
-            except Exception as e:
-                logger.error(f"Failed to notify followers of move: {e}")
-
-        run_in_background(background_task)
+        later('tell_followers', user_id, move_type, item_name, amount, profit, asset_id, push, at)
 
     # Moves that show followers something they could do too: (notification type, the screen it opens).
     # The app's notifications list opens the same screen from the type (app/notifications/index.tsx).
@@ -503,3 +466,41 @@ class ExpoPushService:
                 return '💰 Friend Win', f'{username} sold {item_name} for a ${profit:,.2f} profit. Impressive moves.'
             return '📉 Friend Alert', f'{username} sold {item_name} at a loss. Will they bounce back?'
         return copy.get(move_type, ('💵 Financial Move', f'{username} made a financial move involving {item_name}.'))
+
+
+def tell_followers(user_id, move_type, item_name, amount, profit, asset_id, push, at):
+    """Everyone following this player hears about their move. at: when it was recorded, by the database's clock, or None."""
+    from app import supabase
+    from app.utils.perf import every_row
+    at = datetime.fromisoformat(at) if at else None
+    if ExpoPushService._burst(supabase, user_id, move_type, item_name, at):
+        return
+    profile_res = supabase.table('profiles').select('username').eq('user_id', user_id).limit(1).execute()
+    username = profile_res.data[0].get('username', 'A friend') if profile_res.data else 'A friend'
+
+    follower_ids = [f['follower_id'] for f in every_row(
+        lambda: supabase.table('user_follows').select('follower_id').eq('following_id', user_id).order('id'))]
+    if not follower_ids:
+        return
+
+    title, body = ExpoPushService._follower_copy(move_type, username, item_name, amount, profit)
+    if ExpoPushService._told_recently(supabase, user_id, title, body):
+        return
+    kind, screen = ExpoPushService.follower_destination(move_type, user_id, asset_id)
+
+    # The in-app feed is the history; the push is the alert (left off for quieter moves).
+    supabase.table('notifications').insert([{
+        'user_id': fid, 'type': kind, 'title': title, 'message': body,
+        'related_user_id': user_id, 'read': False, **({'asset_id': str(asset_id)} if asset_id else {}),
+    } for fid in follower_ids]).execute()
+
+    if not push:
+        return
+    ExpoPushService.send_notifications_to_users(
+        supabase_client=supabase,
+        user_notifications=[{
+            'user_id': fid, 'title': title, 'body': body,
+            'data': {'type': kind, 'student_id': user_id, 'screen': screen},
+        } for fid in follower_ids],
+        notification_type=kind,
+    )

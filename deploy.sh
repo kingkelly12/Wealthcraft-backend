@@ -65,8 +65,9 @@ deploy() {
   done
 
   echo "==> Deploying $SERVICE to $REGION (the image is built in the cloud from ./Dockerfile)"
-  # --no-cpu-throttling: the app sends push notifications from background threads after replying;
-  #   with the default setting Cloud Run slows the CPU once the reply is sent and they can stall.
+  # --no-cpu-throttling: keeps the CPU on after a reply, and is paid for all the time the server is up. Work after
+  #   a reply no longer needs it once migration 20270123000000 is in (my_flask_app/app/utils/after_reply.py);
+  #   --cpu-throttling would then be billed only while requests run.
   # --allow-unauthenticated: the phone app calls it directly; every route checks its own login token
   #   (and the cron routes check CRON_SECRET).
   gc run deploy "$SERVICE" \
