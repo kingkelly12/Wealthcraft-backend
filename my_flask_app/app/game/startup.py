@@ -500,9 +500,10 @@ def _earnout_split(row, e):
     return now, max(0.0, total - now)
 
 
-def _diligence(row, s):
-    """What a buyer checks while a sale closes (section 27.1): [{key, label, ok}], and the risk it fails."""
-    c = s.get('closing') or {}
+def _diligence(row, s, since=None):
+    """What a buyer checks while a sale closes (section 27.1): [{key, label, ok}], and the risk it fails. A company going
+    public has its books checked the same way (app/game/listing.py): `since` is its run-up."""
+    c = since or s.get('closing') or {}
     week = int(s.get('week') or 0)
     investors = E.has_investors(row.get('holders'))
     ok = {
@@ -567,13 +568,24 @@ def _backers_view(uid, row):
         return None
 
 
+def _listing_view(uid, row, climate_now, week):
+    """Going public. None if it can't be read (the rest of the screen still opens)."""
+    try:
+        from app.game import listing
+        return listing.founder_view(uid, row, climate_now, week)
+    except Exception as e:
+        logger.warning(f'Going public for {uid} not read: {e}')
+        return None
+
+
 def view(uid, deck=None):
-    """The Startup app screen: the company, or the founding screen's data."""
+    """The Startup app screen: the company, or the founding screen's data. shares: what they hold in ones they took public."""
+    from app.game import listing
     uid = str(uid)
-    row = current(uid)
+    row, shares = parallel(lambda: current(uid), lambda: listing.my_shares(uid, 'founder'))
     if not row:
         last = last_outcome(uid)
-        return {'startup': None, 'founding': founding_view(uid), 'earnout': _earnout_view(uid),
+        return {'startup': None, 'founding': founding_view(uid), 'earnout': _earnout_view(uid), 'shares': shares,
                 'last': last and {'name': last['name'], 'sector': last['sector'], 'outcome': last.get('outcome'),
                                   'celebrate': (last.get('state') or {}).get('celebrate') or []}}
     s = row['state']
@@ -594,6 +606,8 @@ def view(uid, deck=None):
     closing = bool(s.get('closing'))
     if closing:
         r, why_not = None, "You agreed not to raise while the sale closes."
+    elif s.get('ipo'):
+        r, why_not = None, "You're going public. The new shares bring the money in."
     pivot_ok = not closing and s['stage'] in ('build', 'fit') and int(s.get('pivots') or 0) < 2
     return {
         'startup': {
@@ -631,10 +645,10 @@ def view(uid, deck=None):
             'team_buyout': None if closing else (lambda p: p and {'price': p, 'you_get': round(founder_take(row, p)[0], 2)})(E.team_buyout_price(s)),
             'can_pivot': pivot_ok, 'pivots': int(s.get('pivots') or 0),
             'celebrate': s.get('celebrate') or [],
-            'backers': _backers_view(uid, row),
+            'backers': _backers_view(uid, row), 'listing': _listing_view(uid, row, cl, week),
             'closing': _closing_view(row, s, week), 'default_alive': _alive_view(s, team, power, plan), 'big_customer': _big_view(s),
         },
-        'earnout': _earnout_view(uid),
+        'earnout': _earnout_view(uid), 'shares': shares,
     }
 
 
@@ -995,6 +1009,11 @@ def _alerts(row, week, plan):
         c = s['closing']
         note(4, 'closing', f"📋 {c['buyer'][0].upper() + c['buyer'][1:]} is checking the company before the sale closes "
              f"({max(1, int(c['ends']) - int(week) + 1)} weeks left). Keep the numbers steady.")
+    if s.get('ipo'):
+        from app.game import listing
+        ask = listing.alert(row)
+        if ask:
+            note(2, *ask, 'amber', True)
     big = _big_view(s)
     if big and big['warning']:
         note(6, 'big', f"🏢 {big['name']} is {big['share'] * 100:.0f}% of your revenue.")
@@ -1082,22 +1101,24 @@ def apply_plan(uid, plan):
 # --- the week ---------------------------------------------------------------------------------------
 
 # Badges a founder keeps for good, shown on their profile (section 15.3).
-BADGES = {'scale': ('📈', '$1M ARR'), 'lead': ('🏆', '$10M ARR'), 'unicorn': ('🦄', 'Unicorn'), 'exit': ('🎉', 'Sold a startup')}
+BADGES = {'scale': ('📈', '$1M ARR'), 'lead': ('🏆', '$10M ARR'), 'unicorn': ('🦄', 'Unicorn'), 'exit': ('🎉', 'Sold a startup'),
+          'listed': ('🔔', 'Took a startup public')}
+PER_COMPANY = ('exit', 'listed')      # a founder can earn these again with another company
 
 
 def _badge(uid, key, company, week):
-    """Give a badge once (the exit badge once per company)."""
+    """Give a badge once (selling and going public: once per company)."""
     if key not in BADGES:
         return
     try:
         f = _founder(uid)
         have = list(f.get('badges') or [])
-        if any(b['key'] == key and (key != 'exit' or b.get('company') == company) for b in have):
+        if any(b['key'] == key and (key not in PER_COMPANY or b.get('company') == company) for b in have):
             return
         emoji, title = BADGES[key]
         new = have + [{'key': key, 'emoji': emoji, 'title': title, 'company': company, 'week': week}]
-        exits = [b for b in new if b['key'] == 'exit']
-        _update_founder(uid, badges=[b for b in new if b['key'] != 'exit'] + exits[-50:])
+        exits = [b for b in new if b['key'] in PER_COMPANY]
+        _update_founder(uid, badges=[b for b in new if b['key'] not in PER_COMPANY] + exits[-50:])
     except Exception as e:
         logger.warning(f"Founder badge failed: {e}")
 
@@ -1110,7 +1131,7 @@ def founder_badges(uid):
         return []
     have = (rows[0].get('badges') if rows else None) or []
     out = []
-    for key in ('unicorn', 'exit', 'lead', 'scale'):
+    for key in ('unicorn', 'listed', 'exit', 'lead', 'scale'):
         mine = [b for b in have if b.get('key') == key]
         if mine:
             emoji, title = BADGES[key]
@@ -1351,6 +1372,12 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
     except Exception as e:      # the week is saved: tried again next week (the closing is still on the company)
         logger.error(f'Closing the sale of {row["id"]} for {uid} failed: {e}', exc_info=True)
         sold = None
+    if s.get('ipo') and not sold:
+        try:
+            from app.game import listing
+            sold = listing.week_on(uid, row, s, week)
+        except Exception as e:  # nothing listed: tried again next week
+            logger.error(f'Taking {row["id"]} public for {uid} failed: {e}', exc_info=True)
     if E.backer_holders(row.get('holders') or []):
         try:
             from app.game import backers
@@ -1360,7 +1387,7 @@ def _settle_rest(uid, week, row, s, team, plan, ctx, rng, facts, events, persona
     line = _line(row, wk)
     line['amount'] = float(personal)
     if sold:
-        line['events'] = list(line['events']) + ['sold']
+        line['events'] = list(line['events']) + ['listed' if sold['kind'] == 'listed' else 'sold']
         line['amount'] += float(sold.get('you_got') or 0)
         line['facts'] = list(line['facts']) + [sold['headline']]
     return line
@@ -1395,7 +1422,13 @@ def _start_closing(uid, row, o, week, earnout=False):
                     'earnout': o.get('earnout') if earnout else None, 'started': week, 'ends': week + weeks - 1,
                     'customers_at': float(s['customers']), 'crunch_seen': bool(s.get('crunch'))}
     s['raising'] = None                       # a no-shop clause: no other offers, no raise
+    stopped = bool(s.get('ipo'))
+    if stopped:                               # and it isn't going public any more: the same as calling it off
+        from app.game import backers, listing
+        listing._call_off(s, week, 'sale')
     _save(row, state=s, offers=[])
+    if stopped:
+        backers._later(lambda: listing._tell_off(row))
     _text(uid, L.DILIGENCE_START.format(buyer=o['buyer'][0].upper() + o['buyer'][1:], weeks=weeks), week, push=True)
     return {'said': f"Agreed. {o['buyer'][0].upper() + o['buyer'][1:]} starts due diligence: {weeks} weeks until it closes.", **view(uid)}
 
@@ -1678,6 +1711,8 @@ def start_raise(uid, size='standard'):
     s = row['state']
     if s.get('closing'):
         raise StartupError('CLOSING', "You agreed not to raise while the sale closes.")
+    if s.get('ipo'):
+        raise StartupError('GOING_PUBLIC', "You're going public. The new shares bring the money in.", 409)
     _no_round(row, 'Let that round finish first.')
     r, why = E.can_raise(s, row['mode'])
     if r is None:
@@ -2118,6 +2153,8 @@ def set_mode(uid, mode):
         return view(uid)
     if row['state'].get('closing'):
         raise StartupError('CLOSING', "You can't change how you work on it while the sale closes.")
+    if row['state'].get('ipo'):
+        raise StartupError('GOING_PUBLIC', "Going public needs you full-time. Call it off first.", 409)
     if mode == 'full' and _has_job(uid):
         raise StartupError('HAS_JOB', 'Quit your job first (in Jobs). Going full-time means no salary.')
     s = row['state']
@@ -2307,7 +2344,7 @@ def _exit(uid, row, kind, price, buyer, week, earnout=None, moment=False, reply=
                'investors_put_in': invested, 'waterfall': pay, 'backers': backers, 'headline': head,
                'earnout': earnout and {**earnout, 'you_get_later': round(later, 2)}}
     s = row['state']
-    s['closing'] = None
+    s['closing'] = s['ipo'] = None
     s.pop('settling', None)
     s['celebrate'] = [{'key': 'exit', 'week': week, 'title': 'You sold your startup',
                        'body': f"{head} Set aside for tax ~{fmt(tax)}."}] if moment else []
@@ -2438,7 +2475,7 @@ def close(uid, reason='shutdown', row=None, week=None):
     outcome = {'kind': 'shutdown' if wound_up else reason, 'backers': backers, 'quick_sale': quick_sale, 'price': 0, 'you_got': float(you_got), 'week': week,
                'put_in': float(s.get('put_in') or 0), 'lessons': lessons,
                'headline': f"{row['name']} closed {_lived(row)}."}
-    s['crunch'] = None
+    s['crunch'] = s['ipo'] = None
     s.pop('settling', None)
     _save(row, lock=False, status='closed', closed_week=week, outcome=outcome, state=s, offers=[])
     _tell_backers(row)
@@ -2479,8 +2516,7 @@ def last_outcome(uid):
     return row if row and (row.get('outcome') or {}).get('kind') != 'new_life' else None
 
 
-def own_value_of(uid):
-    """The founder's shares in the startup they run: 50% of the last round's price (or their share of the company's cash)."""
+def _running_value_of(uid):
     try:
         row = current(uid)
     except Exception:
@@ -2488,10 +2524,18 @@ def own_value_of(uid):
     return E.paper_value(row['state'], row.get('holders') or []) if row else 0.0
 
 
+def own_value_of(uid):
+    """The founder's shares in the startup they run (50% of the last round's price, or their share of the company's cash),
+    and in any they took public (app/game/listing.py)."""
+    from app.game import listing
+    return sum(parallel(lambda: _running_value_of(uid), lambda: listing.values(uid)[0]))
+
+
 def paper_value_of(uid):
-    """For net worth: their shares in the startup they run, and their stakes in other players' startups."""
-    from app.game import backers
-    return sum(parallel(lambda: own_value_of(uid), lambda: backers.stakes_value(uid)))
+    """For net worth: their shares in the startups they founded, and their stakes in other players' startups."""
+    from app.game import backers, listing
+    mine, stakes, shares = parallel(lambda: _running_value_of(uid), lambda: backers.pledged_value(uid), lambda: listing.values(uid))
+    return mine + stakes + sum(shares)
 
 
 def _net_worth(uid):

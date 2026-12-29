@@ -277,6 +277,73 @@ def _startup_pledge_settle(fake, p_pledge, p_from, p_to, p_amount, p_reason):
     return True
 
 
+def _startup_go_public(fake, p_startup, p_seen, p_week, p_state, p_outcome, p_listing, p_shares):
+    """Mirrors public.startup_go_public (20270120000000_startup_listings.sql)."""
+    c = next((x for x in fake.rows('startups') if x['id'] == p_startup), None)
+    if not c or c['status'] != 'running' or c['updated_at'] != p_seen:
+        return False
+    fake.table('startup_listings').insert({**p_listing, 'startup_id': c['id'], 'founder_id': c['founder_id'], 'first_price': p_listing['price'], 'day': 0,
+                                           'status': 'open', 'opened_at': None}).execute()
+    fake.table('startup_listing_prices').insert({'listing_id': p_listing['id'], 'day': 0, 'price': p_listing['price'], 'news': None}).execute()
+    pledges = {p['id']: p for p in fake.rows('startup_pledges') if p['startup_id'] == c['id'] and p['status'] == 'invested'}
+    for x in p_shares:
+        if x['pledge_id'] and x['pledge_id'] not in pledges:
+            continue
+        fake.table('startup_shares').insert({**x, 'listing_id': p_listing['id'], 'startup_id': c['id'], 'granted': x['shares'], 'paid': 0, 'status': 'held',
+                                             'week_no': -1, 'week_sold': 0, 'created_at': p_listing['listed_at']}).execute()
+        if x['pledge_id']:
+            pledges[x['pledge_id']]['status'] = 'listed'
+    for r in fake.rows('startup_raises'):
+        if r['startup_id'] == c['id'] and r['status'] == 'funded':
+            r.update(status='ended', settled_at=p_listing['listed_at'])
+    c.update(status='listed', closed_week=p_week, state=p_state, outcome=p_outcome, offers=[], updated_at=p_listing['listed_at'])
+    return True
+
+
+def _startup_share_sell(fake, p_share, p_user, p_shares, p_price, p_held, p_reason, p_all=False):
+    """Mirrors public.startup_share_sell."""
+    from datetime import datetime, timezone
+    from app.services.balance_service import BalanceService
+    h = next((x for x in fake.rows('startup_shares') if x['id'] == p_share), None)
+    l = h and next(x for x in fake.rows('startup_listings') if x['id'] == h['listing_id'])
+    if not h or h['user_id'] != p_user or h['status'] != 'held' or l['status'] != 'open':
+        raise FakeAPIError('SHARES_GONE')
+    since = (datetime.now(timezone.utc) - _ts(l['opens_at'])).total_seconds()
+    if since < 0:
+        raise FakeAPIError('TOO_EARLY')
+    price = h['locked_price'] or l['price']
+    if price != p_price:
+        raise FakeAPIError('PRICE_CHANGED')
+    if h['shares'] != p_held:
+        raise FakeAPIError('SHARES_CHANGED')
+    if p_shares <= 0 or p_shares > h['shares']:
+        raise FakeAPIError('BAD_SHARES')
+    week = int(since // 604800)
+    before = h['week_sold'] if h['week_no'] == week else 0
+    if not h['pledge_id'] and not p_all and before + p_shares > h['granted'] / 4 + .01:
+        raise FakeAPIError('QUARTER_SOLD')
+    left, paid = round(h['shares'] - p_shares, 6), round(p_shares * price, 2)
+    if h['most'] is not None and h['paid'] + paid >= h['most']:
+        left, paid = 0, round(h['most'] - h['paid'], 2)
+    h.update(shares=left, paid=round(h['paid'] + paid, 2), status='held' if left else 'sold', week_sold=before + p_shares, week_no=week)
+    if not left and h['pledge_id']:
+        next(p for p in fake.rows('startup_pledges') if p['id'] == h['pledge_id']).update(status='paid', returned=h['paid'])
+    if paid > 0:
+        BalanceService.add_balance(h['user_id'], paid, p_reason, category='startup_backing' if h['pledge_id'] else 'startup')
+    return paid
+
+
+def _startup_shares_leave(fake, p_user):
+    """Mirrors public.startup_shares_leave."""
+    mine = [h for h in fake.rows('startup_shares') if h['user_id'] == p_user and h['status'] == 'held']
+    for h in mine:
+        h.update(status='left', shares=0)
+        for p in fake.rows('startup_pledges'):
+            if p['id'] == h['pledge_id'] and p['status'] == 'listed':
+                p.update(status='left', returned=h['paid'])
+    return len(mine)
+
+
 def _norm(v):
     return str(v) if isinstance(v, uuid.UUID) else v
 
@@ -286,7 +353,9 @@ class FakeSupabase:
         self.tables = tables if tables is not None else {}
         self.calls = []
         self.rpc_handlers = {'adjust_sanity': _adjust_sanity, 'chat_react': _chat_react,
-                             'startup_pledge': _startup_pledge, 'startup_pledge_settle': _startup_pledge_settle}
+                             'startup_pledge': _startup_pledge, 'startup_pledge_settle': _startup_pledge_settle,
+                             'startup_go_public': _startup_go_public, 'startup_share_sell': _startup_share_sell,
+                             'startup_shares_leave': _startup_shares_leave}
         self._ids = itertools.count(1)
 
     def table(self, name):

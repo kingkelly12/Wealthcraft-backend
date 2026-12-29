@@ -314,7 +314,7 @@ def _this_life(uid, life):
         'runs_startup': any(s['status'] == 'running' for s in startups),
         'startup_weeks': max([int((s.get('state') or {}).get('age_weeks') or 0) for s in startups] or [0]),
         # Being bought for the team (an acqui-hire) isn't a sale, as with the exit badge in startup.py.
-        'sold_startup': any(s['status'] == 'sold' and (s.get('outcome') or {}).get('kind') != 'acquihire' for s in startups),
+        'sold_startup': any(s['status'] in ('sold', 'listed') and (s.get('outcome') or {}).get('kind') != 'acquihire' for s in startups),
         'startup_peak': max([float(r.get('post') or 0) for s in startups for r in s.get('rounds') or []] or [0.0]),
         'staybnb_weeks': len({r['week'] for r in hosted.execute().data or []}),
         'married': (d.get('partner') or {}).get('stage') == 'married' and 'separated' not in (d.get('flags') or {}),
@@ -562,6 +562,12 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
         backers.new_life(uid)       # before the wallet is reset: money waiting in a round comes back to the old life
     except Exception as e:
         logger.warning(f'Stakes of {uid} not closed for a new life: {e}')
+    try:
+        from app.game import listing
+        listing.new_life(uid)       # after backers.new_life: a company that listed this very moment has turned stakes into shares
+    except Exception as e:      # it could be millions: the new life waits until they're gone (trying again is safe)
+        logger.error(f'Shares of {uid} not given up for a new life: {e}', exc_info=True)
+        raise LifeError('TRY_AGAIN', "Your new life couldn't start just now. Try again in a moment.", 503)
     supabase.table('player_rentals').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('player_liabilities').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
     supabase.table('user_assets').delete().eq('user_id', uid).execute()

@@ -48,7 +48,7 @@ ACHIEVEMENTS = [
      lambda s: bool(s.get('mom_retired'))),
     ('high_flyer', '🛩️', 'High Flyer', 'End a life owning a helicopter or a plane.', lambda s: bool(s.get('owns_aircraft'))),
     ('founder', '🚀', 'Founder', 'Run a startup for a game year (52 weeks).', lambda s: _f(s, 'startup_weeks') >= 52),
-    ('exit', '🎉', 'The Exit', 'Sell a startup.', lambda s: bool(s.get('sold_startup'))),
+    ('exit', '🎉', 'The Exit', 'Sell a startup, or take one public.', lambda s: bool(s.get('sold_startup'))),
     ('unicorn', '🦄', 'Unicorn', 'Raise a round that values your startup at $1 billion or more.', lambda s: _f(s, 'startup_peak') >= 1e9),
     ('superhost', '🛏️', 'Superhost', 'Host on Staybnb for a game year (52 weeks) in one life.', lambda s: _f(s, 'staybnb_weeks') >= 52),
     ('happily_ever_after', '💍', 'Happily Ever After', 'End a life married.', lambda s: bool(s.get('married'))),

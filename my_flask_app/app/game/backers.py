@@ -119,17 +119,18 @@ def _odds(r):
     return (E.BACKER_ODDS if _cap(r) == E.BACKER_CAP else E.FIRST_BACKER_ODDS)[r['stage']]
 
 
-def _tell(uids, title, body, raise_id=None, related=None, push=True, mine=False):
-    """A line in their notifications (and a push). It opens the round in Investments, or your own Startup screen."""
+def _tell(uids, title, body, raise_id=None, related=None, push=True, mine=False, company=None):
+    """A line in their notifications (and a push). It opens the round in Investments, your own Startup screen, or (company:
+    its id) that company's page."""
     uids = list({str(u) for u in ([uids] if isinstance(uids, str) else uids) if u})
     if not uids:
         return
     kind = 'discover_startup' if mine else 'startup_raise'
-    screen = '/startup' if mine else f'/(tabs)/investments?category=startups{f"&raise={raise_id}" if raise_id else ""}'
+    screen = '/startup' if mine else f'/company?id={company}' if company else f'/(tabs)/investments?category=startups{f"&raise={raise_id}" if raise_id else ""}'
     try:
         supabase.table('notifications').insert([{
             'user_id': u, 'type': kind, 'title': title, 'message': body, 'read': False,
-            'related_user_id': str(related) if related else None, 'asset_id': str(raise_id) if raise_id else None,
+            'related_user_id': str(related) if related else None, 'asset_id': str(raise_id or company) if raise_id or company else None,
         } for u in uids]).execute()
     except Exception as e:
         logger.warning(f'Backer notification not saved: {e}')
@@ -152,7 +153,13 @@ def _later(fn):
 # --- what the rest of the game asks ------------------------------------------------------------------
 
 def stakes_value(uid):
-    """For net worth: money set aside in open rounds, and stakes at what they'd be worth, never more than was put in."""
+    """For net worth: what they have in other players' startups, listed ones included."""
+    from app.game import listing
+    return sum(parallel(lambda: pledged_value(uid), lambda: listing.values(uid)[1]))
+
+
+def pledged_value(uid):
+    """Money set aside in open rounds, and stakes at what they'd be worth, never more than was put in."""
     try:
         rows = supabase.table('startup_pledges').select('raise_id, amount, status').eq('user_id', str(uid)) \
             .in_('status', ['held', 'invested']).execute().data or []
@@ -185,6 +192,8 @@ def _why_not_open(row):
     week = int(s.get('week') or row['founded_week'])
     if S.round_open(s):
         return "You're already raising from players."
+    if s.get('ipo'):
+        return "You're going public. Nobody new can come in just before that."
     if s.get('closing') or any(o['kind'] != 'term_sheet' for o in row.get('offers') or []):
         return 'Someone wants to buy the company. Answer them first.'
     if s.get('raising') or any(o['kind'] == 'term_sheet' for o in row.get('offers') or []):
@@ -457,7 +466,7 @@ def _ties(uid):
         lambda: supabase.table('startup_pledges').select('user_id, status, created_at').eq('founder_id', uid).execute().data or [])
     out, since = {}, _now() - timedelta(days=FRIEND_DAYS)
     for b in back:
-        if b['status'] in ('held', 'invested') or (b['status'] == 'paid' and _when(b['created_at']) > since):
+        if b['status'] in ('held', 'invested') or (b['status'] in ('listed', 'paid') and _when(b['created_at']) > since):
             out[str(b['user_id'])] = 'They backed your startup, so you can\'t back theirs. No "I back you, you back me".'
     for r in lent + owed + offered:
         pair = {str(r['lender_id']), str(r.get('borrower_id') or r.get('offered_to'))}
@@ -672,7 +681,7 @@ def market(uid):
     The Startups category in Investments: rounds to back (your friends' first, then closing soonest), companies to
     keep an eye on, and your own stakes.
     """
-    from app.game import economy
+    from app.game import economy, listing
     uid = str(uid)
     now = _now()
     rounds, asks, mine, running, watching, friends, me, ties = parallel(
@@ -691,10 +700,10 @@ def market(uid):
               or str(r['id']) in in_it or str(r['founder_id']) == uid]
     raising = {str(r['startup_id']) for r in rounds}
     missing = raising - {str(x['id']) for x in running}
-    pledges, others, stakes = parallel(
+    pledges, others, stakes, shares = parallel(
         lambda: _pledges([r['id'] for r in rounds], ('held',)),
         lambda: supabase.table('startups').select('*').in_('id', list(missing)).execute().data or [] if missing else [],
-        lambda: _stakes(mine))
+        lambda: _stakes(mine), lambda: listing.my_shares(uid))
     companies = {str(x['id']): x for x in running + others}
     rounds = [r for r in rounds if (companies.get(str(r['startup_id'])) or {}).get('status') == 'running']
     inside, put_in = {}, {str(p['raise_id']): float(p['amount']) for p in mine if p['status'] == 'held'}
@@ -716,7 +725,7 @@ def market(uid):
     live = [x for x in running if str(x['id']) not in raising and _when(x['updated_at']) > now - timedelta(days=14)]
     return {'rounds': out, 'companies': _each(live[:12], lambda x: {**_public(x, people), 'watching': str(x['id']) in watching}),
             # (Each round has its own; app versions before that show this one for all of them: never more than one pays.)
-            'stakes': stakes, 'said_no': said_no, 'new_most_back': E.BACKER_CAP, 'most_back': min([x['most_back'] for x in out], default=E.BACKER_CAP), 'cash': me['cash'], 'why_not': me['why']}
+            'stakes': stakes, 'shares': shares, 'said_no': said_no, 'new_most_back': E.BACKER_CAP, 'most_back': min([x['most_back'] for x in out], default=E.BACKER_CAP), 'cash': me['cash'], 'why_not': me['why']}
 
 
 # --- a company's own page ------------------------------------------------------------------------------------
@@ -726,7 +735,7 @@ STORY = {'prototype': ('🧪', 'The first prototype worked'), 'tester': ('👀',
          'scale': ('📈', 'Passed $1M a year in revenue'), 'lead': ('🏆', 'Passed $10M a year in revenue')}
 
 
-def _story(row, weeks):
+def _story(row, weeks, bought=False):
     """What happened so far, newest first: [{week (of the company's life), emoji, text}]. Only what has already been
     news: nothing about its cash, its plans, or an ending the founder hasn't had."""
     start = int(row['founded_week'])
@@ -739,9 +748,17 @@ def _story(row, weeks):
         out.append((int(h.get('week') or start), '🙌', f"Raised {S.fmt(h['invested'])} from {n} player{'' if n == 1 else 's'}"))
     o = row.get('outcome') or {}
     if row['status'] != 'running':
+        if row['status'] == 'listed':
+            out.append((int(row.get('closed_week') or start), '🔔', f"Went public, valued at {S.fmt(o.get('price') or 0)}"
+                        f"{'. A larger company bought it later' if bought else ''}"))
+            return _told(out, start)
         sold, later = row['status'] == 'sold', (o.get('earnout') or {}).get('later')
         out.append((int(row.get('closed_week') or start), '🎉' if sold else '🕯️',
                     f"Sold for {S.fmt(o['price'])}{f' now, up to {S.fmt(later)} later' if later else ''}" if sold and o.get('price') else 'Sold' if sold else 'Closed down'))
+    return _told(out, start)
+
+
+def _told(out, start):
     return [{'week': max(1, w - start + 1), 'emoji': e, 'text': t} for w, e, t in sorted(out, key=lambda x: x[0])[::-1]]
 
 
@@ -750,7 +767,7 @@ def company_page(uid, startup_id):
     Any player's company: its story, its growth, who has put money in, and its open round if this player may see it.
     The numbers are the ones its founder sees, never the game's hidden ones, and never what the founder made.
     """
-    from app.game import economy
+    from app.game import economy, listing
     uid, now = str(uid), _now()
     row = _one('startups', startup_id)
     if not row or (row.get('outcome') or {}).get('kind') == 'new_life' and not _in_company(uid, startup_id):
@@ -764,14 +781,15 @@ def company_page(uid, startup_id):
         lambda: supabase.table('startup_watchers').select('startup_id').eq('startup_id', sid).eq('user_id', uid).limit(1).execute().data or [],
         lambda: supabase.table('startup_pledges').select('*').eq('startup_id', sid).eq('user_id', uid).order('created_at', desc=True).execute().data or [],
         lambda: _standing(uid), lambda: economy.friend_ids(uid), lambda: _ties(uid))
-    IN = ('invested', 'paid')           # paid: the company has ended, and they were in it to the end
+    IN = ('invested', 'listed', 'paid')     # listed: they hold shares. paid: the company has ended, and they were in it to the end
     weeks = weeks[::-1]
     asks = {str(a['raise_id']): a for a in asks}
     held = {str(p['raise_id']): float(p['amount']) for p in mine if p['status'] == 'held'}
     live = next((r for r in raises if running and r['status'] == 'open' and _when(r['closes_at']) > now and (
         r['public'] or uid == founder or str(r['id']) in held or not asks.get(str(r['id']), {'declined': True})['declined'])), None)
-    pledges, stakes = parallel(lambda: _pledges([r['id'] for r in raises if r['status'] in ('funded', 'ended') or r is live], ('held', *IN)),
-                               lambda: _stakes(mine))
+    pledges, stakes, listed, shares = parallel(lambda: _pledges([r['id'] for r in raises if r['status'] in ('funded', 'ended') or r is live], ('held', *IN)),
+                                       lambda: _stakes(mine), lambda: listing.page(sid) if row['status'] == 'listed' else None,
+                                               lambda: listing.my_shares(uid) if row['status'] == 'listed' else [])
     inside = [str(p['user_id']) for p in pledges if live and str(p['raise_id']) == str(live['id'])]
     # Names, never what each put in. A friends-only round's names are for the founder and those in it.
     named = {str(r['id']) for r in raises if r['public'] or uid == founder} | {str(p['raise_id']) for p in mine if p['status'] in IN}
@@ -785,28 +803,32 @@ def company_page(uid, startup_id):
         live = _card(live, row, uid, me, ties, asks.get(rid), inside, held.get(rid, 0.0), in_company, friends, people, now)
     return {'company': _public(row, people), 'status': row['status'], 'own': uid == founder, 'path': S._path(s),
             'chart': [{'week': int(w['week']), 'customers': float(w['customers']), 'revenue': float(w['revenue'])} for w in weeks[-26:]],
-            'story': _story(row, weeks),
+            'story': _story(row, weeks, bool(listed) and listed['status'] == 'ended'),
             'investors': [{'name': x['investor'], 'round': x['label'], 'amount': float(x['amount'])} for x in row.get('rounds') or []],
             'backers': [people.get(u) or {'user_id': u, 'username': None} for u in names],
-            'backer_count': len({str(p['user_id']) for p in into}), 'round': live, 'stakes': stakes, 'watching': bool(watching),
+            'backer_count': len({str(p['user_id']) for p in into}), 'round': live, 'stakes': stakes, 'watching': bool(watching), 'listing': listed, 'shares': [x for x in shares if str(x['startup_id']) == sid],
             'most_back': live['most_back'] if live else E.BACKER_CAP, 'cash': me['cash']}
 
 
 def _stakes(mine):
-    """Your money in startups: waiting in a round, in a company, or settled."""
-    rows = [p for p in mine if p['status'] in ('held', 'invested', 'paid', 'refunded')][:30]
+    """Your money in startups: waiting in a round, in a company, in shares of a listed one, or settled."""
+    from app.game import listing
+    rows = [p for p in mine if p['status'] in ('held', 'invested', 'listed', 'paid', 'refunded')][:30]
     if not rows:
         return []
     ids = list({str(p['raise_id']) for p in rows})
-    rs = {str(r['id']): r for r in supabase.table('startup_raises').select('*').in_('id', ids).execute().data or []}
+    listed = [p['id'] for p in rows if p['status'] in ('listed', 'paid')]     # (paid: was it from selling shares?)
+    raises, shares = parallel(lambda: supabase.table('startup_raises').select('*').in_('id', ids).execute().data or [],
+                              lambda: listing.by_pledge(listed))
+    rs = {str(r['id']): r for r in raises}
     out = []
     for p in rows:
         r = rs.get(str(p['raise_id'])) or {}
         name, emoji = _company(r)
-        amount = float(p['amount'])
-        out.append({'id': p['id'], 'raise_id': p['raise_id'], 'startup_id': p['startup_id'], 'founder_id': str(p['founder_id']), 'name': name, 'emoji': emoji, 'amount': amount,
+        amount, held = float(p['amount']), shares.get(str(p['id']))
+        out.append({'shares': held, 'sold_shares': p['status'] == 'paid' and bool(held), 'id': p['id'], 'raise_id': p['raise_id'], 'startup_id': p['startup_id'], 'founder_id': str(p['founder_id']), 'name': name, 'emoji': emoji, 'amount': amount,
                     'status': p['status'], 'most_back': _cap(r), 'returned': float(p.get('returned') or 0), 'why': FAILED.get(r.get('why') or ''),
-                    'worth': round(amount * float(r.get('mark') or 0), 2) if p['status'] == 'invested' else amount if p['status'] == 'held' else 0,
+                    'worth': round(amount * float(r.get('mark') or 0), 2) if p['status'] == 'invested' else amount if p['status'] == 'held' else held['worth'] if held else 0,
                     'closes_at': r.get('closes_at') if p['status'] == 'held' else None,
                     # Full, or out of time: the money lands (or comes back) any moment now.
                     'closing': p['status'] == 'held' and (r.get('status') != 'open' or float(r['raised']) >= float(r['goal']) or _when(r['closes_at']) <= _now())})

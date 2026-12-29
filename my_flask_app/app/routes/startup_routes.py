@@ -27,6 +27,11 @@ GET  /api/startup/companies/<id>/    one company's page: story, growth, who has 
 POST /api/startup/market/<round>/    {"amount"} to back it; DELETE to take the money back (not on the last day)
 POST /api/startup/market/<round>/decline/  say no to a founder who asked you
 POST /api/startup/watch/             {"startup_id", "on"}: tell me when they raise
+Going public (app/game/listing.py):
+POST /api/startup/listing/           file to list it; DELETE to call it off
+POST /api/startup/listing/choose/    {"step": bank | story | price | slow, "choice"}
+GET  /api/startup/shares/            the shares you hold in listed companies
+POST /api/startup/shares/<id>/sell/  {"part": 0.25 | 0.5 | 1, "price", "held"}: the price and shares on the screen
 POST /api/startup/seen/              the celebrations were shown
 Startup texts are answered with the texts reply route (/api/texts/messages/<id>/reply/).
 """
@@ -34,7 +39,7 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from app.game import backers, startup
+from app.game import backers, listing, startup
 from app.game.startup import StartupError
 from app.utils.jwt_helper import require_auth
 from app.utils.errors import oops
@@ -227,6 +232,38 @@ def unback_startup(current_user_id: str, raise_id):
 @require_auth
 def decline_backing(current_user_id: str, raise_id):
     return _run(backers.decline, current_user_id, str(raise_id))
+
+
+@startup_bp.route('/listing/', methods=['POST'])
+@require_auth
+def go_public(current_user_id: str):
+    return _run(listing.file, current_user_id)
+
+
+@startup_bp.route('/listing/', methods=['DELETE'])
+@require_auth
+def call_off_listing(current_user_id: str):
+    return _run(listing.call_off, current_user_id)
+
+
+@startup_bp.route('/listing/choose/', methods=['POST'])
+@require_auth
+def choose_listing(current_user_id: str):
+    b = _body()
+    return _run(lambda: listing.choose(current_user_id, b.get('step'), b.get('choice')))
+
+
+@startup_bp.route('/shares/', methods=['GET'])
+@require_auth
+def my_shares(current_user_id: str):
+    return _run(lambda: {'shares': listing.my_shares(current_user_id)})
+
+
+@startup_bp.route('/shares/<uuid:share_id>/sell/', methods=['POST'])
+@require_auth
+def sell_shares(current_user_id: str, share_id):
+    b = _body()
+    return _run(lambda: listing.sell(current_user_id, str(share_id), b.get('part'), b.get('price'), b.get('held')))
 
 
 @startup_bp.route('/watch/', methods=['POST'])

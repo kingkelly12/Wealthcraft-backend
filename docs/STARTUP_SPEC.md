@@ -561,19 +561,38 @@ With both, companies still running at year 10 fell to 12%, and small exits rose 
 At Series B or later, the founder may sell up to 10% of their own shares to the round's investor
 (a "secondary"). It turns paper wealth into cash for a home, without selling the company.
 
-### 14.6 IPO (phase 3)
+### 14.6 Going public
 
-- Needs a company at least 6 game years old, ARR ≥ $100M, growth ≥ 25% a year, and a climate
-  that isn't winter.
-- A 26-week process with events (choosing a bank, a roadshow, pricing).
-- Day one: the price moves −30% to +80% from the IPO price, based on climate and growth.
-- **Lock-up:** the founder can't sell for 26 weeks.
-- After that, the company trades as a stock in the market engine, and any player can buy it.
+`app/game/listing.py`, `supabase/migrations/20270120000000_startup_listings.sql`. The approved plan, with the reasons:
+`docs/STARTUP_IPO_PLAN.md`.
+
+- **Needs** $10M a year in revenue (Lead), 4 game years, growth of 25% a year, no funding winter, a full-time founder who can
+  pay the team, no sale, raise or backer round open, and 26 weeks since players last backed it.
+- **The run-up** is 26 game weeks: a bank (from the start), the books (week 8: the checks of 27.1, 5% off for each failed one), the
+  story (16) and the price (24). A step nobody answers takes the middle way. Offers still come; agreeing to one
+  counts as calling it off.
+- **On the day** it waits for up to 26 more weeks if it's a winter, the team can't be paid, or growth is under 10% (then the
+  founder can list anyway, 15% lower). After that it's called off: −5 morale, and not again for 26 weeks.
+- **Price** = yearly revenue × 8 × √(1 + growth) × climate × preparation (0.85 to 1.15), less any bridge loan. New shares are 12% of the company. First
+  day: −30% to +80%, +18% on average. Each choice changes the risk more than the average.
+- **Shares:** 10 million for every company, so prices look like share prices. Preferences end; everyone holds ordinary shares.
+- **After it,** the founder no longer runs it (status `listed`) and can found another. One price a real day, the same for everyone,
+  at most 15% a day. Nobody sells for 7 real days; then backers any part, the founder a quarter of their first-day shares each
+  week. After 60 days the rest is paid at that day's price.
+- **Limits:** a backer gets at most their stake's cap in all. A stake that reaches it keeps that day's price and is paid once
+  selling opens. The locks are saved before the day's price, so a day that fails halfway is simply tried again. On the first day anything over the cap is the founder's, as at a sale; later it goes to nobody.
+- **Net worth:** until selling opens, half the price for the founder and never more than was put in for a backer; then the day's price.
+- **Money** moves in `startup_go_public` and `startup_share_sell`, each all or nothing. The app sends the price and the shares it
+  shows, so a second tap or a new price sells nothing.
+
+**Balance** (`python -m tests.listing_returns 60`, 900 good and 900 average founders who all hold out for it): 7% of good founders
+and 4% of average ones list. It beats a typical offer from the week they filed 59% and 74% of the time. Middle results for backers of a listed company: building
+54 to 59 times, finding fit 34 to 50, growing 17, scaling 4 to 6. Over every stake, listing adds 1.0, 0.7, 0.6 and 0.2 times to the average.
 
 ### 14.7 Tax
 
 Payouts show "Set aside for tax ~$X" (15% capital gains, an estimate). As with Staybnb, nothing
-is taken automatically in phase 1.
+is taken automatically in phase 1. Founders selling shares of a listed company see it too.
 
 ## 15. The Startup app (screens)
 

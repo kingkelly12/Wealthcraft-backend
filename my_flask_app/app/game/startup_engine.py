@@ -835,3 +835,67 @@ def paper_value(s, holders):
     share = founder_share(holders)
     own = float(s.get('cash') or 0) - float(s.get('backed') or 0)       # other players' money isn't the founder's wealth
     return share * max(marked_post(s) * .5, max(0.0, own))
+
+
+# --- going public (section 14.6) --------------------------------------------------------------------
+
+LISTING_ARR, LISTING_AGE, LISTING_GROWTH = 10e6, 208, .25
+LISTING_SOLD = .12                  # of the company, sold as new shares: everyone else's part shrinks by this much
+LISTING_SHARES = 10_000_000         # every listed company has this many, so prices look like share prices
+# What the founder picks on the way: (what it does to the price, how much wider the first day swings, what it adds to it).
+LISTING_CHOICES = {
+    'bank': {'careful': (-.04, .6, 0.0), 'known': (0.0, 1.0, 0.0), 'bold': (.04, 1.3, 0.0)},
+    'story': {'plain': (0.0, 1.0, 0.0), 'ambitious': (.10, 1.0, 0.0)},
+    'price': {'low': (-.07, .8, .08), 'middle': (0.0, 1.0, 0.0), 'high': (.07, 1.2, -.08)},
+}
+LISTING_USUAL = {'bank': 'known', 'story': 'plain', 'price': 'middle'}      # for a step nobody answered
+LISTING_CHECK_CUT = .05             # each thing wrong in the books
+LISTING_SLOW_CUT = .85              # listing anyway, when growth has nearly stopped
+LISTING_LET_DOWN = -.20             # a big story, and then slower growth: what it does to the first day
+FIRST_DAY = (-.30, .80, .05)        # the worst, the best, the most likely
+FIRST_DAY_MEAN = sum(FIRST_DAY) / 3
+DAY_MOST = .15                      # a price never moves more than this in a day after the first
+CLIMATE_LEVEL = {'hot': .06, 'normal': 0.0, 'winter': -.08}
+
+
+def _listing_picks(picks):
+    return [LISTING_CHOICES[k][(picks or {}).get(k) or usual] for k, usual in LISTING_USUAL.items()]
+
+
+def listing_prep(picks, failed=0, slow=False):
+    """What the run-up did to the price: 0.85 to 1.15 (and less for listing with hardly any growth)."""
+    prep = 1 + sum(p[0] for p in _listing_picks(picks)) - LISTING_CHECK_CUT * failed
+    return max(.85, min(1.15, prep)) * (LISTING_SLOW_CUT if slow else 1.0)
+
+
+def listing_value(s, climate, prep=1.0):
+    """What the whole company is priced at when it lists. The middle of what buyers offer, or a bit more."""
+    return arr(s) * 8 * math.sqrt(1 + max(0.0, growth_year(s))) * CLIMATE[climate]['val'] * prep
+
+
+def first_day(rng, picks, let_down=False):
+    """How far the price moves on the first day: -0.30 to +0.80."""
+    moves = _listing_picks(picks)
+    swing = math.prod(p[1] for p in moves)
+    shift = sum(p[2] for p in moves) + (LISTING_LET_DOWN if let_down else 0.0)
+    x = rng.triangular(*FIRST_DAY)
+    return max(FIRST_DAY[0], min(FIRST_DAY[1], FIRST_DAY_MEAN + (x - FIRST_DAY_MEAN) * swing + shift))
+
+
+def next_share_price(rng, day, price, growth, climate):
+    """
+    One real day later: (price, growth, climate, news). The price already counts on the growth it has, so most of what
+    moves it is luck; every 7 days results come out, and the mood among investors can change. Players never move it.
+    """
+    move = .001 * max(-.5, min(1.5, growth)) + rng.gauss(0, .03)
+    news = None
+    if day % 7 == 0:
+        surprise = rng.gauss(0, .06)
+        growth = max(-.3, min(2.0, growth + (.10 - growth) * .1 + surprise * .5))
+        r = rng.random()
+        new = {'hot': 'normal' if r < .45 else 'winter' if r < .55 else 'hot', 'normal': 'hot' if r < .2 else 'winter' if r < .4 else 'normal',
+               'winter': 'normal' if r < .4 else 'winter'}[climate]
+        move += surprise + CLIMATE_LEVEL[new] - CLIMATE_LEVEL[climate]
+        news = 'good' if surprise > .03 else 'bad' if surprise < -.03 else 'hot' if new == 'hot' != climate else 'winter' if new == 'winter' != climate else None
+        climate = new
+    return max(.01, round(price * (1 + max(-DAY_MOST, min(DAY_MOST, move))), 4)), round(growth, 4), climate, news

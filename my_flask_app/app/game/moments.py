@@ -147,6 +147,8 @@ def notice(uid, ctx, week) -> None:
                 fresh.setdefault('moments', {})
                 rng = random.Random(f'{uid}:{week}:moments')
                 for name in changes({**snap, **before}, snap):
+                    if name == 'startup_ended' and before.get('startup') == fresh.get('went_public'):
+                        continue        # it's on the market, not over: "I know it ended" would be wrong
                     _add(fresh, name, week, rng)
             fresh['snap'] = snap
             fresh['moments'] = {k: m for k, m in (fresh.get('moments') or {}).items() if week - int(m['week']) <= JUST_WEEKS}

@@ -112,7 +112,7 @@ def _source(uid, net_worth, startup_row, founder):
     """Where the money came from: the biggest part of their net worth."""
     from app.game import homes, land
     from app.game import startup_engine as E
-    exits = [h for h in (founder or {}).get('history') or [] if h.get('outcome') in ('sold', 'acquihire') and float(h.get('you_got') or 0) > 0]
+    exits = [h for h in (founder or {}).get('history') or [] if h.get('outcome') in ('sold', 'acquihire', 'listed') and float(h.get('you_got') or 0) > 0]
     best = max(exits, key=lambda h: float(h.get('you_got') or 0)) if exits else None
     paper = E.paper_value(startup_row['state'], startup_row.get('holders') or []) if startup_row else 0
     parts = {}
@@ -126,6 +126,8 @@ def _source(uid, net_worth, startup_row, founder):
     if best and float(best['you_got']) >= max(parts.values()) and float(best['you_got']) >= paper:
         took = round(float(best.get('years') or 0))
         after = f" after {took} year{'' if took == 1 else 's'}" if took >= 1 else ''
+        if best['outcome'] == 'listed':
+            return {'kind': 'exit', 'label': f"Took {best['name']} public{after}", 'company': best['name']}
         return {'kind': 'exit', 'label': f"Founder of {best['name']}, sold{after}", 'company': best['name']}
     if startup_row and paper >= max(parts.values()):
         return {'kind': 'founder', 'label': f"Founder of {startup_row['name']}", 'company': startup_row['name']}
@@ -133,6 +135,25 @@ def _source(uid, net_worth, startup_row, founder):
     if parts[top] < 0.3 * float(net_worth):
         top = 'career'
     return {'kind': top, 'label': SOURCE_LABEL[top]}
+
+
+def _listed():
+    """{founder: their biggest company on the market {name, sector, value}}, while they still hold shares in it. (Without
+    it the list still comes out.)"""
+    from app.game import startup_engine as E
+    out = {}
+    try:
+        held = {str(h['listing_id']) for h in _all(lambda: supabase.table('startup_shares').select('listing_id').eq('status', 'held')
+                                                   .is_('pledge_id', 'null').order('id'))}
+        for l in _all(lambda: supabase.table('startup_listings').select('id, founder_id, company, price').eq('status', 'open').order('id')):
+            if str(l['id']) not in held:
+                continue
+            uid, value = str(l['founder_id']), float(l['price']) * E.LISTING_SHARES
+            if value > out.get(uid, {'value': 0})['value'] and l['company'].get('sector') in E.SECTORS:
+                out[uid] = {'name': l['company'].get('name'), 'sector': l['company']['sector'], 'value': value}
+    except Exception as e:
+        logger.warning(f'Listed companies left out of the Rich List: {e}')
+    return out
 
 
 def _ranked(rows, key, size):
@@ -145,7 +166,8 @@ def build(since, prev_entries):
     from app.game import startup_engine as E
     profiles = _all(lambda: supabase.table('profiles').select('user_id, net_worth').gte('net_worth', UNDER30_MIN).order('user_id'))
     running = _all(lambda: supabase.table('startups').select('*').eq('status', 'running').order('id'))
-    uids = list({str(p['user_id']) for p in profiles} | {str(r['founder_id']) for r in running})
+    listed = _listed()
+    uids = list({str(p['user_id']) for p in profiles} | {str(r['founder_id']) for r in running} | set(listed))
     if not uids:
         return {k: [] for k in LISTS}
     played = _played_since(uids, since)
@@ -188,6 +210,14 @@ def build(since, prev_entries):
         fts.append(dict(p, value=val, source={'kind': 'startup', 'label': f"{r['name']} · {E.SECTORS[r['sector']]['label']} · {E.STAGE_LABEL[r['state']['stage']]}",
                                               'company': r['name'], 'sector': r['sector'], 'stage': E.STAGE_LABEL[r['state']['stage']],
                                               'company_years': round(int(r['state'].get('age_weeks') or 0) / 52, 1)}))
+    # Companies on the market, at today's price: a founder is listed once, with the bigger of what they run and what they took public.
+    by = {f['user_id']: f for f in fts}
+    for p in people:
+        x = listed.get(p['user_id'])
+        if x and x['value'] > by.get(p['user_id'], {'value': 0})['value']:
+            by[p['user_id']] = dict(p, value=x['value'], source={'kind': 'startup', 'label': f"{x['name']} · {E.SECTORS[x['sector']]['label']} · Public",
+                                                                 'company': x['name'], 'sector': x['sector'], 'stage': 'Public'})
+    fts = list(by.values())
     lists['founders'] = _ranked(fts, 'value', LISTS['founders']['size'])
 
     out = {}

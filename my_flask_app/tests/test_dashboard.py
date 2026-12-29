@@ -3,7 +3,7 @@ import uuid
 
 import pytest
 
-from app.game import backers, startup
+from app.game import backers, listing, startup
 from app.services.balance_service import BalanceService
 from app.services.profile_service import ProfileService
 from tests.test_economy import _player
@@ -20,8 +20,9 @@ def _wealthy(world, monkeypatch):
     world.table('player_liabilities').insert({'player_id': uid, 'current_value': 700, 'is_active': True}).execute()
     world.table('liabilities').insert({'user_id': uid, 'amount': 144000, 'total_interest': 100000,
                                        'remaining_balance': 244000}).execute()
-    monkeypatch.setattr(startup, 'own_value_of', lambda _uid: 8500.0)
-    monkeypatch.setattr(backers, 'stakes_value', lambda _uid: 500.0)
+    monkeypatch.setattr(startup, '_running_value_of', lambda _uid: 8000.0)
+    monkeypatch.setattr(backers, 'pledged_value', lambda _uid: 300.0)
+    monkeypatch.setattr(listing, 'values', lambda _uid: (500.0, 200.0))        # shares in companies that went public
     return uid, headers
 
 
