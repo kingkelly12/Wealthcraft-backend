@@ -577,6 +577,21 @@ def test_no_new_term_sheets_once_the_round_is_over(fake_supabase, player, monkey
     assert len(offers) == 1
 
 
+@pytest.mark.parametrize('round_, size, stage, says, small_tip', [
+    ('pre-seed', 'big', 'fit', 'a better product', True), ('pre-seed', 'small', 'build', 'a better product', False),
+    ('seed', 'standard', 'fit', 'customers who stay', True)])
+def test_a_failed_round_says_what_investors_really_look_at(fake_supabase, player, monkeypatch, round_, size, stage, says, small_tip):
+    _found(player)
+    row = _row(fake_supabase, player)
+    s = row['state']
+    s.update(stage=stage, raising={'round': round_, 'weeks_left': 1, 'size': size})
+    monkeypatch.setattr(E, 'term_sheet_chance', lambda *a: 0.0)
+    S._raise_week(player, row, s, E.team_power([]), {}, random.Random(1), [], 12)
+    body = next(m['body'] for m in fake_supabase.rows('cast_messages') if m['body'].startswith('❌'))
+    assert says in body and 'try again any time' in body and ('small round' in body) is small_tip
+    assert s['raising'] is None and E.can_raise(s, 'full')[0]       # it's true: a new round can open at once
+
+
 # --- years later --------------------------------------------------------------------------------------
 
 def test_the_two_year_question_comes_once_a_year_not_every_week(fake_supabase, player):

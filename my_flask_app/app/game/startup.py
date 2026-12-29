@@ -1699,8 +1699,10 @@ def _raise_week(uid, row, s, power, ctx, rng, offers, week):
         s['raising'] = None
         s['conf'] = max(0, _level(s, 'conf') - 10)
         s['rounds_failed'] = int(s.get('rounds_failed') or 0) + 1
-        why = "Investors want to see 3 more months of growth." if s['stage'] != 'build' else \
-            "Investors want to see a product, or proof you know your customers."
+        # What E.traction and E.term_sheet_chance really look at: a pre-seed doesn't count growth, and nothing makes you wait.
+        why = "Investors want a better product, and proof you know your customers. Build it up or talk to customers." if r == 'pre-seed' \
+            else "Investors want customers who stay, and steady growth. Work on keeping your customers."
+        why += " You can try again any time" + ("." if rs.get('size') == 'small' else ", and a small round is easier to close.")
         _text(uid, f"❌ The {E.ROUND_LABEL[r]} round closed with no term sheet. {why}", week, push=True)
     else:
         s['raising'] = rs

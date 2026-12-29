@@ -394,7 +394,7 @@ Each round also tops up the **option pool** to 12%, which dilutes the founder to
    (retention ÷ fit target)³ × min(2, (1 + 13-week growth) ÷ 1.3), between 0.15 and 2.2.
 3. Term sheets arrive as cards (section 13.3). Each one expires in 2 weeks.
 4. If no term sheet comes by week 12, the round fails. Investor confidence −10, and the climate
-   text says why ("Investors want to see 3 more months of growth").
+   text says why (a pre-seed: a better product and knowing your customers; later rounds: customers who stay, and growth) and that you can try again any time.
 
 ### 13.3 A term sheet
 
