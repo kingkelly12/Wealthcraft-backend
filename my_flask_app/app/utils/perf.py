@@ -12,16 +12,24 @@ Fewer, faster trips to the database.
 
 * cached(name, loader): catalogs that rarely change (homes for sale, items, businesses, courses,
   life events) are kept in memory for CATALOG_CACHE_SECONDS (default 300). A catalog edited in the
-  SQL Editor shows up within 5 minutes. Tests set the variable to 0.
+  SQL Editor shows up within 5 minutes. Tests set the variable to 0. One request loads it; others that
+  arrive meanwhile wait for that load instead of starting their own.
+
+* every_row(q1, q2, ...): all the rows of each query. Supabase returns at most 1,000 a request, without
+  an error, so anything that can grow past that has to be read page by page.
 """
 import contextlib
 import contextvars
+import logging
 import os
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 
+import httpx
 from flask import current_app, has_app_context
+
+logger = logging.getLogger(__name__)
 
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix='db')
 # parallel() called from inside a parallel() task (ending a week moves money in its after-week tasks, and
@@ -30,6 +38,16 @@ _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix='db')
 # than that runs inline, so nothing ever waits on a pool its own work needs.
 _inner_pool = ThreadPoolExecutor(max_workers=32, thread_name_prefix='db-inner')
 _depth = contextvars.ContextVar('parallel_depth', default=0)
+# Loading a catalog (cached()) has a pool of its own. Requests waiting for that load can fill the two pools
+# above, and the load must never wait behind them. What it starts runs its own reads inline, and a loader
+# must not call cached() itself.
+_load_pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix='db-load')
+_LOADING = -1
+
+
+def _pool_at(depth):
+    """(the pool to use from this depth, the depth its tasks run at)"""
+    return (_load_pool, 2) if depth == _LOADING else (_pool if depth == 0 else _inner_pool, depth + 1)
 
 
 def _at(depth, f):
@@ -45,9 +63,9 @@ def parallel(*fns):
     depth = _depth.get()
     if len(fns) <= 1 or depth >= 2:
         return [f() for f in fns]
-    pool = _pool if depth == 0 else _inner_pool
+    pool, below = _pool_at(depth)
     # Each call runs in a copy of this context, so current_app and the request still work inside it.
-    futures = [pool.submit(contextvars.copy_context().run, _at, depth + 1, f) for f in fns]
+    futures = [pool.submit(contextvars.copy_context().run, _at, below, f) for f in fns]
     return [f.result() for f in futures]
 
 
@@ -64,7 +82,41 @@ def start(fn):
         except Exception as e:
             done.set_exception(e)
         return done
-    return (_pool if depth == 0 else _inner_pool).submit(contextvars.copy_context().run, _at, depth + 1, fn)
+    pool, below = _pool_at(depth)
+    return pool.submit(contextvars.copy_context().run, _at, below, fn)
+
+
+# --- reading more than 1,000 rows -----------------------------------------------------------------
+PAGE = 1000
+
+
+def _page(make, at):
+    for tries_left in (2, 1, 0):
+        try:
+            return make().range(at, at + PAGE - 1).execute().data or []
+        except httpx.TransportError:   # a dropped connection: reading again is harmless
+            if not tries_left:
+                raise
+
+
+def every_row(*makes, pages=1):
+    """
+    All the rows of each query: a list for one query, a list of lists for several. Each make() builds its
+    query, ordered by something unique so that pages don't overlap. `pages` is how many to ask for at once
+    to begin with (a guess that's too low only costs another round).
+    """
+    out, at, ask = [[] for _ in makes], 0, pages
+    going = list(range(len(makes)))
+    while going:
+        want = [(i, at + k * PAGE) for i in going for k in range(ask)]
+        got = parallel(*[(lambda i=i, start=start: _page(makes[i], start)) for i, start in want])
+        last = {}
+        for (i, _), rows in zip(want, got):
+            out[i] += rows
+            last[i] = len(rows)
+        going = [i for i in going if last[i] == PAGE]
+        at, ask = at + ask * PAGE, 3
+    return out[0] if len(makes) == 1 else out
 
 
 # --- counting trips to the database ---------------------------------------------------------------
@@ -109,6 +161,7 @@ def count_trips():
 
 _cache = {}
 _lock = threading.Lock()
+_loading = {}   # name -> the lock held while that catalog is being loaded
 
 
 def _ttl():
@@ -118,22 +171,65 @@ def _ttl():
         return 300.0
 
 
-def cached(name, loader, client=None):
+def _fresh(name, client):
+    hit = _cache.get(name)
+    return hit if hit and hit[0] is client and hit[1] > time.monotonic() else None
+
+
+def _load(name, loader, client, ttl):
+    token = _depth.set(_LOADING)
+    try:
+        value = loader()
+    finally:
+        _depth.reset(token)
+    with _lock:
+        _cache[name] = (client, time.monotonic() + ttl, value)
+    return value
+
+
+def _refresh(name, loader, client, ttl, loading):
+    """Load it again in the background. `loading` is already held, and let go here."""
+    def run():
+        try:
+            _load(name, loader, client, ttl)
+        except Exception as e:   # the old one stays; the next request tries again
+            logger.warning(f'Could not refresh {name}: {e}')
+        finally:
+            loading.release()
+    try:
+        # A context of its own: this outlives the request that noticed.
+        threading.Thread(target=contextvars.Context().run, args=(run,), name=f'refresh-{name}', daemon=True).start()
+    except Exception as e:
+        loading.release()
+        logger.warning(f'Could not start refreshing {name}: {e}')
+
+
+def cached(name, loader, client=None, stale=0):
     """
     `loader()` at most once per TTL (per process). `client` is the Supabase client the data came from:
     a different client (tests swap in a fake one) never sees another client's data.
+    `stale`: for a big catalog, how many seconds past its time the old copy may still be handed out while a
+    new one loads in the background, so nobody waits for it. Only for data that's harmless when a bit old.
     """
     ttl = _ttl()
     if ttl <= 0:
         return loader()
-    now = time.monotonic()
-    hit = _cache.get(name)
-    if hit and hit[0] is client and hit[1] > now:
+    hit = _fresh(name, client)
+    if hit:
         return hit[2]
-    value = loader()
     with _lock:
-        _cache[name] = (client, now + ttl, value)
-    return value
+        loading = _loading.setdefault(name, threading.Lock())
+    old = _cache.get(name)
+    if old and old[0] is client and old[1] + stale > time.monotonic():
+        if loading.acquire(blocking=False):
+            if _fresh(name, client):   # somebody finished just now
+                loading.release()
+            else:
+                _refresh(name, loader, client, ttl, loading)
+        return _cache.get(name, old)[2]
+    with loading:
+        hit = _fresh(name, client)   # loaded while this one waited
+        return hit[2] if hit else _load(name, loader, client, ttl)
 
 
 def clear_cache(name=None):

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from app import supabase
 from app.game import money_quiz
+from app.utils.perf import every_row
 from jobs.run_guard import claim_daily_run
 
 logger = logging.getLogger(__name__)
@@ -24,9 +25,9 @@ def run_tester_quiz(now=None):
     now = now or datetime.now(timezone.utc)
     sent = {'pre': 0, 'post': 0}
 
-    invited = supabase.table('money_quiz_invites').select('user_id, phase').execute().data or []
+    invited = every_row(lambda: supabase.table('money_quiz_invites').select('user_id, phase').order('user_id').order('phase'))
     asked = {(str(r['user_id']), r['phase']) for r in invited}
-    taken = supabase.table('money_quiz_attempts').select('user_id, phase, created_at, game_week').execute().data or []
+    taken = every_row(lambda: supabase.table('money_quiz_attempts').select('user_id, phase, created_at, game_week').order('id'))
     done = {}
     for r in taken:
         done.setdefault(str(r['user_id']), {})[r['phase']] = r
@@ -42,7 +43,7 @@ def run_tester_quiz(now=None):
 
     # First quiz: signed up a day or more ago, never asked, never taken.
     cutoff = (now - timedelta(days=1)).isoformat()
-    players = supabase.table('profiles').select('user_id').lte('created_at', cutoff).execute().data or []
+    players = every_row(lambda: supabase.table('profiles').select('user_id').lte('created_at', cutoff).order('user_id'))
     for p in players:
         uid = str(p['user_id'])
         if 'pre' in done.get(uid, {}) or (uid, 'pre') in asked or sent['pre'] >= BATCH:

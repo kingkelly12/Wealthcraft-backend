@@ -9,7 +9,8 @@ import pytest
 from app.game import story, week_service
 
 BATCHES = ('17_business.txt', '18_home.txt', '19_work.txt', '20_money.txt', '21_people.txt', '22_fun.txt', '23_extra.txt',
-           '24_good_timing.txt', '25_good_timing_more.txt')
+           '24_good_timing.txt', '25_good_timing_more.txt', '27_partner_moments.txt',
+           '28_partner_moments_later.txt')
 
 
 def _events(name=None):   # None: every file

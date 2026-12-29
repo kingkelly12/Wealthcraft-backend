@@ -128,3 +128,15 @@ def test_bad_feedback_is_refused(client, fake_supabase, auth_headers, bad):
 
 def test_feedback_needs_sign_in(client, fake_supabase):
     assert client.post('/api/testers/feedback/', json=GOOD).status_code == 401
+
+
+def test_the_daily_job_knows_about_every_player_already_asked(fake_supabase, monkeypatch):
+    from jobs import tester_quiz as job
+    asked = []
+    monkeypatch.setattr(job, 'claim_daily_run', lambda name: 'today')
+    monkeypatch.setattr(job.money_quiz, 'invite', lambda uid, phase, push: asked.append(uid) or 1)
+    for i in range(1205):
+        fake_supabase.rows('profiles').append({'user_id': f'p{i:05}', 'created_at': '2026-01-01T00:00:00+00:00'})
+        if i < 1203:
+            fake_supabase.rows('money_quiz_invites').append({'user_id': f'p{i:05}', 'phase': 'pre'})
+    assert job.run_tester_quiz()['pre'] == 2 and asked == ['p01203', 'p01204']

@@ -14,6 +14,7 @@ consequences come back weeks later. Everything lives in one row per player
     pregnancy  {due, who: 'you'|'partner', other_parent} or None
     followups  [{title, week}]  events dealt to you on or after that week
     snap, moments, left_job   what just happened, for well-timed events (app/game/moments.py)
+    theirs     {for, due, dealt}  the events that only come with your partner (app/game/moments.py)
     payments   {'alimony': n, 'child_support': n}  a month; negative = you receive it
     last_major_week
 
@@ -254,6 +255,8 @@ def _test(t, ctx, d, week) -> bool:
         return partners.find(d.get('partner')) is not None
     if t == 'partner_working':   # ...and not between jobs
         return partners.working(d.get('partner'), week)
+    if t.startswith('partner_is:'):   # one particular person (their key in partners.json)
+        return (partners.find(d.get('partner')) or {}).get('key') == t[11:]
     if t == 'partner_from:africa':
         return ((partners.find(d.get('partner')) or {}).get('background') or '').startswith('African')
     if t == 'cohabiting':

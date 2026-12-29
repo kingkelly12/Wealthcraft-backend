@@ -12,6 +12,11 @@ the week's result (mark()).
 
 week_service deals one event about a moment 1-3 weeks after it happened (written for it: the condition
 just:NAME; else one that suits it: SUITS), at most one a week, ahead of the random ones.
+
+Your partner's own events (the condition partner_is:KEY) have a slot too. One comes 1-2 weeks after we notice
+you're at a new stage together, once a life each:
+
+    theirs   {for: 'kiptoo:dating', due: from this week on, dealt: {title: the week it was dealt}}
 """
 import logging
 import random
@@ -21,6 +26,7 @@ logger = logging.getLogger(__name__)
 JUST_WEEKS = 12            # "just:NAME" holds this long
 MAX_DELAY = 2              # noticed a week after it happened, then 0-2 more: 1-3 weeks in all
 NEXT_AFTER = (4, 6)        # a big moment's second event comes this many weeks after the first
+THEIRS_AFTER = (1, 2)      # your partner's own event comes this many weeks after a new stage is noticed
 CASH_MARKS = (1000, 5000, 10000, 50000)   # passing one for the first time is a moment
 CREDIT_STEP = 25
 
@@ -140,8 +146,11 @@ def notice(uid, ctx, week) -> None:
     prev = d.get('snap')
     snap = snapshot(ctx, prev)
     stale = [k for k, m in (d.get('moments') or {}).items() if week - int(m['week']) > JUST_WEEKS]
-    if prev != snap or stale:
+    if prev != snap or stale or _new_stage(d, uid, week):
         def fn(fresh):
+            turn = _new_stage(fresh, uid, week)
+            if turn:
+                fresh['theirs'] = turn
             before = fresh.get('snap')
             if before:   # the very first snapshot has nothing to compare with
                 fresh.setdefault('moments', {})
@@ -153,7 +162,7 @@ def notice(uid, ctx, week) -> None:
             fresh['snap'] = snap
             fresh['moments'] = {k: m for k, m in (fresh.get('moments') or {}).items() if week - int(m['week']) <= JUST_WEEKS}
         saved = story.mutate(uid, fn)
-        d = {**d, 'snap': saved['snap'], 'moments': saved['moments']}
+        d = {**d, 'snap': saved['snap'], 'moments': saved['moments'], **({'theirs': saved['theirs']} if saved.get('theirs') else {})}
         ctx['story'] = d
     ctx['jobless_weeks'] = jobless_weeks(d, week)
 
@@ -208,6 +217,44 @@ def dealt(uid, name, week) -> None:
             return False
         m.update(last=week, left=max(0, int(m['left']) - 1),
                  due=week + random.Random(f'{uid}:{week}:{name}:next').randint(*NEXT_AFTER))
+    story.mutate(uid, fn)
+
+
+# --- your partner's own events ---------------------------------------------------------------------------
+
+def _new_stage(d, uid, week):
+    """d['theirs'] with a new due week when you're with someone new, or at a new stage. None if nothing changed."""
+    from app.game import partners
+    p, was = d.get('partner'), d.get('theirs') or {}
+    person = partners.find(p)
+    now = person and f"{person['key']}:{p.get('stage')}"
+    if not now or was.get('for') == now:
+        return None
+    return {**was, 'for': now, 'due': week + random.Random(f'{uid}:{week}:theirs').randint(*THEIRS_AFTER)}
+
+
+def is_theirs(event) -> bool:
+    """Only comes with one particular partner."""
+    return any(c.startswith('partner_is:') for c in event.get('conditions') or [])
+
+
+def theirs_due(events, d, week) -> list:
+    """Your partner's own events to deal this week, of those that fit (one dealt this week, still: same deck)."""
+    t = (d or {}).get('theirs') or {}
+    if not t or int(t['due']) > int(week or 0):
+        return []
+    dealt = t.get('dealt') or {}
+    return sorted((e for e in events if is_theirs(e) and dealt.get(e['title'], week) == week), key=lambda e: e['title'])
+
+
+def theirs_dealt(uid, title, week) -> None:
+    from app.game import story
+
+    def fn(d):
+        t = d.get('theirs')
+        if not t or (t.get('dealt') or {}).get(title) == week:
+            return False
+        t.setdefault('dealt', {})[title] = week
     story.mutate(uid, fn)
 
 

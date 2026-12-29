@@ -45,8 +45,8 @@ Conditions (the event header's 4th field, comma separated; also after "if"):
     job no_job (a main job or not: a gig alone is no_job)  rental no_rental vehicle student_loan payday owner
     single stage:X stage:X+ partner cohabiting opposite_sex same_sex player:guy|girl
     partner_known (they have a page: app/game/partners.json)  partner_working (and they're not between jobs)
-    partner_from:africa
-    Text, with one of the first two: {partner_job} {partner_gig} {partner_mum} {partner_dad} {partner_sister}
+    partner_from:africa   partner_is:KEY (one particular person, e.g. partner_is:kiptoo; comes through its own slot: moments.py)
+    Text, with partner_known, partner_working or partner_is: {partner_job} {partner_gig} {partner_mum} {partner_dad} {partner_sister}
     {partner_brother} (younger) {partner_likes} (a list) {partner_dislike}; a or an won't fit every job, so avoid them
     flag:NAME kids kids_home kid_age:A-B pregnant ex divorced pays_support age:A-B
     has_roommate (a real roommate shares your rented place)
@@ -119,7 +119,7 @@ JUST = ('job_lost', 'laid_off', 'fired', 'quit', 'breakup', 'startup_ended', 'cr
 FIELD_WORDS = ('finance', 'retail', 'tech', 'marketing', 'energy', 'logistics', 'health', 'hospitality', 'creative',
                'education', 'construction', 'public', 'manufacturing', 'telecoms', 'aviation', 'automotive')
 _COND_RE = re.compile(r'^!?(?:(?:stage:(?:single|dating|committed|engaged|married)\+?)|(?:player:(?:guy|girl))|'
-                      r'(?:flag:\w+)|(?:partner_from:africa)|(?:kid_age:\d+(?:-\d+)?)|(?:age:\d+(?:-\d+)?)|'
+                      r'(?:flag:\w+)|(?:partner_from:africa)|(?:partner_is:[a-z]+)|(?:kid_age:\d+(?:-\d+)?)|(?:age:\d+(?:-\d+)?)|'
                       r'(?:business:(?:food|shop|beauty|service|venue|farm|online))|'
                       r'(?:field:(?:' + '|'.join(FIELD_WORDS) + r'))|'
                       r'(?:level:(?:entry|junior|mid|senior|executive)\+?)|(?:tenure:\d+(?:-\d+)?)|'

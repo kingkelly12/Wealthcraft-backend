@@ -18,6 +18,9 @@ import types
 import uuid
 
 
+MAX_ROWS = 1000   # like the real database: more rows than this are cut off, without an error
+
+
 class FakeAPIError(Exception):
     """Mirrors postgrest's APIError for .single() on zero or many rows."""
 
@@ -181,8 +184,7 @@ class _Query:
             match = sorted(match, key=lambda r: (r.get(col) is None, r.get(col)), reverse=desc)
         if self.offset_n:
             match = match[self.offset_n:]
-        if self.limit_n is not None:
-            match = match[: self.limit_n]
+        match = match[: min(MAX_ROWS, MAX_ROWS if self.limit_n is None else self.limit_n)]
         total = len(match)
         if self.is_single:
             if len(match) != 1:

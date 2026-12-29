@@ -393,22 +393,14 @@ def test_what_the_deck_knows_about_the_player(fake_supabase, user_id, player):
     assert not week_service._player_context(user_id, week=5)['payday']
 
 
-def test_choices_are_fetched_in_batches(fake_supabase, monkeypatch):
-    # ~1,000 events: one request listing every id was too long for the database.
-    seen = []
-    real = fake_supabase.table
-
-    def spy(name):
-        q = real(name)
-        if name == 'life_event_choices':
-            orig = q.in_
-            q.in_ = lambda col, values: (seen.append(len(values)), orig(col, values))[1]
-        return q
-    monkeypatch.setattr(fake_supabase, 'table', spy)
-    for i in range(400):
-        fake_supabase.rows('life_event_choices').append({'id': f'c{i}', 'life_event_id': f'e{i}', 'choice_order': 1})
-    out = week_service._choices_for([f'e{i}' for i in range(400)])
-    assert len(out) == 400 and max(seen) <= week_service.CHOICE_BATCH and len(seen) == 3
+def test_every_event_is_loaded_however_many_there_are(fake_supabase):
+    # The database returns 1,000 rows at most, without an error: 1,569 of 2,569 events never came up.
+    for i in range(2300):
+        fake_supabase.rows('life_events').append({'id': f'e{i:05}', 'title': f'E{i}', 'is_active': i != 7})
+        fake_supabase.rows('life_event_choices').extend({'id': f'c{i:05}-{n}', 'life_event_id': f'e{i:05}', 'choice_order': 3 - n} for n in (1, 2))
+    events, choices = week_service._event_catalog()
+    assert len({e['id'] for e in events}) == len(events) == 2299
+    assert all([c['choice_order'] for c in choices[e['id']]] == [1, 2] for e in events)
 
 
 def test_the_signup_clock_gets_the_first_day_weeks():
@@ -472,3 +464,20 @@ def test_everyday_cards_cycle_like_a_shuffled_deck(fake_supabase, user_id, playe
             gaps.append(i - last_at[key])
         last_at[key] = i
     assert gaps and min(gaps) >= len(fits) - 2, (min(gaps), len(fits))
+
+
+def test_a_dropped_connection_is_read_again(fake_supabase, monkeypatch):
+    import httpx
+    fake_supabase.rows('life_events').append({'id': 'e1', 'title': 'E', 'is_active': True})
+    fails, real = [1, 1], fake_supabase.table
+
+    def flaky(name):
+        q = real(name)
+        if name == 'life_events' and fails:
+            def drop():
+                fails.pop()
+                raise httpx.RemoteProtocolError('gone')
+            q.execute = drop
+        return q
+    monkeypatch.setattr(fake_supabase, 'table', flaky)
+    assert [e['id'] for e in week_service._event_catalog()[0]] == ['e1'] and not fails

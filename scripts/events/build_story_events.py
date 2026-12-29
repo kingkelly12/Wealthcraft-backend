@@ -39,6 +39,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'my_flask_app', 'app', 'game'))
 import story_text  # noqa: E402  (plain module: no app or database needed)
 
+PARTNERS = {p['key'] for p in json.load(open(os.path.join(ROOT, 'my_flask_app', 'app', 'game', 'partners.json'), encoding='utf-8'))}
 TYPES = {'neutral', 'challenge', 'opportunity', 'emergency'}
 EDITOR_TRAP = re.compile(r'\b(?:into|table)\s+([\w.]+)', re.I)   # the Supabase SQL Editor misreads these
 SEASON = re.compile(r'^(\d\d-\d\d)\.\.(\d\d-\d\d) (.+) (\S+)$')
@@ -132,8 +133,9 @@ def parse_new():
                     and not any(c in ('employed',) or c.split(':')[0] in ('field', 'level', 'tenure') for c in conds):
                 errors.append(f'{where}: {{job}}/{{company}} need a main job: add "employed" (or field:, level:, tenure:)')
             if story_text.PARTNER_TOKENS & {t for x in texts for t in TOKEN.findall(x)} \
-                    and not {'partner_known', 'partner_working'} & set(conds):
+                    and not any(c in ('partner_known', 'partner_working') or c.startswith('partner_is:') for c in conds):
                 errors.append(f"{where}: what's on a partner's page needs partner_known (or partner_working)")
+            errors += [f'{where}: nobody has the key "{c[11:]}"' for c in conds if c.startswith('partner_is:') and c[11:] not in PARTNERS]
             events.append({'title': title, 'description': lines[1].strip(), 'type': typ, 'icon': icon or 'Zap',
                            'conditions': conds, 'season': m.groups() if m else None, 'choices': choices, 'file': name})
     return events, errors

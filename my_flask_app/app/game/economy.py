@@ -15,7 +15,7 @@ import random
 from decimal import Decimal, ROUND_HALF_UP, ROUND_UP
 
 from app import supabase
-from app.utils.perf import parallel
+from app.utils.perf import every_row, parallel
 
 CENT = Decimal('0.01')
 WEEKS_PER_YEAR = 52
@@ -365,8 +365,8 @@ def friend_ids(uid):
         sq = supabase.table('squad_members').select('squad_id').eq('user_id', me).limit(1).execute().data
         return supabase.table('squad_members').select('user_id').eq('squad_id', sq[0]['squad_id']).execute().data or [] if sq else []
     following, followers, mates, flats = parallel(
-        lambda: supabase.table('user_follows').select('following_id').eq('follower_id', me).execute().data or [],
-        lambda: supabase.table('user_follows').select('follower_id').eq('following_id', me).execute().data or [],
+        lambda: every_row(lambda: supabase.table('user_follows').select('following_id').eq('follower_id', me).order('id')),
+        lambda: every_row(lambda: supabase.table('user_follows').select('follower_id').eq('following_id', me).order('id')),
         squad,
         lambda: supabase.table('roommates').select('leaseholder_id, roommate_id').eq('status', 'active')
         .or_(f'leaseholder_id.eq.{me},roommate_id.eq.{me}').execute().data or [])

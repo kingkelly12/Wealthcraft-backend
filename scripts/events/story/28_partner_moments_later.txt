@@ -1,0 +1,699 @@
+# The Unanswered Invitations | challenge | Mail | stage:engaged, partner_is:amani, !flag:separated, !flag:long_distance |
+{partner} is in charge of the wedding replies. Sixty people have answered. She has replied to none of them, and your aunt thinks she isn't invited.
+- Sit down and answer them together | 0 | 0 | 1 | 0 | You type, she talks. She has a kind word for all sixty, once somebody else presses send. Your aunt is coming, and bringing three.
+> partner +8
+- Send everyone "haha yes" from her phone | 0 | 0 | 4 | 0 | It's exactly how she writes, so nobody suspects a thing.
+> 60%: partner +6, say "She laughs until she cries, then ends up replying to the replies." | else: partner -3, say "One of them had asked if the wedding was cancelled."
+
+# The Window Seat | neutral | Moon | stage:married, partner_is:amani, partner_working, !flag:separated, !flag:long_distance |
+{partner} is back on night shifts. You've had dinner alone four times this week. There's a chair by the window she loves, and a cold cup of tea on it.
+- Have breakfast as dinner, at 8am | 7 | 0 | 4 | 0 | She comes home, you haven't left yet, and there are twenty minutes in the middle. Old love songs, two chairs, one window.
+> partner +10
+- Leave her a note and a flask | 0 | 0 | 2 | 0 | She keeps the note in her uniform pocket. She doesn't mention it for a week. Then she texts "haha yes", and you know.
+> partner +6
+
+# The Wedding Video Has a Drone | challenge | Video | stage:engaged, partner_is:zuri, !flag:separated, !flag:long_distance |
+{partner} wants to film the wedding for her channel. There's a plan, a drone and a second drone in case the first one gets shy. You wanted a quiet day.
+- Ask for one hour with no cameras | 0 | 0 | 3 | 0 | She thinks about it, then writes "just us" across the best hour of light. Nobody will ever see it, and you'll both remember it.
+> partner +8
+- Say yes to both drones | 0 | 0 | -1 | 0 | On the test flight, one of them follows your grandmother to the toilet. That video does very well. Your grandmother has fans now.
+> partner +5
+
+# Clean Suitcases Only | challenge | Luggage | stage:married, partner_is:zuri, partner_working, !flag:separated, !flag:long_distance |
+{partner} lands tonight after four days away. You promised to unpack your own suitcase from the last trip. It has been in the hall for a month.
+- Empty it before she's home | 0 | 0 | 2 | 0 | You find a sock, some sand and a samosa you won't be discussing. She walks in, sees the empty hall, and kisses the wall.
+> partner +9
+- Push it behind the curtain | 0 | 0 | 0 | 0 | She can spot a loose bolt from the ground at night. She finds it in nine seconds. She makes the landing announcement: "We have a problem."
+> partner -5
+
+# The Invitation, Version 31 | challenge | PenTool | stage:engaged, partner_is:nia, !flag:separated, !flag:long_distance |
+{partner} is designing your wedding invitation. This is version 31. The date is right, the names are right, and she's worried about the space between them.
+- Say you'd like the names closer | 0 | 0 | 4 | 0 | She moves them two pixels and stares at the screen. "That's it," she whispers. She prints one and won't let anybody touch it.
+> partner +10
+- Send version 12 to the printer | 0 | 0 | 0 | 0 | Everybody loves version 12. She can see what's wrong with it from across the room, and there's one on every fridge you know.
+> partner -7
+
+# Push, Pull | neutral | DoorOpen | stage:married, partner_is:nia, !flag:separated, !flag:long_distance |
+{partner} has bumped her nose on your new front door again. It says pull, and it looks like push. She has started drawing you a better handle.
+- Fit the handle she designed | 25 | 0 | 3 | 0 | It takes you a morning. The next guest opens the door without thinking, and she watches from the stairs with her hand on her heart.
+> partner +9
+- Put up a sign | 0 | 0 | 1 | 0 | "A door that needs a sign is a broken door," she says. She corrects the sign. It's a very good sign now.
+> partner +1
+
+# The Vows Have Footnotes | neutral | FileText | stage:engaged, partner_is:kendi, !flag:separated, !flag:long_distance |
+{partner} has written her vows. They're beautiful. They also come with three definitions, and a note on what counts as "forever".
+- Ask to add a clause of your own | 0 | 0 | 4 | 0 | You ask for cake on Fridays, in writing. She says it's the best clause she has seen all year, and she's read a lot of clauses.
+> partner +10
+- Ask for the short version | 0 | 0 | 1 | 0 | She cuts it to two lines. They're the right two lines. She reads you the footnotes in bed, one a night.
+> partner +5
+
+# This Could Have Been a Message | challenge | ClipboardList | stage:married, partner_is:kendi, !flag:separated, !flag:long_distance |
+You called a house meeting about the bills. {partner} has come with a pen, a slice of cake and the face of somebody who has sat through too many meetings.
+- Keep it to ten minutes | 0 | 0 | 3 | 0 | Three bills, two decisions, one plan. She closes her notebook. "Best meeting I've been to this year," she says. Then she shares the cake, which she never does.
+> partner +9
+- Start with some opening thoughts | 0 | 0 | -2 | 0 | At minute forty she raises a hand and asks to end it. She votes, twice. The bills are still there.
+> partner -5
+
+# Nobody Read the Last Page | challenge | BookOpen | stage:engaged, partner_is:naomi, !flag:separated, !flag:long_distance |
+{partner} planned a surprise for the end of your wedding. You've just found the notebook, open, at the last page. She can't stand people who read the last page.
+- Close it and walk away | 0 | 0 | 2 | 0 | You don't look. You do tell her you found it. She checks your face for a long time, the way teachers do, and believes you.
+> partner +9
+- Have a very quick look | 0 | 0 | 0 | 0 | It's a song, with the whole of her class in it.
+> 30%: partner +2, say "At the rehearsal you act so surprised that two people ask if you're all right." | else: partner -6, say "You hum it in the shower on Tuesday. She stops outside the door."
+
+# The Sing-Along Next Door | neutral | Music | stage:married, partner_is:naomi, !flag:separated, !flag:long_distance |
+{partner} plays piano at seven every evening, and the whole building joins in. Tonight you have a headache. She's already warming up the third floor.
+- Ask for one quiet evening | 0 | 0 | 3 | 0 | She plays the softest thing she knows, once, just for your side of the wall. The third floor hums it without being asked.
+> partner +6
+- Take the low part | 0 | 0 | 3 | 0 | The headache is gone by the second verse. Somebody upstairs has a tambourine now. You suspect {partner} bought it.
+> partner +9; neighbours +3
+
+# The Wedding Spreadsheet | challenge | Sheet | stage:engaged, partner_is:aisha, !flag:separated, !flag:long_distance |
+{partner} has put the whole wedding on a spreadsheet. The flowers are red. Not the colour of the flowers. The number.
+- Swap them for the ones in season | 0 | 0 | 3 | 0 | Half the price, twice as many, and they smell better. The cell turns green. She takes a photo of the cell.
+> partner +10
+- Pay for the expensive ones yourself | 60 | 0 | 1 | 0 | The flowers are booked. She makes a new tab. It's called "Feelings", and it says $60.
+> partner +2
+
+# Date Night, Itemised | neutral | Receipt | stage:married, partner_is:aisha, !flag:separated, !flag:long_distance |
+{partner} has found that you two spend $41 every time you "just pop out". She isn't cross. She has made a chart, and the chart is a bit sad.
+- Plan one good night a month | 0 | 0 | 3 | 0 | Four small nights become one big one, with spiced coffee and a proper view. The total is lower. So is the number of things you regret eating.
+> partner +9
+- Pop out to talk about it | 41 | 0 | 2 | 0 | It comes to $41 exactly. Neither of you says anything. Then both of you laugh so much that the waiter comes over.
+> partner +5
+
+# Three Tiers and No Keys | emergency | Cake | stage:engaged, partner_is:grace, !flag:separated, !flag:long_distance |
+{partner} baked your engagement cake herself. It's perfect, and it's in the church hall. The hall is locked, and the keys are in the cake box.
+- Ring the caretaker | 0 | 0 | 0 | 0 | He comes in his slippers with a very old key. He gets the first slice of a cake that isn't meant to be cut until Saturday.
+> partner +7
+- Climb in through the window | 0 | 0 | 2 | 0 | You go in head first.
+> 60%: partner +10, say "You land next to the cake, not on it. She'll be telling this story for the rest of your lives." | else: partner +4, sanity -3, say "It's a two-tier cake now. She turns the flat side to the wall."
+
+# Sunday, After the Singing | neutral | Dices | stage:married, partner_is:grace, !flag:separated, !flag:long_distance |
+{partner} comes home from church with six people, one board game and no warning. You're in your oldest T-shirt. The kettle hasn't boiled.
+- Boil it and pick a colour | 0 | 0 | 4 | 0 | You lose to a woman of eighty-one, who shows no mercy. The tea is hot, the queue for it is polite, and {partner} is glowing.
+> partner +9; friends +3
+- Hide in the bedroom | 0 | 0 | 1 | 0 | You can hear them asking where you are. {partner} says you're resting. Then she comes in, hands you a cold tea, and waits.
+> partner -4
+
+# "We'll Fix It Later" | challenge | Wrench | stage:engaged, partner_is:imani, partner_working, !flag:separated, !flag:long_distance |
+{partner} has walked round your wedding venue the way she walks round a building site. The owner points at a loose step and says "we'll fix it later". You both see her eye move.
+- Let her handle it | 0 | 0 | 4 | 0 | She asks for a hammer, politely. The step is fixed by lunch, along with a gate, a light and the owner's whole way of thinking.
+> partner +8
+- Change the subject, fast | 0 | 0 | 0 | 0 | It works for a minute. On the way home she says "the step" out loud, to nobody. She's back there at dawn.
+> partner -2
+
+# Handmade Bowls, Everywhere | neutral | Archive | stage:married, partner_is:imani, !flag:separated, !flag:long_distance |
+{partner} brings home the bowls that don't sell. There are now sixty-one bowls in the kitchen. There are two of you.
+- Give the extra ones as presents | 0 | 0 | 3 | 0 | Every birthday this year is sorted. People cry. Your neighbour eats out of his on the front step, so that everyone can see.
+> partner +7; neighbours +4
+- Build a shelf for all of them | 28 | 0 | 2 | 0 | She checks that it's level, twice, and laughs loud enough to shake it. It holds. She fills it, and says there's room for more.
+> partner +9
+
+# Guests Are Five Minutes Away | challenge | Timer | stage:engaged, partner_is:zawadi, !flag:separated, !flag:long_distance |
+It's your engagement lunch. Half the guests are "five minutes away", and have been for an hour. {partner} is standing at the door with a list. You're a little afraid.
+- Start without them | 0 | 0 | 4 | 0 | You tap a glass and serve. By the time the late ones arrive, there's only the extra chilli left. They'll be on time for the wedding.
+> partner +9
+- Give them ten more minutes | 0 | 0 | -2 | 0 | Ten becomes forty. The rice gives up. She writes something next to six names, and you decide not to ask.
+> partner -4
+
+# She Can't Sit Still | neutral | Speaker | stage:married, partner_is:zawadi, !flag:separated, !flag:long_distance |
+You booked a quiet weekend by the sea. {partner} sat still for eleven minutes. She's now rearranging the café's chairs, and the owner is taking notes.
+- Join in | 0 | 0 | 4 | 0 | By four there's music, and by five there's a crowd. The owner won't let you pay for lunch. {partner} says it's the best rest she's ever had.
+> partner +9
+- Ask for one hour of nothing | 0 | 0 | 5 | 0 | She lies down next to you and closes her eyes. Her foot is tapping. It taps for the full hour, and it's the nicest hour of the weekend.
+> partner +6
+
+# The Seating Plan Has a Bug | challenge | Cpu | stage:engaged, partner_is:mei, !flag:separated, !flag:long_distance |
+{partner} wrote a small program to do your wedding seating plan. It works. It has also put your two angriest uncles side by side, eleven times.
+- Tell her about the uncles | 0 | 0 | 3 | 0 | "You never gave me that rule," she says. She adds it. Then she asks for all the family rules. It takes until two in the morning.
+> partner +8
+- Trust the computer | 0 | 0 | 0 | 0 | You send it to both families and hope.
+> 35%: partner +5, say "The uncles ring each other to complain about it, and make friends. She calls it a feature." | else: partner +1, sanity -4, say "Both uncles ring you before breakfast. It isn't a bug any more. It's an incident."
+
+# The Quiet Keyboard | neutral | Keyboard | stage:married, partner_is:mei, !flag:separated, !flag:long_distance |
+{partner} tutors online three nights a week, from the bedroom. You've eaten your last nine dinners in total silence. You've started chewing in time with her typing.
+- Make the hall cupboard her office | 30 | 0 | 2 | 0 | A lamp, a shelf and a door that shuts. She types one line to test it. "Rainy evening mode," she says. You go off and chew as loudly as you like.
+> partner +10
+- Learn to love the silence | 0 | 0 | 2 | 0 | You read four books in a month. She comes out at nine, and there are two bowls of noodles. Neither of you says a word, and it's nice.
+> partner +6
+
+# Your Names, in the Wrong Font | challenge | Printer | stage:engaged, partner_is:hana, !flag:separated, !flag:long_distance |
+The printer has sent your wedding cards. Somebody has stretched your names to fill the space. {partner} has turned them face down on the bed, all ninety.
+- Print them again, by hand, with her | 0 | 0 | 2 | 0 | It takes three evenings and a potato. Each one's a little different. People ask where you had them done.
+> partner +10
+- Say that nobody will notice | 0 | 0 | 0 | 0 | "I'd know," she says. The cards go out as they are. At other people's houses, she turns them to the wall.
+> partner -6
+
+# The Tiny Shop | neutral | Store | stage:married, partner_is:hana, !flag:separated, !flag:long_distance |
+You're on a slow bike ride with {partner} when she stops. It's a shop as wide as a door. It sells only paper. That was an hour ago.
+- Go in after her | 9 | 0 | 3 | 0 | The owner is showing her a drawer nobody has opened in years. You buy her one sheet, and she won't say what it's for. On your birthday, you find out. You keep it for ever.
+> partner +9
+- Wait outside with the bikes | 0 | 0 | 2 | 0 | You watch the street, and it's quite a good street. She comes out holding one envelope like a baby bird. "Thank you for not ringing the bell."
+> partner +5
+
+# One Loose Stitch | challenge | Scissors | stage:engaged, partner_is:linh, !flag:separated, !flag:long_distance |
+Your wedding outfit has arrived, and {partner} has said "hm" at it. There's one loose stitch, at the back, under the arm. Nobody on earth would see it.
+- Ask her to fix it | 0 | 0 | 3 | 0 | She does it by the window with a needle and iced coffee, in complete silence. She says you look good. She says all of it, not half.
+> partner +10
+- Say it's close enough | 0 | 0 | 0 | 0 | She nods and says "of course". You wake up at three. There's a light on, and your outfit isn't on its hook.
+> partner -4
+
+# She Says It's Fine | challenge | Eye | stage:married, partner_is:linh, !flag:separated, !flag:long_distance |
+"It's fine," says {partner}. You know that she notices everything and says half of it. The half she's keeping is about the washing-up.
+- Ask, then do it | 0 | 0 | 2 | 0 | Four days, one pan, the word "soaking". She lists it all calmly. You wash the pan. "Now it's fine," she says, and this time it is.
+> partner +9
+- Take "fine" as fine | 0 | 0 | 1 | 0 | The pan stays. She has put a small label on it, with the date. She used her best handwriting.
+> partner -6
+
+# The First Dance Has Lyrics | opportunity | Mic | stage:engaged, partner_is:joy, !flag:separated, !flag:long_distance |
+{partner} wants the first dance to be a duet. You two would be singing it. In front of a hundred and ten people. With the words on a screen.
+- Say yes, and practise | 0 | 0 | 1 | 0 | You practise in the shower, on the bus and once by accident on a phone call. On the last run, you hold the note. She needs a tissue.
+> partner +11
+- Offer to dance while she sings | 0 | 0 | 3 | 0 | At the first practice you spin slowly on your own, like a lost suitcase, while she sings to you. She says it's the most beautiful thing she's ever seen. It isn't.
+> partner +6
+
+# The Seat That Reclines | challenge | Plane | stage:married, partner_is:joy, partner_working, !flag:separated, !flag:long_distance |
+{partner} got you two cheap seats through work. It's dinner time on the plane, and you've just leaned your seat back. {partner} has stopped talking.
+- Put it back up | 0 | 0 | 1 | 0 | The man behind you gets his rice back. {partner} squeezes your hand, and lets you have the window seat. From her, that's love.
+> partner +7
+- "It's what the button's for" | 0 | 0 | 0 | 0 | She gets up. She helps the crew for the rest of the flight. She serves you last, and she's very polite about it.
+> partner -7
+
+# Compound Interest, a Love Story | opportunity | TrendingUp | stage:engaged, partner_is:maya, !flag:separated, !flag:long_distance |
+{partner} has worked out what your wedding budget would grow to in thirty years. She has printed it. "I'm just showing you," she says. The number has a lot of zeros.
+- Cut the budget and invest the rest | 0 | 0 | 3 | 0 | You cut the swan. Nobody really wanted the swan. The money goes in the same day, and she tells it goodnight.
+> partner +10
+- Say some days are worth it | 0 | 0 | 2 | 0 | She looks at the paper, then at you. She crosses out one zero, and writes "swan" next to it. She means it, too.
+> partner +5
+
+# The Rest Day | challenge | Dumbbell | stage:married, partner_is:maya, !flag:separated, !flag:long_distance |
+It's 5am, and {partner} is lacing up her shoes. She has a cold. She sounds like a goose. She says champions don't take days off.
+- Hide the shoes and make filter coffee | 0 | 0 | 3 | 0 | "Rest is part of the plan," you say. You found that in her own notebook. She sleeps until nine, and wakes up as herself.
+> partner +8
+- Run with her, slowly | 0 | 0 | -1 | 0 | You're ahead of her for the first time in your life. It feels terrible. You both turn back at the second lamp post.
+> partner +6
+
+# A Venue With a Story | opportunity | Landmark | stage:engaged, partner_is:tara, !flag:separated, !flag:long_distance |
+{partner} has found a wedding venue: an old fort, with a story about two lovers and a secret door. She may have made up the door.
+- Book it, door or no door | 0 | 0 | 4 | 0 | The guard says there's no door. By the end of the tour, she has him looking for it. He gives you a good price for the afternoon.
+> partner +9
+- Ask about toilets and parking | 0 | 0 | 1 | 0 | There's one toilet, and it's also historic. She's quiet for a bit. Then she says "good question", and adds it to the map.
+> partner +3
+
+# The Paper Map | challenge | Map | stage:married, partner_is:tara, !flag:separated, !flag:long_distance |
+You're lost on a road trip. Your phone knows the way. {partner} has a paper map from 1988, and a look on her face that says please.
+- Put the phone away | 0 | 0 | 4 | 0 | The road on the map is gone, but there's a man selling tea where it used to be. It's the best stop of the trip. She tells his story for years.
+> partner +10
+- Follow the phone | 0 | 0 | 1 | 0 | You arrive on time, by the main road, past nothing. She folds the map. It takes her a while, because nobody can fold those.
+> partner -4
+
+# Two Hundred Guests, One Toaster | challenge | ChefHat | stage:engaged, partner_is:kavya, !flag:separated, !flag:long_distance |
+{partner} wants to make the snacks for your engagement party herself. She has a flow chart, three timers and a fire blanket. The only thing she can't do is the snacks.
+- Do the cooking, let her run the system | 15 | 0 | 3 | 0 | She stands in the middle with a whistle. Nothing burns, nothing's late, and your kitchen has never been so efficient, or so spicy.
+> partner +10
+- Trust the flow chart | 0 | 0 | 0 | 0 | It's a very good flow chart.
+> 35%: partner +8, say "The snacks are perfect. She frames the chart." | else: partner +4, sanity -2, say "The fire blanket works. She films it, and it's her most watched video."
+
+# Kite Weather | opportunity | Wind | stage:married, partner_is:kavya, !flag:separated, !flag:long_distance |
+The wind's just right, and {partner} is at the door with two kites. You have a long list of things to do in the house. The list has been there since spring.
+- Take a kite | 0 | 0 | 5 | 0 | Hers goes up like a bird. Yours goes up like a shopping bag. You lie in the grass and eat something very spicy, and the list can wait.
+> partner +9
+- Do the list first | 0 | 0 | 0 | 0 | You fix the tap by four. The wind has gone. She's on the step with two kites, explaining to nobody how lift works.
+> partner -4
+
+# Nobody Blink | challenge | Camera | stage:engaged, partner_is:diya, !flag:separated, !flag:long_distance |
+It's the big family photo, and {partner} photographs events, so she cares. Forty-three people. Somebody blinks every time. This is photo nineteen.
+- Take over the shouting | 0 | 0 | 2 | 0 | You stand on a chair and tell them a joke about marigolds. For once, forty-three people laugh at exactly the same time. In the photo, she's the only one looking at you.
+> partner +10
+- Say number four was fine | 0 | 0 | 1 | 0 | In number four, your grandfather is a blur. "He looks fast," you say. She looks at you. You take twenty more.
+> partner -3
+
+# Unplanned, Again | neutral | Lightbulb | stage:married, partner_is:diya, !flag:separated, !flag:long_distance |
+It's 9pm on a work night. {partner} has decided to paint the bedroom orange. She already has the paint, a brush for you, and earrings that match it.
+- Take the brush | 0 | 0 | 4 | 0 | You finish at two, sleep on the sofa and wake up to a room that looks like a sunrise. You're late for everything, and neither of you minds.
+> partner +10
+- Ask her to sleep on it | 0 | 0 | 2 | 0 | In the morning she still wants orange. "But only one wall," she says. She's right, it's perfect. You both know who'll get the credit.
+> partner +4
+
+# Is the Dog Invited? | neutral | Dog | stage:engaged, partner_is:chloe, !flag:separated, !flag:long_distance |
+{partner} has a question about the wedding, and she's asking it carefully. It's about dogs. It's about how many.
+- "How many do you know?" | 0 | 0 | 5 | 0 | It's nine. You hold auditions, in bow ties. One brings you the rings, and one eats the practice flowers. All nine get the job, and she can't stop kissing your face.
+> partner +11
+- Offer one dog, with a job | 0 | 0 | 3 | 0 | She thinks for a day, and picks the oldest one. He practises carrying the rings through the park, very slowly. People stand up for him. You both cry on a bench.
+> partner +8
+
+# Cinnamon in the Fish | challenge | Utensils | stage:married, partner_is:chloe, !flag:separated, !flag:long_distance |
+{partner} puts cinnamon in everything. Coffee, toast, soup. Tonight it's in the fish, and she's watching you take the first bite.
+- Tell her kindly | 0 | 0 | 2 | 0 | "It's a brave fish," you say. She tastes it, and her face does something. You have toast on the porch for dinner, with cinnamon, where it belongs.
+> partner +7
+- Eat all of it and smile | 0 | 0 | -2 | 0 | "You love it!" she says. She writes it down. It's fish on Thursday now, every Thursday.
+> partner +4
+
+# Honest Friends | challenge | Shirt | stage:engaged, partner_is:jada, !flag:separated, !flag:long_distance |
+You've chosen your wedding outfit. {partner} asked to see it. She has walked round you twice, and she's doing the breathing she does before the truth.
+- Ask for the truth | 0 | 0 | 2 | 0 | "The jacket's fine. The hat is a cry for help." She's right. You lose the hat. In the mirror, you look like the best version of yourself. She's fixing her eyes, and says it's dust.
+> partner +9
+- Say you love the hat | 0 | 0 | 1 | 0 | You stand by the hat.
+> 40%: partner +5, say "She fixes your hair to go with it. It nearly works, and she's proud of nearly." | else: partner -2, say "The hat goes missing on Thursday. Nobody saw anything."
+
+# The Sunday Chair | opportunity | Scissors | stage:married, partner_is:jada, !flag:separated, !flag:long_distance |
+{partner} now does hair in your kitchen on Sundays. There were two people last week. Today there are nine, and one of them is eating your cereal.
+- Run the door and the music | 0 | 45 | 1 | 0 | You keep a list, you pour the tea and you play old school R&B. She hands you $45 at the end, and says you've got a future in this.
+> partner +9
+- Ask for one Sunday off a month | 0 | 0 | 4 | 0 | She agrees before you've finished asking. She was tired as well. On the first free Sunday, she does nobody's hair but her own.
+> partner +6
+
+# The Car Won't Start | emergency | Car | stage:engaged, partner_is:whitney, !flag:separated, !flag:long_distance |
+You're late for your engagement photos, and the car won't start. {partner} is in a white dress, and she's already looking at the bonnet. Her mum has seen her looking.
+- Hold the torch and her sleeves | 0 | 0 | 4 | 0 | Four minutes. One loose cable. She shuts the bonnet, and there isn't a mark on her. {partner_mum} faints a little anyway.
+> partner +10
+- Call a taxi | 25 | 0 | 0 | 0 | The taxi's making a noise. She listens to it for the whole ride, and tells the driver what it is. He waits outside to thank her.
+> partner +3
+
+# The Squeak You Can't Hear | neutral | Hammer | stage:married, partner_is:whitney, !flag:separated, !flag:long_distance |
+{partner} has fixed the door, the tap and next door's gate. Now she's lying on the kitchen floor. "There's a squeak," she says. You can't hear a squeak.
+- Lie down and listen | 0 | 0 | 3 | 0 | You lie there for ten minutes. There it is. It's tiny. "You heard it," she says, and she looks at you as if you'd said I love you.
+> partner +10
+- Turn some loud guitars on | 0 | 0 | 4 | 0 | No more squeak. She laughs, and lets it go until Tuesday. On Tuesday there's a hole in the floor, and a very happy woman in it.
+> partner +6
+
+# She Cried at the Venue | neutral | Film | stage:engaged, partner_is:ivy, !flag:separated, !flag:long_distance |
+You've seen five venues. {partner} has cried at all of them, including the car park. You need to know which tears were the good ones.
+- Ask her about each cry | 0 | 0 | 4 | 0 | Two were for the light, one was for a dog, and one was about a film. One was "I could see us there". That's the one. It's the old cinema.
+> partner +11
+- Pick the cheapest | 0 | 0 | 1 | 0 | It's a decent hall with good chairs. She cries when you tell her. You're almost sure that it's a good one.
+> partner -2
+
+# Thunder, Popcorn, Two Seats | neutral | CloudRain | stage:married, partner_is:ivy, !flag:separated, !flag:long_distance |
+The power's out, and there's a storm. {partner} has pulled the sofa up to the window and made salted popcorn on the stove. "It's starting," she whispers.
+- Watch the storm like a film | 0 | 0 | 5 | 0 | You don't talk. That's the rule. The lightning is very well directed. At the end, she claps, and she's crying. Of course she is.
+> partner +10
+- Tell her how lightning works | 0 | 0 | 1 | 0 | "Shh," says {partner}. A man two rows back would have said the same. You get one piece of popcorn for the rest of the storm.
+> partner -4
+
+# It Has to Be a Round Number | neutral | Calculator | stage:engaged, partner_is:sofia, partner_working, !flag:separated, !flag:long_distance |
+There are 97 guests on your list. {partner} balances books for a living, and 97 is hurting her. She wants 100. Or 90. She's being very brave about it.
+- Find three more people | 0 | 0 | 3 | 0 | You add the postman, the man from the taco stand and his mum. She writes down 100, breathes out, and rests her head on your shoulder.
+> partner +9
+- Cut seven | 0 | 0 | -2 | 0 | You sit there with a pen for two hours. You save the price of seven dinners, and lose the love of one cousin. "But it's 90," she says, sleeping well.
+> partner +5; friends -2
+
+# Dancing in the Kitchen | challenge | Music | stage:married, partner_is:sofia, partner_working, !flag:separated, !flag:long_distance |
+It's the end of the month, and {partner} has been closing the accounts until late all week. It's ten at night. She's standing in the kitchen, still wearing her coat.
+- Put a song on and take the coat | 0 | 0 | 4 | 0 | You dance round the bin. She's asleep on her feet by the second chorus. "Best meeting of my week," she says, against your shoulder.
+> partner +10
+- Go out and get street food | 11 | 0 | 3 | 0 | You eat on the kitchen floor. It costs $11, and she asks for the receipt. Then she eats the last one, and forgives the $11.
+> partner +8
+
+# The Honeymoon Has a Schedule | challenge | Map | stage:engaged, partner_is:natalia, !flag:separated, !flag:long_distance |
+You imagined your honeymoon on a beach. {partner} has sent you a plan. It has mountains, 6am squats and a warm-up. The honeymoon has a warm-up.
+- Half mountains, half beach | 0 | 0 | 3 | 0 | She agrees, and you shake on it. You'll go up one side sweating and down the other side in sandals. She's already packed the coffee.
+> partner +9
+- Say yes to all of it | 0 | 0 | 0 | 0 | She's so happy that she does a squat right there. You go and look at your knees in the mirror, and say sorry to them.
+> partner +6
+
+# Salsa on a Tuesday | opportunity | Music | stage:married, partner_is:natalia, !flag:separated, !flag:long_distance |
+{partner} has signed you both up for salsa on Tuesday nights. She learned at five years old. You learned about it at five past six this evening.
+- Go, and count out loud | 10 | 0 | 4 | 0 | One, two, three, sorry. Five, six, seven, sorry. By the end you've said sorry to the whole room. She can't stop smiling.
+> partner +10
+- Go, and hold the bags | 0 | 0 | 1 | 0 | You're a very good bag holder. She dances with a man of seventy-four called Hernando. Hernando is excellent, and Hernando knows it.
+> partner -3
+
+# Forty Folded Swans | challenge | Bed | stage:engaged, partner_is:valentina, partner_working, !flag:separated, !flag:long_distance |
+{partner} wants a towel folded like a swan on every guest's bed. There are forty guests. Tonight you're practising. You've been handed a towel.
+- Learn the swan | 0 | 0 | 2 | 0 | Your first one looks like a sock with a problem. By the thirtieth, they have necks. She puts the sock one on your pillow, and says it's her favourite.
+> partner +10
+- Suggest a nice flat towel | 0 | 0 | 1 | 0 | She folds forty swans alone, in fifty minutes. She's humming a samba, but in a minor key.
+> partner -5
+
+# The Bathroom Is Not a Hotel | challenge | Droplets | stage:married, partner_is:valentina, !flag:separated, !flag:long_distance |
+{partner} has checked your bathroom. She used one finger. She has left you a small card that says "How was your stay?" with a pen.
+- Fill the card in honestly | 0 | 0 | 5 | 0 | "Good location. Staff very beautiful. Towels suspicious." She laughs so much that she cleans half of it with you.
+> partner +10
+- Clean it before she's back | 0 | 0 | 0 | 0 | She walks in and stops. She checks with the finger. Nothing. She folds the end of the toilet roll in a little triangle, in respect.
+> partner +8
+
+# Every Grandma Is Coming | challenge | Users | stage:engaged, partner_is:camila, !flag:separated, !flag:long_distance |
+{partner} has a small problem with the guest list. She has promised eleven grandmas that they can come. None of them are related to either of you.
+- Give them their own corner | 0 | 0 | 4 | 0 | They start planning the food that same afternoon. By evening they've also matched up two of your friends, and it seems to be working.
+> partner +11
+- Tell her eleven's too many | 0 | 0 | -1 | 0 | She goes to break the news over Sunday lunch. She comes back with twelve, and a cake for you, "from all of them".
+> partner -2
+
+# Sunday Lunch Is Sacred | challenge | Utensils | stage:married, partner_is:camila, !flag:separated, !flag:long_distance |
+A friend has offered you a free ticket to the big match on Sunday. On Sunday, {partner} cooks lunch for everybody she's ever met. You're on rice.
+- Stay on rice | 0 | 0 | 3 | 0 | You don't burn it. Somebody's grandma pats your face with a floury hand. You hear the goal from four houses away, and you're fine about it.
+> partner +9
+- Go to the match | 0 | 0 | 4 | 0 | You see a great goal. You also get a photo of the pot, with no message. By Monday, every grandma in town knows about the rice.
+> partner -6
+
+# The Drop | challenge | Speaker | stage:engaged, partner_is:rohan, !flag:separated, !flag:long_distance |
+{partner} says no DJ is good enough for his own wedding. So he wants to do it himself. He'd be the groom, the DJ and the MC. He has made a chart.
+- Let him have one song | 0 | 0 | 4 | 0 | One song, one big drop, and then he's all yours. He practises it in the kitchen until the spoons jump. The song, it turns out, is about you.
+> partner +10
+- Find him a DJ he respects | 40 | 0 | 2 | 0 | It takes three phone calls. {partner} hands over his playlist like somebody handing over a child. He rings her twice a day, just to see how it's sleeping.
+> partner +7
+
+# His Mum's Recipe | challenge | ChefHat | stage:married, partner_is:rohan, !flag:separated, !flag:long_distance |
+{partner} misses his mum's cooking. You rang {partner_mum} for the recipe. She said "a bit of this, until it looks right". That was the whole recipe.
+- Cook it with her on the phone | 8 | 0 | 3 | 0 | She can tell by the sound that it needs more time. He walks in, smells it and stops in the doorway. He doesn't say anything for a while.
+> partner +11
+- Guess | 0 | 0 | 0 | 0 | It looks right.
+> 40%: partner +8, say "It tastes right too. He rings his mum to tell her, and she's quiet, and then proud." | else: partner +4, say "It tastes like a warning light. He has seconds anyway."
+
+# The Ten-Kilometre Party | neutral | Footprints | stage:engaged, partner_is:kiptoo, !flag:separated, !flag:long_distance |
+{partner} has planned something for the morning of your engagement party: a ten-kilometre run for all the guests. Seven have said yes. Four of those didn't read it properly.
+- Run the last one with him | 0 | 0 | 3 | 0 | You join for the final kilometre, in your party socks. He slows right down, takes your hand, and you cross the line together.
+> partner +10
+- Hand out the tea at the end | 0 | 0 | 4 | 0 | You stand there with seven cups of milky tea. They come in one at a time, like survivors. He's been back for half an hour.
+> partner +7
+
+# Lights Out for a Week | challenge | Lightbulb | stage:married, partner_is:kiptoo, partner_working, !flag:separated, !flag:long_distance |
+{partner} wants to rewire the whole place himself. It would save a lot of money. It'd also mean a week with no lights, and he has already found the candles.
+- Say yes, and hold the torch | 20 | 0 | -1 | 0 | Seven days of candles and cold suppers. Then he presses a switch. Behind the wall is the tidiest wiring in the city, and he wants to show you all of it.
+> partner +10
+- One room at a time | 0 | 0 | 3 | 0 | It takes him a month, and you always have a light on somewhere. He admits that it's the better plan. He says so to the fuse box, but you hear it.
+> partner +7
+
+# The Wedding Has a Mood Board | challenge | Palette | stage:engaged, partner_is:jabari, !flag:separated, !flag:long_distance |
+{partner} has a mood board for the wedding. It's four metres long. In the corner, very small, there's a pencil drawing of you two. "That's the idea," he says. "The rest is noise."
+- Build it round the drawing | 0 | 0 | 4 | 0 | Two colours, one record player, the two of you. He takes down everything else, and hangs the little drawing over the bed.
+> partner +11
+- Ask what all of it costs | 0 | 0 | 1 | 0 | He looks at the four metres. He takes scissors to three of them. "You're a better director than I am," he says, and it only hurts him a bit.
+> partner +5
+
+# Slow Sunday | neutral | Music | stage:married, partner_is:jabari, !flag:separated, !flag:long_distance |
+It's Sunday. {partner} has put a record on, and he's making nothing, slowly. You have eleven things to do. He holds out a hand.
+- Leave the eleven things | 0 | 0 | 5 | 0 | You get up twice all day, and both times it's to turn the record over. On Monday the eleven things take one hour.
+> partner +9
+- Do them, quickly | 0 | 0 | -1 | 0 | You vacuum round him. He lifts his feet. When you've finished, the record's over, and he's had one more idea, and you're in it.
+> partner -2
+
+# The Rings Are in Transit | emergency | Package | stage:engaged, partner_is:john, partner_working, !flag:separated, !flag:long_distance |
+Your wedding rings are "arriving today". They were arriving yesterday as well. {partner} has gone very calm, and he's put on his work jacket, at home, on a Saturday.
+- Go with him to find them | 0 | 0 | 2 | 0 | Two depots, one night guard and a very good torch. He finds them in eleven minutes, under a box of cat food. He says he's never been so scared.
+> partner +10
+- Get two cheap ones, just in case | 16 | 0 | 2 | 0 | The real ones turn up on Friday. Until the wedding, you both wear the $8 ones. "These arrived on time," he says.
+> partner +8
+
+# Five-a-Side, Eleven at Dinner | challenge | Utensils | stage:married, partner_is:john, !flag:separated, !flag:long_distance |
+{partner} plays football on Wednesdays. Tonight both teams have come home with him. There are ten men in your hall, and one fish.
+- Stretch the fish | 9 | 0 | 2 | 0 | Rice, bread, all the eggs and a lot of lime. Every man washes his own plate. One of the goalkeepers washes the pan. He's invited back.
+> partner +9; friends +3
+- Send him out for chips | 0 | 0 | 2 | 0 | He's gone for an hour. He can track a ship across an ocean, but he's left his phone on the sofa. It's ringing. It's him, on somebody else's phone, asking where his is.
+> partner +2
+
+# The Speech Got a B | challenge | PenTool | stage:engaged, partner_is:kamau, !flag:separated, !flag:long_distance |
+You showed {partner} the speech for your wedding. You wanted a hug. He gave it a B, and wrote "lovely idea, say more" in the margin.
+- Say more | 0 | 0 | 2 | 0 | You write the part you'd left out, the true part. He reads it with the pen in his hand, and he doesn't use the pen.
+> partner +11
+- Ask to see his | 0 | 0 | 4 | 0 | His is one dad joke and a drawing of a guitar. You give it a C. "See me after class," you say. He'll be using that forever.
+> partner +8
+
+# Will This Be in the Exam? | neutral | School | stage:married, partner_is:kamau, !flag:separated, !flag:long_distance |
+{partner} has told you about his day. It was forty minutes long. He's looking at you now, over his glasses. "So. What did the head say about the roof?"
+- Answer honestly: you drifted off | 0 | 0 | 2 | 0 | He laughs, then tells you the short version. It's actually a very good story. The head, it turns out, was on the roof.
+> partner +6
+- Guess | 0 | 0 | 1 | 0 | "He said... it's leaking?"
+> 45%: partner +7, say "It was leaking. You get a gold star, a real one, on your forehead." | else: partner -3, say "The head said there isn't a roof. You're asked to stay behind and do the dishes."
+
+# Chess for the Big Decision | neutral | Crown | stage:engaged, partner_is:kelly, !flag:separated, !flag:long_distance |
+You and {partner} can't agree on the wedding music. He has put the chessboard on the bed. "Winner chooses," he says. He's played since he was four.
+- Play him | 0 | 0 | 2 | 0 | You've been practising in secret.
+> 30%: partner +10, sanity +4, say "You win. He looks at the board, then at you, and he's never been more in love." | else: partner +6, say "You last nineteen moves. He puts your song at the top of the list anyway."
+- Suggest one song each, in turns | 0 | 0 | 3 | 0 | He thinks about it for four minutes, like it's a trap. It isn't a trap. "That's a draw," he says, and he shakes your hand.
+> partner +7
+
+# Curtains Closed at Noon | challenge | Sun | stage:married, partner_is:kelly, !flag:separated, !flag:long_distance |
+You and {partner} have one window, and two opinions about it. You like daylight. He says that daylight is "a lot". The curtain has moved eleven times today.
+- Take the roof at sunset instead | 0 | 0 | 4 | 0 | Neither of you wins. You take the mint tea up to the roof, at the one hour you agree on. It becomes a thing you do.
+> partner +9
+- Open it every time he shuts it | 0 | 0 | 0 | 0 | By four he's typing on the sofa, in sunglasses. He doesn't mention it. He doesn't need to mention it.
+> partner -4
+
+# The Queue at the Registry | challenge | Clock | stage:engaged, partner_is:sami, !flag:separated, !flag:long_distance |
+You're at the registry office with {partner}, number 41 in the queue. A man has just slipped in at number 12. {partner} hands you his coat.
+- Hold the coat | 0 | 0 | 3 | 0 | He doesn't raise his voice. He tells the man, slowly, how old the idea of a queue is. The man goes to the back. Somebody claps.
+> partner +7
+- Say "today, let it go" | 0 | 0 | 2 | 0 | He breathes. He looks at you, then at the form with both your names on it. "Today," he says, "he can have it."
+> partner +9
+
+# The Sofa Fund | opportunity | PiggyBank | stage:married, partner_is:sami, !flag:separated, !flag:long_distance |
+{partner} still loses coins in the sofa. You've put a jar next to it. After three months, he counts it, twice, with bank hands. It's $38.
+- Put it towards a trip | 0 | 0 | 4 | 0 | You need another $400. "Then we'll sit down more," he says. He picks an old city for the jar, and sticks a picture of it on the lid.
+> partner +9
+- Spend it on slow coffee, today | 0 | 0 | 4 | 0 | Two cups, one cake and a man playing jazz, badly and slowly. You leave the last coin on the chair, for the next sofa.
+> partner +7
+
+# The Marquee, Without Pictures | challenge | Tent | stage:engaged, partner_is:baraka, !flag:separated, !flag:long_distance |
+The marquee for your wedding has come in four bags. The instructions are twelve pages of words. {partner} has turned them upside down, in case it helps.
+- Draw him the pictures | 0 | 0 | 3 | 0 | You're no artist. Your poles look like noodles. He looks at the page as if you'd handed him the moon, and it's up by lunch.
+> partner +10
+- Let him feel his way | 0 | 0 | 0 | 0 | He's fixed bigger things than this.
+> 50%: partner +7, say "It's up, it's straight, and there's one bag left over that nobody ever talks about." | else: partner +3, sanity -2, say "It stands for an hour, then sits down, like a tired camel. He tries again in the dark."
+
+# Gone Fishing | neutral | Droplets | stage:married, partner_is:baraka, !flag:separated, !flag:long_distance |
+{partner} wants to take you fishing. It starts at 4am. He says it's peaceful. His last three trips caught one boot, one cold and no fish.
+- Go with him | 0 | 0 | 4 | 0 | Nothing bites. The sun comes up on the water, and he falls asleep against your shoulder, at last. You hold both rods.
+> partner +10
+- Buy fish, and say he caught it | 12 | 0 | 3 | 0 | You tell everyone at dinner that he did. He has second helpings, and tells the story so well that by dessert you believe it.
+> partner +7
+
+# The Proposal, Take Two | neutral | Video | stage:engaged, partner_is:tevin, !flag:separated, !flag:long_distance |
+{partner} only does first takes. But his phone was filming the wrong way when you got engaged. He has forty seconds of his own nose. He wants to do it again.
+- Do it again, with feeling | 0 | 0 | 4 | 0 | You cry more the second time. So does he. A stranger throws rice. It gets eleven thousand views, and your mum is nine hundred of them.
+> partner +9
+- Post the nose | 0 | 0 | 5 | 0 | It's just his nose, and your voice saying yes. People love it. They say that it's the most honest one they've ever seen.
+> partner +10
+
+# The Trend Has Reached Your House | challenge | TrendingUp | stage:married, partner_is:tevin, !flag:separated, !flag:long_distance |
+{partner} says everyone is painting their fridge now. He's holding a brush. Last month everyone was pickling eggs. You still have the eggs.
+- Let him do one side | 0 | 0 | 3 | 0 | He does the side you can't see from the sofa. It's a very bright mango. After a week, you start going round to look at it.
+> partner +7
+- Ask him to wait a week | 0 | 0 | 2 | 0 | On day six, everyone's buying rugs. "You've saved the fridge," he says. He looks at the floor. You move the rug.
+> partner +5
+
+# This Is Your Captain Speaking | neutral | Megaphone | stage:engaged, partner_is:omar, partner_working, !flag:separated, !flag:long_distance |
+Your engagement party is on a boat. {partner} has taken the microphone to "say a few words". So far, he's given the wind speed and the time of arrival.
+- Whisper "now say something about us" | 0 | 0 | 4 | 0 | He clears his throat. In the same calm voice, he says he's flown everywhere, and the best part is landing where you are. Everyone cries.
+> partner +10
+- Salute | 0 | 0 | 5 | 0 | He salutes back without thinking. So do sixty guests. It's in every single photo.
+> partner +8
+
+# Turbulence on the Ring Road | challenge | Car | stage:married, partner_is:omar, !flag:separated, !flag:long_distance |
+{partner} is calm in a storm at forty thousand feet. But this is traffic. Someone has cut in, and he's holding the wheel like it might leave him.
+- Take over the talking | 0 | 0 | 2 | 0 | "Cabin crew, please be seated," you say. He laughs through his nose. By the bridge he's breathing, and he lets a bus in.
+> partner +8
+- Say it's only traffic | 0 | 0 | 0 | 0 | "Only," he says. He pulls over at the coast road, gets out, and looks at the sailing boats until he's himself again. It takes nine boats.
+> partner -2
+
+# The Tasting Menu Takes Six Weeks | challenge | Utensils | stage:engaged, partner_is:kenji, !flag:separated, !flag:long_distance |
+{partner} wants the wedding meal to be right. The stew needs three days. He's made it five times, and each time he writes one small thing in a notebook.
+- Taste every one with him | 0 | 0 | 4 | 0 | They're all good. The fifth one is quiet, and warm, and tastes like being looked after. He closes the notebook. "That one," you both say.
+> partner +11
+- Say the second one was fine | 0 | 0 | 1 | 0 | "Fine," he says, and he writes that down too. He goes back to the pot. There are four more weekends of fine.
+> partner -3
+
+# First Snow | opportunity | Snowflake | stage:married, partner_is:kenji, !flag:separated, !flag:long_distance |
+You had a busy day planned. But it's the first snow, up on the high road, and {partner} is already by the door with two cups and a flask. He never rushes. He's rushing.
+- Go up with him | 6 | 0 | 5 | 0 | You stand there, hands round the good cups, and don't talk. It snows on everything you were worried about.
+> partner +11
+- Go tomorrow | 0 | 0 | 0 | 0 | By tomorrow it has melted. He doesn't mind, he says. The cups are still by the door on Thursday.
+> partner -5
+
+# The Playlist Is Very Sad | challenge | Headphones | stage:engaged, partner_is:minho, !flag:separated, !flag:long_distance |
+{partner} has made the wedding playlist. It's four hours long. Every song on it is about somebody leaving. "They're beautiful," he says. They are. That's not the problem.
+- Go halves on the songs | 0 | 0 | 4 | 0 | You test it in the kitchen. Yours go first, and you both jump about. Then one of his comes on, and neither of you lets go.
+> partner +10
+- Swap it without telling him | 0 | 0 | 2 | 0 | He notices the next day, and says nothing. At midnight he's outside with a snack, playing the old one to the moon.
+> partner -5
+
+# 2% and Rising | challenge | BatteryLow | stage:married, partner_is:minho, partner_working, !flag:separated, !flag:long_distance |
+{partner} has been fixing one bug for two days. It's 1am. He's on 2% battery, and so is his laptop. He says he's "nearly there". He said that yesterday.
+- Make a midnight snack, and stay | 0 | 0 | 2 | 0 | You ask him to explain the bug to you. Halfway through, he stops. "Oh," he says. It was one missing letter. The snack's still warm.
+> partner +11
+- Close the laptop, gently | 0 | 0 | 3 | 0 | He sleeps for ten hours, and fixes it in the shower. He comes out dripping to tell you. You don't understand a word, but you're thrilled for him.
+> partner +7
+
+# Charged for the Big Day | neutral | Battery | stage:engaged, partner_is:wei, !flag:separated, !flag:long_distance |
+{partner} has made a charging plan for your engagement party. Phones, cameras, the speaker, and also you. You're down for a nap at 3pm.
+- Take the nap | 0 | 0 | 5 | 0 | You wake up at 80%, just as he'd planned. Everyone else runs flat by nine. You two are the last ones dancing.
+> partner +9
+- Say you'll be fine | 0 | 0 | 1 | 0 | At 3pm exactly, you sit down in a cupboard. He finds you there with a dumpling and a cushion. He'd packed both.
+> partner +5
+
+# Can We Keep Him? | challenge | Dog | stage:married, partner_is:wei, !flag:separated, !flag:long_distance |
+{partner} was only minding the big dog for a week. The owner has moved abroad and can't take him. The dog's asleep on your feet. {partner} isn't saying anything, loudly.
+- Work out what he'd cost, together | 0 | 0 | 2 | 0 | Food, vet, a much bigger sofa. It's a lot, and it's a no for now. You find him a home two streets away, with a garden. You're invited to walk him.
+> partner +7
+- Mind him one more month | 30 | 0 | 5 | 0 | It's $30 of food, and that's just the first bag. He's the size of a horse, and he's scared of spoons. You both cry when his new family comes.
+> partner +10
+
+# The Groom Is on His Way | emergency | Clock | stage:engaged, partner_is:paolo, !flag:separated, !flag:long_distance |
+It's the wedding rehearsal. Everybody's here but {partner}. The priest is looking at his watch. You can't hear any singing yet.
+- Start without him, with a stand-in | 0 | 0 | 4 | 0 | {partner_brother} stands in, and does it very well. {partner} arrives to find his brother holding your hand. He's early for everything that week.
+> partner +7
+- Give him the wrong time for the real one | 0 | 0 | 3 | 0 | You tell him one o'clock. It's at two. He writes down "one", and tells everyone how organised he's being. His sister winks at you. You've never loved him more.
+> partner +8
+
+# Who Bought the Decaf? | challenge | Coffee | stage:married, partner_is:paolo, partner_working, !flag:separated, !flag:long_distance |
+{partner} has been on the early shift all week. This morning he drank two cups and still said good morning to the fridge. He turns the coffee packet round. It says decaf. You bought it.
+- Own up, and run to the shop | 9 | 0 | 1 | 0 | You're back in six minutes. He drinks it with his eyes shut. The voice of an angel returns, from the feet up.
+> partner +6
+- Look as shocked as he is | 0 | 0 | 0 | 0 | "Who would do this?" you say.
+> 40%: partner +3, say "He blames the shop. He sings a ballad about it, and it's quite moving." | else: partner -5, say "The receipt's still in the bag. He reads it out loud, to a tune."
+
+# The Four-Hour Playlist | neutral | Headphones | stage:engaged, partner_is:arjun, !flag:separated, !flag:long_distance |
+{partner} is driving you to see a wedding venue. It's four hours away. He's made a playlist, and he knows every word. He doesn't know every note.
+- Make requests | 0 | 0 | 5 | 0 | You ask for the hard ones, on purpose. He gives them everything. You've no voice left by the time you get there, and you book it by nodding.
+> partner +10
+- Sleep through it | 0 | 0 | 2 | 0 | He sings quietly for four hours, so he doesn't wake you. You heard all of it. You tell him on the way home, and he goes quiet, and then sings it louder.
+> partner +6
+
+# No Signal | challenge | WifiOff | stage:married, partner_is:arjun, !flag:separated, !flag:long_distance |
+You've booked a cabin for two nights. {partner} has just found out there's no signal. None. He's standing on a chair outside with one arm up.
+- Shut both phones in the biscuit tin | 0 | 0 | 5 | 0 | It's strange for an hour. Then there's cricket with a stick and a lemon, and the longest talk you've had since you met.
+> partner +10
+- Help him find a bar of signal | 0 | 0 | 1 | 0 | There's one, at the top of a hill, next to a cow. He gets eleven messages. Ten are adverts, and one's from you.
+> partner +3
+
+# One Hour of Good Light | challenge | Sunrise | stage:engaged, partner_is:kabir, !flag:separated, !flag:long_distance |
+{partner} wants the wedding at 6:10 in the evening, because of the light. The hall only has two in the afternoon. At two, he says, everybody looks like a passport.
+- Marry at two, photos at six | 0 | 0 | 3 | 0 | He agrees, and drives you up the mountain road that evening to test the light. He takes forty photos of you, and prints one for his wallet.
+> partner +10
+- Ask the hall again, nicely | 0 | 0 | 1 | 0 | You bring them a box of mangoes.
+> 55%: partner +11, say "They find you an evening. He stands you in the empty hall at 6:10, just to look at you." | else: partner +5, say "It's still two o'clock, but they love the mangoes. He says you look good even as a passport."
+
+# He Straightened the Neighbours | neutral | Ruler | stage:married, partner_is:kabir, !flag:separated, !flag:long_distance |
+{partner} can't walk past a crooked thing. He's done every picture in your home. Today he straightened next door's gate. They were still using it.
+- Take them mangoes and explain | 5 | 0 | 3 | 0 | They'd thought it was a ghost. They ask if he does fences. He does now, and there's a cold drink on the wall for him every Saturday.
+> partner +7; neighbours +6
+- Hang one picture crooked, for fun | 0 | 0 | 5 | 0 | He finds it in four seconds from the front door. He looks at you. You look at the ceiling. It's war, and it's the best game you own.
+> partner +9
+
+# The Party Leaves on Time | challenge | CalendarClock | stage:engaged, partner_is:vikram, !flag:separated, !flag:long_distance |
+{partner} has a timetable for your engagement party. You arrive at 2:12. You smile at 2:40. There's a gap at 3:15 that just says "delay (allowed)".
+- Follow it | 0 | 0 | 2 | 0 | It runs like a very good train. At 3:15 you sit on a wall together for nine minutes and do nothing. It was his favourite part all along.
+> partner +10
+- Smile whenever you like | 0 | 0 | 4 | 0 | You smile at 2:13. He checks his watch, looks at you, and gives up. "Ahead of schedule," he writes.
+> partner +8
+
+# The Tomato Question | challenge | HelpCircle | stage:married, partner_is:vikram, !flag:separated, !flag:long_distance |
+It's the final of the pub quiz. One question left. You and {partner} have written different answers. He grows tomatoes, and the question is about tomatoes.
+- Go with his | 0 | 0 | 2 | 0 | He says it's a fruit.
+> 80%: partner +9, sanity +3, cash +20, say "It's a fruit! You win $20 and a pen. He keeps the pen in his top pocket for a month." | else: partner +8, say "The quizmaster says vegetable. {partner} asks to see his notes. You're there until they close."
+- Go with yours | 0 | 0 | 1 | 0 | You wrote "a feeling". You come second. He says that it's the best wrong answer he's ever seen, but he says it from quite far away.
+> partner -3
+
+# Special Delivery | neutral | Truck | stage:engaged, partner_is:liam, !flag:separated, !flag:long_distance |
+{partner} has offered to pick up everything for your engagement party himself. He's never missed a delivery. He's now missed the bus to go and get the van.
+- Drive out with him to fetch it all | 0 | 0 | 4 | 0 | You collect chairs, lights and a cake, with the windows down. You stop for pancakes. The cake wears a seat belt.
+> partner +10
+- Pay the shops to deliver | 45 | 0 | 0 | 0 | Two of the three turn up. He looks at the empty space where the chairs should be, and he's too kind to say it.
+> partner -3
+
+# The Ninth Inning | neutral | Trophy | stage:married, partner_is:liam, !flag:separated, !flag:long_distance |
+{partner} has the game on. It's late, it's level, and you have a very early start. He's saved you half the sofa and all the pancakes.
+- Stay up for the end | 0 | 0 | 3 | 0 | You ask what's going on eleven times, and he answers eleven times, happily. When they win, he picks you up. You yawn all the next day, and it's worth it.
+> partner +9
+- Go to bed | 0 | 0 | 3 | 0 | He watches it with the sound off so you can sleep. At midnight you hear one very small "yes", from a man with a pillow on his face.
+> partner +5
+
+# I'll Hear You Out | challenge | Scale | stage:engaged, partner_is:marcus, !flag:separated, !flag:long_distance |
+You forgot to book the band. The wedding is in five weeks. {partner} has pulled up a chair. "Take your time," he says. That's how he gets his pupils to confess.
+- No excuses: you forgot | 0 | 0 | 1 | 0 | He nods for a while. "Thank you. That's all I needed." He knows a soul singer who owes him a favour. She used to be in his detention.
+> partner +10
+- Blame a busy month | 0 | 0 | -2 | 0 | He lets you get all the way to the end. "Was it the month's job to book the band?" You hear yourself say "no, sir".
+> partner -5
+
+# Porch Evening | neutral | Moon | stage:married, partner_is:marcus, !flag:separated, !flag:long_distance |
+Your street has gone quiet. {partner} is out on the step with soul music on, and two chairs. You've brought your laptop outside. He's looking at the laptop.
+- Shut it | 0 | 0 | 5 | 0 | You talk about nothing for three hours. A neighbour stops, then another one. Somebody brings a pie. The emails are all still there tomorrow.
+> partner +9; neighbours +3
+- Just one more email | 0 | 0 | -1 | 0 | It's nine more emails. When you look up, he's asleep in the chair, and the record's going round with no sound.
+> partner -4
+
+# The Rings Took the Scenic Route | challenge | Bike | stage:engaged, partner_is:noah, !flag:separated, !flag:long_distance |
+{partner} has picked up the wedding rings by bike. It's a ten-minute ride. That was two hours ago. He's just sent you a photo of a sunset.
+- Ask where he's going next | 0 | 0 | 4 | 0 | He's going to the skate park. You meet him there. He gets down on one knee at the top of a ramp, just to check that they fit.
+> partner +11
+- Tell him to come straight home | 0 | 0 | 0 | 0 | He's back in four minutes flat, with the rings, a leaf in his hair and a story he doesn't get to tell.
+> partner -3
+
+# Everything Has a Label | neutral | Tag | stage:married, partner_is:noah, partner_working, !flag:separated, !flag:long_distance |
+{partner} organises a warehouse all day. He came home and did your kitchen. The spoons are now in "Zone B". You can't find the sugar.
+- Learn the system | 0 | 0 | 2 | 0 | It takes you two days. Then you find the sugar in one second, in the dark. It's annoying how good it is. You tell him, and he goes red.
+> partner +9
+- Add a label of your own | 0 | 0 | 5 | 0 | You stick one on the sofa: "Zone Us". He looks at it for a long time. He sits down in the zone, and he doesn't move all night.
+> partner +11
+
+# The Leaning Arch | challenge | Hammer | stage:engaged, partner_is:ryan, !flag:separated, !flag:long_distance |
+{partner} is building the wedding arch from real pine. It's beautiful. It leans. It leans a bit more each time you look.
+- Hold it while he fixes the foot | 0 | 0 | 2 | 0 | You hold it for an hour, with pine in your hair and a country song on. It stands up straight. That evening, the two of you dance under it in your socks.
+> partner +10
+- Stand on the side it leans to | 0 | 0 | 4 | 0 | You stand there all afternoon, looking relaxed.
+> 70%: partner +8, say "It holds. From under it, with him, it's the rest of the world that looks crooked." | else: partner +4, sanity -2, say "It comes down in front of both families, very slowly. Everyone has time to move, and to clap."
+
+# Breakfast for a Working Man | neutral | Utensils | stage:married, partner_is:ryan, partner_working, !flag:separated, !flag:long_distance |
+{partner} left at five for the building site and forgot his breakfast. It's on the side: four eggs, bread and a small note to himself that says "don't forget".
+- Take it to him | 3 | 0 | 3 | 0 | You find him on a wall, forty feet from a crane. He eats it in front of everybody. The whole crew wants to know if you have a brother.
+> partner +10
+- Eat it | 0 | 0 | 4 | 0 | It's a very big breakfast. You text him "I remembered it for you". He sends back a photo of a biscuit, on its own.
+> partner -2
+
+# The Party Runs on His Schedule | challenge | CalendarClock | stage:engaged, partner_is:mateo, !flag:separated, !flag:long_distance |
+{partner} has planned your engagement party down to the second. The speeches get four minutes each. His own uncle has just told you that he's "got a few pages".
+- Move the uncle to the end | 0 | 0 | 3 | 0 | He goes on at midnight, with old boleros playing behind him. By page six, everyone's singing. {partner} folds the schedule away, and asks you to dance.
+> partner +10
+- Tell the uncle four minutes | 0 | 0 | 0 | 0 | He does four minutes. Then he does an encore. Nobody asked for the encore. {partner} looks at his watch, then at you.
+> partner +1
+
+# Family Lunch, Fourteen Chairs | challenge | Users | stage:married, partner_is:mateo, !flag:separated, !flag:long_distance |
+You have six chairs. {partner} has invited fourteen people to lunch, because "it's just family". He's squeezing limes, and he's completely calm.
+- Borrow chairs from the neighbours | 0 | 0 | 3 | 0 | The neighbours come with the chairs. Now it's nineteen. Someone's sitting on a drum. It ends at ten at night, and nobody goes home hungry.
+> partner +10; neighbours +3
+- Ask for a number next time | 0 | 0 | 2 | 0 | "Fourteen," he says, "is a number." But he hears you. Next month he asks first. It's fifteen.
+> partner +4
+
+# The Route to the Party | neutral | Route | stage:engaged, partner_is:diego, !flag:separated, !flag:long_distance |
+{partner} has drawn a map for the guests at your engagement party. It's a work of art. It's also got a bakery on it that isn't on the way. It isn't on the way to anything.
+- Leave it in | 0 | 0 | 4 | 0 | Everybody turns up with sugar on their clothes, in a wonderful mood, twenty minutes late. He'd planned for the twenty minutes.
+> partner +11
+- Send the plain directions too | 0 | 0 | 1 | 0 | Half take the short road. They're on time, and a bit bored. He can tell which ones they are by looking.
+> partner +2
+
+# The Steep Way Home | challenge | Bike | stage:married, partner_is:diego, !flag:separated, !flag:long_distance |
+{partner} has got you a bike, so that you can ride together. The road home goes round the hill. He's looking at the road that goes over it.
+- Go over | 0 | 0 | 2 | 0 | You push it for most of the way. At the top, there's sweet bread in his bag and the whole city below. Then there's the way down. You scream all the way down. So does he, to keep you company.
+> partner +10
+- Go round, and race him | 0 | 0 | 4 | 0 | You have three times the distance, and half the hill.
+> 45%: partner +8, say "You win by a wheel, and you'll never let him forget it." | else: partner +7, say "He's on the step when you get home, drawing you arriving."
+
+# Everyone Races Down the Aisle | neutral | Footprints | stage:engaged, partner_is:andre, !flag:separated, !flag:long_distance |
+"Race you to the altar," says {partner}. It's the rehearsal, and the aisle is empty. The priest has said please don't.
+- Three, two, one | 0 | 0 | 5 | 0 | You're neck and neck at the flowers. The priest is the finish line. He says that in thirty years nobody's ever been in such a hurry. It's a compliment.
+> partner +11
+- Walk it properly, once | 0 | 0 | 3 | 0 | You walk slowly, holding his hand. Halfway along he stops joking. "Oh," he says. "This is real." He doesn't let go of your hand all the way to the front.
+> partner +9
+
+# Size Ten, First Time | neutral | ShoppingBag | stage:married, partner_is:andre, partner_working, !flag:separated, !flag:long_distance |
+{partner} can tell anybody's size by looking. It's his gift. You've bought him a shirt for dinner out tonight. It's two sizes too small. He's trying to breathe.
+- Laugh, and swap it | 0 | 0 | 3 | 0 | He takes you to his shop and finds you something as well, first time, without looking at the label. You're the best-dressed people at the taco stand.
+> partner +8
+- Tell him it's meant to be tight | 0 | 0 | 2 | 0 | He wears it all evening, for you.
+> 50%: partner +7, say "People keep asking where he trains. He's delighted, and slightly blue." | else: partner +4, sanity -1, say "A button goes at dessert. It crosses the room. Nobody's hurt."
+
+# Tango at the Gate | opportunity | Music | stage:engaged, partner_is:lucas, !flag:separated, !flag:long_distance |
+{partner} wants to teach you tango for the wedding. The only free floor is the empty baggage hall, at eleven at night. The belt's still moving.
+- Dance round the belt | 0 | 0 | 5 | 0 | You step on him nine times. A lost suitcase goes past, again and again, like a very quiet audience. By midnight, you can do it.
+> partner +11
+- Practise at home, with a video | 0 | 0 | 2 | 0 | You learn the steps in socks, and show him. They're all right, every one. "Now look at me," he says, "and not at the floor."
+> partner +5
+
+# Football on the Radio | neutral | Volume2 | stage:married, partner_is:lucas, !flag:separated, !flag:long_distance |
+{partner} won't watch the football. He listens to it, on an old radio, with his eyes shut, while he grills. Everything's burning a little. It's 1-1.
+- Take over the grill | 0 | 0 | 3 | 0 | You save the peppers. He shouts, he falls on his knees, and he hugs the radio, then you. You think they've scored. It was a throw-in.
+> partner +9
+- Close your eyes and listen too | 0 | 0 | 5 | 0 | It's better than seeing it. You can hear the whole stadium in a tiny box. You eat it all a bit burnt, and it's the best meal of the week.
+> partner +10

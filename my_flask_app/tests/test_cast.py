@@ -748,3 +748,22 @@ def test_your_partners_thread_shows_the_score_from_your_story(client, auth_heade
     story.mutate(user_id, lambda d: d.update(partner={'name': 'Amani', 'stage': 'dating', 'score': 73}))
     got = client.get('/api/texts/partner/', headers=auth_headers).get_json()['data']
     assert got['name'] == 'Amani' and got['relationship']['score'] == 73
+
+
+def test_every_player_is_nudged_however_many_there_are(fake_supabase, monkeypatch):
+    # The database returns 1,000 rows at most: player 1,001 never heard from the game.
+    from jobs import week_ready_nudge as job
+    sent, today, n = [], week_service._today().isoformat(), 1130
+    monkeypatch.setattr(job.ExpoPushService, 'send_notifications_to_users',
+                        classmethod(lambda cls, supabase_client, user_notifications, notification_type: sent.extend(user_notifications) or {'success': len(user_notifications)}))
+    monkeypatch.setattr('jobs.run_guard.claim_daily_run', lambda name: '2026-11-21')
+    monkeypatch.setattr(job, 'variant', lambda uid: 'control')
+    monkeypatch.setattr(job, '_message', lambda *a: ('t', 'b'))
+    for i in range(n):
+        uid = f'p{i:05}'
+        fake_supabase.rows('profiles').append({'user_id': uid, 'expo_push_token': 'ExponentPushToken[x]'})
+        fake_supabase.rows('player_game_clock').append({'user_id': uid, 'week': 2, 'banked_weeks': 1, 'bank_updated_on': today})
+        # Two lives each. The last player is between lives.
+        fake_supabase.rows('player_lives').extend({'id': f'{uid}-{k}', 'user_id': uid, 'start_age': 18, 'is_current': k == 1 and i != n - 1} for k in (0, 1))
+    assert job.run_week_ready_nudge()['queued'] == n - 1
+    assert {s['user_id'] for s in sent} == {f'p{i:05}' for i in range(n - 1)}

@@ -315,6 +315,7 @@ class ExpoPushService:
         feed) in the background. push=False puts it in their notifications screen only, with no alert. Most moves open the player's profile; a move that shows followers
         something they could do too (DISCOVER) opens the screen where they'd start it."""
         from app.utils.background_task import run_in_background
+        from app.utils.perf import every_row
 
         at = cls.record_activity(supabase_client, user_id, move_type, item_name, amount, profit)
 
@@ -325,8 +326,8 @@ class ExpoPushService:
                 profile_res = supabase_client.table('profiles').select('username').eq('user_id', user_id).limit(1).execute()
                 username = profile_res.data[0].get('username', 'A friend') if profile_res.data else 'A friend'
 
-                followers_res = supabase_client.table('user_follows').select('follower_id').eq('following_id', user_id).execute()
-                follower_ids = [f['follower_id'] for f in (followers_res.data or [])]
+                follower_ids = [f['follower_id'] for f in every_row(
+                    lambda: supabase_client.table('user_follows').select('follower_id').eq('following_id', user_id).order('id'))]
                 if not follower_ids:
                     return
 

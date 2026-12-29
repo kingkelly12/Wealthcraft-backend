@@ -22,11 +22,13 @@ from app import supabase
 from app.game.cast import CAST, relationships
 from app.game.week_service import get_week, topped_up
 from app.services.push_notification_service import ExpoPushService
+from app.utils.perf import every_row
 
 logger = logging.getLogger(__name__)
 
 TEASE_TEST = 'event_tease_v1'
 CONTROL_SHARE = 0.10
+BATCH = 150      # user ids per .in_() filter (the URL has a length limit)
 
 
 def variant(uid: str) -> str:
@@ -128,16 +130,19 @@ def run_week_ready_nudge():
 
     now = datetime.now(timezone.utc)
     today = now.date()
-    clocks = supabase.table('player_game_clock').select('*').execute().data or []
+    clocks = every_row(lambda: supabase.table('player_game_clock').select('*').order('user_id'))
     ids = [str(c['user_id']) for c in clocks]
     if not ids:
         return {'sent': 0, 'eligible': 0}
-    tokens = {str(p['user_id']) for p in (supabase.table('profiles').select('user_id, expo_push_token')
-                                           .in_('user_id', ids).execute().data or []) if p.get('expo_push_token')}
-    current_lives = {str(l['user_id']): l for l in (supabase.table('player_lives').select('user_id, start_age')
-                                                     .in_('user_id', ids).eq('is_current', True).execute().data or [])}
-    ever_lived = {str(l['user_id']) for l in (supabase.table('player_lives').select('user_id')
-                                              .in_('user_id', ids).execute().data or [])}
+    tokens, current_lives, ever_lived = set(), {}, set()
+    for i in range(0, len(ids), BATCH):
+        some = ids[i:i + BATCH]
+        profiles, lives = every_row(
+            lambda: supabase.table('profiles').select('user_id, expo_push_token').in_('user_id', some).order('user_id'),
+            lambda: supabase.table('player_lives').select('user_id, start_age, is_current').in_('user_id', some).order('id'))
+        tokens |= {str(p['user_id']) for p in profiles if p.get('expo_push_token')}
+        ever_lived |= {str(l['user_id']) for l in lives}
+        current_lives.update({str(l['user_id']): l for l in lives if l.get('is_current')})
 
     from app.game.life import MAX_AGE, age_at
     sent = eligible = 0

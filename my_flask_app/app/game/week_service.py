@@ -25,7 +25,7 @@ from time import perf_counter, sleep
 from app import supabase
 from app.game.weekly_cards import CARDS
 from app.services.balance_service import BalanceService
-from app.utils.perf import cached, parallel
+from app.utils.perf import cached, every_row, parallel
 
 logger = logging.getLogger(__name__)
 
@@ -448,38 +448,24 @@ def _life_event_card(event, choices, user_life_event_id=None, story_data=None, w
     return card
 
 
-CHOICE_BATCH = 150   # event ids per request: ~5 KB of URL, ~300 rows (the database returns 1,000 at most)
-
-
-def _choices_for(event_ids):
-    """
-    {event_id: [choices]}. Asked for in batches: all ~1,000 event ids in one request made a URL of ~36 KB,
-    which the database refused ("Bad Request"), so no week could be dealt.
-    """
-    ids = list(event_ids)
-    if not ids:
-        return {}
-    batches = [ids[i:i + CHOICE_BATCH] for i in range(0, len(ids), CHOICE_BATCH)]
-    rows = [r for part in parallel(*[
-        (lambda b: lambda: supabase.table('life_event_choices').select('*').in_('life_event_id', b).execute().data or [])(b)
-        for b in batches]) for r in part]
-    by_event = {}
-    for r in sorted(rows, key=lambda r: r.get('choice_order') or 0):
-        by_event.setdefault(r['life_event_id'], []).append(r)
-    return by_event
-
-
 def _affordable(card, balance) -> bool:
     """At least one choice the player can pay for right now."""
     return any(c['cash'] >= 0 or Decimal(str(-c['cash'])) <= balance for c in card['choices'])
 
 
 def _event_catalog():
-    """All active life events and their choices ({event_id: [choices]}), cached for a few minutes."""
+    """All active life events and their choices ({event_id: [choices]}), cached for a few minutes. An old copy
+    is used while a new one loads: an event from it plays the same."""
     def load():
-        events = supabase.table('life_events').select('*').eq('is_active', True).execute().data or []
-        return events, _choices_for([e['id'] for e in events])
-    return cached('life_events', load, client=supabase)
+        # Read side by side: 2,769 events and twice as many choices are nine pages.
+        events, rows = every_row(
+            lambda: supabase.table('life_events').select('*').eq('is_active', True).order('id'),
+            lambda: supabase.table('life_event_choices').select('*').order('id'), pages=3)
+        choices = {}
+        for r in sorted(rows, key=lambda r: r.get('choice_order') or 0):
+            choices.setdefault(r['life_event_id'], []).append(r)
+        return events, choices
+    return cached('life_events', load, client=supabase, stale=3600)
 
 
 def _life_event_history(uid) -> dict:
@@ -566,13 +552,31 @@ def _life_event_cards(uid, rng, ctx, want):
             used.add(event['id'])
             majors += 1 if event.get('major') else 0
 
+    # You've reached a new stage with your partner: an event that only comes with this person (moments.py).
+    from app.game import moments
+    theirs = None
+    for event in moments.theirs_due(events, story_data, ctx.get('week')) if want and len(cards) < MAX_LIFE_EVENTS else []:
+        if event['id'] in used or len(choices.get(event['id'], [])) < 2 or (event.get('major') and majors >= 1):
+            continue
+        card = _life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week'))
+        if _affordable(card, ctx['balance']):
+            theirs = event
+            cards.append(card)
+            used.add(event['id'])
+            majors += 1 if event.get('major') else 0
+            try:
+                moments.theirs_dealt(uid, event['title'], ctx['week'])
+            except Exception as e:   # at worst it comes again next week
+                logger.warning(f"Could not mark {event['title']} as dealt for {uid}: {e}")
+            break
+
     # Something just happened to you (laid off, engaged, a loan cleared): one event about it, 1-3 weeks
     # later (app/game/moments.py). The first moment with an event you haven't had gets the slot.
-    from app.game import moments
+    # It waits a week if your partner's own event came.
     week = ctx.get('week')
-    timely = [e for e in events if not _followup_only(e) and e['id'] not in last_seen and len(choices.get(e['id'], [])) >= 2]
+    timely = [e for e in events if not _followup_only(e) and not moments.is_theirs(e) and e['id'] not in last_seen and len(choices.get(e['id'], [])) >= 2]
     rng.shuffle(timely)
-    for name in moments.due(story_data, week) if week and want and len(cards) < MAX_LIFE_EVENTS else []:
+    for name in moments.due(story_data, week) if week and want and not theirs and len(cards) < MAX_LIFE_EVENTS else []:
         options = [e for e in timely if moments.about(e, name, story_data)] + \
                   [e for e in timely if moments.suits(e, name) and not moments.about(e, name, story_data)]
         card = None
@@ -595,9 +599,10 @@ def _life_event_cards(uid, rng, ctx, want):
 
     # Never a repeat while an event you haven't had still fits your life (across all your lives).
     # Only once you've had every one do repeats come back, the longest-ago first.
-    # Events about something that just happened only come through the slot above, at its pace.
+    # Events about something that just happened, or about one particular partner, only come through the slots
+    # above, at their pace.
     random_pool = [e for e in events if not _followup_only(e) and len(choices.get(e['id'], [])) >= 2
-                   and not any(c.startswith('just:') for c in e.get('conditions') or [])]
+                   and not moments.is_theirs(e) and not any(c.startswith('just:') for c in e.get('conditions') or [])]
     fresh = [e for e in random_pool if e['id'] not in last_seen]
     rng.shuffle(fresh)
     # The rest of the time, half the picks are about your life as it is now, with every part of it getting

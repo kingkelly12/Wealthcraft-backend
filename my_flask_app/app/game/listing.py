@@ -24,6 +24,7 @@ from app.game import startup as S
 from app.game import startup_engine as E
 from app.game import startup_lines as L
 from app.game.startup import StartupError
+from app.utils.perf import every_row
 
 logger = logging.getLogger(__name__)
 
@@ -406,7 +407,7 @@ def _tell_listed(row, shares, head):
     for u in holders - can_sell:        # all of theirs reached the limit on the first day: there's nothing for them to do
         most = sum(x['most'] for x in shares if x['user_id'] == u)
         backers._tell(u, title, f"{head} Your shares hit their limit, so they'll be sold for you for ${most:,.0f} in {OPENS.days} days.", related=me, company=row['id'])
-    fans = {str(f['follower_id']) for f in supabase.table('user_follows').select('follower_id').eq('following_id', me).execute().data or []}
+    fans = {str(f['follower_id']) for f in every_row(lambda: supabase.table('user_follows').select('follower_id').eq('following_id', me).order('id'))}
     backers._tell(fans - holders - {me}, f"{ICON} {backers._name(me)} took {row['name']} public", head, related=me, push=False, company=row['id'])
     for u in holders:
         S._net_worth(u)

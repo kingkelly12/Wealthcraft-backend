@@ -344,3 +344,108 @@ def test_long_distance_from_the_offer_to_coming_home(app, fake_supabase, user_id
         go(go_away, 50)
         go([{'act': 'breakup'}], 51)
         assert coming() == [] and not {'long_distance', 'visiting'} & set(story.load(user_id)[0]['flags'])
+
+
+# --- events that only come with one person (scripts/events/story/27_ and 28_partner_moments*.txt) -------------------------
+
+def _theirs():
+    return _written('27_partner_moments.txt') + _written('28_partner_moments_later.txt')
+
+
+def _with(key, stage='dating', listed=True):
+    p = partners.PEOPLE[key]
+    d = _story(key=key if listed else None, name=p['name'], gender=p['gender'], stage=stage)
+    d['identity'] = {'gender': 'guy', 'into': {'girl': 'girls', 'guy': 'guys'}[p['gender']]}
+    return d
+
+
+def test_everyone_has_one_event_of_their_own_at_each_stage():
+    events = _theirs()
+    assert len(events) == 200
+    fits = lambda d: [e['title'] for e in events if story.fits(e['conditions'], {}, d, 10)]
+    seen = set()
+    for key, person in partners.PEOPLE.items():
+        for stage in ('dating', 'committed', 'engaged', 'married'):
+            mine = fits(_with(key, stage))
+            assert len(mine) == 1, (key, stage)
+            seen |= set(mine)
+            assert fits(_with(key, stage, listed=False)) == mine   # from before the list: matched by name
+        apart = _with(key, 'committed')
+        apart['flags']['long_distance'] = 30
+        assert not fits(apart)
+    assert len(seen) == 200 and not fits(story.blank())
+
+
+def test_their_own_events_read_well_and_always_have_a_free_choice():
+    for e in _theirs():
+        key = next(c[11:] for c in e['conditions'] if c.startswith('partner_is:'))
+        d = _with(key)
+        says = [s['say'] for c in e['choices'] for s in walk(c['effects']) if 'say' in s]
+        for text in [e['title'], e['description'], *says, *(c['label'] for c in e['choices']), *(c['outcome'] for c in e['choices'])]:
+            out = story.fill(text, d)
+            assert '{' not in out and '\u2014' not in out, out
+        wrong = ('she', 'her', 'herself') if partners.PEOPLE[key]['gender'] == 'guy' else ()
+        assert not wrong or '{partner_mum}' in e['description'] or not any(w in e['description'].lower().replace('.', ' ').replace(',', ' ').split() for w in wrong), e['title']
+        assert len(story.fill(e['title'], d)) <= 45 and all(len(story.fill(c['label'], d)) <= 48 for c in e['choices']), e['title']
+        assert any(c['cost'] == 0 for c in e['choices']), e['title']
+        assert all(any(s.get('m') == 'partner' for s in walk(c['effects'])) for c in e['choices']), e['title']
+
+
+def _catalog(monkeypatch):
+    from app.game import week_service
+    ev = lambda i, conds: {'id': i, 'title': i, 'description': 'x', 'event_type': 'neutral', 'icon_name': 'Zap', 'conditions': conds}
+    events = [ev(f'{k}-{s}', [f'stage:{s}', f'partner_is:{k}', '!flag:separated']) for k in ('amani', 'zuri') for s in ('dating', 'committed')] \
+        + [ev(f'any{i}', None) for i in range(60)] + [ev(f'love{i}', ['stage:dating']) for i in range(6)]
+    choices = {e['id']: [{'id': f"{e['id']}-{n}", 'life_event_id': e['id'], 'choice_label': str(n), 'outcome_description': 'y', 'cost': 0, 'benefit': 0,
+                          'choice_order': n, 'impact_sanity': 0, 'impact_income': 0, 'effects': None} for n in (1, 2)] for e in events}
+    monkeypatch.setattr(week_service, '_event_catalog', lambda: (events, choices))
+
+
+def _weeks(uid, weeks, want=1):
+    """{week: the partner's own events dealt}, dealing each week twice as a retry would."""
+    from app.game import moments, week_service
+    out = {}
+    for week in weeks:
+        for _ in range(2):
+            ctx = {'week': week, 'balance': 800, 'credit_score': 650, 'work': None, 'job': False, 'story': story.load(uid)[0], 'rel': {}}
+            moments.notice(uid, ctx, week)
+            got = [c['life_event_id'] for c in week_service._life_event_cards(uid, random.Random(week), ctx, want) if '-' in c['life_event_id']]
+            assert out.get(week, got) == got   # the same week is the same deck
+            out[week] = got
+    return {w: v for w, v in out.items() if v}
+
+
+def test_their_own_event_comes_soon_after_each_new_stage_and_once_a_life(app, fake_supabase, user_id, monkeypatch):
+    _catalog(monkeypatch)
+    with app.app_context():
+        go = _life(user_id, partner=_story(stage='dating')['partner'])
+        got = _weeks(user_id, range(10, 20))
+        assert list(got.values()) == [['amani-dating']] and min(got) <= 12
+        go([{'act': 'stage', 'to': 'committed'}], 19)
+        got = _weeks(user_id, range(20, 30))
+        assert list(got.values()) == [['amani-committed']] and min(got) <= 22
+        # Someone new has their own. Back with Amani in the same life: you've had hers.
+        go([{'act': 'breakup'}], 29)
+        story.mutate(user_id, lambda d: d.update(partner=_story(key='zuri', name='Zuri')['partner']))
+        assert list(_weeks(user_id, range(30, 36)).values()) == [['zuri-dating']]
+        story.mutate(user_id, lambda d: d.update(partner=_story(stage='dating')['partner']))
+        assert _weeks(user_id, range(36, 44)) == {}
+        # A new life starts again, even though the event is in your history.
+        fake_supabase.rows('user_life_events').append({'id': 'h', 'user_id': user_id, 'life_event_id': 'amani-dating', 'choice_id': 'x', 'created_at': '2026-01-01'})
+        story.reset(user_id)
+        _life(user_id, partner=_story(stage='dating')['partner'])
+        assert list(_weeks(user_id, range(5, 12)).values()) == [['amani-dating']]
+
+
+def test_their_own_event_waits_out_a_separation(app, fake_supabase, user_id, monkeypatch):
+    _catalog(monkeypatch)
+    with app.app_context():
+        _life(user_id, partner=_story(stage='committed')['partner'], flags={'separated': None})
+        assert _weeks(user_id, range(10, 16)) == {}
+        story.mutate(user_id, lambda d: d['flags'].pop('separated') and None)
+        assert _weeks(user_id, range(16, 20)) == {16: ['amani-committed']}
+
+
+def test_the_builder_knows_everyone_by_key():
+    from app.game.story_text import condition_ok
+    assert all(condition_ok(f'partner_is:{k}') for k in partners.PEOPLE) and not condition_ok('partner_is:')

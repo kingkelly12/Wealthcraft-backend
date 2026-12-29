@@ -27,7 +27,7 @@ from app import supabase
 from app.game import startup as S
 from app.game import startup_engine as E
 from app.game.startup import StartupError
-from app.utils.perf import parallel
+from app.utils.perf import every_row, parallel
 
 logger = logging.getLogger(__name__)
 
@@ -317,8 +317,9 @@ def _announce(r, asked=()):
     me, (name, emoji) = str(r['founder_id']), _company(r)
     who = _name(me)
     skip = {me, *(str(a) for a in asked)}
-    watching = {str(w['user_id']) for w in supabase.table('startup_watchers').select('user_id').eq('startup_id', r['startup_id']).execute().data or []} - skip
-    around = {str(f['follower_id']) for f in supabase.table('user_follows').select('follower_id').eq('following_id', me).execute().data or []}
+    watching = {str(w['user_id']) for w in every_row(
+        lambda: supabase.table('startup_watchers').select('user_id').eq('startup_id', r['startup_id']).order('user_id'))} - skip
+    around = {str(f['follower_id']) for f in every_row(lambda: supabase.table('user_follows').select('follower_id').eq('following_id', me).order('id'))}
     sq = supabase.table('squad_members').select('squad_id').eq('user_id', me).limit(1).execute().data
     if sq:
         around |= {str(m['user_id']) for m in supabase.table('squad_members').select('user_id').eq('squad_id', sq[0]['squad_id']).execute().data or []}
@@ -585,7 +586,7 @@ def _new_backer(r, uid, amount, raised):
           r['id'], related=uid, push=not quiet, mine=True)
     if not r['public']:
         return
-    fans = {str(f['follower_id']) for f in supabase.table('user_follows').select('follower_id').eq('following_id', uid).execute().data or []}
+    fans = {str(f['follower_id']) for f in every_row(lambda: supabase.table('user_follows').select('follower_id').eq('following_id', uid).order('id'))}
     _tell(fans - {founder, uid}, f'{emoji} {who} backed {name}', 'Its round is still open. Take a look.', r['id'], related=uid, push=False)
 
 
@@ -1067,7 +1068,7 @@ def _remind(r):
     if not got:
         return False
     asked = supabase.table('startup_asks').select('user_id, declined').eq('raise_id', r['id']).execute().data or []
-    watching = supabase.table('startup_watchers').select('user_id').eq('startup_id', r['startup_id']).execute().data or [] if r['public'] else []
+    watching = every_row(lambda: supabase.table('startup_watchers').select('user_id').eq('startup_id', r['startup_id']).order('user_id')) if r['public'] else []
     people = {str(a['user_id']) for a in asked} | {str(w['user_id']) for w in watching}
     people -= {str(a['user_id']) for a in asked if a['declined']} | {str(p['user_id']) for p in _pledges([r['id']])} | {str(r['founder_id'])}
     name, emoji = _company(r)
