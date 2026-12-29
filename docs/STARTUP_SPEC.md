@@ -447,13 +447,22 @@ Built (`app/game/backers.py`; the money moves in `supabase/migrations/2027010900
   product score of 10 before launch; one opened a day at most.
 - **The price** comes from the company's own progress (`E.backer_price`), never from what players pay. Backers' money
   is left out of the founder's net worth.
-- **A stake** is a 1x preference with a cap: money back first, or its share if that's more, up to 5x. The rest goes to
+- **A stake** is a 1x preference with a cap: money back first, or its share if that's more, up to 100x (`E.BACKER_CAP`; rounds
+  opened while it was 5x keep 5x). The rest goes to
   the founder. Investors with more in are paid first, and the sheet says so. It can't be sold, and is paid on the cash price even if the founder takes an earn-out.
 - **Who can back:** accounts 14 days old with 52 weeks played. At most a quarter of the goal each, and 10% of net
   worth in one company. Not once their life is over. Not with a loan or request open between the two, and no backing each other within a game year.
   No loans between a founder and a backer until the company ends.
 - **The founder:** a normal salary at most once backed. No term sheets, buyout offers or pivots while a round is open,
   and none can be opened while one of those is under way.
+- **What stakes pay** (`python -m tests.backer_returns 100`, good, average and random founders together): bought while
+  building, 7 in 10 get next to nothing, 1 in 10 get 10x or more, and the average is 4 to 5x. Finding fit: 7 in 10, 1 in 10, 4x.
+  Growing: 4 to 5 in 10, 1 in 10, 3 to 4x. Scaling: 2 in 10, few, 2x (1 in 10 get 5x). Leading: 2 in 10, none, 1x (1 in 10 get
+  2x). 50x or more is 2 to 3 in 100 of the early ones: a sale past $100M, or going public (14.6). At a sale the cap makes no
+  money: what a backer doesn't get is the founder's. The price never drops when a company moves up a stage.
+- **Ending without a sale** (closed, idle, or the founder's new life): backers get their part of the cash and, once customers
+  stay, of a quick sale at a year's revenue (`E.quick_sale_value`). The founder gets what they always did, so closing never pays
+  like selling.
 - **The end:** backers are paid before the founder at a sale, a shutdown or a new life. A company with backers that
   nobody runs for 60 days is wound up (a warning comes at 53).
 - **Its own page** (`company_page`): any player can open a company: its story, growth, investors, backers and open round.

@@ -2250,6 +2250,15 @@ def _pay_ending(uid, row, amount, reason):
         raise
 
 
+def _closing_backers(row, s, left, pay):
+    """What backers get when the company ends without a sale: their part of its cash and of a quick sale (E.quick_sale_value)."""
+    got, value = _backers_get(row, pay), E.quick_sale_value(s)
+    if not got or not value:
+        return got, 0.0
+    sold = _backers_get(row, E.waterfall(left + value, row['holders'], float(s.get('debt') or 0), _vested(row)))
+    return {k: max(v, sold[k]) for k, v in got.items()}, value
+
+
 def _backers_get(row, pay):
     return {h['key']: pay.get(h['key'], 0.0) for h in E.backer_holders(row.get('holders') or [])}
 
@@ -2422,10 +2431,11 @@ def close(uid, reason='shutdown', row=None, week=None):
     left = max(0.0, float(s.get('cash') or 0))
     pay = E.waterfall(left, row.get('holders') or [], float(s.get('debt') or 0), _vested(row)) if left else {}
     mine = pay.get('founder', 0) if wound_up else 0
+    backers, quick_sale = _closing_backers(row, s, left, pay)
     you_got = _pay_ending(uid, row, mine, f"What was left of {row['name']}") if mine else Decimal('0')
     _drop_questions(uid)
     lessons = post_mortem(row) if wound_up else []
-    outcome = {'kind': 'shutdown' if wound_up else reason, 'backers': _backers_get(row, pay), 'price': 0, 'you_got': float(you_got), 'week': week,
+    outcome = {'kind': 'shutdown' if wound_up else reason, 'backers': backers, 'quick_sale': quick_sale, 'price': 0, 'you_got': float(you_got), 'week': week,
                'put_in': float(s.get('put_in') or 0), 'lessons': lessons,
                'headline': f"{row['name']} closed {_lived(row)}."}
     s['crunch'] = None

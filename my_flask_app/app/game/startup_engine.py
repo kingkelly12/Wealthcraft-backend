@@ -664,11 +664,17 @@ def sign_round(s, holders, r, terms, investor, week_no):
 # --- backers: other players (section 13.6, app/game/backers.py) ------------------------------------
 
 BACKERS = 'inv:players:'            # a backer round on the cap table: this and the round's id
-BACKER_CAP = 5                      # the most a backer gets back, for each $1 they put in
-# What happened to a stake bought at each stage, in 6,000 simulated companies (section 20's good, average and random
-# founders): how many in 10 got next to nothing, and how many got the full 5x. Shown to backers before they decide.
-BACKER_ODDS = {'build': {'lost': 7, 'full': 2}, 'fit': {'lost': 7, 'full': 2}, 'grow': {'lost': 6, 'full': 2},
-               'scale': {'lost': 1, 'full': 1}, 'lead': {'lost': 1, 'full': 0}}
+BACKER_CAP = 100                    # the most a backer gets back, for each $1 they put in...
+FIRST_BACKER_CAP = 5                # ...and in rounds opened before it was 100: what their founders agreed to
+# What happened to stakes bought at each stage by section 20's good, average and random founders (tests/backer_returns.py):
+# how many in 10 got next to nothing, 10 times their money or more, and the most there is. Shown before they decide.
+BACKER_ODDS = {'build': {'lost': 7, 'ten': 1, 'full': 0}, 'fit': {'lost': 7, 'ten': 1, 'full': 0},
+               'grow': {'lost': 5, 'ten': 1, 'full': 0}, 'scale': {'lost': 2, 'ten': 0, 'full': 0},
+               'lead': {'lost': 2, 'ten': 0, 'full': 0}}
+# What 1 in 10 get at least, for each $1, at stages too big for anything near 100 times: shown there instead of the most.
+BACKER_GOOD = {'scale': 5, 'lead': 2}
+FIRST_BACKER_ODDS = {'build': {'lost': 7, 'full': 2}, 'fit': {'lost': 7, 'full': 2}, 'grow': {'lost': 6, 'full': 2},
+                     'scale': {'lost': 1, 'full': 1}, 'lead': {'lost': 1, 'full': 0}}
 
 
 def backer_holders(holders):
@@ -682,17 +688,19 @@ def has_investors(holders):
 
 def backer_price(s, power):
     """
-    What players pay: the company's worth before their money, from its own progress and nothing else. Set so a stake
-    returns about 1.2 times its price on average: more with a good founder, less with a careless one.
+    What players pay: the company's worth before their money, from its own progress and nothing else. Set so earlier
+    is riskier and pays more: about 4 times the money on average before customers stay, 3 once it's growing, 2 past $1M a
+    year and 1 past $10M (more with a good founder, less with a careless one). Most of it comes from a few big wins.
+    Moving up a stage never makes it cheaper, so waiting for one is never the better deal.
     """
     a = arr(s)
     if s['stage'] == 'build':
         v = 1.5e6 * (1 + .4 * min(1.0, s['quality'] / 30))
     elif s['stage'] == 'fit':
         kept = retention_month(s, power) / SECTORS[s['sector']]['target']
-        v = 2e6 * (1 + max(0.0, min(1.0, (kept - .6) / .4))) + (6e6 if s.get('fit_weeks') else 0)
+        v = 2.1e6 + 1.9e6 * max(0.0, min(1.0, (kept - .6) / .4)) + (2e6 if s.get('fit_weeks') else 0)
     else:
-        v = {'grow': 2.2e6 + 6 * a, 'scale': 8e6 + 10 * a, 'lead': 30e6 + 8 * a}[s['stage']]
+        v = max(6e6, 5e6 + 10 * a) if s['stage'] == 'grow' else min(8e6 + 10 * a, 30e6 + 8 * a)
     return float(round(v, -5))
 
 
@@ -740,6 +748,15 @@ def team_buyout_price(s):
     return round(max(yearly_profit(s) * 2.5, arr(s)), -3)
 
 
+def quick_sale_value(s):
+    """
+    What a company that ends without being sold (its founder closes it, leaves, or starts a new life) is worth to the
+    players who backed it, on top of its cash: a year's revenue, once customers stay. Only backers get it: for the
+    founder, closing never pays like selling.
+    """
+    return round(arr(s), 2) if STAGES.index(s['stage']) >= STAGES.index('grow') else 0.0
+
+
 def acquihire_price(team, rng):
     return round(len(team) * rng.uniform(60e3, 200e3), -3)
 
@@ -785,7 +802,7 @@ def waterfall(price, holders, debt=0.0, vested=None):
     common_total = sum(h['share'] for h in common) or total
     for h in common:
         out[h['key']] = out.get(h['key'], 0) + h['share'] / common_total * remaining
-    for h in hs:                    # players who backed it get up to 5 times their money: the rest is the founder's
+    for h in hs:                    # players who backed it get up to their round's cap: the rest is the founder's
         over = out.get(h['key'], 0) - float(h['cap']) if h.get('cap') else 0
         if over > 0:
             out[h['key']] -= over

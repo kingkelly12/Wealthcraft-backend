@@ -93,7 +93,7 @@ def test_a_full_round_lands_at_once_and_its_backers_own_a_share(g):
     h = E.backer_holders(row['holders'])[0]
     assert r['status'] == 'funded' and {p['status'] for p in g.fake.rows('startup_pledges')} == {'invested'}
     assert row['state']['cash'] == 10_000 and 'backer_round' not in row['state']
-    assert h['share'] == pytest.approx(5000 / (r['price'] + 5000)) and h['backers'] == 4 and h['cap'] == 25_000
+    assert h['share'] == pytest.approx(5000 / (r['price'] + 5000)) and h['backers'] == 4 and h['cap'] == 500_000
     assert sum(x['share'] for x in row['holders']) == pytest.approx(1)
     assert g.money[g.a] == 48_750
     assert 'You' in S.view(g.f)['startup']['cap_table'][0]['name'] and S.view(g.f)['startup']['backers']['open'] is None
@@ -177,12 +177,12 @@ def test_a_round_waits_while_the_founders_week_is_being_worked_out(g):
 
 # --- the end ------------------------------------------------------------------------------------------------
 
-def test_a_sale_pays_backers_first_their_share_and_at_most_five_times(g):
+def test_a_sale_pays_backers_first_their_share_and_at_most_100_times(g):
     r = funded(g)
     row = S.current(g.f)
-    pay = E.waterfall(100e6, row['holders'])
+    pay = E.waterfall(1e9, row['holders'])
     key = E.BACKERS + r['id']
-    assert pay[key] == 25_000 and pay['founder'] == pytest.approx(100e6 - 25_000)       # the rest is the founder's
+    assert pay[key] == 500_000 and pay['founder'] == pytest.approx(1e9 - 500_000)       # the rest is the founder's
     assert E.waterfall(3000, row['holders'])[key] == 3000                                # and first in line when it's little
     S._exit(g.f, row, 'team', 1e6, 'your team', 60)
     assert r['status'] == 'ended' and r['settled_at'] and g.money[g.a] == 50_000        # worth less than put in: money back
@@ -192,8 +192,10 @@ def test_a_sale_pays_backers_first_their_share_and_at_most_five_times(g):
 def test_an_earn_out_is_the_founders_bet_backers_get_the_cash_price(g, monkeypatch):
     r = funded(g)
     monkeypatch.setattr(S, '_start_earnout', lambda *a: None)
+    share = E.backer_holders(S.current(g.f)['holders'])[0]['share']
     S._exit(g.f, S.current(g.f), 'acquisition', 20e6, 'Acme', 60, earnout={'now': 1e4, 'later': 1e4, 'weeks': 104})
-    assert r['payout'] == 25_000 and g.money[g.a] == 48_750 + 6250
+    assert float(r['payout']) == pytest.approx(20e6 * share, rel=.01) and r['payout'] > 25_000
+    assert float(g.money[g.a]) == pytest.approx(48_750 + r['payout'] / 4, abs=.02)
 
 
 def test_closing_right_after_raising_pays_backers_before_the_founder(g):
@@ -814,3 +816,138 @@ def test_a_sale_paid_partly_later_says_so(g):
     row = S.current(g.f)
     S._exit(g.f, row, 'team', 3e6, 'a buyer', 211, earnout={'now': 2e6, 'later': 1e6})
     assert B.company_page(g.a, row['id'])['story'][0]['text'] == 'Sold for $2.0M now, up to $1.0M later'
+
+
+# --- up to 100 times ----------------------------------------------------------------------------------------
+
+def test_a_new_round_pays_up_to_100_times_and_says_so(g):
+    r = opened(g)
+    card = B.market(g.a)['rounds'][0]
+    assert card['most_back'] == 100 and card['odds'] == E.BACKER_ODDS['build'] and B.market(g.a)['most_back'] == 100
+    assert B.founder_view(g.f, S.current(g.f))['most_back'] == 100
+    for u in (g.a, g.b, g.c, g.d):
+        B.pledge(u, r['id'], 1250)
+    holders, key = S.current(g.f)['holders'], E.BACKERS + r['id']
+    share = E.backer_holders(holders)[0]['share']
+    assert E.waterfall(100e6, holders)[key] == pytest.approx(100e6 * share)                          # its whole share...
+    assert 100e6 * share > 5 * 5000                                                                  # ...past 5 times
+    huge = E.waterfall(1e9, holders)
+    assert huge[key] == 500_000 and sum(huge.values()) == pytest.approx(1e9)                         # and never past 100
+
+
+def test_a_round_opened_at_5_times_stays_at_5_times(g):
+    """Open when the cap changed: its founder agreed to 5, whenever it lands. Its backers see 5, and its old odds."""
+    r = opened(g)
+    del r['company']['cap']
+    market = B.market(g.a)
+    card = market['rounds'][0]
+    assert card['most_back'] == 5 == market['most_back'] and card['odds'] == E.FIRST_BACKER_ODDS['build']
+    assert B.company_page(g.a, r['startup_id'])['round']['most_back'] == 5
+    for u in (g.a, g.b, g.c, g.d):
+        B.pledge(u, r['id'], 1250)
+    holders = S.current(g.f)['holders']
+    assert E.backer_holders(holders)[0]['cap'] == 25_000
+    assert E.waterfall(100e6, holders)[E.BACKERS + r['id']] == 25_000
+
+
+def test_a_big_sale_pays_each_backer_their_part_of_it(g):
+    r = funded(g)
+    row = S.current(g.f)
+    key = E.BACKERS + r['id']
+    pot = E.waterfall(50e6, row['holders'])[key]
+    B.settle(r, {**row, 'status': 'sold', 'outcome': {'kind': 'sold', 'price': 50e6, 'backers': {key: pot}}})
+    assert pot > 5 * 5000 and float(g.money[g.a]) == pytest.approx(48_750 + pot / 4, abs=.02)
+
+
+def test_the_price_rises_with_revenue():
+    s = {'sector': 'software', 'stage': 'grow', 'quality': 60, 'customers': 100.0, 'pmf': .5}
+    prices = []
+    for n in (50, 100, 200, 400):
+        s['customers'] = float(n)
+        prices.append(E.backer_price(s, E.team_power([])))
+    assert prices[0] >= 5e6 and prices == sorted(prices)
+
+
+def test_what_backers_are_told_matches_what_happens():
+    """The odds and the average returns, from simulated founders (tests/backer_returns.py). Wide bands: it's luck."""
+    from tests import backer_returns as R
+    got = R.summary(R.stakes(25))
+    for st in ('build', 'fit', 'grow'):
+        assert abs(got[st]['lost'] * 10 - E.BACKER_ODDS[st]['lost']) <= 1.5, st
+        assert abs(got[st]['ten'] * 10 - E.BACKER_ODDS[st]['ten']) <= 1, st
+        assert got[st]['full'] < .05 and 1.2 <= got[st]['mean'] <= 8, st
+    assert got['scale']['lost'] < got['build']['lost'] and 2.5 <= got['scale']['good'] <= 9
+
+
+def test_moving_up_a_stage_never_makes_a_company_cheaper(monkeypatch):
+    """Whoever backs it the week before never pays more than whoever waits: every stage change of real runs."""
+    import random
+    from tests import startup_policies as P
+    gates, moves = E.gates, []
+
+    def watch(s, team, power, rng):
+        was, before = s['stage'], E.backer_price(s, power)
+        out = gates(s, team, power, rng)
+        if s['stage'] != was:
+            moves.append((f"{was}>{s['stage']}", before, E.backer_price(s, power)))
+        return out
+    monkeypatch.setattr(E, 'gates', watch)
+    for sector in E.SECTORS:
+        for i in range(40):
+            P.Founder(sector, 'good', random.Random(f'moves:{sector}:{i}')).run()
+    assert {m[0] for m in moves} == {'build>fit', 'fit>grow', 'grow>scale', 'scale>lead'}
+    assert [m for m in moves if m[2] < m[1]] == []
+
+
+def _big(g):
+    """A backed company worth a lot, with little in the bank."""
+    r = funded(g)
+    s = S.current(g.f)['state']
+    s.update({'stage': 'scale', 'customers': 20_000.0, 'cash': 1000.0, 'quality': 80.0})
+    assert E.quick_sale_value(s) > 1e6
+    return r
+
+
+@pytest.mark.parametrize('end', ['shutdown', 'idle', 'new_life'])
+def test_a_valuable_company_that_ends_without_a_sale_pays_its_backers_a_quick_sale(g, end):
+    r = _big(g)
+    row = S.current(g.f)
+    value, share, founder = E.quick_sale_value(row['state']), E.backer_holders(row['holders'])[0]['share'], g.money[g.f]
+    S.close(g.f, end, row=row, week=300)
+    assert float(r['payout']) == pytest.approx(max(5000, (value + 1000) * share), rel=.01) and r['settled_at']
+    assert g.money[g.f] - founder <= 1000                       # the founder: what was in the bank at most
+    assert 'sold off' in g.notes(g.a)[-1]['message']
+    paid = g.money[g.a]
+    B.tick()
+    assert g.money[g.a] == paid                                 # once
+
+
+def test_a_company_nobody_stays_with_is_worth_only_its_cash(g):
+    r = funded(g)
+    S.current(g.f)['state'].update({'stage': 'fit', 'customers': 500.0, 'cash': 2000.0})
+    S.reset_for_new_life(g.f)
+    assert float(r['payout']) == 2000 and 'sold off' not in g.notes(g.a)[-1]['message']
+
+
+def test_debts_are_paid_before_a_quick_sale_reaches_backers(g):
+    r = _big(g)
+    S.current(g.f)['state']['debt'] = 1e12
+    S.reset_for_new_life(g.f)
+    assert float(r['payout']) == 0
+
+
+def test_every_stake_and_round_says_its_own_limit(g):
+    r = funded(g)
+    assert B.market(g.a)['stakes'][0]['most_back'] == 100
+    del r['company']['cap']
+    m = B.market(g.a)
+    assert m['stakes'][0]['most_back'] == 5 and m['new_most_back'] == 100
+
+
+def test_big_companies_show_a_good_result_not_100_times(g):
+    r = opened(g)
+    assert B.market(g.a)['rounds'][0]['good'] is None           # early on, 100 is possible
+    r['stage'] = 'lead'
+    assert B.market(g.a)['rounds'][0]['good'] == 2
+    del r['company']['cap']
+    assert B.market(g.a)['rounds'][0]['good'] is None           # an old round: 5 at most, said as it was

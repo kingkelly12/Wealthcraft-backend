@@ -13,7 +13,8 @@ What keeps it fair (second accounts can't be ruled out, so they're made not wort
 * once backed, the founder's salary stays normal, and at the end backers are paid before the founder;
 * no round while a sale, an offer or a term sheet is on the table, and none of those arrive while one is open.
 
-A backer gets their money back first at a sale, or their share of it if that's more, up to 5 times what they put in.
+A backer gets their money back first at a sale, or their share of it if that's more, up to 100 times what they put in (5 in rounds
+opened before that changed: each round keeps the cap it opened with).
 
 Money: startup_pledge and startup_pledge_settle (supabase/migrations/20270109000000_backer_rounds.sql) move the wallet
 and the record in one step. Everything after that can be repeated safely: tick() finishes whatever was interrupted.
@@ -107,6 +108,15 @@ def _name(uid):
 def _company(r):
     c = r.get('company') or {}
     return c.get('name') or 'the startup', c.get('emoji') or '🚀'
+
+
+def _cap(r):
+    """The most this round pays, for each $1: what it was when the round opened."""
+    return float((r.get('company') or {}).get('cap') or E.FIRST_BACKER_CAP)
+
+
+def _odds(r):
+    return (E.BACKER_ODDS if _cap(r) == E.BACKER_CAP else E.FIRST_BACKER_ODDS)[r['stage']]
 
 
 def _tell(uids, title, body, raise_id=None, related=None, push=True, mine=False):
@@ -212,6 +222,7 @@ def founder_view(uid, row):
     s = row['state']
     ref = s.get('backer_round')
     out = {'open': None, 'why_not': _why_not_open(row), **offer_terms(row), 'days': ROUND_DAYS, 'asks_a_day': ASKS_A_DAY,
+           'most_back': E.BACKER_CAP,
            'pitches': [{'key': k, 'text': t} for k, t in PITCHES.items()],
            'rounds': [{'raised': h['invested'], 'backers': h.get('backers'), 'share': round(h['share'], 4), 'week': h.get('week')}
                       for h in E.backer_holders(row.get('holders') or [])]}
@@ -270,7 +281,7 @@ def open_round(uid, goal, pitch, public=True, ask=None):
         raise StartupError('TOO_SOON', soon, 409)
     now = _now()
     r = {'id': str(uuid.uuid4()), 'startup_id': row['id'], 'founder_id': uid, 'stage': s['stage'],
-         'company': {'name': row['name'], 'emoji': E.SECTORS[row['sector']]['emoji']}, 'price': offer_terms(row)['price'], 'goal': goal,
+         'company': {'name': row['name'], 'emoji': E.SECTORS[row['sector']]['emoji'], 'cap': E.BACKER_CAP}, 'price': offer_terms(row)['price'], 'goal': goal,
          'raised': 0, 'pitch': pitch, 'public': bool(public), 'status': 'open', 'mark': 1,
          'opened_at': _iso(now), 'closes_at': _iso(now + timedelta(days=ROUND_DAYS))}
     s['backer_round'] = {'id': r['id'], 'until': r['closes_at']}
@@ -622,7 +633,8 @@ def _card(r, row, uid, me, ties, ask, backers, my, in_company, friends, people, 
     return {**_round(r), 'example': _example(row, r), 'ahead': _ahead(row, float(r['goal'])), 'company': _public(row, people), 'own': own,
             'friend': str(r['founder_id']) in friends, 'asked': bool(ask and not ask['declined']), 'mine': my,
             'can_take_back': bool(my) and _when(r['closes_at']) > now + timedelta(hours=24),
-            'most': most, 'least': min(SMALLEST, float(r['goal']) - float(r['raised'])), 'why_not': why, 'odds': E.BACKER_ODDS[r['stage']],
+            'most': most, 'least': min(SMALLEST, float(r['goal']) - float(r['raised'])), 'why_not': why, 'odds': _odds(r), 'most_back': _cap(r),
+            'good': E.BACKER_GOOD.get(r['stage']) if _cap(r) == E.BACKER_CAP else None,
             'backers': [people.get(u, {}).get('username') or 'A player' for u in backers[:NAMED]], 'backer_count': len(backers)}
 
 
@@ -650,7 +662,7 @@ def _example(row, r):
     share = goal / (price + goal)
     holders = [{**h, 'share': h['share'] * (1 - share)} for h in row.get('holders') or []]
     vested = {k: v * (1 - share) for k, v in (S._vested(row) or {}).items()}
-    holders.append({'key': 'new', 'kind': 'preferred', 'players': True, 'share': share, 'pref': goal, 'cap': goal * E.BACKER_CAP})
+    holders.append({'key': 'new', 'kind': 'preferred', 'players': True, 'share': share, 'pref': goal, 'cap': goal * _cap(r)})
     pay = E.waterfall(3 * price, holders, float(row['state'].get('debt') or 0), vested)
     return {'sale': 3 * price, 'per_dollar': round(pay.get('new', 0.0) / goal, 4)}
 
@@ -703,7 +715,8 @@ def market(uid):
     out.sort(key=lambda x: (not x['asked'], not x['friend'], x['own'], x['closes_at']))
     live = [x for x in running if str(x['id']) not in raising and _when(x['updated_at']) > now - timedelta(days=14)]
     return {'rounds': out, 'companies': _each(live[:12], lambda x: {**_public(x, people), 'watching': str(x['id']) in watching}),
-            'stakes': stakes, 'said_no': said_no, 'most_back': E.BACKER_CAP, 'cash': me['cash'], 'why_not': me['why']}
+            # (Each round has its own; app versions before that show this one for all of them: never more than one pays.)
+            'stakes': stakes, 'said_no': said_no, 'new_most_back': E.BACKER_CAP, 'most_back': min([x['most_back'] for x in out], default=E.BACKER_CAP), 'cash': me['cash'], 'why_not': me['why']}
 
 
 # --- a company's own page ------------------------------------------------------------------------------------
@@ -776,7 +789,7 @@ def company_page(uid, startup_id):
             'investors': [{'name': x['investor'], 'round': x['label'], 'amount': float(x['amount'])} for x in row.get('rounds') or []],
             'backers': [people.get(u) or {'user_id': u, 'username': None} for u in names],
             'backer_count': len({str(p['user_id']) for p in into}), 'round': live, 'stakes': stakes, 'watching': bool(watching),
-            'most_back': E.BACKER_CAP, 'cash': me['cash']}
+            'most_back': live['most_back'] if live else E.BACKER_CAP, 'cash': me['cash']}
 
 
 def _stakes(mine):
@@ -792,7 +805,7 @@ def _stakes(mine):
         name, emoji = _company(r)
         amount = float(p['amount'])
         out.append({'id': p['id'], 'raise_id': p['raise_id'], 'startup_id': p['startup_id'], 'founder_id': str(p['founder_id']), 'name': name, 'emoji': emoji, 'amount': amount,
-                    'status': p['status'], 'returned': float(p.get('returned') or 0), 'why': FAILED.get(r.get('why') or ''),
+                    'status': p['status'], 'most_back': _cap(r), 'returned': float(p.get('returned') or 0), 'why': FAILED.get(r.get('why') or ''),
                     'worth': round(amount * float(r.get('mark') or 0), 2) if p['status'] == 'invested' else amount if p['status'] == 'held' else 0,
                     'closes_at': r.get('closes_at') if p['status'] == 'held' else None,
                     # Full, or out of time: the money lands (or comes back) any moment now.
@@ -881,7 +894,7 @@ def _land(r, row, key, held, total):
         h['share'] *= 1 - share
     week = S._clock_week(r['founder_id'])
     holders.append({'key': key, 'name': f"{len(held)} player{'' if len(held) == 1 else 's'}", 'kind': 'preferred', 'players': True, 'share': share,
-                    'invested': total, 'pref': total, 'cap': total * E.BACKER_CAP, 'backers': len(held), 'week': week})
+                    'invested': total, 'pref': total, 'cap': total * _cap(r), 'backers': len(held), 'week': week})
     s['cash'] = float(s['cash']) + total
     s['backed'] = float(s.get('backed') or 0) + total
     s['last_backers_week'] = int(s.get('week') or week)
@@ -953,6 +966,7 @@ def settle(r, row):
     name, emoji = _company(r)
     total = float(r['raised']) or 1.0
     how = 'was sold' if outcome.get('kind') in ('sold', 'acquihire') else 'closed'
+    quick = " What was left of it was sold off for about a year's revenue." if outcome.get('quick_sale') else ''
     for p in _pledges([r['id']], ('invested',)):
         put = float(p['amount'])
         back = float(S._money(pot * put / total))
@@ -960,7 +974,7 @@ def settle(r, row):
             continue
         S._net_worth(p['user_id'])
         _tell(str(p['user_id']), f'{emoji} {name} {how}',
-              (f'You put in ${put:,.0f} and got ${back:,.0f} back.' if back >= 1 else f"You put in ${put:,.0f}. There was nothing left for backers. Most startups end this way."),
+              (f'You put in ${put:,.0f} and got ${back:,.0f} back.{quick}' if back >= 1 else f"You put in ${put:,.0f}. There was nothing left for backers. Most startups end this way."),
               r['id'], related=r['founder_id'])
     supabase.table('startup_raises').update({'settled_at': _iso(_now())}).eq('id', r['id']).execute()
 
