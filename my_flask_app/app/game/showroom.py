@@ -443,5 +443,4 @@ def state(uid):
 def clear_for_new_life(uid):
     """A new life restarts the clock at week 1: what you saw and the deals you had belong to the old one.
     The wishlist stays: it's what you want, not what you had."""
-    supabase.table('showroom_seen').delete().eq('user_id', uid).execute()
-    supabase.table('showroom_deals').delete().eq('user_id', uid).execute()
+    parallel(*[(lambda t=t: supabase.table(t).delete().eq('user_id', uid).execute()) for t in ('showroom_seen', 'showroom_deals')])

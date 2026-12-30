@@ -660,8 +660,12 @@ def close_listing(uid):
 def clear_for_new_life(uid):
     """A new life: the listing goes, and so do an old eviction and money still owed (the clock starts again)."""
     uid = str(uid)
-    for l in supabase.table('staybnb_listings').select('*').eq('user_id', uid).neq('status', 'closed').execute().data or []:
-        close(uid, l, reason='new_life')
+    ever = supabase.table('staybnb_listings').select('*').eq('user_id', uid).execute().data or []
+    if not ever:        # never hosted: nothing below has a row to change
+        return
+    for l in ever:
+        if l['status'] != 'closed':
+            close(uid, l, reason='new_life')
     supabase.table('staybnb_listings').update({'references_until_week': None}).eq('user_id', uid).execute()
     try:
         # Payouts that never arrived belong to the old life: its week numbers come round again in the new one.

@@ -1,13 +1,13 @@
 """
 Dreams: what a player wants from this life, picked before the first week (up to MAX_DREAMS).
 
-Picked on the new-life screen, kept in the life story (player_story.data['dreams']), changeable
-from the Life tab. They give the player something of their own to play towards: the Life tab shows
+A new player picks them after their first week, everyone else on the new-life screen. Kept in the life
+story (player_story.data['dreams']), changeable from the Life tab. They give the player something of their own to play towards: the Life tab shows
 how close each one is, choices that touch one are marked with its emoji, the first-week lesson shows
 what the week did to each, and the cast's milestone nudges favour them (milestones.py).
 None is guaranteed: each depends on the player's choices, and the app says so.
 
-In weeks 1-3, each picked dream gets its first step: an event written for it (conditions
+In weeks 1-3 (or the three after picking), each picked dream gets its first step: an event written for it (conditions
 "dream:KEY", in scripts/events/story/16_dream_starts.txt), dealt by week_service.
 
 CONTROL_SHARE of players (fixed per player) don't see dreams at all, so we can measure whether
@@ -22,6 +22,7 @@ from app.services.balance_service import BalanceService
 TEST = 'dreams_v1'
 CONTROL_SHARE = 0.10
 MAX_DREAMS = 3
+PICK_BY_WEEK = 4      # first picked later than this: no first-step events, the player knows the game by then
 
 # key: (emoji, title, what it takes). Order is the order on the picker.
 DREAMS = {
@@ -96,6 +97,12 @@ def save(uid, keys) -> list:
     uid = str(uid)
     keys = clean(keys)
     d, _ = story.load(uid)
+    first_time = bool(keys) and not chosen(d) and 'dreams_from' not in d
+    week = life._clock_week(uid) if first_time else 0
+    starts = week
+    if first_time and week <= PICK_BY_WEEK and supabase.table('player_weeks').select('id').eq('user_id', uid).eq('week', week) \
+            .limit(1).execute().data:
+        starts = week + 1       # this week's cards are already dealt
     # A dream that's already true when you pick it (a car you bought before) isn't news: it counts as
     # reached, without an age, so nothing celebrates it as if it just happened.
     added = [k for k in keys if k not in chosen(d) and k not in (d.get('dreams_reached') or {})]
@@ -109,6 +116,10 @@ def save(uid, keys) -> list:
         reached = data.setdefault('dreams_reached', {})
         for k in already:
             reached.setdefault(k, None)
+        # New players pick once they're playing: the first steps towards their dreams (start_for_week) begin
+        # with the next cards to be dealt.
+        if first_time and starts > 1 and week <= PICK_BY_WEEK:
+            data['dreams_from'] = starts
 
     story.mutate(uid, apply)
     return keys
@@ -128,7 +139,7 @@ def openers(d) -> list:
 def start_for_week(d, week):
     """The dream whose first-step event (scripts/events/story/16_dream_starts.txt) is dealt this week, if any."""
     mine = chosen(d)
-    i = int(week or 0) - 1
+    i = int(week or 0) - int((d or {}).get('dreams_from') or 1)
     return mine[i] if 0 <= i < len(mine) else None
 
 

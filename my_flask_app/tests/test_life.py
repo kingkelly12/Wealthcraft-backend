@@ -357,3 +357,58 @@ def test_avatar_lookup_ignores_malformed_ids(client, auth_headers, player, fake_
 def test_new_life_cash_is_not_income_or_spending_for_the_mentors():
     from app.services import mentor_service
     assert 'new_life' in mentor_service.NON_OPERATING_INCOME and 'new_life' in mentor_service.NON_OPERATING_EXPENSE
+
+
+def test_starting_a_life_doesnt_keep_a_new_player_waiting(client, auth_headers, player, fake_supabase, monkeypatch):
+    """It was about 45 database calls, one after another: four seconds of nothing on a player's first screen."""
+    import time
+    from tests.fakes import _Query
+    trip, real = .05, _Query.execute
+    monkeypatch.setattr(_Query, 'execute', lambda q: time.sleep(trip) or real(q))
+    t = time.perf_counter()
+    assert _begin(client, auth_headers, 'scholarship').status_code == 200
+    assert (time.perf_counter() - t) / trip < 24
+
+
+def test_two_starts_at_once_pay_the_starting_cash_once(client, auth_headers, player, fake_supabase, user_id, balance, monkeypatch):
+    from app.services.balance_service import BalanceService
+    balance['amount'] = Decimal('0')
+    second = []
+
+    def read(_uid):         # the other request arrives between reading the balance and paying
+        now = balance['amount']
+        if not second:
+            second.append(None)
+            second[0] = _begin(client, auth_headers, 'rich_parents')
+        return now
+    monkeypatch.setattr(BalanceService, 'get_current_balance', staticmethod(read))
+    assert _begin(client, auth_headers, 'scholarship').status_code == 200
+    assert (second[0].status_code, second[0].get_json()['error']) == (409, 'STARTING')
+    assert balance['amount'] == Decimal('800') and len(fake_supabase.rows('player_lives')) == 1
+    # Asked again once the first is done: it's in progress, not still starting.
+    assert _begin(client, auth_headers, 'scholarship').get_json()['error'] == 'LIFE_IN_PROGRESS'
+
+
+def test_a_start_that_failed_can_be_tried_again_at_once(client, auth_headers, player, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(life, '_head_start', lambda uid, bg: 1 / 0)
+        assert _begin(client, auth_headers, 'scholarship').status_code == 500
+    assert _begin(client, auth_headers, 'nowhere').get_json()['error'] == 'INVALID_BACKGROUND'
+    assert _begin(client, auth_headers, 'scholarship').status_code == 200
+
+
+@pytest.mark.parametrize('ago, status', [(5, 409), (life.START_SECONDS + 5, 200)])
+def test_a_start_that_died_on_the_way_blocks_only_for_a_minute(client, auth_headers, player, user_id, ago, status):
+    import time
+    from app.game import story
+    story.mutate(user_id, lambda d: d.update(starting=time.time() - ago))
+    assert _begin(client, auth_headers, 'scholarship').status_code == status
+
+
+@pytest.mark.parametrize('who', [{'gender': 'girl', 'into': 'guys'}, {'gender': 'guy'}])
+def test_who_you_are_carries_over_and_the_rest_of_the_story_doesnt(client, auth_headers, player, user_id, who):
+    """Jordan asks it in two texts: a player between them has answered only half."""
+    from app.game import story
+    story.mutate(user_id, lambda d: d.update(identity=who, kids=[{'name': 'Kai'}], dreams=['family'], dreams_from=3))
+    assert _begin(client, auth_headers, 'scholarship').status_code == 200
+    assert story.load(user_id)[0] == {**story.blank(), 'identity': who}

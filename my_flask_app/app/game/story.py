@@ -122,8 +122,16 @@ def mutate(uid, fn, attempts=6):
 
 
 def reset(uid):
-    """A new life starts with a new story."""
-    supabase.table('player_story').delete().eq('user_id', str(uid)).execute()
+    """
+    A new life starts with a new story: no partner, children, warnings or follow-ups. Who you are and who
+    you're into carries over (it's the player, not the character), and so does the mark that a life is
+    being started (life._claim_start).
+    """
+    def fn(d):
+        kept = {k: d[k] for k in ('identity', 'starting') if d.get(k)}
+        d.clear()
+        d.update(blank(), **kept)
+    mutate(uid, fn)
 
 
 def set_gender(uid, gender):

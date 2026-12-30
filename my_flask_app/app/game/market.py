@@ -331,5 +331,4 @@ def advance(uid, week) -> dict:
 
 
 def reset_for_new_life(uid) -> None:
-    supabase.table('player_market_prices').delete().eq('user_id', str(uid)).execute()
-    supabase.table('player_market_events').delete().eq('user_id', str(uid)).execute()
+    parallel(*[(lambda t=t: supabase.table(t).delete().eq('user_id', str(uid)).execute()) for t in ('player_market_prices', 'player_market_events')])

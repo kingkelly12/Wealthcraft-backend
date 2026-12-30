@@ -745,5 +745,4 @@ def unread_count(uid):
 
 def reset(uid):
     """New life, new relationships."""
-    supabase.table('player_relationships').delete().eq('user_id', str(uid)).execute()
-    supabase.table('cast_messages').delete().eq('user_id', str(uid)).execute()
+    parallel(*[(lambda t=t: supabase.table(t).delete().eq('user_id', str(uid)).execute()) for t in ('player_relationships', 'cast_messages')])

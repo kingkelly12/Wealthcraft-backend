@@ -473,6 +473,9 @@ def end_all_for(uid, new_life=False):
     only a new life clears those too.
     """
     uid = str(uid)
+    if not (supabase.table('roommates').select('id').in_('status', ['active', 'pending'])
+            .or_(f'leaseholder_id.eq.{uid},roommate_id.eq.{uid}').limit(1).execute().data):
+        return      # shares with nobody, no invites either way
     for arr in housemates(uid):
         lease_ended(arr)
     for arr in supabase.table('roommates').select('*').eq('roommate_id', uid).eq('status', 'active').execute().data or []:

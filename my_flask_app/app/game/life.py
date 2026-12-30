@@ -9,6 +9,7 @@ Lives: the character you play, their age, where they started and how it ended.
   start over. The ending is picked from what the life looked like at the end.
 """
 import logging
+import time
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -405,15 +406,17 @@ _P2P_OPEN = ['requested', 'pending', 'active']
 def _p2p_loans(uid, statuses):
     """The player's P2P loans (either side) in these statuses."""
     seen, out = set(), []
-    for col in ('lender_id', 'borrower_id'):
-        for loan in supabase.table('p2p_loans').select('*').eq(col, uid).in_('status', statuses).execute().data or []:
+    sides = parallel(*[(lambda col=col: supabase.table('p2p_loans').select('*').eq(col, uid).in_('status', statuses).execute().data or [])
+                       for col in ('lender_id', 'borrower_id')])
+    for side in sides:
+        for loan in side:
             if loan['id'] not in seen:
                 seen.add(loan['id'])
                 out.append(loan)
     return out
 
 
-def _write_off_p2p(uid):
+def _write_off_p2p(uid, loans):
     """
     Close the player's P2P loans when their life is reset.
     * open offers and requests are cancelled: their escrowed cash disappears in the reset,
@@ -423,7 +426,6 @@ def _write_off_p2p(uid):
       lend, burn out, and leave the first with free money.) Nothing is repaid into the lender's NEW life,
       which would carry old-life money across.
     """
-    loans = _p2p_loans(uid, _P2P_OPEN)
     if not loans:
         return
     who = (supabase.table('profiles').select('username').eq('user_id', uid).limit(1).execute().data or [{}])[0].get('username') or 'A friend'
@@ -533,81 +535,89 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
     Wipe the run (money, job, home, assets, loans, missions, clock). Keep the person.
     `forced`: the previous life ended by burnout or at MAX_AGE, so open P2P loans are written off instead
     of blocking (the player is frozen and can't settle them).
+
+    A new player waits for this with nothing to look at, so what doesn't depend on each other goes at once.
     """
     now = datetime.now(timezone.utc).isoformat()
 
     # P2P loans involve another player's money: a voluntary restart must settle them first.
-    if not forced and _p2p_loans(uid, ['pending', 'active']):
+    loans = _p2p_loans(uid, _P2P_OPEN)
+    if not forced and any(loan['status'] in ('pending', 'active') for loan in loans):
         raise LifeError('P2P_OPEN', 'Settle or cancel your P2P loans before starting a new life.', 409)
-    _write_off_p2p(uid)
+    _write_off_p2p(uid, loans)
 
-    # Past jobs go too: they kept "months worked" history, and any listing you'd held before
-    # never paid its signing bonus again in the next life.
-    supabase.table('jobs').delete().eq('user_id', uid).execute()
-    from app.game import market
-    market.reset_for_new_life(uid)
-    try:
-        from app.game import startup
-        startup.reset_for_new_life(uid)
-    except Exception as e:   # the new life starts either way
-        logger.warning(f'Closing the startup for a new life failed for {uid}: {e}')
-    try:
-        from app.game import backers
-        backers.new_life(uid)       # before the wallet is reset: money waiting in a round comes back to the old life
-    except Exception as e:
-        logger.warning(f'Stakes of {uid} not closed for a new life: {e}')
-    try:
-        from app.game import listing
-        listing.new_life(uid)       # after backers.new_life: a company that listed this very moment has turned stakes into shares
-    except Exception as e:      # it could be millions: the new life waits until they're gone (trying again is safe)
-        logger.error(f'Shares of {uid} not given up for a new life: {e}', exc_info=True)
-        raise LifeError('TRY_AGAIN', "Your new life couldn't start just now. Try again in a moment.", 503)
-    supabase.table('player_rentals').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
-    supabase.table('player_liabilities').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
-    supabase.table('user_assets').delete().eq('user_id', uid).execute()
-    from app.game import homes, land, showroom, staybnb
-    staybnb.clear_for_new_life(uid)
-    homes.clear_for_new_life(uid)
-    land.clear_for_new_life(uid)
-    showroom.clear_for_new_life(uid)
-    supabase.table('liabilities').delete().eq('user_id', uid).execute()
-    supabase.table('bank_loans').update({'status': 'completed'}).eq('borrower_id', uid).eq('status', 'active').execute()
-    # All courses: a completed one blocked re-enrolling for good, yet its salary boost was already gone.
-    supabase.table('user_courses').delete().eq('user_id', uid).execute()
-    # An unanswered event from the old life would be dealt in week 1 of the new one.
-    supabase.table('user_life_events').delete().eq('user_id', uid).is_('choice_id', 'null').execute()
-    supabase.table('player_mission_progress').update({'is_active': False, 'abandoned_at': now}) \
-        .eq('player_id', uid).eq('is_active', True).execute()
+    from app.game import cast, homes, land, market, roommates, showroom, staybnb, story
 
-    # New person, new relationships; any shared flat is left behind.
-    from app.game import cast, roommates, story
-    roommates.end_all_for(uid, new_life=True)
-    # A new life story: no partner, children, warnings or follow-ups. Who you are and who you're
-    # into carries over (it's the player, not the character).
-    identity = story.load(uid)[0].get('identity')
-    story.reset(uid)
-    if identity:
-        story.set_identity(uid, identity.get('gender'), identity.get('into'))
-    cast.reset(uid)
+    def companies():
+        """In this order: each hands money on to the next, and all of it goes before the wallet is reset."""
+        try:
+            from app.game import startup
+            startup.reset_for_new_life(uid)
+        except Exception as e:   # the new life starts either way
+            logger.warning(f'Closing the startup for a new life failed for {uid}: {e}')
+        try:
+            from app.game import backers
+            backers.new_life(uid)       # before the wallet is reset: money waiting in a round comes back to the old life
+        except Exception as e:
+            logger.warning(f'Stakes of {uid} not closed for a new life: {e}')
+        try:
+            from app.game import listing
+            listing.new_life(uid)       # after backers.new_life: a company that listed this very moment has turned stakes into shares
+        except Exception as e:      # it could be millions: the new life waits until they're gone (trying again is safe)
+            logger.error(f'Shares of {uid} not given up for a new life: {e}', exc_info=True)
+            raise LifeError('TRY_AGAIN', "Your new life couldn't start just now. Try again in a moment.", 503)
 
-    # Back to week 1, keeping the weeks they had left: a restart must not refill the day's allowance.
-    # (No clock yet means a brand-new player, who gets the first-day allowance.)
-    from app.game.week_service import FIRST_DAY_WEEKS
-    supabase.table('player_weeks').delete().eq('user_id', uid).execute()
-    clock = supabase.table('player_game_clock').update({'week': 1}).eq('user_id', uid).execute()
-    if not clock.data:
-        supabase.table('player_game_clock').insert({'user_id': uid, 'week': 1, 'banked_weeks': FIRST_DAY_WEEKS,
-                                                    'bank_updated_on': datetime.now(timezone.utc).date().isoformat()}).execute()
+    parallel(
+        companies,
+        # Past jobs go too: they kept "months worked" history, and any listing you'd held before
+        # never paid its signing bonus again in the next life.
+        lambda: supabase.table('jobs').delete().eq('user_id', uid).execute(),
+        lambda: market.reset_for_new_life(uid))
 
-    # Money: the background's starting cash, plus the legacy bonus.
-    current = BalanceService.get_current_balance(uid)
-    target = Decimal(str(bg['cash'])) + Decimal(str(legacy_bonus or 0))
-    if target > current:
-        BalanceService.add_balance(uid, target - current, f"New life: {bg['name']}", category='new_life')
-    elif current > target:
-        BalanceService.subtract_balance(uid, current - target, f"New life: {bg['name']}", category='new_life')
+    def where_you_lived():
+        """One after the other: closing a listing and telling roommates look at the home that was just left."""
+        supabase.table('player_rentals').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute()
+        staybnb.clear_for_new_life(uid)
+        homes.clear_for_new_life(uid)
+        roommates.end_all_for(uid, new_life=True)       # any shared flat is left behind
 
-    if bg.get('debt'):
+    def back_to_week_1():
+        # Keeping the weeks they had left: a restart must not refill the day's allowance.
+        # (No clock yet means a brand-new player, who gets the first-day allowance.)
+        from app.game.week_service import FIRST_DAY_WEEKS
+        supabase.table('player_weeks').delete().eq('user_id', uid).execute()
+        clock = supabase.table('player_game_clock').update({'week': 1}).eq('user_id', uid).execute()
+        if not clock.data:
+            supabase.table('player_game_clock').insert({'user_id': uid, 'week': 1, 'banked_weeks': FIRST_DAY_WEEKS,
+                                                        'bank_updated_on': datetime.now(timezone.utc).date().isoformat()}).execute()
+
+    parallel(
+        where_you_lived,
+        lambda: supabase.table('player_liabilities').update({'is_active': False}).eq('player_id', uid).eq('is_active', True).execute(),
+        lambda: supabase.table('user_assets').delete().eq('user_id', uid).execute(),
+        lambda: land.clear_for_new_life(uid),
+        lambda: showroom.clear_for_new_life(uid),
+        lambda: supabase.table('liabilities').delete().eq('user_id', uid).execute(),
+        lambda: supabase.table('bank_loans').update({'status': 'completed'}).eq('borrower_id', uid).eq('status', 'active').execute(),
+        # All courses: a completed one blocked re-enrolling for good, yet its salary boost was already gone.
+        lambda: supabase.table('user_courses').delete().eq('user_id', uid).execute(),
+        # An unanswered event from the old life would be dealt in week 1 of the new one.
+        lambda: supabase.table('user_life_events').delete().eq('user_id', uid).is_('choice_id', 'null').execute(),
+        lambda: supabase.table('player_mission_progress').update({'is_active': False, 'abandoned_at': now})
+        .eq('player_id', uid).eq('is_active', True).execute())
+
+    def money():
+        """The background's starting cash, plus the legacy bonus."""
+        current = BalanceService.get_current_balance(uid)
+        target = Decimal(str(bg['cash'])) + Decimal(str(legacy_bonus or 0))
+        if target > current:
+            BalanceService.add_balance(uid, target - current, f"New life: {bg['name']}", category='new_life')
+        elif current > target:
+            BalanceService.subtract_balance(uid, current - target, f"New life: {bg['name']}", category='new_life')
+
+    def student_loan():
+        if not bg.get('debt'):
+            return
         # 5% a year on what is still owed, baked into the balance like a bank loan's interest.
         from app.game import economy
         loan = economy.amortised_loan(bg['debt'], STUDENT_LOAN_RATE, bg.get('debt_payment', 0))
@@ -618,8 +628,10 @@ def _reset_run(uid, bg, legacy_bonus=0, forced=False):
             'remaining_term': loan['term'],
         }).execute()
 
-    _head_start(uid, bg)
+    # Only now: what was cleared above can still send a last text, or a last payment.
+    parallel(lambda: story.reset(uid), lambda: cast.reset(uid), back_to_week_1, money, student_loan, lambda: _head_start(uid, bg))
 
+    # After the money: moving it works net worth out again, and this has the last word on the rest.
     supabase.table('profiles').update({
         'base_monthly_income': bg.get('allowance', 0),
         'monthly_income': bg.get('allowance', 0),
@@ -661,6 +673,33 @@ def _head_start(uid, bg):
         }).execute()
 
 
+START_SECONDS = 60      # longer than starting a life ever takes: a start older than this died on the way
+
+
+def _claim_start(uid):
+    """
+    One start at a time: two at once (a lost answer and a quick retry) would each pay the starting cash, and
+    the later one would wipe the life the first just began. Marked in the life story, whose saves can't
+    overwrite each other. Returns the function that ends the claim.
+    """
+    from app.game import story
+    mine = time.time()
+
+    def claim(d):
+        if mine - float(d.get('starting') or 0) < START_SECONDS:
+            raise LifeError('STARTING', 'Your life is already starting. Give it a moment.', 409)
+        d['starting'] = mine
+
+    def end():
+        try:
+            story.mutate(uid, lambda d: False if d.get('starting') != mine else d.pop('starting') and None)
+        except Exception as e:      # it runs out by itself
+            logger.warning(f'Ending the start of a life for {uid} failed: {e}')
+
+    story.mutate(uid, claim)
+    return end
+
+
 def begin_life(user_id, background, avatar, dreams=None):
     """
     Start a life. 'original' keeps everything as it is (only for a player's
@@ -674,11 +713,24 @@ def begin_life(user_id, background, avatar, dreams=None):
         dreams = dreams_mod.clean(dreams)       # checked before anything is reset
     except dreams_mod.DreamError as e:
         raise LifeError(e.code, e.message, e.status)
-    if current_life(uid):
-        raise LifeError('LIFE_IN_PROGRESS', 'Finish your current life before starting a new one.', 409)
+    started = _claim_start(uid)
+    try:
+        return _begin(uid, background, avatar, dreams, started)
+    except Exception:
+        started()
+        raise
 
-    lives = supabase.table('player_lives').select('life_number').eq('user_id', uid) \
-        .order('life_number', desc=True).limit(1).execute().data or []
+
+def _begin(uid, background, avatar, dreams, started):
+    """begin_life, once it's the only one at it. `started` ends the claim."""
+    from app.game import dreams as dreams_mod
+    # Every life so far, the latest first.
+    now_living, lives = parallel(
+        lambda: current_life(uid),
+        lambda: supabase.table('player_lives').select('life_number, background, ending, summary, ended_at').eq('user_id', uid)
+        .order('life_number', desc=True).execute().data or [])
+    if now_living:
+        raise LifeError('LIFE_IN_PROGRESS', 'Finish your current life before starting a new one.', 409)
     life_number = (lives[0]['life_number'] + 1) if lives else 1
 
     if background == 'original':
@@ -690,13 +742,11 @@ def begin_life(user_id, background, avatar, dreams=None):
         if not bg:
             raise LifeError('INVALID_BACKGROUND', 'Unknown background.', 400)
         from app.game import legacy
-        got = legacy.earned([r['summary'] for r in legacy.finished_lives(uid)])
+        got = legacy.earned([r['summary'] for r in legacy.finished(lives[::-1])])        # oldest first
         if background in UNLOCKABLE_BACKGROUNDS and background not in legacy.unlocked_backgrounds(got):
             req = legacy.achievement(UNLOCKABLE_BACKGROUNDS[background]['requires'])
             raise LifeError('LOCKED_BACKGROUND', f"Unlock this by earning {req['title']}: {req['how']}", 403)
-        previous = supabase.table('player_lives').select('summary').eq('user_id', uid).eq('is_current', False) \
-            .order('life_number', desc=True).limit(1).execute().data or []
-        forced = bool(previous) and ((previous[0].get('summary') or {}).get('reason') in ('burnout', 'max_age'))
+        forced = bool(lives) and ((lives[0].get('summary') or {}).get('reason') in ('burnout', 'max_age'))
         _reset_run(uid, bg, legacy.bonus_cash(got), forced=forced)
         start_age = bg['start_age']
 
@@ -709,18 +759,25 @@ def begin_life(user_id, background, avatar, dreams=None):
         if '23505' in str(e) or 'duplicate' in str(e).lower():
             raise LifeError('LIFE_IN_PROGRESS', 'A life was just started in another session.', 409)
         raise
-    if dreams:
+
+    def picked():
+        started()
+        if not dreams:
+            return
         try:
             dreams_mod.save(uid, dreams)
         except Exception as e:   # the life has started: dreams can be picked again from the Life tab
             logger.warning(f'Saving dreams for the new life failed for {uid}: {e}')
-    try:
-        from app.game import squads
-        info = background_info(background) or ORIGINAL
-        squads.on_life_started(uid, life_number, info['name'], info['emoji'], reset=background != 'original')
-    except Exception as e:
-        logger.warning(f'Squad post for new life failed for {uid}: {e}')
-    return public_life(current_life(uid))
+
+    def tell_squad():
+        try:
+            from app.game import squads
+            info = background_info(background) or ORIGINAL
+            squads.on_life_started(uid, life_number, info['name'], info['emoji'], reset=background != 'original')
+        except Exception as e:
+            logger.warning(f'Squad post for new life failed for {uid}: {e}')
+
+    return parallel(lambda: public_life(current_life(uid)), picked, tell_squad)[0]
 
 
 def update_avatar(user_id, avatar):

@@ -180,6 +180,29 @@ def test_each_picked_dream_gets_its_first_step_in_weeks_one_to_three():
     assert dreams.start_for_week({}, 1) is None
 
 
+@pytest.mark.parametrize('week, dealt, first', [(1, False, 1), (1, True, 2), (2, True, 3), (2, False, 2), (4, True, 5)])
+def test_dreams_picked_after_the_first_week_still_get_every_first_step(client, auth_headers, player, user_id, fake_supabase, week, dealt, first):
+    _begin(client, auth_headers)
+    fake_supabase.rows('player_game_clock')[0]['week'] = week
+    if dealt:
+        fake_supabase.rows('player_weeks').append({'id': 'w', 'user_id': user_id, 'week': week, 'status': 'open', 'cards': []})
+    url = '/api/life/dreams/'
+    assert client.put(url, json={'dreams': ['own_home', 'retire_mom']}, headers=auth_headers).status_code == 200
+    d = story.load(user_id)[0]
+    # From the next cards to be dealt: this week's, unless the player has them already.
+    assert [dreams.start_for_week(d, w) for w in range(first - 1, first + 3)] == [None, 'own_home', 'retire_mom', None]
+    fake_supabase.rows('player_game_clock')[0]['week'] = week + 1
+    client.put(url, json={'dreams': ['own_home', 'family']}, headers=auth_headers)
+    assert dreams.start_for_week(story.load(user_id)[0], first) == 'own_home'        # changing them doesn't start it over
+
+
+def test_dreams_first_picked_late_in_a_life_deal_no_first_steps(client, auth_headers, player, user_id, fake_supabase):
+    _begin(client, auth_headers)
+    fake_supabase.rows('player_game_clock')[0]['week'] = 30
+    client.put('/api/life/dreams/', json={'dreams': ['own_home']}, headers=auth_headers)
+    assert not any(dreams.start_for_week(story.load(user_id)[0], w) for w in range(2, 60))
+
+
 def test_a_dream_flag_marks_the_choice():
     d = {'dreams': ['first_car', 'family']}
     assert dreams.touched([{'flag': 'dream_first_car_saver', 'w': 52}], d) == ['first_car']
