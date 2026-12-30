@@ -69,6 +69,7 @@ def create_app(config_name='default'):
     from app.routes.tester_routes import tester_bp
     from app.routes.daily_routes import daily_bp
     from app.routes.mom_routes import mom_bp
+    from app.routes.open_routes import open_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(profile_bp, url_prefix='/api/profile')
@@ -105,6 +106,7 @@ def create_app(config_name='default'):
     app.register_blueprint(tester_bp, url_prefix='/api/testers')
     app.register_blueprint(daily_bp, url_prefix='/api/daily')
     app.register_blueprint(mom_bp, url_prefix='/api/mom')
+    app.register_blueprint(open_bp, url_prefix='/api/open')
 
     
     # Big lists (markets, homes) are sent gzipped: far less to download on a phone.
