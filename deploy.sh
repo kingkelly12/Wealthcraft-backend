@@ -65,16 +65,16 @@ deploy() {
   done
 
   echo "==> Deploying $SERVICE to $REGION (the image is built in the cloud from ./Dockerfile)"
-  # --no-cpu-throttling: keeps the CPU on after a reply, and is paid for all the time the server is up. Work after
-  #   a reply no longer needs it once migration 20270123000000 is in (my_flask_app/app/utils/after_reply.py);
-  #   --cpu-throttling would then be billed only while requests run.
+  # --cpu-throttling: pay only while requests run. The CPU all but stops between them, so nothing may be left
+  #   running after a reply: that work goes through my_flask_app/app/utils/after_reply.py, which the database
+  #   calls back in a request of its own. (--no-cpu-throttling keeps the CPU on, and is paid for all the time.)
   # --allow-unauthenticated: the phone app calls it directly; every route checks its own login token
   #   (and the cron routes check CRON_SECRET).
   gc run deploy "$SERVICE" \
     --source . \
     --region "$REGION" \
     --allow-unauthenticated \
-    --no-cpu-throttling \
+    --cpu-throttling \
     --cpu 1 --memory 1Gi \
     --timeout 300 \
     --min-instances 0 --max-instances 5 \
