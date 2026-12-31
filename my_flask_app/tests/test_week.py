@@ -172,6 +172,38 @@ def test_unaffordable_choice_is_refused_when_a_free_one_exists(client, auth_head
     assert _choose(client, auth_headers, card['id'], _free_side(card)).status_code == 200
 
 
+def _two_prices(fake, left, right):
+    card = _card('ask_raise')
+    card['choices'][0]['cash'], card['choices'][1]['cash'] = left, right
+    _set_deck(fake, [card])
+
+
+def test_a_dearer_choice_is_refused_while_a_cheaper_one_is_affordable(client, auth_headers, player, balance, fake_supabase):
+    _get(client, auth_headers)
+    _two_prices(fake_supabase, -10, -25)
+    balance['amount'] = Decimal('15')
+    res = _choose(client, auth_headers, 'x0', 'right')      # used to take the $15 and give the $25 result
+    assert res.status_code == 400 and res.get_json()['error'] == 'INSUFFICIENT_FUNDS'
+    assert 'You need $10 more' in res.get_json()['message'] and balance['amount'] == Decimal('15')
+    assert _choose(client, auth_headers, 'x0', 'left').status_code == 200
+    assert balance['amount'] == Decimal('5')
+
+
+def test_exactly_enough_buys_the_dearer_choice(client, auth_headers, player, balance, fake_supabase):
+    _get(client, auth_headers)
+    _two_prices(fake_supabase, -10, -25)
+    balance['amount'] = Decimal('25')
+    assert _choose(client, auth_headers, 'x0', 'right').status_code == 200 and balance['amount'] == Decimal('0')
+
+
+@pytest.mark.parametrize('side', ['left', 'right'])
+def test_when_every_choice_is_out_of_reach_you_pay_what_you_have(client, auth_headers, player, balance, fake_supabase, side):
+    _get(client, auth_headers)
+    _two_prices(fake_supabase, -10, -25)
+    balance['amount'] = Decimal('6')
+    assert _choose(client, auth_headers, 'x0', side).status_code == 200 and balance['amount'] == Decimal('0')
+
+
 def test_week_cannot_end_with_cards_left(client, auth_headers, player):
     _get(client, auth_headers)
     res = client.post('/api/week/complete/', headers=auth_headers)

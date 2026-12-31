@@ -3,8 +3,8 @@ Founding Testers: the Feedback button and the money quiz (app/game/money_quiz.py
 
 GET  /api/testers/quiz/       the quiz due now (if any), its questions, and the result once both are done
 POST /api/testers/quiz/       {"phase": "pre"|"post", "answers": {question id: option index}, "confidence": 1-5}
-POST /api/testers/feedback/   {"kind", "message", "screen", "app_version", "platform", "device", "screenshot", "challenge"}
-GET  /api/testers/program/    Build with us (volunteers): this week's Builder Challenge, whether the player has joined, contributions
+POST /api/testers/feedback/   {"kind", "message", "screen", "app_version", "platform", "device", "screenshot"}
+GET  /api/testers/program/    Build with us (volunteers): the player's answers, and whether to show the paid-roles notice
 POST /api/testers/program/    {"heard_from"}; {"status", "course"}; {"ack_role_change": true}
 GET  /api/testers/cohort/     the player's class (cohort) or null, and the classes open to pick
 POST /api/testers/cohort/     {"code"}: join the class picked from that list
@@ -27,7 +27,7 @@ from app.utils.errors import oops
 tester_bp = Blueprint('testers', __name__)
 logger = logging.getLogger(__name__)
 
-KINDS = ('bug', 'confusing', 'idea', 'love', 'challenge')
+KINDS = ('bug', 'confusing', 'idea', 'love')
 FIELDS = {'screen': 200, 'app_version': 60, 'platform': 60, 'device': 120}
 MAX_PER_DAY = 20
 
@@ -82,17 +82,13 @@ def feedback(current_user_id: str):
     kind = body.get('kind')
     message = str(body.get('message') or '').strip()
     try:
+        if kind == 'challenge':     # an older app version, with the challenge still open
+            raise QuizError('VALIDATION_ERROR', 'Builder Challenges have ended. You can still send this as an idea.')
         if kind not in KINDS:
             raise QuizError('VALIDATION_ERROR', 'Pick what kind of feedback this is.')
-        challenge = body.get('challenge') or None
-        if kind == 'challenge' and not challenge:
-            raise QuizError('VALIDATION_ERROR', 'Which challenge is this for?')
-        if challenge and not builder_program.challenge_open(challenge):
-            raise QuizError('VALIDATION_ERROR', "That challenge isn't taking entries.")
         if not 3 <= len(message) <= 4000:
             raise QuizError('VALIDATION_ERROR', 'Tell us a little more (at least a few words).')
-        row = {'user_id': uid, 'kind': kind, 'message': message, 'screenshot': _screenshot(uid, body.get('screenshot')),
-               'challenge': challenge}
+        row = {'user_id': uid, 'kind': kind, 'message': message, 'screenshot': _screenshot(uid, body.get('screenshot'))}
         for k, limit in FIELDS.items():
             v = str(body.get(k) or '').strip()[:limit]
             row[k] = v or None

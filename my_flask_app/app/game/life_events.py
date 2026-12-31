@@ -16,6 +16,7 @@ no effect inherit the event's hit (e.g. both sides of "The Dental Gamble" got
 """
 import uuid
 from decimal import Decimal
+from math import ceil
 from typing import Dict, List
 
 DEFAULT_TIME_LIMIT_SECONDS = 7 * 24 * 3600
@@ -29,19 +30,30 @@ def choice_effects(choice: Dict) -> Dict:
     }
 
 
+def can_pay(cash: Decimal, balance: Decimal) -> bool:
+    """Whether a choice that changes your cash by this much is free, or within your balance."""
+    return cash >= 0 or -cash <= balance
+
+
 def cash_due(cash: Decimal, balance: Decimal, other_choices_cash) -> Decimal:
     """
-    What a choice actually costs given the player's balance.
+    What a choice actually costs given the player's balance (the app works it out the same way:
+    shortBy and predictChoice in lib/weekPlay.ts).
 
-    Raises LookupError if the player can't afford it but another choice is
-    free (they should pick that one). If every choice costs money, they pay
-    what they have instead of getting stuck on an event they can never resolve.
+    Raises LookupError if the player can't afford it but can afford another choice (they should
+    pick that one, not get the dearer one for whatever they have). If every choice is out of
+    reach, they pay what they have instead of getting stuck on an event they can never resolve.
     """
-    if cash >= 0 or -cash <= balance:
+    if can_pay(cash, balance):
         return cash
-    if any(c >= 0 for c in other_choices_cash):
+    if any(can_pay(c, balance) for c in other_choices_cash):
         raise LookupError('unaffordable')
-    return -balance
+    return -max(balance, Decimal('0'))
+
+
+def short_message(cash: Decimal, balance: Decimal) -> str:
+    """Why a choice was refused, e.g. "You need $20 more for that. Pick one you can afford." """
+    return f"You need ${max(1, ceil(-cash - balance)):,} more for that. Pick one you can afford."
 
 
 def default_choice(choices: List[Dict]) -> Dict:

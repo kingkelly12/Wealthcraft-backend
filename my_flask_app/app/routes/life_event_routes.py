@@ -8,7 +8,7 @@ from app.services.balance_service import BalanceService
 from app import supabase
 from app.services.push_notification_service import ExpoPushService
 from app.utils.db import fetch_one
-from app.game.life_events import AlreadyResolved, choice_effects, resolve
+from app.game.life_events import AlreadyResolved, choice_effects, resolve, short_message
 import logging
 from app.utils.errors import oops
 
@@ -60,9 +60,9 @@ def make_life_event_choice(current_user_id: str):
             # Checked BEFORE claiming: previously the choice was recorded first,
             # the charge then failed, and the player kept the event "resolved"
             # without paying (free way out of any expensive event).
-            cost = -choice_effects(choice)['cash']
             return jsonify({'success': False, 'error': 'INSUFFICIENT_FUNDS',
-                            'message': f"You can't afford that (${cost:,.0f}). Pick the other option."}), 400
+                            'message': short_message(choice_effects(choice)['cash'],
+                                                     BalanceService.get_current_balance(current_user_id))}), 400
         except AlreadyResolved:
             return jsonify({'success': False, 'error': 'ALREADY_RESOLVED',
                             'message': 'You have already made a choice for this event.'}), 400

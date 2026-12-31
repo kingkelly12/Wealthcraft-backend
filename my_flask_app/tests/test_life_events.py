@@ -78,6 +78,18 @@ def test_no_free_option_pays_what_you_have(client, auth_headers, setup, user_id,
     assert balance['amount'] == Decimal('0')
 
 
+def test_a_dearer_choice_is_refused_while_a_cheaper_one_is_affordable(client, auth_headers, setup, user_id, balance):
+    setup.rows('life_event_choices')[0]['cost'] = 10    # both cost money: $10 or $200
+    _assign(setup, user_id)
+    balance['amount'] = Decimal('15.50')
+    r = _choose(client, auth_headers, 'paid')
+    assert r.status_code == 400 and r.get_json()['error'] == 'INSUFFICIENT_FUNDS'
+    assert 'You need $185 more' in r.get_json()['message']           # rounded up, so that amount is enough
+    assert balance['amount'] == Decimal('15.50') and setup.rows('user_life_events')[0]['choice_id'] is None
+    assert _choose(client, auth_headers, 'free').status_code == 200
+    assert balance['amount'] == Decimal('5.50')
+
+
 def test_only_the_oldest_pending_copy_is_answered(client, auth_headers, setup, user_id):
     _assign(setup, user_id, 'old', '2026-11-01T00:00:00+00:00')
     _assign(setup, user_id, 'new', '2026-11-05T00:00:00+00:00')

@@ -23,6 +23,7 @@ from decimal import Decimal
 from time import perf_counter, sleep
 
 from app import supabase
+from app.game.life_events import can_pay, cash_due, short_message
 from app.game.weekly_cards import CARDS
 from app.services.balance_service import BalanceService
 from app.utils.perf import cached, every_row, parallel
@@ -455,7 +456,7 @@ def _life_event_card(event, choices, user_life_event_id=None, story_data=None, w
 
 def _affordable(card, balance) -> bool:
     """At least one choice the player can pay for right now."""
-    return any(c['cash'] >= 0 or Decimal(str(-c['cash'])) <= balance for c in card['choices'])
+    return any(can_pay(Decimal(str(c['cash'])), balance) for c in card['choices'])
 
 
 def _event_catalog():
@@ -967,12 +968,10 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
             return {'card': public_card(card), 'result': result, 'remaining': sum(1 for c in cards if not c.get('chosen'))}
 
     cash = Decimal(str(choice['cash']))
-    if cash < 0:
-        if -cash > balance:
-            if any(c['cash'] >= 0 for c in card['choices'] if c['id'] != choice_id):
-                raise WeekError('INSUFFICIENT_FUNDS', f"You can't afford that (${-cash:,.0f}).", 400)
-            # No free way out: pay what you have rather than get stuck on the card.
-            cash = -balance
+    try:
+        cash = cash_due(cash, balance, [Decimal(str(c['cash'])) for c in card['choices'] if c['id'] != choice_id])
+    except LookupError:
+        raise WeekError('INSUFFICIENT_FUNDS', short_message(cash, balance), 400)
 
     # 1. Claim the card (so a double swipe can't apply it twice).
     card['chosen'] = choice_id

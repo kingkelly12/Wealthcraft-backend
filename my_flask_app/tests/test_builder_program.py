@@ -1,4 +1,4 @@
-"""Build with us (volunteers): joining, Builder Challenges, where players heard about Adulting, and contributions."""
+"""Build with us (volunteers): joining, and where players heard about Adulting."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -8,44 +8,24 @@ from app.game import money_quiz
 
 
 @pytest.fixture
-def env(fake_supabase, user_id, monkeypatch):
+def env(fake_supabase, user_id):
     fake_supabase.tables['player_game_clock'] = [{'user_id': user_id, 'week': 3}]
-    # A fixed day, so which challenges are open doesn't depend on when the tests run.
-    monkeypatch.setattr(bp, '_now', lambda now=None: now or datetime(2026, 12, 15, 12, tzinfo=bp.NAIROBI))
     return fake_supabase
 
 
 def at(y, m, d, h=12):
-    return datetime(y, m, d, h, tzinfo=bp.NAIROBI)
+    return datetime(y, m, d, h, tzinfo=timezone.utc)
 
 
-def test_challenges_are_well_formed_and_nothing_is_paid():
-    assert len(bp.CHALLENGES) == 8 and len(bp.CHALLENGE_IDS) == 8
-    assert all(len(c['id']) <= 40 for c in bp.CHALLENGES)
-    for gone in ('ROLES', 'MAX_ROLES', 'CONTRACT_NOTE', 'DEADLINE'):
+def test_builder_challenges_are_gone_and_nothing_is_paid(env, user_id):
+    for gone in ('CHALLENGES', 'challenge_open', 'ROLES', 'MAX_ROLES', 'CONTRACT_NOTE', 'DEADLINE'):
         assert not hasattr(bp, gone)
-
-
-def test_one_challenge_opens_each_monday_and_stays_open():
-    assert not bp.challenge_open('bug_hunt', at(2026, 12, 13))
-    assert bp.challenge_open('bug_hunt', at(2026, 12, 14))
-    assert bp.challenge_open('first_10', at(2027, 6, 1))        # no closing date
-    assert not bp.challenge_open('nope', at(2027, 1, 10))
-
-
-def test_state_shows_this_weeks_challenge(env, user_id):
-    s = bp.state(user_id, now=at(2026, 12, 22))
-    assert s['current'] == 'money_maths'
-    opened = [c['id'] for c in s['challenges'] if c['open']]
-    assert opened == ['first_10', 'bug_hunt', 'money_maths']
+    s = bp.state(user_id)
     assert s['profile'] is None and not s['role_ended']
-    # older app versions: hiring card hidden, nothing to offer, nothing missing
+    # older app versions: both the challenge card and the hiring card hidden, nothing missing
+    assert s['challenges'] == [] and s['current'] is None
+    assert s['contributions']['challenges_done'] == []      # the first version's Build with us page counts it
     assert s['open'] is False and s['roles'] == [] and s['max_roles'] == 0 and s['deadline']
-
-
-def test_after_the_last_challenge_it_stays_current(env, user_id):
-    s = bp.state(user_id, now=at(2027, 3, 1))
-    assert s['current'] == 'big_idea' and all(c['open'] for c in s['challenges'])
 
 
 def test_heard_from_then_about_you(client, env, auth_headers, user_id):
@@ -79,30 +59,12 @@ def test_someone_who_picked_a_paid_role_sees_the_notice_once(client, env, auth_h
     assert not d['role_ended'] and d['profile']['status'] == 'student'
 
 
-def test_challenge_entries_are_tagged_and_counted(client, env, auth_headers, user_id):
-    ok = client.post('/api/testers/feedback/', headers=auth_headers,
-                     json={'kind': 'challenge', 'challenge': 'bug_hunt', 'message': 'The loan screen crashes when…'})
-    assert ok.status_code == 201
-    assert env.rows('tester_feedback')[0]['challenge'] == 'bug_hunt'
-    # not open yet, unknown, or missing
-    for body in ({'kind': 'challenge', 'challenge': 'big_idea', 'message': 'too early'},
-                 {'kind': 'challenge', 'challenge': 'nope', 'message': 'unknown'},
-                 {'kind': 'challenge', 'message': 'which one?'}):
-        assert client.post('/api/testers/feedback/', headers=auth_headers, json=body).status_code == 400
-    client.post('/api/testers/feedback/', headers=auth_headers, json={'kind': 'idea', 'message': 'More cars please'})
-    mine = bp.contributions(user_id)
-    assert mine['feedback_sent'] == 2 and mine['challenges_done'] == ['bug_hunt']
-
-
-def test_days_played_count_calendar_days_in_nairobi(env, user_id):
-    env.tables['player_weeks'] = [
-        {'user_id': user_id, 'week': 1, 'status': 'completed', 'completed_at': '2026-12-08T09:00:00+00:00'},
-        {'user_id': user_id, 'week': 2, 'status': 'completed', 'completed_at': '2026-12-08T15:00:00+00:00'},
-        {'user_id': user_id, 'week': 3, 'status': 'completed', 'completed_at': '2026-12-08T22:30:00+00:00'},  # 9 Dec in Nairobi
-        {'user_id': user_id, 'week': 4, 'status': 'open', 'completed_at': None},
-    ]
-    mine = bp.contributions(user_id)
-    assert mine['weeks_played'] == 3 and mine['days_played'] == 2
+def test_an_older_app_is_told_challenges_have_ended(client, env, auth_headers, user_id):
+    send = lambda **body: client.post('/api/testers/feedback/', headers=auth_headers, json=body)
+    res = send(kind='challenge', challenge='bug_hunt', message='The loan screen crashes when…')
+    assert res.status_code == 400 and 'ended' in res.get_json()['message']
+    assert send(kind='idea', challenge=None, message='More cars please').status_code == 201
+    assert len(env.rows('tester_feedback')) == 1
 
 
 def test_second_quiz_opens_30_days_after_the_first():
