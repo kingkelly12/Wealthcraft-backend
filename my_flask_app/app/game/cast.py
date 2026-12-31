@@ -7,7 +7,8 @@ sanity or cash. Relationships (0..100, start at 50) also gate a few weekly
 cards (weekly_cards.py: `character`, `min_rel`, `max_rel`).
 
 What they say is in cast_lines.py. A line a player has had in the last REPEAT_DAYS
-isn't sent again; if someone has run out, they simply stay quiet.
+isn't sent again; if someone has run out, they simply stay quiet. Back-and-forth chats, and what
+people bring up weeks later, are in cast_chats.py (memories.py keeps track).
 """
 import logging
 import random
@@ -16,6 +17,8 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app import supabase
+from app.game import memories
+from app.game.cast_chats import CHATS, NEEDS_OWN_PLACE, OWN_PLACE_TOPICS, RECALLS, SHARED_HOME_TOPICS
 from app.game.cast_lines import LINES
 from app.services.balance_service import BalanceService
 from app.utils.perf import parallel
@@ -182,18 +185,32 @@ def send(uid, character, body, week=None, replies=None, from_player=False, push_
     return supabase.table('cast_messages').insert(row).execute().data[0]
 
 
-def _opt(id_, label, response, rel=0, sanity=0, cash=0):
-    return {'id': id_, 'label': label, 'response': response, 'rel': rel, 'sanity': sanity, 'cash': cash}
+def _opt(id_, label, response, rel=0, sanity=0, cash=0, then=None, remember=None):
+    """`then`: their answer is a question itself, with these replies. `remember`: a topic they bring up later."""
+    return {'id': id_, 'label': label, 'response': response, 'rel': rel, 'sanity': sanity, 'cash': cash,
+            **({'then': then} if then else {}), **({'remember': remember} if remember else {})}
 
 
 INTROS = {
     'mom': ("hi sweetie!! did you eat today? call your mother 😘", [
-        _opt('a', 'Yes mum ❤️', 'good. eat a vegetable too', rel=3),
-        _opt('b', 'define "eat"', "I'm sending you soup recipes. don't argue", rel=1, sanity=1),
+        _opt('a', 'Yes mum ❤️', 'good. was there a vegetable. crisps are not a vegetable', then=[
+            _opt('a', 'There was a tomato', "one tomato. it's a start. I love you", rel=3),
+            _opt('b', 'Crisps are potatoes', "you got that from your father. eat a carrot, for me", rel=2, sanity=1),
+        ]),
+        _opt('b', 'define "eat"', "a meal. on a plate. sitting down. when was the last one", then=[
+            _opt('a', 'Does toast count?', "with something ON it, yes. I'm sending you soup recipes. don't argue", rel=3, sanity=1),
+            _opt('b', "I'll cook tonight", "send me a photo. I'll know if it's from the internet", rel=4),
+        ]),
     ]),
     'bestie': ("yo. adulting update?? are we thriving or surviving 💀", [
-        _opt('a', 'Surviving. Barely.', 'same. we ride at dawn (to the discount aisle)', rel=3, sanity=2),
-        _opt('b', 'Thriving obviously', "liar. but I respect the delusion", rel=1),
+        _opt('a', 'Surviving. Barely.', "same. I had cereal for dinner. what's the plan, do we have a plan", then=[
+            _opt('a', 'Get rich, somehow', "love it. no notes. we ride at dawn (to the discount aisle)", rel=3, sanity=2),
+            _opt('b', 'One week at a time', "wise. annoying, but wise. I'm here for all of them", rel=3, sanity=2),
+        ]),
+        _opt('b', 'Thriving obviously', "liar. what's in your fridge right now. be specific", then=[
+            _opt('a', 'Half a lemon', "HALF A LEMON. ok we're the same person. we've got this", rel=3, sanity=2),
+            _opt('b', 'I have a meal plan', "who are you and where is my best friend. (teach me)", rel=2, sanity=1),
+        ]),
     ]),
 }
 
@@ -212,7 +229,15 @@ def _ask_identity(uid, d, week):
         .eq('body', WHO_ASK).limit(1).execute().data
     if asked:
         return False
-    send(uid, 'bestie', WHO_ASK, week=week, push_due_at=datetime.now(timezone.utc) + PUSH_DELAY, keep=True, replies=[
+    # It starts the love story, so it doesn't wait behind his welcome text: one they never answered closes.
+    # Only a conversation they're in the middle of (or another open question of his) comes first.
+    waiting = supabase.table('cast_messages').select('id, body, held').eq('user_id', str(uid)).eq('character', 'bestie') \
+        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute().data or []
+    here = [m for m in waiting if not m.get('held')]
+    hello = [m['id'] for m in here if m['body'] == INTROS['bestie'][0]]
+    if hello:
+        supabase.table('cast_messages').update({'replied_with': '_none'}).in_('id', hello).is_('replied_with', 'null').execute()
+    send(uid, 'bestie', WHO_ASK, week=week, push_due_at=datetime.now(timezone.utc) + PUSH_DELAY, keep=True, hold=len(here) > len(hello), replies=[
         {**_opt('a', 'A guy', 'noted 📝', rel=2), 'action': 'gender:guy'},
         {**_opt('b', 'A girl', 'noted 📝', rel=2), 'action': 'gender:girl'},
     ])
@@ -225,7 +250,8 @@ def _identity_reply(uid, action, week):
     kind, _, value = (action or '').partition(':')
     if kind == 'gender':
         story.set_gender(uid, value)
-        send(uid, 'bestie', INTO_ASK, week=week, replies=[
+        # hold=False: it's the second half of the question just answered, ahead of anything waiting.
+        send(uid, 'bestie', INTO_ASK, week=week, hold=False, replies=[
             {**_opt('a', 'Girls', "say less. I know someone 👀", rel=3, sanity=2), 'action': 'into:girls'},
             {**_opt('b', 'Guys', "say less. I know someone 👀", rel=3, sanity=2), 'action': 'into:guys'},
         ])
@@ -235,12 +261,12 @@ def _identity_reply(uid, action, week):
 
 
 def ensure_intros(uid):
-    """A first-time player's phone shouldn't be empty."""
+    """A first-time player's phone shouldn't be empty. Unread an hour later, they reach the phone like any other text."""
     any_msg = supabase.table('cast_messages').select('id').eq('user_id', str(uid)).limit(1).execute().data
     if any_msg:
         return
     for character, (body, replies) in INTROS.items():
-        send(uid, character, body, week=None, replies=replies)
+        send(uid, character, body, week=None, replies=replies, push_due_at=datetime.now(timezone.utc) + PUSH_DELAY)
 
 
 def _was_sent(template, recent):
@@ -265,15 +291,99 @@ def _fill(text, fill):
     return text
 
 
-def _pick(character, situation, rng, recent, **fill):
-    """(body, replies) for a line this player hasn't had in the last REPEAT_DAYS, or None if they've had them all."""
-    fresh = [line for line in LINES.get((character, situation), []) if not _was_sent(line[0], recent)]
+def _replies(options, fill):
+    """Written options as a text's replies. A sixth item holds the extras: {then: [options], remember: topic}."""
+    out = []
+    for id_, (label, response, rel, sanity, cash, *more) in zip('ab', options):
+        extra = more[0] if more else {}
+        out.append(_opt(id_, _fill(label, fill), _fill(response, fill), rel=rel, sanity=sanity, cash=cash,
+                        then=_replies(extra['then'], fill) if extra.get('then') else None, remember=extra.get('remember')))
+    return out
+
+
+def _choose(lines, rng, recent, fill):
+    fresh = [line for line in lines if not _was_sent(line[0], recent)]
     if not fresh:
         return None
     body, options = rng.choice(fresh)
-    replies = [_opt('ab'[i], _fill(label, fill), _fill(response, fill), rel=rel, sanity=sanity, cash=cash)
-               for i, (label, response, rel, sanity, cash) in enumerate(options)]
-    return _fill(body, fill), replies
+    return _fill(body, fill), _replies(options, fill)
+
+
+def _pick(character, situation, rng, recent, **fill):
+    """(body, replies) for a line this player hasn't had in the last REPEAT_DAYS, or None if they've had them all."""
+    return _choose(LINES.get((character, situation), []), rng, recent, fill)
+
+
+CHAT_ODDS = 0.5     # a text out of the blue is a back-and-forth chat this often, while they have a fresh one
+
+
+def _with_mum(d):
+    """You have no place of your own, so you live with Mum (from the last deal's snapshot, moments.py)."""
+    snap = (d or {}).get('snap')
+    return bool(snap) and not (snap.get('rental') or snap.get('home') or snap.get('cohabiting'))
+
+
+def _apart(d, week):
+    """Your partner is in another city, or you're separated: nothing about sofas and Saturdays."""
+    from app.game import story
+    return 'separated' in ((d or {}).get('flags') or {}) or story.away(d or {}, week or 0)
+
+
+def _chat(character, rng, recent, d, week=None):
+    """(body, replies) for a chat with this person that fits your life and hasn't come up lately, or None."""
+    lines = CHATS.get((character, 'chat'), [])
+    if character == 'partner':
+        p = d['partner']
+        if _apart(d, week):
+            return None
+        lines = CHATS[('partner', 'chat_dating' if (p.get('stage') or 'dating') == 'dating' else 'chat_together')]
+        if p.get('cohabiting'):
+            lines = lines + CHATS[('partner', 'chat_home')]
+    elif character == 'mom' and _with_mum(d):
+        lines = [line for line in lines if line[0] not in NEEDS_OWN_PLACE]
+    return _choose(lines, rng, recent, _names(d))
+
+
+def _recall(d, week, present, rng, recent, full=lambda character: False):
+    """
+    Something from a few weeks ago that somebody brings up: ((topic, moment), character, body, replies), or None.
+    `full`: this person has too many texts waiting for an answer already, so it keeps for another week.
+    """
+    for said in memories.due(d, week):
+        topic = said[0]
+        if (topic in OWN_PLACE_TOPICS and _with_mum(d)) or (topic in SHARED_HOME_TOPICS and not ((d or {}).get('partner') or {}).get('cohabiting')):
+            continue
+        for character, lines in RECALLS[topic].items():
+            if character not in present or (character == 'partner' and _apart(d, week)):
+                continue
+            line = _choose(lines, rng, recent, _names(d))
+            if line and not full(character):
+                return (said, character, *line)
+    return None
+
+
+def _queue_full(uid, character):
+    return sum(1 for w in _waiting(uid, character) if w.get('held')) >= MAX_HELD
+
+
+def _save_memories(uid, week, new, said):
+    """Keep what this week added, and strike off what's being brought up (first, so a retry never says it twice)."""
+    from app.game import story
+    story.mutate(uid, lambda d: memories.settle(d, week, random.Random(f'{uid}:{week}:memories'), new, said))
+
+
+def _remember(uid, topic, character, week):
+    """A reply they'll bring up again. Flavour: never fails the reply."""
+    from app.game import story
+    if character not in (RECALLS.get(topic) or {}):
+        return
+    try:
+        # From the week you answer in, which can be long after the text came.
+        clock = supabase.table('player_game_clock').select('week').eq('user_id', uid).limit(1).execute().data
+        week = max(int(week or 0), int(clock[0]['week']) if clock else 0)
+        story.mutate(uid, lambda d: memories.add(d, topic, week, random.Random(f'{uid}:{week}:{topic}')))
+    except Exception as e:
+        logger.error(f'Could not remember {topic} for {uid}: {e}')
 
 
 def _names(d):
@@ -295,10 +405,11 @@ def recent_bodies(uid, now=None):
     return [r['body'] for r in rows]
 
 
-def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None):
+def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None, recall=None):
     """
-    Candidate texts for a finished week, most relevant first: (character, body, replies). nudge: a
-    milestone nudge (milestones.py), after the texts reacting to the week and before the casual ones.
+    Candidate texts for a finished week, most relevant first: (character, body, replies). recall: something
+    from weeks ago (_recall), then nudge: a milestone nudge (milestones.py). Both come after the texts
+    reacting to the week and before the casual ones.
     """
     out = []
     names = _names(d)
@@ -357,6 +468,8 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None):
     elif any(c.get('category') == 'social' and (c.get('cash') or 0) < 0 for c in cards):
         add('bestie', 'social')
 
+    if recall:
+        out.append(recall)
     if nudge:
         out.append(nudge)
 
@@ -365,7 +478,10 @@ def _week_texts(receipt, rel, present, rng, recent=(), d=None, nudge=None):
     chatty = [c for c, chance in odds.items() if c in present and rng.random() < chance]
     rng.shuffle(chatty)
     for character in chatty:
-        if character == 'partner':
+        chat = _chat(character, rng, recent, d, receipt.get('week')) if rng.random() < CHAT_ODDS else None
+        if chat:
+            out.append((character, *chat))
+        elif character == 'partner':
             kids_home = any(k.get('lives_with', 'you') == 'you' for k in (d or {}).get('kids') or [])
             add('partner', 'parents' if kids_home and rng.random() < 0.5
                 else 'casual_dating' if p.get('stage') == 'dating' else 'casual_together')
@@ -502,13 +618,27 @@ def react_to_week(uid, receipt):
         _hold_hits(uid, crowded, week)
         nudge = _milestone_nudge(plan, rng, recent, d)
 
-        for character, body, replies in _week_texts(receipt, rel, present, rng, recent, d=d, nudge=nudge):
-            if sent >= MAX_TEXTS_PER_WEEK:
+        # Something they remember, from someone who hasn't texted this week yet.
+        recall = _recall(d, week, [c for c in present if c not in used], random.Random(f'{uid}:{week}:recall'), recent,
+                         full=lambda character: _queue_full(uid, character))
+        chosen = []
+        for character, body, replies in _week_texts(receipt, rel, present, rng, recent, d=d, nudge=nudge, recall=recall and recall[1:]):
+            if sent + len(chosen) >= MAX_TEXTS_PER_WEEK:
                 break
             if character in used or character not in present:
                 continue
-            row = send(uid, character, body, week=week, replies=replies, push_due_at=push_at)
+            chosen.append((character, body, replies))
             used.add(character)
+        said = recall[0] if recall and recall[1:] in chosen else None
+        try:
+            new = memories.from_cards(receipt)
+            if new or said or d.get('memories'):
+                _save_memories(uid, week, new, said)
+        except Exception as e:   # not struck off: they'd say it again next week, so it waits
+            logger.error(f'Could not save memories for {uid} week {week}: {e}')
+            chosen = [c for c in chosen if not (said and c == recall[1:])]
+        for character, body, replies in chosen:
+            row = send(uid, character, body, week=week, replies=replies, push_due_at=push_at)
             sent += 1
             if nudge and row and (character, body) == nudge[:2]:
                 _remember_nudge(uid, plan['nudge']['key'], week, row.get('id'))
@@ -541,6 +671,10 @@ def partner_became_ex(uid, score) -> list:
     Returns the ids of the texts that moved, the newest THREAD_LIMIT (all a chat ever shows), oldest first.
     """
     uid = str(uid)
+    # What they were still asking was between a couple ("what's for dinner?"): it closes, and what never arrived goes.
+    supabase.table('cast_messages').delete().eq('user_id', uid).eq('character', 'partner').eq('held', True).execute()
+    supabase.table('cast_messages').update({'replied_with': '_none'}).eq('user_id', uid).eq('character', 'partner') \
+        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute()
     moved = supabase.table('cast_messages').update({'character': 'ex'}).eq('user_id', uid).eq('character', 'partner').execute().data or []
     current = relationships(uid, {}).get('ex', START_SCORE)
     adjust(uid, 'ex', int(score) - current, current=current)
@@ -584,6 +718,13 @@ def reply(uid, message_id, reply_id):
     if msg.get('replied_with'):
         raise CastError('ALREADY_REPLIED', 'You already replied.', 409)
 
+    if msg['character'] == 'business':
+        from app.game import business
+        hid = (option.get('fx') or {}).get('holding')
+        if hid and not business.owned(uid, hid):        # before any money moves
+            business.close_texts(uid, hid)
+            raise CastError('ALREADY_REPLIED', "You don't own that business any more, so this one is closed.", 409)
+
     cash = Decimal(str(option.get('cash') or 0))
     if cash < 0 and BalanceService.get_current_balance(uid) < -cash:
         raise CastError('INSUFFICIENT_FUNDS', f"You can't afford that (${-cash:,.0f}).", 400)
@@ -610,8 +751,12 @@ def reply(uid, message_id, reply_id):
 
     send(uid, msg['character'], option['label'], week=msg.get('week'), from_player=True)
     if option.get('response'):
-        send(uid, msg['character'], option['response'], week=msg.get('week'))
+        # In a chat their answer is a question too. It arrives now, ahead of anything held: that waits
+        # until the chat is over (release_next).
+        send(uid, msg['character'], option['response'], week=msg.get('week'), replies=option.get('then'), hold=False)
         mark_read(uid, msg['character'])
+    if option.get('remember'):
+        _remember(uid, option['remember'], msg['character'], msg.get('week'))
     if option.get('action'):
         _identity_reply(uid, option['action'], msg.get('week'))
     if msg['character'] in NO_RELATIONSHIP:

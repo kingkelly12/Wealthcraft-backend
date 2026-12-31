@@ -55,10 +55,10 @@ def test_every_catalogue_kind_is_known_and_specific_words_win():
 
 
 def test_owner_texts_have_two_short_replies_and_fill_their_names():
-    assert len(L.TEXTS) >= 40 and len({t[0] for t in L.TEXTS}) == len(L.TEXTS)
+    assert len(L.TEXTS) >= 100 and len({t[0] for t in L.TEXTS}) == len(L.TEXTS)
     names = {'staff', 'biz'}
     for key, kinds, who, body, replies in L.TEXTS:
-        assert kinds == 'any' or set(kinds) <= set(L.KINDS), key
+        assert kinds == 'any' or {k for k in kinds if k[0] != '~'} <= set(L.KINDS), key
         assert len(replies) == 2, key
         fields = {f for _, f, _, _ in string.Formatter().parse(body) if f}
         assert fields <= names, key
@@ -196,8 +196,8 @@ def test_a_new_plan_is_saved_and_unknown_settings_ignored(fake_supabase, player)
     assert 'premium' in said and 'extra hand' in said
     run = fake_supabase.rows('business_runs')[0]
     assert run['plan'] == {'price': 'high', 'staff': 'extra'}
-    assert B.apply_plan(player, {hid: {'price': 'cheapest'}}).startswith('Same plan')
-    assert B.apply_plan(player, None).startswith('Same plan')
+    assert B.apply_plan(player, {hid: {'price': 'cheapest'}}).startswith('No changes')
+    assert B.apply_plan(player, None).startswith('No changes')
 
 
 def test_choosing_the_card_applies_the_plan_only_on_open_for_the_week(fake_supabase, player, monkeypatch):

@@ -6,9 +6,9 @@ The server keeps what has to persist or be trusted:
   player gets one push ("You can afford the Lakehouse now"), once, until it slips out of reach.
 * Seen: the game week a player first scrolled past each item, so the feed can say what it would
   have done since ("+$8,400 if you'd bought it in week 12", or "you dodged $41k of costs").
-* Deals: a few discounts per two game weeks, bigger in seasonal sales. Only homes and luxury items:
-  a discount is paid back after purchase and the item's value drops to what you really paid, so a
-  deal can't be cashed out by reselling (businesses sell at the market price, so they never go on sale).
+* Deals: a few discounts per two game weeks, bigger in seasonal sales. The purchase itself is charged at the
+  lower price (claim_deal, used by homes.buy and the asset and liability purchase routes), and what you buy is
+  worth what you paid, so a deal can't be cashed out by reselling.
 * Friends: recent purchases by people you follow.
 
 Item keys match the app: kind is 'home', 'business' or 'item' (luxury), plus the catalog id.
@@ -17,6 +17,7 @@ import logging
 import random
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from itertools import zip_longest
 
 from app import supabase
 from app.game import economy
@@ -26,7 +27,7 @@ from app.utils.perf import cached, parallel
 logger = logging.getLogger(__name__)
 
 KINDS = ('home', 'business', 'item')
-DEAL_KINDS = ('home', 'item')
+DEAL_KINDS = ('home', 'item')     # drawn together; businesses come on top (_business_deals)
 DEAL_WINDOW = 2                   # game weeks a deal lasts
 PASSED_AFTER_WEEKS = 4            # a game month before "since you passed on it" means anything
 FRIEND_DAYS = 14                  # how far back friends' purchases go (real days)
@@ -39,9 +40,9 @@ SEASONS = [
     ((1, 1), (1, 10), 'New Year sale', '🎆'),
     ((6, 20), (7, 10), 'Mid-year sale', '☀️'),
 ]
-# (deals per window, discount range) for homes and for luxury items
-NORMAL = {'count': 3, 'home': (0.04, 0.08), 'item': (0.10, 0.20)}
-SEASONAL = {'count': 5, 'home': (0.08, 0.12), 'item': (0.15, 0.30)}
+# (deals per window, discount range) for homes and luxury items, and how many businesses on top of those
+NORMAL = {'count': 3, 'businesses': 1, 'home': (0.04, 0.08), 'item': (0.10, 0.20), 'business': (0.10, 0.20)}
+SEASONAL = {'count': 5, 'businesses': 2, 'home': (0.08, 0.12), 'item': (0.15, 0.30), 'business': (0.15, 0.25)}
 
 
 class ShowroomError(Exception):
@@ -94,23 +95,39 @@ def _where(uid):
     return tuple(parallel(lambda: _life_number(uid), lambda: _clock(uid)))
 
 
-def _cash_needed(kind, entry):
-    """Cash to buy it now: a home only needs the 20% down payment."""
-    return entry['price'] * Decimal('0.2') if kind == 'home' else entry['price']
+def _cash_needed(kind, entry, deal_price=None):
+    """Cash to buy it now (at the deal's price, when it's on one): a home only needs the 20% down payment."""
+    price = entry['price'] if deal_price is None else Decimal(str(deal_price))
+    return price * Decimal('0.2') if kind == 'home' else price
 
 
 # --- Wishlist ----------------------------------------------------------------------------------
 
+def _wishes(uid):
+    return supabase.table('showroom_wishlist').select('*').eq('user_id', uid).order('added_at', desc=True).execute().data or []
+
+
+def _deal_prices(live, catalog):
+    """{(kind, id): what it costs on its deal}. live: live_deals(uid)."""
+    return {(r['kind'], str(r['item_id'])): _deal_price(catalog[(r['kind'], str(r['item_id']))]['price'], r['discount_pct'])
+            for r in live if (r['kind'], str(r['item_id'])) in catalog}
+
+
 def wishlist(uid, catalog=None, balance=None):
     catalog = catalog if catalog is not None else _catalog()
     balance = balance if balance is not None else BalanceService.get_current_balance(uid)
-    rows = supabase.table('showroom_wishlist').select('*').eq('user_id', uid).order('added_at', desc=True).execute().data or []
+    rows, live = parallel(lambda: _wishes(uid), lambda: deals_for_list(uid))
+    return _wish_view(rows, catalog, balance, _deal_prices(live, catalog))
+
+
+def _wish_view(rows, catalog, balance, on_deal):
+    """The wishlist, with how close you are to each thing at the price you'd pay now. on_deal: {(kind, id): deal price}."""
     out = []
     for r in rows:
         entry = catalog.get((r['kind'], str(r['item_id'])))
         if not entry:
             continue  # removed from the catalog
-        need = _cash_needed(r['kind'], entry)
+        need = _cash_needed(r['kind'], entry, on_deal.get((r['kind'], str(r['item_id']))))
         out.append({'kind': r['kind'], 'item_id': str(r['item_id']), 'name': entry['name'], 'price': float(entry['price']),
                     'cash_needed': float(need), 'affordable': balance >= need,
                     'progress_pct': float(min(100, round(balance / need * 100, 1))) if need > 0 else 100.0,
@@ -145,11 +162,12 @@ def wishlist_remove(uid, kind, item_id):
 
 def after_week(uid):
     """End of a game week: push once for wishlist items that just became affordable.
-    An item that slips out of reach again can notify again later."""
+    An item that slips out of reach again can notify again later. On a deal, the lower price counts."""
     rows = supabase.table('showroom_wishlist').select('*').eq('user_id', uid).execute().data or []
     if not rows:
         return []
     catalog = _catalog()
+    on_deal = _deal_prices(deals_for_list(uid), catalog)
     balance = BalanceService.get_current_balance(uid)
     newly = []
     now = datetime.now(timezone.utc).isoformat()
@@ -157,10 +175,11 @@ def after_week(uid):
         entry = catalog.get((r['kind'], str(r['item_id'])))
         if not entry:
             continue
-        can = balance >= _cash_needed(r['kind'], entry)
+        key = (r['kind'], str(r['item_id']))
+        can = balance >= _cash_needed(r['kind'], entry, on_deal.get(key))
         if can and not r.get('notified_at'):
             supabase.table('showroom_wishlist').update({'notified_at': now}).eq('id', r['id']).execute()
-            newly.append({'kind': r['kind'], 'item_id': str(r['item_id']), 'name': entry['name'], 'home': r['kind'] == 'home'})
+            newly.append({'kind': r['kind'], 'item_id': str(r['item_id']), 'name': entry['name'], 'home': r['kind'] == 'home', 'deal': key in on_deal})
         elif not can and r.get('notified_at'):
             supabase.table('showroom_wishlist').update({'notified_at': None}).eq('id', r['id']).execute()
     if newly:
@@ -168,6 +187,8 @@ def after_week(uid):
         what = f"the {first['name']}" + (f" and {len(newly) - 1} more" if len(newly) > 1 else '')
         body = (f"You've saved the deposit for {what}. It's waiting in your showroom." if first['home'] and len(newly) == 1
                 else f"You can afford {what} from your wishlist now. Still want it?")
+        if first['deal']:
+            body += ' It\'s on sale this week.' if len(newly) == 1 else f" The {first['name']} is on sale this week."
         try:
             from app.services.push_notification_service import ExpoPushService
             ExpoPushService.send_notification_to_user(supabase, uid, '🎉 Wishlist unlocked', body,
@@ -287,7 +308,9 @@ def deals(uid, catalog=None, balance=None, income=None, today=None, at=None):
                     'deal_price': float(economy.money(entry['price'] * (1 - pct))),
                     'ends_week': int(r['ends_week']), 'weeks_left': max(int(r['ends_week']) - week + 1, 0),
                     'label': r.get('label'), 'emoji': r.get('emoji'), 'redeemed': bool(r.get('redeemed_at'))})
-    return out
+    # The Feed places them in this order, the first ones near the top: a business comes second, and every other one after.
+    biz, rest = [d for d in out if d['kind'] == 'business'], [d for d in out if d['kind'] != 'business']
+    return [d for pair in zip_longest(rest, biz) for d in pair if d]
 
 
 def _make_deals(uid, life, start, end, catalog, balance, income, today):
@@ -299,8 +322,11 @@ def _make_deals(uid, life, start, end, catalog, balance, income, today):
         income = (prof[0] if prof else {}).get('monthly_income') or 0
     reach = balance + Decimal(str(income)) * Decimal('3.6')   # cash plus ~30% of a year's pay
     # Never the same item twice in a life.
-    used = {(r['kind'], str(r['item_id'])) for r in
-            supabase.table('showroom_deals').select('kind, item_id').eq('user_id', uid).eq('life_number', life).execute().data or []}
+    had, mine = parallel(
+        lambda: supabase.table('showroom_deals').select('kind, item_id').eq('user_id', uid).eq('life_number', life).execute().data or [],
+        lambda: supabase.table('user_assets').select('asset_id').eq('user_id', uid).execute().data or [])
+    used = {(r['kind'], str(r['item_id'])) for r in had}
+    owned = {str(a['asset_id']) for a in mine if a.get('asset_id')}
     pool = [(k, i) for (k, i), e in catalog.items() if k in DEAL_KINDS and (k, i) not in used]
     # Deals that matter: within about 4x of what you could reach, nearest first; then anything.
     near = sorted([key for key in pool if _cash_needed(key[0], catalog[key]) <= max(reach, Decimal('500')) * 4],
@@ -317,13 +343,95 @@ def _make_deals(uid, life, start, end, catalog, balance, income, today):
         rows.append({'user_id': uid, 'life_number': life, 'window_start_week': start, 'ends_week': end, 'kind': kind,
                      'item_id': item_id, 'discount_pct': pct,
                      'label': s['label'] if s else 'Deal', 'emoji': s['emoji'] if s else '🔥'})
-    if rows:
+    businesses = _business_deals(uid, start, catalog, used, owned, reach, rules)
+    base = {'user_id': uid, 'life_number': life, 'window_start_week': start, 'ends_week': end,
+            'label': s['label'] if s else 'Deal', 'emoji': s['emoji'] if s else '🔥'}
+    # On their own: before migration 20270125000000 the table refuses them, and the other deals must still be saved.
+    def save(group):
+        if not group:
+            return []
         try:
-            supabase.table('showroom_deals').insert(rows).execute()
-        except Exception as e:  # another request made them first: use those
-            logger.info(f'Deals insert raced for {uid}: {e}')
-            return supabase.table('showroom_deals').select('*').eq('user_id', uid).eq('life_number', life).eq('window_start_week', start).execute().data or []
-    return rows
+            return supabase.table('showroom_deals').insert(group).execute().data or []
+        except Exception as e:  # another request made them first, or the table refuses them
+            logger.info(f'Deals insert skipped for {uid}: {e}')
+            return None
+    saved = parallel(lambda: save(rows), lambda: save([{**base, 'kind': 'business', 'item_id': i, 'discount_pct': pct} for i, pct in businesses]))
+    if None in saved:
+        return supabase.table('showroom_deals').select('*').eq('user_id', uid).eq('life_number', life).eq('window_start_week', start).execute().data or []
+    return saved[0] + saved[1]
+
+
+def _business_deals(uid, start, catalog, used, owned, reach, rules):
+    """[(business id, discount)]: ones with a photo that you don't own, near what you could afford."""
+    pool = sorted([i for (k, i), e in catalog.items() if k == 'business' and (k, i) not in used and i not in owned
+                   and e['row'].get('image_url') and e['price'] > 0], key=lambda i: (catalog[('business', i)]['price'], i))
+    near = [i for i in pool if catalog[('business', i)]['price'] <= max(reach, Decimal('500')) * 2]
+    near = near if len(near) >= 5 else pool[:5]        # just starting out: the five cheapest
+    rng = random.Random(f'{uid}:{start}:business')
+    lo, hi = rules['business']
+    return [(i, round(rng.uniform(lo, hi), 2)) for i in rng.sample(near, min(len(near), rules['businesses']))]
+
+
+def live_deals(uid):
+    """The deals this player can still use, of every kind (one round of reads)."""
+    uid = str(uid)
+    life, week, rows = parallel(
+        lambda: _life_number(uid), lambda: _clock(uid),
+        lambda: supabase.table('showroom_deals').select('*').eq('user_id', uid).is_('redeemed_at', 'null')
+        .order('created_at', desc=True).limit(50).execute().data or [])
+    start, _ = _window(week)
+    return [r for r in rows if int(r['life_number']) == life and int(r['window_start_week']) == start and int(r['ends_week']) >= week]
+
+
+def deals_for_list(uid):
+    """live_deals for a price list, which matters more than the badges on it (buying still checks for the deal)."""
+    try:
+        return live_deals(uid)
+    except Exception as e:
+        logger.error(f'Reading the deals of {uid} failed: {e}')
+        return []
+
+
+def _deal_price(price, pct):
+    return economy.money(Decimal(str(price)) * (1 - Decimal(str(pct))))
+
+
+def on_sale(live, kind, prices):
+    """{id: {deal_price, saving, discount_pct, label, emoji}} for this kind. live: live_deals(uid); prices: {id: price}."""
+    out = {}
+    for r in live:
+        price = Decimal(str(prices.get(str(r['item_id'])) or 0)) if r['kind'] == kind else 0
+        if price:
+            now = _deal_price(price, r['discount_pct'])
+            out[str(r['item_id'])] = {'deal_price': float(now), 'saving': float(price - now), 'discount_pct': float(Decimal(str(r['discount_pct'])) * 100),
+                                      'label': r.get('label'), 'emoji': r.get('emoji')}
+    return out
+
+
+def claim_deal(uid, kind, item_id, price):
+    """
+    Buying something that's on sale to you: use the deal up, once. {id, saving} for one of it, or None when there is
+    no deal. The buyer is then charged the lower price; release_deal if the purchase falls through.
+    """
+    deal = next((r for r in live_deals(uid) if r['kind'] == kind and str(r['item_id']) == str(item_id)), None)
+    if not deal:
+        return None
+    saving = Decimal(str(price)) - _deal_price(price, deal['discount_pct'])
+    claimed = supabase.table('showroom_deals').update({'redeemed_at': datetime.now(timezone.utc).isoformat(), 'saving': float(saving)}) \
+        .eq('id', deal['id']).is_('redeemed_at', 'null').execute().data
+    return {'id': deal['id'], 'saving': saving} if claimed else None
+
+
+def give_back(uid, deal):
+    """The purchase didn't go through: the deal is still theirs to use."""
+    try:
+        release_deal(deal['id'])
+    except Exception:
+        logger.exception('Giving a deal back to %s failed', uid)
+
+
+def release_deal(deal_id):
+    supabase.table('showroom_deals').update({'redeemed_at': None, 'saving': None}).eq('id', deal_id).execute()
 
 
 def _bought_since(uid, kind, item_id, since_iso):
@@ -340,7 +448,10 @@ def _bought_since(uid, kind, item_id, since_iso):
 
 
 def redeem(uid, kind, item_id):
-    """After buying a deal item: pay the discount back and lower the item's value to what was paid."""
+    """
+    Pay a discount back after a purchase at the full price. Only for one made just before purchases took the discount
+    themselves: a deal used at the till is already redeemed. Older apps still call this, and ignore the refusal.
+    """
     if kind not in DEAL_KINDS:
         raise ShowroomError('NO_DEAL', 'There is no deal on that.', 404)
     life, week = _life_number(uid), _clock(uid)
@@ -422,8 +533,8 @@ def state(uid):
         lambda: _where(uid),
     )
     prof = prof[0] if prof else {}
-    wish, deal, gone, pals = parallel(
-        lambda: wishlist(uid, catalog, balance),
+    wishes, deal, gone, pals = parallel(
+        lambda: _wishes(uid),
         lambda: deals(uid, catalog, balance, prof.get('monthly_income') or 0, at=at),
         lambda: passed(uid, catalog, owned, at=at),
         lambda: friends(uid, catalog),
@@ -433,7 +544,7 @@ def state(uid):
         'balance': float(balance),
         'net_worth': float(prof.get('net_worth') or 0),
         'season': season(),
-        'wishlist': wish,
+        'wishlist': _wish_view(wishes, catalog, balance, {(d['kind'], d['item_id']): d['deal_price'] for d in deal if not d['redeemed']}),
         'deals': deal,
         'passed': gone,
         'friends': pals,

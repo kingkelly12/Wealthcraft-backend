@@ -9,3 +9,5 @@ class AssetPurchase(BaseModel):
     quantity: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
     amount: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
     max: bool = False
+    # The most you agreed to pay in all: a deal that ended meanwhile is refused, never charged at full price.
+    max_price: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)

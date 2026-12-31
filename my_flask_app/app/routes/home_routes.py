@@ -2,12 +2,13 @@
 Owning your home (see app/game/homes.py).
 
 GET  /api/homes/                     homes for sale, homes you own, where you live
-POST /api/homes/buy/                 {"home_id", "move_in": true, "finance": false}  (finance: 20% down, mortgage for the rest)
+POST /api/homes/buy/                 {"home_id", "move_in": true, "finance": false, "max_price"?}  (finance: 20% down, mortgage for the rest)
 POST /api/homes/<id>/move-in/        live in a home you own (your lease ends: no more rent)
 POST /api/homes/<id>/move-out/       stop living there (it gets let out)
 POST /api/homes/<id>/sell/           sell it (5% fees)
 """
 import logging
+from decimal import Decimal
 
 from flask import Blueprint, jsonify, request
 
@@ -67,12 +68,17 @@ def buy(current_user_id: str):
     if blocked:
         return blocked
     finance = body.get('finance') is True
+    most = body.get('max_price')        # what they agreed to pay for it, when it was on a deal
+    if most is not None:
+        if isinstance(most, bool) or not isinstance(most, (int, float)) or not 0 < most < 1e12:
+            return jsonify({'success': False, 'error': 'VALIDATION_ERROR', 'message': 'That price is not a number.'}), 400
+        most = Decimal(str(most))
     if finance:
         blocked = enforce_mission_constraints(current_user_id, 'take_loan', {'loan_type': 'mortgage'})
         if blocked:
             return blocked
     return _run_and_tell(current_user_id, 'buy_home', 'purchase_price', None,
-                         homes.buy, current_user_id, body['home_id'], body.get('move_in', True) is not False, finance)
+                         homes.buy, current_user_id, body['home_id'], body.get('move_in', True) is not False, finance, most)
 
 
 @homes_bp.route('/<home_id>/move-in/', methods=['POST'])

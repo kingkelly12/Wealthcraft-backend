@@ -201,8 +201,12 @@ class ProfileService:
             job_income += sum(float(j.get('weekly_pay') or 0) * 52 / 12 for j in (jobs_res.data or []) if j.get('kind') == 'gig')
             
             # 3. Get Passive Income from Assets
-            assets_res = supabase.table('user_assets').select('quantity, asset_type, name').eq('user_id', str(user_id)).execute()
+            assets_res = supabase.table('user_assets').select('id, quantity, asset_type, name').eq('user_id', str(user_id)).execute()
             asset_income = 0.0
+            grown = {}
+            if any((a.get('asset_type') or '').lower() == 'business' for a in assets_res.data or []):
+                from app.game import business_growth      # branches earn too
+                grown = business_growth.of_player(user_id)
             
             if assets_res.data:
                 # We need to map user_assets to the base assets to get their monthly_income
@@ -215,7 +219,7 @@ class ProfileService:
                         name = ua.get('name')
                         qty = float(ua.get('quantity') or 1)
                         monthly_yield = base_assets_map.get(name, 0.0)
-                        asset_income += (monthly_yield * qty)
+                        asset_income += monthly_yield * qty * grown.get(str(ua.get('id')), (1, 1))[0]
 
             # 4. Final Calculation
             total_income = base_income + job_income + asset_income

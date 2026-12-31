@@ -10,7 +10,7 @@ from tests.test_economy import _player, wallets  # noqa: F401 (fixture)
 HOME = {'id': 'h1', 'name': 'Bungalow', 'home_type': 'bungalow', 'price': 340000, 'market_rent': 2700, 'location': 'Leafy',
         'upkeep': [{'label': 'Insurance', 'monthly': 60}, {'label': 'Maintenance', 'monthly': 140}]}
 CHEAP_HOME = {'id': 'h2', 'name': 'Studio Flat', 'home_type': 'studio', 'price': 60000, 'market_rent': 600, 'location': 'Downtown', 'upkeep': []}
-BIZ = {'id': 'b1', 'name': 'Coffee Kiosk', 'category': 'business', 'price': 22000, 'monthly_income': 520, 'risk_level': 'high'}
+BIZ = {'id': 'b1', 'name': 'Coffee Kiosk', 'category': 'business', 'image_url': 'https://x/b1.jpg', 'price': 22000, 'monthly_income': 520, 'risk_level': 'high'}
 STOCK = {'id': 's1', 'name': 'Index Fund', 'category': 'stocks', 'price': 100}
 CAR = {'id': 'i1', 'name': 'Supercar', 'category': 'vehicle', 'base_price': 380000, 'monthly_cost': 2600, 'depreciation_rate': 0.10,
        'costs': [{'label': 'Fuel', 'monthly': 600}, {'label': 'Insurance', 'monthly': 2000}]}
@@ -124,12 +124,12 @@ def test_passed_skips_things_you_own(world, wallets):
 
 # --- Deals ----------------------------------------------------------------------------------------------
 
-def test_deals_are_fixed_for_the_window_and_only_homes_and_items(world, wallets):
+def test_deals_are_fixed_for_the_window(world, wallets):
     uid, _ = _player(world, income=3000)
     wallets[uid] = Decimal('5000')
     _at_week(world, uid, 5)
     first = showroom.deals(uid, today=date(2026, 3, 1))
-    assert 1 <= len(first) <= 3 and {d['kind'] for d in first} <= {'home', 'item'}
+    assert 1 <= len(first) <= 4 and [d['kind'] for d in first].count('business') == 1
     assert all(d['label'] == 'Deal' for d in first)
     _at_week(world, uid, 6)                                                # same window (weeks 5-6)
     assert [d['item_id'] for d in showroom.deals(uid, today=date(2026, 3, 1))] == [d['item_id'] for d in first]
@@ -182,13 +182,241 @@ def test_redeeming_needs_a_purchase_made_after_the_deal(client, world, wallets):
     assert res.status_code == 409 and res.get_json()['error'] == 'NOT_BOUGHT'
 
 
-def test_expired_deals_and_businesses_cannot_be_redeemed(client, world, wallets):
+def test_expired_deals_cannot_be_redeemed_and_businesses_are_never_paid_back(client, world, wallets):
     uid, h = _player(world)
     _at_week(world, uid, 1)
     _deal_on(world, uid, 'item', 'i1', week=1)
     _at_week(world, uid, 3)                                                # window 1-2 is over
     assert client.post('/api/showroom/deals/redeem/', json={'kind': 'item', 'item_id': 'i1'}, headers=h).status_code == 404
     assert client.post('/api/showroom/deals/redeem/', json={'kind': 'business', 'item_id': 'b1'}, headers=h).status_code == 404
+
+
+# --- Businesses on sale: charged at the lower price ------------------------------------------------------
+
+def _buy(client, h, **body):
+    return client.post('/api/assets/purchase/', json={'asset_id': 'b1', 'quantity': 1, **body}, headers=h)
+
+
+def test_a_business_on_sale_costs_less_and_the_deal_price_is_all_you_need(client, world, wallets):
+    uid, h = _player(world)
+    wallets[uid] = Decimal('18700')                        # the deal price exactly: $3,300 short of the full one
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'business', 'b1', pct=0.15)
+    shown = client.get('/api/assets/overview/?category=business', headers=h).get_json()['data']['market'][0]['deal']
+    assert shown['deal_price'] == 18700 and shown['saving'] == 3300
+    res = _buy(client, h, max_price=shown['deal_price']).get_json()
+    assert res['success'] and res['total_cost'] == 18700 and res['saved'] == 3300 and 'You saved $3,300' in res['message']
+    assert wallets[uid] == 0
+    owned = world.rows('user_assets')[0]
+    assert owned['value'] == 18700 and owned['purchase_price'] == 18700       # selling it straight back makes nothing
+    assert client.post(f"/api/assets/sell/{owned['id']}/", json={}, headers=h).get_json()['sale_value'] == 18700
+
+
+def test_a_business_deal_works_once(client, world, wallets):
+    uid, h = _player(world)
+    wallets[uid] = Decimal('100000')
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'business', 'b1', pct=0.15)
+    assert _buy(client, h).get_json()['total_cost'] == 18700
+    again = _buy(client, h, max_price=18700)
+    assert again.status_code == 409 and again.get_json()['error'] == 'PRICE_CHANGED' and wallets[uid] == 100000 - 18700
+    assert _buy(client, h).get_json()['total_cost'] == 22000
+
+
+def test_an_ended_deal_never_charges_more_than_you_agreed(client, world, wallets):
+    uid, h = _player(world)
+    wallets[uid] = Decimal('100000')
+    _deal_on(world, uid, 'business', 'b1', pct=0.15, week=1)
+    _at_week(world, uid, 3)
+    assert _buy(client, h, max_price=18700).status_code == 409 and wallets[uid] == 100000 and not world.rows('user_assets')
+
+
+def test_a_purchase_that_fails_gives_the_deal_back(client, world, wallets):
+    uid, h = _player(world)
+    wallets[uid] = Decimal('100')
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'business', 'b1', pct=0.15)
+    res = _buy(client, h).get_json()
+    assert res['error'] == 'INSUFFICIENT_FUNDS' and res['data']['short'] == 18600
+    assert world.rows('showroom_deals')[0]['redeemed_at'] is None
+
+
+# --- Homes and luxury items on sale: the same, at the till ------------------------------------------------
+
+SCOOT = '00000000-0000-4000-8000-0000000000a2'
+
+
+@pytest.fixture
+def shop(world):
+    """The world with an item id the purchase route accepts."""
+    next(i for i in world.rows('liability_items') if i['id'] == 'i2')['id'] = SCOOT
+    return world
+
+
+def _buy_item(client, h, **body):
+    return client.post('/api/liabilities/luxury/purchase/', json={'item_id': SCOOT, **body}, headers=h)
+
+
+def _buy_home(client, h, **body):
+    return client.post('/api/homes/buy/', json={'home_id': 'h2', 'move_in': False, **body}, headers=h)
+
+
+def test_an_item_on_sale_needs_only_the_deal_price(client, shop, wallets):
+    uid, h = _player(shop)
+    wallets[uid] = Decimal('1920')                         # $480 short of the full price
+    _at_week(shop, uid, 1)
+    _deal_on(shop, uid, 'item', SCOOT, pct=0.2)
+    items = {i['id']: i for i in client.get('/api/liabilities/luxury/overview/', headers=h).get_json()['data']['available']}
+    shown = items[SCOOT]
+    assert shown['base_price'] == 2400 and shown['deal']['deal_price'] == 1920 and shown['deal']['saving'] == 480
+    assert shown['economics']['first_year_value_loss'] == 268.8 and 'deal' not in items['i1']       # 14% of what you pay
+    res = _buy_item(client, h, max_price=1920).get_json()
+    assert res['success'] and float(res['purchase_price']) == 1920 and float(res['saved']) == 480 and 'You saved $480' in res['message']
+    assert wallets[uid] == 0
+    owned = shop.rows('player_liabilities')[0]
+    assert owned['purchase_price'] == 1920 and owned['current_value'] == 1920
+    # An older app asks for the discount afterwards: it's already had it.
+    late = client.post('/api/showroom/deals/redeem/', json={'kind': 'item', 'item_id': SCOOT}, headers=h)
+    assert late.status_code in (404, 409) and wallets[uid] == 0 and owned['current_value'] == 1920
+
+
+def test_an_item_deal_works_once_and_never_charges_more_than_you_agreed(client, shop, wallets):
+    uid, h = _player(shop)
+    wallets[uid] = Decimal('10000')
+    _at_week(shop, uid, 1)
+    _deal_on(shop, uid, 'item', SCOOT, pct=0.2)
+    assert _buy_item(client, h).get_json()['success'] and wallets[uid] == 8080
+    again = _buy_item(client, h, max_price=1920)
+    assert again.status_code == 409 and again.get_json()['error'] == 'PRICE_CHANGED' and wallets[uid] == 8080
+    assert _buy_item(client, h).get_json()['success'] and wallets[uid] == 5680
+
+
+def test_an_item_that_could_not_be_handed_over_is_refunded_with_its_deal(client, shop, wallets, monkeypatch):
+    uid, h = _player(shop)
+    wallets[uid] = Decimal('5000')
+    _at_week(shop, uid, 1)
+    _deal_on(shop, uid, 'item', SCOOT, pct=0.2)
+    real = shop.table
+
+    def table(name):
+        t = real(name)
+        if name == 'player_liabilities':
+            def broken(_):
+                raise RuntimeError('database down')
+            t.insert = broken
+        return t
+    monkeypatch.setattr(shop, 'table', table)
+    assert _buy_item(client, h).status_code == 500
+    assert wallets[uid] == 5000 and shop.rows('showroom_deals')[0]['redeemed_at'] is None
+
+
+def test_a_home_on_sale_needs_only_the_deal_price(client, world, wallets):
+    uid, h = _player(world)
+    wallets[uid] = Decimal('54000')
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'home', 'h2', pct=0.1)
+    shown = {l['id']: l for l in client.get('/api/homes/', headers=h).get_json()['data']['listings']}
+    assert shown['h2']['price'] == 60000 and shown['h2']['deal']['deal_price'] == 54000 and shown['h2']['mortgage']['down_payment'] == 10800
+    assert 'deal' not in shown['h1'] and shown['h1']['mortgage']['down_payment'] == 68000
+    res = _buy_home(client, h, max_price=54000).get_json()
+    assert res['success'] and res['data']['saved'] == 6000 and res['data']['value'] == 54000 and wallets[uid] == 0
+    assert world.rows('player_homes')[0]['purchase_price'] == 54000
+    late = client.post('/api/showroom/deals/redeem/', json={'kind': 'home', 'item_id': 'h2'}, headers=h)
+    assert late.status_code in (404, 409) and wallets[uid] == 0
+
+
+def test_the_wishlist_counts_the_deal_price(client, shop, wallets):
+    uid, h = _player(shop)
+    wallets[uid] = Decimal('1920')
+    _at_week(shop, uid, 1)
+    _deal_on(shop, uid, 'item', SCOOT, pct=0.2)
+    added = client.post('/api/showroom/wishlist/', json={'kind': 'item', 'item_id': SCOOT}, headers=h).get_json()['data'][0]
+    in_feed = client.get('/api/showroom/', headers=h).get_json()['data']['wishlist'][0]
+    for w in (added, in_feed):
+        assert w['price'] == 2400 and w['cash_needed'] == 1920 and w['affordable'] and w['progress_pct'] == 100
+    assert [n['name'] for n in showroom.after_week(uid)] == ['City Scooter'] and 'on sale this week' in shop.pushes[-1][2]
+    _buy_item(client, h)                                   # used up: the next one is full price
+    assert showroom.wishlist(uid)[0]['cash_needed'] == 2400
+
+
+def test_a_home_deal_on_the_wishlist_counts_its_deposit(world, wallets):
+    uid, _ = _player(world)
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'home', 'h2', pct=0.1)
+    showroom.wishlist_add(uid, 'home', 'h2')
+    assert showroom.wishlist(uid)[0]['cash_needed'] == 10800
+
+
+def test_many_old_deals_never_hide_this_weeks(world, wallets):
+    uid, _ = _player(world)
+    _at_week(world, uid, 1, life=2)
+    _deal_on(world, uid, 'home', 'h2', created_at='2026-06-01T00:00:00+00:00')
+    world.rows('showroom_deals')[0]['life_number'] = 2
+    for w in range(1, 121, 2):
+        _deal_on(world, uid, 'item', f'old{w}', week=w)
+    assert [d['item_id'] for d in showroom.live_deals(uid)] == ['h2']
+
+
+def test_a_mortgage_on_a_deal_is_on_the_lower_price(client, world, wallets):
+    uid, h = _player(world, income=4000, credit=700)
+    wallets[uid] = Decimal('10800')                        # 20% of $54,000, not of $60,000
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'home', 'h2', pct=0.1)
+    res = _buy_home(client, h, finance=True, max_price=54000).get_json()
+    assert res['success'], res
+    assert wallets[uid] == 0 and world.rows('liabilities')[0]['amount'] == 43200
+
+
+def test_a_home_purchase_that_fails_gives_the_deal_back(client, world, wallets):
+    uid, h = _player(world, income=4000, credit=500)
+    wallets[uid] = Decimal('53000')
+    _at_week(world, uid, 1)
+    _deal_on(world, uid, 'home', 'h2', pct=0.1)
+    res = _buy_home(client, h).get_json()
+    assert res['error'] == 'INSUFFICIENT_FUNDS' and res['data']['short'] == 1000
+    assert _buy_home(client, h, finance=True).get_json()['error'] == 'MORTGAGE_REFUSED'
+    assert world.rows('showroom_deals')[0]['redeemed_at'] is None and wallets[uid] == 53000 and not world.rows('player_homes')
+
+
+def test_an_ended_home_deal_never_charges_more_than_you_agreed(client, world, wallets):
+    uid, h = _player(world)
+    wallets[uid] = Decimal('100000')
+    _deal_on(world, uid, 'home', 'h2', pct=0.1, week=1)
+    _at_week(world, uid, 3)
+    res = _buy_home(client, h, max_price=54000)
+    assert res.status_code == 409 and res.get_json()['error'] == 'PRICE_CHANGED' and wallets[uid] == 100000 and not world.rows('player_homes')
+    assert _buy_home(client, h, max_price='lots').status_code == 400
+
+
+def test_business_deals_have_photos_skip_what_you_own_and_grow_in_a_season(world, wallets):
+    uid, _ = _player(world, income=3000)
+    _at_week(world, uid, 1)
+    world.rows('assets').extend([dict(BIZ, id=f'b{n}', name=f'Kiosk {n}', price=1000 * n) for n in (2, 3, 4)] + [dict(BIZ, id='b9', image_url=None, price=10)])
+    world.rows('user_assets').append({'id': 'u1', 'user_id': uid, 'asset_id': 'b2', 'name': 'Kiosk 2', 'asset_type': 'business'})
+    got = [d for d in showroom.deals(uid, today=date(2026, 11, 27)) if d['kind'] == 'business']
+    assert len(got) == 2 and not {d['item_id'] for d in got} & {'b2', 'b9'}
+    assert all(15 <= d['discount_pct'] <= 25 and abs(d['price'] - d['saving'] - d['deal_price']) < 0.01 and d['saving'] > 0 for d in got)
+
+
+def test_the_other_deals_survive_without_the_database_change(world, wallets, monkeypatch):
+    uid, _ = _player(world)
+    _at_week(world, uid, 1)
+    real = world.table
+
+    def table(name):
+        t = real(name)
+        if name == 'showroom_deals':
+            insert = t.insert
+
+            def checked(rows):
+                if any(r['kind'] == 'business' for r in rows):
+                    raise RuntimeError('violates check constraint "showroom_deals_kind_check"')
+                return insert(rows)
+            t.insert = checked
+        return t
+    monkeypatch.setattr(world, 'table', table)
+    got = showroom.deals(uid, today=date(2026, 3, 1))
+    assert got and all(d['kind'] != 'business' for d in got)
 
 
 # --- Friends -------------------------------------------------------------------------------------------------

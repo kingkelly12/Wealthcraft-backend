@@ -112,7 +112,9 @@ def purchase_asset(current_user_id: str):
     """
     Purchase an asset. The wallet is debited atomically first (adjust_balance
     refuses to overdraw); if writing the holding then fails, the debit is refunded.
+    A business on sale to this player (a Feed deal) is charged at the lower price, and is worth what was paid.
     """
+    deal, bought = None, False
     try:
         data = AssetPurchase(**(request.get_json(silent=True) or {}))
 
@@ -141,6 +143,18 @@ def purchase_asset(current_user_id: str):
         blocked = enforce_mission_constraints(current_user_id, 'buy_asset', {'category': asset.get('category'), 'asset_type': asset_type})
         if blocked:
             return blocked
+
+        saved = Decimal('0')
+        if asset_type == 'business':
+            from app.game import showroom
+            deal = showroom.claim_deal(current_user_id, 'business', asset['id'], unit_price)
+            if deal:                                    # one unit at the deal's price
+                saved = deal['saving']
+                total_price -= saved
+                unit_price = (total_price / quantity).quantize(CENT)
+        if data.max_price is not None and total_price > Decimal(str(data.max_price)) + CENT:
+            return jsonify({'success': False, 'error': 'PRICE_CHANGED',
+                            'message': f"That deal has ended. {asset['name']} is ${total_price:,.0f} now."}), 409
 
         # 1. Debit first (atomic, cannot overdraw)
         balance_result = BalanceService.subtract_balance(
@@ -191,6 +205,7 @@ def purchase_asset(current_user_id: str):
             logger.exception('Asset write failed after debit; refunding %s', current_user_id)
             BalanceService.add_balance(current_user_id, total_price, f'Refund: failed purchase of {asset["name"]}', category='refund')
             raise
+        bought = True
 
         ProfileService.recalculate_monthly_income(uuid.UUID(current_user_id))
         ProfileService.recalculate_net_worth(uuid.UUID(current_user_id))
@@ -223,7 +238,8 @@ def purchase_asset(current_user_id: str):
 
         return jsonify({
             'success': True,
-            'message': f'Bought {fmt_qty(quantity)} {asset["name"]} for ${total_price:,.2f}',
+            'message': f'Bought {fmt_qty(quantity)} {asset["name"]} for ${total_price:,.2f}' + (f'. You saved ${saved:,.2f}.' if saved else ''),
+            'saved': float(saved),
             'asset_id': result_asset_id,
             'new_balance': float(balance_result['new_balance']),
             'total_cost': float(total_price),
@@ -258,6 +274,10 @@ def purchase_asset(current_user_id: str):
             'error': 'OPERATION_FAILED',
             'message': oops(e)
         }), 500
+    finally:
+        if deal and not bought:      # it didn't go through: the deal is still theirs to use
+            from app.game import showroom
+            showroom.give_back(current_user_id, deal)
 
 
 @asset_bp.route('/marketplace/', methods=['GET'])
@@ -305,10 +325,12 @@ def get_assets_overview(current_user_id: str):
 
         # Traded assets show your market's price and this week's move.
         from app.game import market as game_market
-        mine, recent, week = parallel(
+        businesses = [a for a in market_res.data or [] if economy.is_business(a.get('category'))]
+        mine, recent, week, on_sale = parallel(
             lambda: game_market.view(current_user_id, market_res.data or []),
             lambda: game_market.recent_events(current_user_id, 3),
             lambda: _game_week(current_user_id),
+            lambda: _business_deals(current_user_id, businesses),
         )
         listings = []
         for a in market_res.data or []:
@@ -319,6 +341,8 @@ def get_assets_overview(current_user_id: str):
                 drift, vol = game_market.params(a)
                 a['expected_growth_pct'] = round(drift * 100, 1)
                 a['volatility_pct'] = round(vol * 100)
+            if str(a['id']) in on_sale:
+                a = {**a, 'deal': on_sale[str(a['id'])]}
             listings.append({**a, 'lock_years': LOCK_YEARS.get(a.get('category')), 'income': economy.income_figures(a.get('monthly_income'), 1, a.get('price'), a.get('category'), a.get('risk_level'), a.get('name'))})
         events = [{'headline': f"{e['emoji']} {e['title']}", 'body': e['body'],
                    'analyst_tip': 'Big swings are normal. Selling in a panic is how most people lose money.',
@@ -341,6 +365,26 @@ def get_assets_overview(current_user_id: str):
         return jsonify({'success': False, 'error': oops(e)}), 500
 
 
+def _business_deals(user_id, businesses):
+    if not businesses:
+        return {}
+    from app.game import showroom
+    return showroom.on_sale(showroom.deals_for_list(user_id), 'business', {str(a['id']): a.get('price') for a in businesses})
+
+
+def _grown_businesses(holdings):
+    """{holding id: (how much bigger than when you bought it, what a buyer pays as a multiple of its value)}."""
+    mine = [h for h in holdings if (h.get('asset_type') or '').lower() == 'business']
+    if not mine:
+        return {}
+    try:
+        from app.game import business_growth
+        return business_growth.of_player(mine[0]['user_id'])
+    except Exception as e:      # shown at its plain size rather than not at all
+        logger.error(f"Reading how far {mine[0].get('user_id')}'s businesses have grown failed: {e}")
+        return {}
+
+
 def with_income_figures(holdings):
     """Add income per week / month / year, yield and expected growth to each holding."""
     from app.game import economy
@@ -349,9 +393,14 @@ def with_income_figures(holdings):
         return holdings
     catalog = supabase.table('assets').select('name, monthly_income, category, risk_level').in_('name', names).execute().data or []
     by_name = {a['name']: a for a in catalog}
+    grown = _grown_businesses(holdings)
     for h in holdings:
         a = by_name.get(h.get('name'), {})
-        h['income'] = economy.income_figures(a.get('monthly_income'), h.get('quantity') or 1,
+        size, factor = grown.get(str(h.get('id')), (1, 1))      # branches earn more; one that runs itself sells for more
+        if factor > 1:
+            h['sells_for'] = round(float(h.get('value') or 0) * factor, 2)
+        monthly = float(a.get('monthly_income') or 0) * size if size != 1 else a.get('monthly_income')
+        h['income'] = economy.income_figures(monthly, h.get('quantity') or 1,
                                              h.get('purchase_price'), a.get('category') or h.get('asset_type'), a.get('risk_level'), h.get('name'))
     return holdings
 
@@ -475,6 +524,9 @@ def sell_asset(current_user_id: str, asset_id: str = None):
             category = (listing.data[0].get('category') if listing.data else None) or ''
         else:
             unit_price = Decimal(str(asset.get('value') or 0)) / held_qty
+            # A business that runs without its owner is worth more to a buyer (app/game/business_growth.py).
+            if (asset.get('asset_type') or '').lower() == 'business':
+                unit_price *= Decimal(str(_grown_businesses([asset]).get(str(asset['id']), (1, 1))[1]))
             category = ''
         # Whole things are sold whole: no half a house, no slice of a hedge-fund ticket left behind.
         if sell_qty < held_qty and category not in FRACTIONAL and sell_qty != sell_qty.to_integral_value():
@@ -495,7 +547,8 @@ def sell_asset(current_user_id: str, asset_id: str = None):
             remaining = held_qty - sell_qty
             claim = supabase.table('user_assets').update({
                 'quantity': float(remaining),
-                'value': float((unit_price * remaining).quantize(Decimal('0.01'))),
+                'value': float((Decimal(str(asset.get('value') or 0)) / held_qty * remaining).quantize(Decimal('0.01')))
+                if (asset.get('asset_type') or '').lower() == 'business' else float((unit_price * remaining).quantize(Decimal('0.01'))),
             }).eq('id', asset_id).eq('quantity', float(held_qty)).execute()
         if not claim.data:
             return jsonify({
@@ -518,6 +571,15 @@ def sell_asset(current_user_id: str, asset_id: str = None):
             ProfileService.recalculate_monthly_income(user_uuid)
         except Exception as e:
             logger.error(f"Failed to update trading profits for user {current_user_id}: {e}")
+
+        if (asset.get('asset_type') or '').lower() == 'business':
+            try:
+                from app.game import business, business_growth
+                business_growth.redeal(current_user_id)     # it's off this week's card
+                if sell_qty >= held_qty:
+                    business.close_texts(current_user_id, asset['id'])
+            except Exception as e:      # answering one is refused anyway (cast.reply)
+                logger.warning(f"Closing the texts of a sold business of {current_user_id} failed: {e}")
 
         ExpoPushService.notify_followers_of_financial_move(
             supabase_client=supabase,

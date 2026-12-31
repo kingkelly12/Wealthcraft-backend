@@ -445,15 +445,21 @@ def test_once_every_event_was_had_the_longest_ago_comes_back_first(fake_supabase
 def test_everyday_cards_cycle_like_a_shuffled_deck(fake_supabase, user_id, player, monkeypatch):
     from datetime import date
     from app.game.weekly_cards import CARDS
+    from app.game.weekly_cards_sequels import STARTERS
     monkeypatch.setattr(week_service, '_today', lambda: date(2027, 6, 15))   # no seasonal cards in June
     ctx = week_service._player_context(user_id, week=1)
     fits = {c['key'] for c in CARDS if week_service._eligible(c, ctx) and week_service.in_season(c, date(2027, 6, 15))}
-    dealt = []
+    fits -= STARTERS       # cards that start a story come round quicker, but never within a year
+    dealt, story_weeks = [], {}
     for week in range(1, 301):
         picks = week_service._everyday_picks(user_id, week, ctx, random.Random(week), 2)
         fake_supabase.rows('player_weeks').append(
             {'user_id': user_id, 'week': week, 'cards': [{'kind': 'everyday', 'key': c['key']} for c in picks]})
-        dealt += [c['key'] for c in picks]
+        for c in picks:
+            if c['key'] in STARTERS:
+                assert week - story_weeks.get(c['key'], -99) >= week_service.STARTER_AGAIN
+                story_weeks[c['key']] = week
+        dealt += [c['key'] for c in picks if c['key'] not in STARTERS]
     first_cycle = dealt[:len(fits)]
     assert len(set(first_cycle)) == len(first_cycle) == len(fits)    # every card once before any repeat
     # After that, no card comes back sooner than about a full cycle (a week can straddle the

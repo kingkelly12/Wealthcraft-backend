@@ -362,6 +362,7 @@ def _everyday_card(card, ctx=None) -> dict:
         'character': person,
         'title': fill(card['title']), 'body': fill(card['body']), 'teaser': fill(card['teaser']),
         'choices': [side('left', card['left']), side('right', card['right'])],
+        **({'because': card['because']} if card.get('because') else {}),
     }
 
 
@@ -405,8 +406,9 @@ def badge(event, now: datetime):
     return None
 
 
-def _life_event_card(event, choices, user_life_event_id=None, story_data=None, week=None) -> dict:
+def _life_event_card(event, choices, user_life_event_id=None, story_data=None, week=None, source=None) -> dict:
     """
+    `source`: the earlier choice this is the consequence of (a follow-up). Events about a flag know theirs.
     Effects come from app.game.life_events (shared with the event-screen route). Text is filled in
     from your life story ({partner}, {he}, {kid}...), and each choice says which parts of your life
     it can touch (`areas`, `risky`); what it actually does (`effects`) stays on the server.
@@ -445,6 +447,9 @@ def _life_event_card(event, choices, user_life_event_id=None, story_data=None, w
     }
     if event.get('conditions'):
         card['conditions'] = event['conditions']
+    why = None if event['title'] in story.NO_BECAUSE else story.because(source or story.flag_source(d, conds, week), week)
+    if why:
+        card['because'] = why
     return card
 
 
@@ -508,7 +513,8 @@ def _life_event_cards(uid, rng, ctx, want):
     majors = sum(1 for c in cards if by_id.get(c['life_event_id'], {}).get('major'))
     by_title = {e['title']: e for e in all_events}
     spent = set()   # dealt now, or no longer possible; the rest wait for next week
-    for title in _due_followups(uid, ctx):
+    for followup in _due_followups(uid, ctx):
+        title = followup['title']
         event = by_title.get(title)
         if not event or event['id'] in used or len(choices.get(event['id'], [])) < 2 or not _event_fits(event, ctx) \
                 or not _debt_to_pay(choices[event['id']], ctx):
@@ -516,7 +522,8 @@ def _life_event_cards(uid, rng, ctx, want):
             continue
         if len(cards) >= MAX_LIFE_EVENTS:
             break
-        cards.append(_life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week')))
+        cards.append(_life_event_card(event, choices[event['id']], story_data=story_data, week=ctx.get('week'),
+                                      source=followup.get('because')))
         used.add(event['id'])
         spent.add(title)
         majors += 1 if event.get('major') else 0
@@ -632,7 +639,7 @@ def _due_followups(uid, ctx):
     d = ctx.get('story')
     if not d or not ctx.get('week'):
         return []
-    return [f['title'] for f in sorted(story.due_followups(d, ctx['week']), key=lambda f: int(f['week']))]
+    return sorted(story.due_followups(d, ctx['week']), key=lambda f: int(f['week']))
 
 
 def _take_followups(uid, titles, ctx):
@@ -660,8 +667,9 @@ def _recent_everyday_keys(uid, week):
             if c.get('kind') == 'everyday' and week - int(r['week']) <= cooldown.get(c.get('key'), RECENT_DECKS_NO_REPEAT)}
 
 
-def _everyday_last_dealt(uid, week) -> dict:
-    """{card key: the last week it was dealt} over the recent decks of this life."""
+def _everyday_last_dealt(uid, week, played=None) -> dict:
+    """{card key: the last week it was dealt} over the recent decks of this life. `played`: a dict to fill with
+    the last choice made on each, {card key: {side, week, choice, title}}."""
     longest = max([EVERYDAY_LOOKBACK] + [int(c.get('cooldown_weeks') or 0) for c in CARDS])
     rows = supabase.table('player_weeks').select('week, cards').eq('user_id', uid) \
         .gte('week', week - longest).lt('week', week).execute().data or []
@@ -670,18 +678,54 @@ def _everyday_last_dealt(uid, week) -> dict:
         for c in r.get('cards') or []:
             if c.get('kind') == 'everyday' and c.get('key'):
                 last[c['key']] = max(last.get(c['key'], 0), int(r['week']))
+                if played is not None and c.get('chosen') and int(r['week']) == last[c['key']]:
+                    label = next((ch['label'] for ch in c.get('choices') or [] if ch['id'] == c['chosen']), None)
+                    played[c['key']] = {'side': c['chosen'], 'week': int(r['week']), 'choice': label, 'title': c.get('title')}
     return last
+
+
+SEQUEL_AFTER = (3, 6)     # an everyday card's second part comes this many weeks after the choice...
+SEQUEL_WITHIN = 12        # ...or as soon as there's room, but not later than this (moments, which know you moved, last 12)
+STARTER_ODDS = 0.6        # how often a week has a card that starts a story: about one sequel every two weeks
+STARTER_AGAIN = 52        # weeks before a story card can come round again
+# A sequel about your home, job or partner stays behind once one of these (moments.py) has happened since.
+STAYS_BEHIND = {'same_home': ('moved', 'moved_back', 'bought_home'), 'same_job': ('new_job', 'job_lost'),
+                'same_partner': ('breakup', 'new_love')}
+
+
+def _sequel(uid, week, ctx, last, played):
+    """An everyday card that only comes because of an earlier one (weekly_cards_sequels.py), once it's due; or None."""
+    from app.game import story
+    from app.game.weekly_cards_sequels import SEQUELS
+    due, moments = [], (ctx.get('story') or {}).get('moments') or {}
+    for c in SEQUELS:
+        key, side = c['after']
+        was = played.get(key)
+        if not was or was['side'] != side or last.get(c['key'], 0) > was['week'] or not _eligible(c, ctx):
+            continue
+        if any(c.get(tie) and int((moments.get(m) or {}).get('week') or 0) > was['week'] for tie, ms in STAYS_BEHIND.items() for m in ms):
+            continue
+        wait = random.Random(f"{uid}:{c['key']}:{was['week']}").randint(*SEQUEL_AFTER)
+        if wait <= week - was['week'] <= SEQUEL_WITHIN:
+            due.append((was['week'], {**c, 'because': story.because(was, week)}))
+    return min(due, key=lambda x: x[0])[1] if due else None
 
 
 def _everyday_picks(uid, week, ctx, rng, slots) -> list:
     """
     Everyday cards cycle like a shuffled deck: one only comes back once you've had every other card
     that fits your life. Cards you haven't had come first, then the ones you had longest ago. A card
-    with its own cooldown_weeks (asking for a raise: once a year) never comes back sooner.
+    with its own cooldown_weeks (asking for a raise: once a year) never comes back sooner. Only the cards that
+    start a story come round quicker (STARTER_AGAIN).
     """
     if slots <= 0:
         return []
-    last = _everyday_last_dealt(uid, week)
+    from app.game.weekly_cards_sequels import STARTERS
+    played = {}
+    last = _everyday_last_dealt(uid, week, played)
+    sequel = _sequel(uid, week, ctx, last, played)
+    if sequel:   # what came of an earlier choice takes one of the slots
+        slots -= 1
     today = _today()
     pool = [c for c in CARDS if _eligible(c, ctx) and in_season(c, today)
             and not (c.get('cooldown_weeks') and c['key'] in last and week - last[c['key']] <= int(c['cooldown_weeks']))]
@@ -690,7 +734,14 @@ def _everyday_picks(uid, week, ctx, rng, slots) -> list:
     fresh = [c for c in pool if c['key'] not in last]
     # A relationship card (it only fits while a friendship is high or low) gets a slot when it's fresh.
     gated = [c for c in fresh if 'min_rel' in c or 'max_rel' in c][:1]
-    return gated + [c for c in pool if c not in gated][:slots - len(gated)]
+    # So does a card that starts a story, some weeks: what you choose comes back later (_sequel).
+    if rng.random() < STARTER_ODDS:
+        # (New ones first; after a year one can come round again, before the other cards do: the other answer
+        # leads somewhere else.)
+        gated += [c for c in pool if c['key'] in STARTERS and c not in gated
+                  and (c['key'] not in last or week - last[c['key']] >= STARTER_AGAIN)][:1]
+    gated = gated[:slots]
+    return ([sequel] if sequel else []) + gated + [c for c in pool if c not in gated][:slots - len(gated)]
 
 
 def build_deck(user_id: str, week: int) -> list:
@@ -853,6 +904,16 @@ def _update_card(uid, week, card_id, mutate, attempts=6):
     return False
 
 
+def refresh_business_card(uid, week):
+    """Deal this week's business card again if it hasn't been played (its plan or its manager changed)."""
+    from app.game import business
+    deck = supabase.table('player_weeks').select('cards').eq('user_id', str(uid)).eq('week', week).limit(1).execute().data
+    old = next((c for c in (deck[0].get('cards') if deck else None) or [] if c.get('kind') == 'business' and not c.get('chosen')), None)
+    new = business.run_card(uid, week, dealt=False) if old else None
+    if new:
+        _update_card(str(uid), week, old['id'], lambda c: False if c.get('chosen') else c.update(new))
+
+
 def _is_insufficient(e):
     return 'Insufficient funds' in str(e)
 
@@ -996,7 +1057,8 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
         if story_ctx is not None and choice.get('effects'):
             from app.game import partners, story
             fx = story.apply_choice(uid, partners.effects_for(card.get('title'), choice['effects']), week, story_ctx,
-                                    rng=random.Random(f"{uid}:{week}:{card_id}:{choice_id}"), conditions=card.get('conditions'))
+                                    rng=random.Random(f"{uid}:{week}:{card_id}:{choice_id}"), conditions=card.get('conditions'),
+                                    source={'choice': choice['label'], 'title': card['title'], 'week': week})
             consequences = fx
             if fx['cash']:
                 cash += fx['cash']
@@ -1026,7 +1088,7 @@ def choose(user_id: str, card_id: str, choice_id: str, plan=None) -> dict:
     if card['kind'] == 'business' and choice_id == 'right':
         try:
             from app.game import business
-            outcome = business.apply_plan(uid, plan)
+            outcome = business.apply_plan(uid, plan, week)
         except Exception as e:
             logger.error(f"Business plan failed for {uid} card {card_id}: {e}", exc_info=True)
             outcome = "Couldn't save the new plan, so last week's runs again. Doors open. 🔑"
@@ -1271,6 +1333,7 @@ def _finish_week(uid, week, clock, deck, cards, start_age, meta, gigs, stay, biz
         lines.append({
             'title': c['title'], 'icon': c.get('icon'), 'event_type': c.get('event_type'),
             'category': c.get('category'), 'character': c.get('character'),
+            **({'key': c['key'], 'side': c.get('chosen')} if c.get('kind') == 'everyday' and c.get('key') else {}),   # what the cast remembers (memories.py)
             'choice': r.get('label') or choice.get('label'), 'cash': r.get('cash', 0), 'sanity': r.get('sanity', 0), 'income': r.get('income', 0),
             **({'consequences': r['consequences']} if r.get('consequences') else {}),
         })

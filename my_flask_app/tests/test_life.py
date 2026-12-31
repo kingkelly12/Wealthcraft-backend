@@ -142,6 +142,27 @@ def test_only_one_life_at_a_time(client, auth_headers, player):
     assert res.status_code == 409 and res.get_json()['error'] == 'LIFE_IN_PROGRESS'
 
 
+@pytest.mark.parametrize('background', ['scholarship', 'original'])
+def test_mum_and_jordan_say_hello_before_the_first_week(client, auth_headers, player, fake_supabase, user_id, background):
+    from app.game import cast
+    hello = sorted(body for body, _ in cast.INTROS.values())
+    said = lambda: sorted(m['body'] for m in fake_supabase.rows('cast_messages') if m['body'] in hello)
+    cast.ensure_intros(user_id)                              # the app loads the texts as it opens, before the life starts
+    assert _begin(client, auth_headers, background).status_code == 200
+    assert said() == hello                                   # once each, without opening Phone
+    cast.react_to_week(user_id, {'week': 1, 'cards': [], 'totals': {'cash': 0, 'sanity': 0}, 'balance_after': 800, 'sanity_after': 70})
+    cast.inbox(user_id)
+    assert said() == hello
+
+
+def test_a_life_starts_even_if_the_welcome_texts_fail(client, auth_headers, player, monkeypatch):
+    from app.game import cast
+    def broken(uid):
+        raise RuntimeError('no')
+    monkeypatch.setattr(cast, 'ensure_intros', broken)
+    assert _begin(client, auth_headers, 'scholarship').status_code == 200
+
+
 def test_unknown_background_is_refused(client, auth_headers, player):
     assert _begin(client, auth_headers, 'billionaire_heir').status_code == 400
 

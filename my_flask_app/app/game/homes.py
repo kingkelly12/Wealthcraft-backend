@@ -164,8 +164,10 @@ def lived_in(uid):
 
 def overview(uid) -> dict:
     uid = str(uid)
-    catalog, mine, rental, prof, (income, payments), balance = parallel(
+    from app.game import showroom
+    catalog, live, mine, rental, prof, (income, payments), balance = parallel(
         _listings,
+        lambda: showroom.deals_for_list(uid),
         lambda: owned(uid),
         lambda: supabase.table('player_rentals').select('id, monthly_rent').eq('player_id', uid).eq('is_active', True).limit(1).execute().data,
         lambda: supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data,
@@ -174,8 +176,14 @@ def overview(uid) -> dict:
     )
     listings = sorted(catalog.values(), key=lambda l: float(l.get('price') or 0))
     credit = (prof[0] if prof else {}).get('credit_score') or 0
+    deals = showroom.on_sale(live, 'home', {i: l.get('price') for i, l in catalog.items()})
+
+    def costs(l):       # on a deal, the mortgage is on the lower price too
+        deal = deals.get(str(l['id']))
+        at = {**l, 'price': deal['deal_price']} if deal else l
+        return {'figures': figures(at), 'mortgage': mortgage_quote(at, credit, income, payments), **({'deal': deal} if deal else {})}
     return {
-        'listings': [{**l, 'figures': figures(l), 'mortgage': mortgage_quote(l, credit, income, payments),
+        'listings': [{**l, **costs(l),
                       'owned': sum(1 for h in mine if str(h['home_id']) == str(l['id']))} for l in listings],
         'mine': [_view(h) for h in mine],
         'living': ('own' if any(h.get('lives_in') for h in mine) else 'renting' if rental else 'parents'),
@@ -206,12 +214,38 @@ def _view(h):
 
 # --- actions -----------------------------------------------------------------------------
 
-def buy(uid, home_id, move_in=True, finance=False) -> dict:
+def buy(uid, home_id, move_in=True, finance=False, max_price=None) -> dict:
+    """
+    Buy a home in cash or with a mortgage. On sale to this player (a Feed deal): the lower price is what's charged,
+    borrowed against and what the home is worth. max_price: the most they agreed to, in case the deal just ended.
+    """
+    from app.game import showroom
     uid = str(uid)
     listing = _listings([str(home_id)]).get(str(home_id))
     if not listing:
         raise HomeError('HOME_NOT_FOUND', 'That home is no longer for sale.', 404)
-    price = economy.money(listing['price'])
+    deal = showroom.claim_deal(uid, 'home', listing['id'], economy.money(listing['price']))
+    try:
+        row = _pay_for(uid, listing, deal['saving'] if deal else Decimal('0'), finance, max_price)
+    except Exception:
+        if deal:
+            showroom.give_back(uid, deal)
+        raise
+    if move_in:
+        move_into(uid, row['id'])
+        row['lives_in'] = True
+    _recalc(uid)
+    row['home'] = listing
+    row['mortgage'] = mortgage_on(row['id'])
+    return {**_view(row), 'saved': float(deal['saving']) if deal else 0.0}
+
+
+def _pay_for(uid, listing, saving, finance, max_price):
+    """Take the money (or the down payment) and hand over the home: its player_homes row. Nothing changes if it raises."""
+    price = economy.money(listing['price']) - saving
+    if max_price is not None and price > max_price + Decimal('0.01'):
+        raise HomeError('PRICE_CHANGED', f"That deal has ended. The {listing['name']} is ${price:,.0f} now.", 409)
+    listing = {**listing, 'price': float(price)}
     loan = None
     if finance:
         prof = supabase.table('profiles').select('credit_score').eq('user_id', uid).limit(1).execute().data
@@ -256,13 +290,7 @@ def buy(uid, home_id, move_in=True, finance=False) -> dict:
             supabase.table('player_homes').delete().eq('id', row['id']).execute()
         BalanceService.add_balance(user_id=uid, amount=due, reason=f"Refund: {listing['name']}", category='refund')
         raise
-    if move_in:
-        move_into(uid, row['id'])
-        row['lives_in'] = True
-    _recalc(uid)
-    row['home'] = listing
-    row['mortgage'] = mortgage_on(row['id'])
-    return _view(row)
+    return row
 
 
 def _mine_or_404(uid, player_home_id):

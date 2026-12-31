@@ -777,7 +777,15 @@ def _begin(uid, background, avatar, dreams, started):
         except Exception as e:
             logger.warning(f'Squad post for new life failed for {uid}: {e}')
 
-    return parallel(lambda: public_life(current_life(uid)), picked, tell_squad)[0]
+    def say_hello():
+        """Now, not when Phone is first opened: by then week 1's texts may be there, and Mum and Jordan never said hello."""
+        try:
+            from app.game import cast
+            cast.ensure_intros(uid)
+        except Exception as e:   # opening Phone tries again
+            logger.warning(f'Welcome texts for the new life failed for {uid}: {e}')
+
+    return parallel(lambda: public_life(current_life(uid)), picked, tell_squad, say_hello)[0]
 
 
 def update_avatar(user_id, avatar):

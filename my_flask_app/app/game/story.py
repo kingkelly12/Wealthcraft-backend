@@ -12,7 +12,9 @@ consequences come back weeks later. Everything lives in one row per player
     exes       [{name, gender, was, divorced, until}]
     kids       [{name, gender, born, lives_with: 'you'|'ex', other_parent}]
     pregnancy  {due, who: 'you'|'partner', other_parent} or None
-    followups  [{title, week}]  events dealt to you on or after that week
+    followups  [{title, week, because}]  events dealt to you on or after that week. because: the choice that
+                                led to it, {choice, title, week}, when it was one
+    why        {flag: {choice, title, week, until}}  the choice that set each flag
     snap, moments, left_job   what just happened, for well-timed events (app/game/moments.py)
     theirs     {for, due, dealt}  the events that only come with your partner (app/game/moments.py)
     payments   {'alimony': n, 'child_support': n}  a month; negative = you receive it
@@ -923,8 +925,9 @@ def _external(uid, s, chips, totals):
                           'tone': 'neutral' if kind == 'car_sold' else 'bad'})
 
 
-def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
+def apply_choice(uid, effects, week, ctx, rng=None, conditions=None, source=None) -> dict:
     """
+    `source`: the choice being made, {choice, title, week}, so what comes of it can say "because you...".
     Carry out a choice's effects. Returns {'chips', 'say', 'cash', 'sanity', 'income', 'new_sanity'}:
     the consequence chips for the outcome screen, extra outcome text from the branch that happened,
     and any extra money, sanity and income on top of the choice's own.
@@ -952,8 +955,10 @@ def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
     def fn(d):
         story_chips.clear()
         local = random.Random(seed)
+        flags, known = dict(d.get('flags') or {}), list(d.get('followups') or [])
         for s in flat:
             _story_step(d, s, week, local, story_chips, avoid, field)
+        _note_why(d, source, flags, known, {s['flag'] for s in flat if 'flag' in s})
     after = mutate(uid, fn)
     # As things were before the choice (a breakup's words are about who you just left), but someone you met is in it.
     told = data if data.get('partner') else {**data, 'partner': after.get('partner')}
@@ -974,12 +979,58 @@ def apply_choice(uid, effects, week, ctx, rng=None, conditions=None) -> dict:
             logger.warning(f'Net worth refresh after life story effects failed for {uid}: {e}')
     if totals.get('then'):   # follow-ups that depend on what happened outside the story (a roommate)
         later = totals.pop('then')
-        after = mutate(uid, lambda d: d['followups'].extend({'title': t, 'week': week + w} for t, w in later))
+        after = mutate(uid, lambda d: d['followups'].extend(
+            {'title': t, 'week': week + w, **({'because': source} if source else {})} for t, w in later))
     if any('then' in s for s in flat):
         chips.append({'area': 'life', 'text': "⏳ You'll hear more about this", 'tone': 'neutral'})
     _tell_the_cast(uid, flat, data, after)
     totals['chips'] = [dict(c, text=fill(c['text'], after, conditions, week)) for c in chips]
     return totals
+
+
+def _note_why(d, source, flags, known, stepped):
+    """Which choice led to each new follow-up and flag. `flags` and `known`: as they were before it."""
+    now, why = d.get('flags') or {}, d.get('why') or {}
+    why = {k: v for k, v in why.items() if k in now}
+    changed = {f for f in now if f in stepped or f not in flags or flags[f] != now[f]}
+    for f in changed:
+        why.pop(f, None)
+        if source:
+            why[f] = {**source, 'until': now[f]}
+    if why or d.get('why'):
+        d['why'] = why
+    if source:
+        for f in d.get('followups') or []:
+            if not any(f is k for k in known):
+                f['because'] = source
+
+
+# Cards that never name an earlier choice: it didn't cause this (an affair, a layoff), or saying so would be unkind.
+NO_BECAUSE = {'{His} Affair', 'The Pregnancy Scare', 'Two Lines', 'The Test Is Positive', BIRTH_EVENT, 'Still Trying',
+              'Marriage Counselling', 'The Separation', 'The Divorce Papers', 'The Custody Question', 'Back in Your Old Bedroom',
+              'Restructuring', 'The Toxic Job Breaks You', 'Heartbreak Week', 'Dating Sabbatical', 'Blocking {Ex}', 'The Rebound',
+              'Getting Back Out There'}
+
+
+def because(source, week):
+    """For the card: {'choice', 'title', 'ago'}, or None when it wasn't a choice (or was made before we kept them)."""
+    if not source or not source.get('choice') or not week:
+        return None
+    n = int(week) - int(source['week'])
+    ago = ('earlier this week' if n <= 0 else 'last week' if n == 1 else f'{n} weeks ago' if n < 9
+           else f'{n // 4} months ago' if n < WEEKS_PER_YEAR else 'a year ago' if n < 2 * WEEKS_PER_YEAR
+           else f'{n // WEEKS_PER_YEAR} years ago')
+    return {'choice': source['choice'], 'title': source['title'], 'ago': ago}
+
+
+def flag_source(d, conditions, week):
+    """The choice behind an event that only comes because of a flag (flag:NAME), if we know it."""
+    for t in conditions or []:
+        if t.startswith('flag:') and flag_on(d, t[5:], week or 0):
+            w = (d.get('why') or {}).get(t[5:])
+            if w and w.get('until') == d['flags'][t[5:]]:   # set again since by something else: not this choice
+                return w
+    return None
 
 
 def _tell_the_cast(uid, flat, before, after):

@@ -9,6 +9,7 @@ from typing import Optional
 class LiabilityPurchaseRequest(BaseModel):
     """Request schema for purchasing a liability item"""
     item_id: UUID4 = Field(description="ID of the liability item to purchase")
+    max_price: Optional[Decimal] = Field(default=None, gt=0, allow_inf_nan=False, description="The most the buyer agreed to pay (a deal may have ended)")
     
     class Config:
         json_schema_extra = {
@@ -25,6 +26,7 @@ class LiabilityPurchaseResponse(BaseModel):
     liability_id: Optional[UUID4] = None
     new_balance: Optional[Decimal] = None
     purchase_price: Optional[Decimal] = None
+    saved: Decimal = Decimal('0')
     
     class Config:
         json_schema_extra = {

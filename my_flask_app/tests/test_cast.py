@@ -64,13 +64,13 @@ def test_replying_applies_effects_once(client, auth_headers, player, fake_supaba
     msg = next(m for m in fake_supabase.rows('cast_messages') if m['character'] == 'mom')
     res = client.post(f"/api/texts/messages/{msg['id']}/reply/", json={'reply_id': 'a'}, headers=auth_headers)
     assert res.status_code == 200
-    assert res.get_json()['data']['relationship']['score'] == 53
+    assert res.get_json()['data']['relationship']['score'] == 50
     thread = client.get('/api/texts/mom/', headers=auth_headers).get_json()['data']
     bodies = [(m['from_player'], m['body']) for m in thread['messages']]
-    assert (True, 'Yes mum ❤️') in bodies and (False, 'good. eat a vegetable too') in bodies
+    assert (True, 'Yes mum ❤️') in bodies and (False, 'good. was there a vegetable. crisps are not a vegetable') in bodies
     again = client.post(f"/api/texts/messages/{msg['id']}/reply/", json={'reply_id': 'b'}, headers=auth_headers)
     assert again.status_code == 409
-    assert cast.relationships(user_id)['mom'] == 53
+    assert cast.relationships(user_id)['mom'] == 50
 
 
 def test_week_texts_react_to_what_happened(player, fake_supabase, user_id):
@@ -767,3 +767,40 @@ def test_every_player_is_nudged_however_many_there_are(fake_supabase, monkeypatc
         fake_supabase.rows('player_lives').extend({'id': f'{uid}-{k}', 'user_id': uid, 'start_age': 18, 'is_current': k == 1 and i != n - 1} for k in (0, 1))
     assert job.run_week_ready_nudge()['queued'] == n - 1
     assert {s['user_id'] for s in sent} == {f'p{i:05}' for i in range(n - 1)}
+
+
+# --- a new player who never opens Phone ----------------------------------------------------------------
+
+NEWBIE = '11111111-1111-4111-8111-111111111111'
+
+
+def _quiet_week(week):
+    return {'week': week, 'cards': [], 'totals': {'cash': 0, 'sanity': 0}, 'balance_after': 800, 'sanity_after': 70}
+
+
+def _text(fake, body):
+    return next(m for m in fake.rows('cast_messages') if m['body'] == body and not m['from_player'])
+
+
+def test_the_welcome_texts_reach_the_phone_and_do_not_hold_up_jordan(fake_supabase):
+    cast.ensure_intros(NEWBIE)
+    assert all(m.get('push_due_at') for m in fake_supabase.rows('cast_messages'))
+    # Something of his was already waiting behind his welcome.
+    cast.send(NEWBIE, 'bestie', 'later question', week=1, replies=[cast._opt('a', 'ok', 'cool')])
+    cast.react_to_week(NEWBIE, _quiet_week(1))
+    ask = _text(fake_supabase, cast.WHO_ASK)
+    assert not ask.get('held') and ask['push_due_at']
+    assert _text(fake_supabase, cast.INTROS['bestie'][0])['replied_with'] == '_none'
+    assert _text(fake_supabase, cast.INTROS['mom'][0])['replied_with'] is None        # hers still wants an answer
+    cast.reply(NEWBIE, ask['id'], 'a')
+    into = _text(fake_supabase, cast.INTO_ASK)
+    assert not into.get('held') and _text(fake_supabase, 'later question')['held']    # one question at a time
+    cast.reply(NEWBIE, into['id'], 'a')
+    assert not _text(fake_supabase, 'later question')['held']
+
+
+def test_jordan_does_not_interrupt_a_conversation(fake_supabase):
+    cast.ensure_intros(NEWBIE)
+    cast.reply(NEWBIE, _text(fake_supabase, cast.INTROS['bestie'][0])['id'], 'b')     # he asks something back
+    cast.react_to_week(NEWBIE, _quiet_week(1))
+    assert _text(fake_supabase, cast.WHO_ASK)['held']

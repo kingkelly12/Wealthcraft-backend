@@ -31,7 +31,7 @@ from decimal import Decimal
 from functools import lru_cache
 
 from app import supabase
-from app.game import business_lines as L
+from app.game import business_growth as G, business_lines as L
 from app.services.balance_service import BalanceService
 from app.utils.perf import cached, parallel, start
 
@@ -204,7 +204,7 @@ def drivers(uid, holding, week):
 def _catalog():
     """Every business for sale, by name (cached for a few minutes)."""
     def load():
-        rows = supabase.table('assets').select('name, monthly_income, risk_level, category, image_url').eq('category', 'business').execute().data or []
+        rows = supabase.table('assets').select('name, monthly_income, risk_level, category, image_url, price').eq('category', 'business').execute().data or []
         return {r['name']: r for r in rows}
     return cached('businesses', load, client=supabase)
 
@@ -227,8 +227,23 @@ def holdings(uid):
             'quantity': float(qty), 'risk': (a.get('risk_level') or 'medium').lower(), 'season': season_key(kind, ua['name']),
             'monthly': float(monthly), 'p0': float(monthly / WEEKS_PER_MONTH), 'image_url': a.get('image_url'),
             'months_held': int(ua.get('months_held') or 0),
+            'value': float(ua.get('value') or 0), 'price': float(Decimal(str(a.get('price') or ua.get('purchase_price') or 0)) * qty),
         })
+        out[-1]['base_p0'] = out[-1]['p0']      # as you bought it; p0 grows with branches (_grown)
     return sorted(out, key=lambda h: -h['p0'])
+
+
+def _grown(h, run, week=None):
+    """This business at its size this week: branches and bought-out rivals add to its usual profit."""
+    h['p0'] = h['base_p0'] * G.scale(G.of(run), week or None)
+    h['monthly'] = h['p0'] * float(WEEKS_PER_MONTH)
+    return h
+
+
+def clock_week(uid) -> int:
+    """The game week you're on."""
+    rows = supabase.table('player_game_clock').select('week').eq('user_id', str(uid)).limit(1).execute().data
+    return int(rows[0]['week']) if rows else 1
 
 
 def _runs(uid, holding_ids):
@@ -260,6 +275,7 @@ def _ensure_runs(uid, hs, week, dealt=False, runs=None):
         if h['id'] not in runs:
             since = week if (dealt or h['months_held'] > 0) else week + 1
             runs[h['id']] = _new_run(uid, h, since)
+        _grown(h, runs[h['id']], week)
     return runs
 
 
@@ -267,7 +283,12 @@ def _update_run(hid, **fields):
     supabase.table('business_runs').update({**fields, 'updated_at': _now()}).eq('user_asset_id', hid).execute()
 
 
-def plan_of(h, run):
+def plan_of(h, run, week=None, look=None):
+    """The plan it runs on. With a manager they pick it from the week's outlook, unless you set this week's yourself."""
+    g = (run or {}).get('growth') or {}
+    if g.get('manager') and look is not None and int(g.get('manual') or -1) != int(week):
+        look *= 1 + sum(demand for _key, demand, _cost in G.effects(g))     # they know their own team, and the rival
+        return G.best_plan(h['kind'], look, (run or {}).get('reputation') or REP_START, fixed_costs(h['kind'], h['season'], h['risk']))
     saved = (run or {}).get('plan') or {}
     return {k: saved.get(k, DEFAULTS[k]) for k in LEVERS_BY_KIND[h['kind']]}
 
@@ -357,8 +378,15 @@ def _last_week(hid):
             'lost': int(r.get('lost') or 0), 'causes': (r.get('causes') or [])[:3]}
 
 
-def row_view(uid, h, run, week):
-    plan = plan_of(h, run)
+def _look(uid, h, week):
+    dr = drivers(uid, h, week)
+    return dr['season'] * dr['month']
+
+
+def row_view(uid, h, run, week, weeks=()):
+    """weeks: its last weeks, for what running it made against leaving it alone."""
+    plan = plan_of(h, run, week, _look(uid, h, week))
+    g = G.of(run)
     c0, _ = _customers0(h)
     rep = float(run.get('reputation') or REP_START)
     title = h['name'] + (f" ×{int(h['quantity'])}" if h['quantity'] > 1 else '')
@@ -369,51 +397,91 @@ def row_view(uid, h, run, week):
         'reputation': {'score': round(rep), 'label': rep_label(rep)},
         'levers': _lever_view(h['kind'], plan), 'outlook': outlook(uid, h, week), 'last': _last_week(h['id']),
         'opens_next_week': int(run.get('since_week') or week) > week,
+        'compare': G.compare(h, weeks, g),
+        'manager': (g.get('manager') or {}).get('name'),
+        'rival': {'name': g['rival']['name'], 'strength': round(g['rival']['strength'])} if g.get('rival') else None,
+        'next_goal': next(({'title': s['title'], 'ready': s['ready'], 'done': sum(n['done'] for n in s['needs']), 'of': len(s['needs'])}
+                           for s in G.goals(h, run, week) if not s['done']), None),
     }
 
 
-def run_card(uid, week):
-    """The "Run your businesses" card for this week's deck, or None without a business."""
+def run_card(uid, week, dealt=True):
+    """
+    The "Run your businesses" card for this week's deck, or None without a business to plan. Ones handed over to their
+    manager aren't on it. dealt: with the week (what you own opens now); otherwise a card you already have is drawn
+    again, so with everything handed over it stays, as the last one, and with everything sold it says so.
+    """
     uid = str(uid)
     hs = holdings(uid)
     if not hs:
+        return None if dealt else _sold_card()
+    runs = _ensure_runs(uid, hs, week, dealt=dealt)
+    mine = [h for h in hs if not G.runs_alone(G.of(runs[h['id']]))]
+    last_card = not mine
+    if last_card and dealt:
         return None
-    runs = _ensure_runs(uid, hs, week, dealt=True)
-    rows = [row_view(uid, h, runs[h['id']], week) for h in hs[:MAX_ON_CARD]]
+    hs = mine or hs
+    tracked = G.weeks_of(uid, week)
+    rows = [row_view(uid, h, runs[h['id']], week, tracked.get(h['id'], [])) for h in hs[:MAX_ON_CARD]]
     one = len(hs) == 1
     busy = [r for r in rows if r['outlook']['tone'] == 'up']
     quiet = [r for r in rows if r['outlook']['tone'] == 'down']
     teaser = (f"{busy[0]['emoji']} {busy[0]['outlook']['label']} week ahead" if busy else
               f"{quiet[0]['emoji']} {quiet[0]['outlook']['label']} week ahead" if quiet else 'An ordinary week ahead')
     keep = {'cash': 0, 'sanity': 0, 'income': 0}
+    # A manager may pick a new plan every week, so leaving the card alone isn't "the same as last week".
+    managers = [r['manager'] for r in rows if r['manager']]
+    if len(managers) < len(rows):
+        body, same, done = ("Set this week's plan. Anything you don't touch runs like last week.", 'Same as last week', 'Same plan as last week.') if not managers \
+            else ("Set this week's plan, or leave it. Your managers have picked theirs.", 'Keep these plans', 'Plans kept.')
+    else:
+        who = managers[0] if len(managers) == 1 else 'your managers'
+        body, same, done = f"{who[0].upper() + who[1:]} picked this week's plan{'' if len(managers) == 1 else 's'}. Change anything you like.", \
+            f'Leave it to {who}', f"{who[0].upper() + who[1:]} {'has' if len(managers) == 1 else 'have'} it covered."
+        if last_card:
+            body = f"{who[0].upper() + who[1:]} {'runs' if len(managers) == 1 else 'run'} it from now on. This is the last card about it."
     return {
         'kind': 'business', 'category': 'business', 'icon': '🏪', 'character': None,
         'title': f"Run your {hs[0]['name']}" if one else 'Run your businesses',
-        'body': "Set this week's plan. Anything you don't touch runs like last week.",
+        'body': body,
         'teaser': teaser,
         'choices': [
-            {'id': 'left', 'label': 'Same as last week', 'outcome': 'Same plan as last week. Doors open. 🔑', **keep},
+            {'id': 'left', 'label': same, 'outcome': f'{done} Doors open. 🔑', **keep},
             {'id': 'right', 'label': 'Open for the week', 'outcome': 'Plan set. Doors open. 🔑', **keep},
         ],
         'businesses': rows, 'more': max(0, len(hs) - MAX_ON_CARD),
     }
 
 
-def apply_plan(uid, plans):
+def _sold_card():
+    """This week's card once your last business is sold: a dealt card never goes, or the app would show an empty page."""
+    keep = {'cash': 0, 'sanity': 0, 'income': 0}
+    return {
+        'kind': 'business', 'category': 'business', 'icon': '🏪', 'character': None,
+        'title': 'Nothing to run this week', 'body': "You sold your business, so there's no plan to set.", 'teaser': 'The keys are handed over',
+        'choices': [{'id': 'left', 'label': 'Hand over the keys', 'outcome': 'Keys handed over. The week is yours. 🔑', **keep},
+                    {'id': 'right', 'label': 'Carry on', 'outcome': 'Keys handed over. The week is yours. 🔑', **keep}],
+        'businesses': [], 'more': 0,
+    }
+
+
+def apply_plan(uid, plans, week=None):
     """
     The card's plan: {holding id: {lever: value}}. Unknown businesses, levers and values are ignored.
+    With a manager, your changes are for this week; the manager is back next week.
     Returns the outcome line for the card.
     """
     uid = str(uid)
     plans = plans if isinstance(plans, dict) else {}
     hs = {h['id']: h for h in holdings(uid)}
     runs = _runs(uid, [hid for hid in plans if hid in hs])
+    week = int(week) if week is not None else clock_week(uid)
     said = []
     for hid, wanted in plans.items():
         h, run = hs.get(hid), runs.get(hid)
         if not h or not run or not isinstance(wanted, dict):
             continue
-        plan = plan_of(h, run)
+        plan = plan_of(h, run, week, _look(uid, h, week))
         changed = []
         for k, v in wanted.items():
             if k in plan and v in {o for o, _, _ in LEVERS[k]['options']} and plan[k] != v:
@@ -421,8 +489,21 @@ def apply_plan(uid, plans):
                 changed.append(next(lbl for o, lbl, _ in LEVERS[k]['options'] if o == v).lower())
         if changed:
             _update_run(hid, plan=plan)
+            _note_running(uid, hid, week)
             said.append(f"{h['emoji']} {h['name']}: {', '.join(changed)}")
-    return ('Plan set. ' + ' · '.join(said) + '. Doors open. 🔑') if said else 'Same plan as last week. Doors open. 🔑'
+    return ('Plan set. ' + ' · '.join(said) + '. Doors open. 🔑') if said else 'No changes. Doors open. 🔑'
+
+
+def _note_running(uid, hid, week):
+    """You set this week's plan yourself."""
+    def fn(g, _run):
+        g['active'] = week
+        if g.get('manager'):
+            g['manual'] = week
+    try:
+        G.change(uid, hid, fn)
+    except Exception as e:   # the plan is saved either way
+        logger.error(f'Noting the plan of business {hid} failed: {e}')
 
 
 # --- the week ----------------------------------------------------------------------------------------
@@ -448,6 +529,12 @@ def _cause_label(step, value, h, dr, plan, r):
         return 'a busy week around here' if up else 'a slow week around here'
     if step == 'reputation':
         return 'your reputation' if up else 'a shaky reputation'
+    if step == 'star':
+        return f"{h['star'] or 'your team'} on good form" if up else f"{h['star'] or 'your team'}'s pay and mood"
+    if step == 'manager':
+        return 'your manager' if up else "your manager's pay"
+    if step == 'rival':
+        return f"{h['rival']} taking customers"
     if step == 'texts':
         return "what you said yes to this week" if up else "this week's surprises"
     v = plan.get(step)
@@ -476,7 +563,7 @@ def rep_after(plan, r, rep):
     return max(REP_MIN, min(REP_MAX, rep + delta))
 
 
-def explain(h, plan, dr, rep, fx, fixed):
+def explain(h, plan, dr, rep, fx, fixed, grown=()):
     """The week step by step from a neutral one: [(step, $)] that add up to the week's profit (in R0 units, then $)."""
     neutral = {'season': 1.0, 'month': 1.0, 'week': 1.0}
     steps = [('base', DEFAULTS, neutral, REP_START, {})]
@@ -484,6 +571,9 @@ def explain(h, plan, dr, rep, fx, fixed):
     steps.append(('market', DEFAULTS, dr, REP_START, {}))
     steps.append(('reputation', DEFAULTS, dr, rep, {}))
     steps.append(('texts', DEFAULTS, dr, rep, fx))
+    for key, demand, _cost in grown:       # your best worker, manager and rival (business_growth.effects)
+        fx = {**fx, 'demand': fx.get('demand', 0.0) + demand}
+        steps.append((key, DEFAULTS, dr, rep, fx))
     applied = dict(DEFAULTS)
     for k in LEVERS_BY_KIND[h['kind']]:
         applied = {**applied, k: plan[k]}
@@ -568,7 +658,7 @@ def settle_week(uid, week):
                 spent += row['sanity']
                 new.append((h, row, rest))
 
-    saving = [start(lambda h=h, row=row, rest=rest: _update_run(h['id'], reputation=row['reputation'], next_fx=rest)) for h, row, rest in new]
+    saving = [start(lambda h=h, row=row, rest=rest: _save_after(uid, h, runs[h['id']], week, row, rest)) for h, row, rest in new]
     if spent:
         saving.append(start(lambda: supabase.rpc('adjust_sanity', {'p_user_id': uid, 'p_delta': spent}).execute()))
     unpaid = _move_money(uid, [(h, _money(row['profit'])) for h, row, _ in new])
@@ -586,6 +676,15 @@ def settle_week(uid, week):
     return lines
 
 
+def _save_after(uid, h, run, week, row, rest):
+    try:
+        if G.after_settle(uid, h, week, row, rest, h['alone_rep']):
+            return
+    except Exception as e:
+        logger.error(f"Growth after week {week} for {h['id']} failed: {e}")
+    _update_run(h['id'], reputation=row['reputation'], next_fx=rest)
+
+
 def _runs_of(uid):
     rows = supabase.table('business_runs').select('*').eq('user_id', str(uid)).execute().data or []
     return {str(r['user_asset_id']): r for r in rows}
@@ -599,6 +698,9 @@ def _claim(rows) -> bool:
     except Exception as e:
         if '23505' in str(e) or 'duplicate' in str(e).lower():
             return False
+        if 'left_alone' in rows[0] and ('left_alone' in str(e) or 'replies' in str(e)):   # the week matters more than the comparison
+            logger.warning('business_weeks.left_alone is missing: run migration 20270124000000')
+            return _claim([{k: v for k, v in r.items() if k not in ('left_alone', 'replies')} for r in rows])
         raise
 
 
@@ -641,24 +743,28 @@ def _work_out(uid, h, run, week, room=SANITY_FLOOR):
     room: how much more sanity running lean may still cost this week (0 or less).
     """
     e = ECON[h['kind']]
-    plan = plan_of(h, run)
     dr = drivers(uid, h, week)
+    plan = plan_of(h, run, week, dr['season'] * dr['month'])
     rep = float(run.get('reputation') or REP_START)
     fx, rest = _pop_fx(run)
     fixed = fixed_costs(h['kind'], h['season'], h['risk'])
-    r = week_math(h['kind'], plan, dr, rep, fx, fixed)
+    g = G.of(run)
+    h['star'], h['rival'] = (g.get('star') or {}).get('name'), (g.get('rival') or {}).get('name')
+    grown = G.effects(g)
+    paid = {key: cost * h['p0'] for key, _demand, cost in grown}       # raises and the manager's pay, in $
+    r = week_math(h['kind'], plan, dr, rep, {**fx, 'demand': fx.get('demand', 0.0) + sum(d for _, d, _ in grown)}, fixed)
     r0 = _r0(h)
     text_cost = fx.get('cost', 0.0) * h['p0']
-    profit = _money(r['profit'] * r0 - text_cost)
+    profit = _money(r['profit'] * r0 - text_cost - sum(paid.values()))
     # A partner's cut (an investor bought a share of the profits): only of a profit, never of a loss.
     share = min(0.9, max(0.0, fx.get('share', 0.0)))
     partner_cut = _money(profit * Decimal(str(share))) if share and profit > 0 else Decimal('0')
     profit -= partner_cut
 
-    base, steps = explain(h, plan, dr, rep, fx, fixed)
+    base, steps = explain(h, plan, dr, rep, fx, fixed, grown)
     causes = []
     for step, units in steps:
-        amount = units * r0 - (text_cost if step == 'texts' else 0)
+        amount = units * r0 - (text_cost if step == 'texts' else paid.get(step, 0))
         causes.append({'key': step, 'label': _cause_label(step, amount, h, dr, plan, {'week': week}), 'amount': round(amount, 2)})
     if partner_cut:
         causes.append({'key': 'share', 'label': f"your investor's {round(share * 100)}% share", 'amount': -float(partner_cut)})
@@ -676,10 +782,14 @@ def _work_out(uid, h, run, week, room=SANITY_FLOOR):
     new_rep = round(rep_after(plan, r, rep), 2)
     sanity = max(LEAN_SANITY, room) if plan.get('staff') == 'lean' else 0
 
+    alone, h['alone_rep'] = G.left_alone(h, dr, g, fixed)
+    if partner_cut:         # the investor would take the same share either way
+        alone *= 1 - share
     row = {
         'user_asset_id': h['id'], 'user_id': uid, 'week': week, 'name': h['name'],
+        'left_alone': float(_money(alone)), 'replies': round(float(g.get('reply_cash') or 0), 2),
         'revenue': float(_money(r['revenue'] * r0)), 'goods': float(_money(r['goods'] * r0)), 'waste': float(_money(r['waste'] * r0)),
-        'wages': float(_money(r['wages'] * r0)), 'overheads': float(_money(r['overheads'] * r0)),
+        'wages': float(_money(r['wages'] * r0 + sum(paid.values()))), 'overheads': float(_money(r['overheads'] * r0)),
         'marketing': float(_money(r['marketing'] * r0)), 'events': float(_money(text_cost) + partner_cut), 'profit': float(profit),
         'customers': round(r['sold'] * c0), 'lost': lost, 'causes': shown, 'plan': plan,
         'reputation': new_rep, 'sanity': sanity, 'outlook': outlook(uid, h, week)['label'],
@@ -694,24 +804,61 @@ def _line(h, row):
     facts = [c['label'] for c in causes if c.get('fact')]
     if not detail:
         detail = f"{row.get('customers', 0)} customers · a usual week"
+    alone = row.get('left_alone')
+    diff = None if alone is None else round(float(row['profit']) + float(row.get('replies') or 0) - float(alone), 2)
+    if diff is not None and abs(diff) >= 0.5:
+        facts.insert(0, f"{G.usd(diff)} {'more' if diff > 0 else 'less'} than if you'd left it alone")
     return {'id': h['id'], 'label': f"{h['emoji']} {row.get('name') or h['name']}", 'detail': detail, 'facts': facts,
-            'amount': float(row['profit']), 'sanity': int(row.get('sanity') or 0), 'causes': causes,
+            'alone': None if alone is None else float(alone), 'diff': diff, 'amount': float(row['profit']), 'sanity': int(row.get('sanity') or 0), 'causes': causes,
             'revenue': float(row['revenue']), 'customers': int(row.get('customers') or 0), 'reputation': rep_label(row.get('reputation') or REP_START)}
+
+
+def owned(uid, hid) -> bool:
+    return bool(supabase.table('user_assets').select('id').eq('id', str(hid)).eq('user_id', str(uid)).limit(1).execute().data)
+
+
+def close_texts(uid, hid, everyday=False):
+    """
+    You don't own it any more: its open questions close, and the ones still waiting to arrive never do.
+    everyday=True: you handed it over, so everything but the big moments (a rival opening, your best worker's offer).
+    """
+    from app.game import cast
+    uid = str(uid)
+    rows = supabase.table('cast_messages').select('id, held, replies').eq('user_id', uid).eq('character', 'business') \
+        .eq('from_player', False).not_.is_('replies', 'null').is_('replied_with', 'null').execute().data or []
+    mine = [m for m in rows if any((o.get('fx') or {}).get('holding') == str(hid) for o in m['replies'])]
+    if everyday:
+        mine = [m for m in mine if not any((o.get('fx') or {}).get('big') for o in m['replies'])]
+    if not mine:
+        return
+    for held in (True, False):
+        ids = [m['id'] for m in mine if bool(m.get('held')) == held]
+        if ids and held:
+            supabase.table('cast_messages').delete().in_('id', ids).is_('replied_with', 'null').execute()
+        elif ids:
+            # Read too: nothing to answer, so no unread badge and no push about it (jobs/cast_pushes.py).
+            supabase.table('cast_messages').update({'replied_with': '_none', 'read_at': datetime.now(timezone.utc).isoformat()}) \
+                .in_('id', ids).is_('replied_with', 'null').execute()
+    cast.release_next(uid, 'business')
 
 
 # --- owner texts ---------------------------------------------------------------------------------------
 
-def _who(h, who):
+def _who(h, who, g=None):
     if who == 'staff':
-        name = L.STAFF[int(random.Random(h['id']).random() * len(L.STAFF))]
+        name = G.staff_name(h, g or {})
         return name, f"{name}, your {L.KINDS[h['kind']]['role']}"
     return None, {'customer': 'a customer', 'supplier': 'your supplier', 'neighbour': 'a neighbour',
                   'official': 'the county inspector', 'landlord': 'your landlord', 'client': 'a client'}.get(who, who)
 
 
-def _fits(text, kind):
-    kinds = text[1]
-    return kinds == 'any' or kind in kinds
+def _fits(text, h):
+    kinds, name = text[1], h['name'].lower()
+    return kinds == 'any' or h['kind'] in kinds or any(k[0] == '~' and k[1:] in name for k in kinds)
+
+
+# Everyday texts that would tell the same story twice while your best worker or a rival is around.
+SAME_STORY = {'raise': 'star', 'competitor': 'rival'}
 
 
 def _scaled(x, p0):
@@ -720,43 +867,82 @@ def _scaled(x, p0):
 
 
 def after_week(uid, week):
-    """One owner text per business about next week (three at most), sent at the end of this one. Returns how many."""
+    """
+    One owner text per business about next week, sent at the end of this one: three at most from those you run. The
+    ones you handed over don't use those up; they only write about a big moment. Returns how many.
+    """
     from app.game import cast
     uid, week = str(uid), int(week)
     hs = holdings(uid)
     if not hs:
         return 0
     runs = _ensure_runs(uid, hs, week)
+    if any(G.opens_in(G.of(run), week + 1) for run in runs.values()):
+        G.refresh_figures(uid)          # a branch opens its doors: your income goes up from now
     rng = random.Random(f'{uid}:{week}:biztexts')
-    order = hs if len(hs) <= MAX_TEXTS_A_WEEK else rng.sample(hs, MAX_TEXTS_A_WEEK)
+    handed = [h for h in hs if G.runs_alone(G.of(runs[h['id']]))]
+    order = [h for group in ([h for h in hs if h not in handed], handed)
+             for h in (group if len(group) <= MAX_TEXTS_A_WEEK else rng.sample(group, MAX_TEXTS_A_WEEK))]
     sent = 0
+    full = cast._queue_full(uid, 'business')
     for h in order:
         run = runs[h['id']]
+        g, story = G.of(run), None
+        if not full:        # a part of a story is never lost to a full inbox: it waits
+            try:
+                run, story = G.advance(uid, h, week) or (run, None)
+                g = G.of(run)
+            except Exception as e:
+                logger.error(f"The story of business {h['id']} at week {week} failed: {e}")
+        if story:
+            who_label, body, replies, now = story
+            if now:
+                _apply_now(h['id'], run, now)
+            sent += _send(uid, h, week, who_label, body, replies, keep=True)
+            continue
+        if G.runs_alone(g) or (g.get('manager') and rng.random() < G.QUIET_WITH_MANAGER):
+            continue
         used = list(run.get('texts_used') or [])
-        fitting = [t for t in L.TEXTS if _fits(t, h['kind'])]
+        fitting = [t for t in L.TEXTS if _fits(t, h) and not g.get(SAME_STORY.get(t[0]))]
         n = min(NO_REPEAT_TEXTS, max(0, len(fitting) - 3))
         recent = set(used[-n:]) if n else set()    # (used[-0:] would be all of them)
         options = [t for t in fitting if t[0] not in recent]
         if not options:
             continue
         key, _kinds, who, body, replies = rng.choice(options)
-        staff, who_label = _who(h, who)
+        staff, who_label = _who(h, who, g)
         fill = {'staff': staff or 'your team', 'biz': h['name']}
-        head = f"{h['emoji']} {h['name']} · {who_label}"
-        opts = []
-        for i, r in enumerate(replies):
-            opts.append({'id': 'ab'[i], 'label': r['label'], 'response': (r['response'] or '').format(**fill) or None,
-                         'rel': 0, 'sanity': r['sanity'], 'cash': _scaled(r['cash'], h['p0']),
-                         'fx': dict(r['fx'], holding=h['id'], p0=round(h['p0'], 2), who=who_label)})
-        msg = cast.send(uid, 'business', f"{head}\n{body.format(**fill)}", week=week, replies=opts,
-                        push_due_at=datetime.now(timezone.utc) + cast.PUSH_DELAY)
-        if msg is None:
+        if not _send(uid, h, week, who_label, body.format(**fill),
+                     [{**r, 'response': (r['response'] or '').format(**fill) or None} for r in replies]):
             continue
         used.append(key)
         run['texts_used'] = used[-40:]
         _update_run(h['id'], texts_used=used[-40:])
         sent += 1
     return sent
+
+
+def _send(uid, h, week, who_label, body, replies, keep=False) -> int:
+    """One owner text. 1 if it went (or waits its turn), 0 if the inbox was full."""
+    from app.game import cast
+    opts = [{'id': 'ab'[i], 'label': r['label'], 'response': r['response'], 'rel': 0, 'sanity': r['sanity'], 'cash': _scaled(r['cash'], h['p0']),
+             'fx': dict(r['fx'], holding=h['id'], p0=round(h['p0'], 2), who=who_label)} for i, r in enumerate(replies or [])]
+    msg = cast.send(uid, 'business', f"{h['emoji']} {h['name']} · {who_label}\n{body}", week=week, replies=opts or None,
+                    push_due_at=datetime.now(timezone.utc) + cast.PUSH_DELAY, keep=keep)
+    return 0 if msg is None else 1
+
+
+def _apply_now(hid, run, fx):
+    """Effects that come with a text itself (a rival closing down)."""
+    upd = {}
+    if fx.get('rep'):
+        upd['reputation'] = round(max(REP_MIN, min(REP_MAX, float(run.get('reputation') or REP_START) + float(fx['rep']))), 2)
+    if fx.get('demand'):
+        q = dict(run.get('next_fx') or {})
+        _queue(q, 'demand', fx['demand'])
+        upd['next_fx'] = q
+    if upd:
+        _update_run(hid, **upd)
 
 
 def _queue(q, key, value):
@@ -780,6 +966,7 @@ def apply_reply(uid, msg, option):
     p0 = float(fx.pop('p0', 0) or 0)
     who = fx.pop('who', None) or 'They'
     lesson = fx.pop('lesson', None)
+    grow = dict(fx.pop('grow', None) or {})
     say, chance_cash = None, 0.0
     chance = fx.pop('chance', None)
     if chance:   # the gamble lands one way or the other (seeded: replaying a reply can't reroll it)
@@ -793,6 +980,8 @@ def apply_reply(uid, msg, option):
                 fx['rep'] = float(fx.get('rep') or 0) + float(v)
             elif k == 'cash':
                 chance_cash = float(v)
+            elif k == 'grow':
+                grow.update(v)
     if not hid:
         return
     rows = supabase.table('business_runs').select('*').eq('user_asset_id', hid).eq('user_id', uid).limit(1).execute().data
@@ -817,10 +1006,29 @@ def apply_reply(uid, msg, option):
         take = min(Decimal(-cash), BalanceService.get_current_balance(uid))
         if take > 0:
             BalanceService.subtract_balance(uid, take, f'{who}: business', category='business')
+    answer = _count_reply(uid, hid, msg, option, grow, float(option.get('cash') or 0) + cash)
     if say:
         cast.send(uid, 'business', f"{who[0].upper() + who[1:]}: {say}", week=msg.get('week'))
+    if answer:
+        cast.send(uid, 'business', answer, week=msg.get('week'))
     if lesson:
         cast.send(uid, 'business', f"💡 Owner tip: {lesson}", week=msg.get('week'))
+
+
+def _count_reply(uid, hid, msg, option, grow, cash):
+    """The answer's part in the comparison, your worker's story and the rival's. Returns a line to send, or None."""
+    try:
+        h = next((h for h in holdings(uid) if h['id'] == str(hid)), None)
+        if not h:
+            return None
+        said, done = G.answered(uid, h, grow, cash, clock_week(uid), f"{uid}:{msg.get('id')}:{option.get('id')}:stay")
+        if grow.get('promote') and not done and cash < 0:       # nobody to promote any more: the money comes back
+            BalanceService.add_balance(uid, Decimal(str(-cash)), f"{h['name']}: a promotion, returned", category='business')
+            return f"{h['emoji']} {h['name']}: that job was already taken, so your money came back."
+        return f"{(grow.get('who') or 'They')}: {said}" if said else None
+    except Exception as e:      # the reply itself has been applied
+        logger.error(f'Counting a business reply of {uid} failed: {e}', exc_info=True)
+        return None
 
 
 # --- life events (story.py "biz" steps) -----------------------------------------------------------
@@ -873,11 +1081,12 @@ def for_month(uid, week):
     by, out = {}, []
     for r in rows:
         by.setdefault(str(r['user_asset_id']), []).append(r)
-    hs = {h['id']: h for h in holdings(uid)}
+    hs, runs = {h['id']: h for h in holdings(uid)}, _runs_of(uid)
     for hid, weeks in by.items():
         h = hs.get(hid)
         if not h:
             continue
+        _grown(h, runs.get(hid), week)
         profit = sum(Decimal(str(r['profit'])) for r in weeks)
         customers = sum(int(r.get('customers') or 0) for r in weeks)
         lost = sum(int(r.get('lost') or 0) for r in weeks)
@@ -885,6 +1094,11 @@ def for_month(uid, week):
         usual = _money(Decimal(str(h['p0'])) * len(weeks))
         note = (f"${profit:,.0f} profit over {len(weeks)} week{'s' if len(weeks) != 1 else ''} (usual ~${usual:,.0f}) · "
                 f"{customers:,} customers" + (f", {lost:,} turned away" if lost else '') + f" · {rep_label(last.get('reputation') or REP_START)}")
+        known = [r for r in weeks if r.get('left_alone') is not None]
+        if known:
+            diff = sum(float(r['profit']) + float(r.get('replies') or 0) - float(r['left_alone']) for r in known)
+            alone = sum(float(r['left_alone']) for r in known)
+            note += f" · left alone it would have made ~${alone:,.0f}" + (f", {G.usd(diff)} {'less' if diff > 0 else 'more'}" if abs(diff) >= 0.5 else '')
         out.append((f"{h['emoji']} {h['name']} this month", note))
     return out
 

@@ -102,7 +102,10 @@ def purchase_liability(current_user_id: str):
     5. Logs the transaction
     
     All operations are atomic - if any step fails, nothing is committed.
+    An item on sale to this player (a Feed deal) is charged at the lower price, and is worth what was paid.
     """
+    from app.game import showroom
+    deal, bought = None, False
     try:
         # Validate request
         data = LiabilityPurchaseRequest(**(request.get_json(silent=True) or {}))
@@ -129,6 +132,12 @@ def purchase_liability(current_user_id: str):
 
         purchase_price = Decimal(str(item['base_price']))
         monthly_cost = Decimal(str(item['monthly_cost'] or 0))
+        deal = showroom.claim_deal(current_user_id, 'item', item['id'], purchase_price)
+        saved = deal['saving'] if deal else Decimal('0')
+        purchase_price -= saved
+        if data.max_price is not None and purchase_price > data.max_price + Decimal('0.01'):
+            return jsonify({'success': False, 'error': 'PRICE_CHANGED',
+                            'message': f"That deal has ended. {item['name']} is ${purchase_price:,.0f} now."}), 409
         
         # Check if user has sufficient funds
         current_balance = BalanceService.get_current_balance(current_user_id)
@@ -137,7 +146,7 @@ def purchase_liability(current_user_id: str):
             return jsonify({
                 'success': False,
                 'error': 'INSUFFICIENT_FUNDS',
-                'message': f'Insufficient funds. You need ${purchase_price} but only have ${current_balance}'
+                'message': f'Insufficient funds. You need ${purchase_price:,.2f} but only have ${current_balance:,.2f}'
             }), 400
         
         # Deduct balance
@@ -149,17 +158,22 @@ def purchase_liability(current_user_id: str):
         
         # Create player liability
         liability_id = str(uuid.uuid4())
-        supabase.table('player_liabilities').insert({
-            'id': liability_id,
-            'player_id': current_user_id,
-            'liability_id': str(data.item_id),
-            'purchase_price': float(purchase_price),
-            'monthly_cost': float(monthly_cost),
-            'current_value': float(purchase_price),  # Initial value equals purchase price
-            'is_active': True,
-            'purchase_date': datetime.now(timezone.utc).isoformat()
-        }).execute()
-        
+        try:
+            supabase.table('player_liabilities').insert({
+                'id': liability_id,
+                'player_id': current_user_id,
+                'liability_id': str(data.item_id),
+                'purchase_price': float(purchase_price),
+                'monthly_cost': float(monthly_cost),
+                'current_value': float(purchase_price),  # Initial value equals purchase price
+                'is_active': True,
+                'purchase_date': datetime.now(timezone.utc).isoformat()
+            }).execute()
+        except Exception:
+            BalanceService.add_balance(user_id=current_user_id, amount=purchase_price, reason=f"Refund: {item['name']}", category='refund')
+            raise
+        bought = True
+
         # The debit above recalculated net worth before the item existed
         ProfileService.recalculate_net_worth(uuid.UUID(current_user_id))
 
@@ -196,7 +210,8 @@ def purchase_liability(current_user_id: str):
         
         response = LiabilityPurchaseResponse(
             success=True,
-            message=f'Successfully purchased {item["name"]}',
+            message=f'Successfully purchased {item["name"]}' + (f'. You saved ${saved:,.2f}.' if saved else ''),
+            saved=saved,
             liability_id=uuid.UUID(liability_id),
             new_balance=balance_result['new_balance'],
             purchase_price=purchase_price
@@ -226,6 +241,9 @@ def purchase_liability(current_user_id: str):
             'error': 'OPERATION_FAILED',
             'message': oops(e)
         }), 500
+    finally:
+        if deal and not bought:
+            showroom.give_back(current_user_id, deal)
 
 
 @liability_bp.route('/active/', methods=['GET'])
@@ -267,12 +285,21 @@ def get_luxury_overview(current_user_id: str):
     Returns both available luxury items and user's current luxury assets.
     """
     try:
-        catalog, all_active, balance, news_res = parallel(
+        from app.game import showroom
+        catalog, live, all_active, balance, news_res = parallel(
             _items_for_sale,
+            lambda: showroom.deals_for_list(current_user_id),
             lambda: get_active_liabilities_internal(current_user_id),
             lambda: BalanceService.get_current_balance(current_user_id),
             lambda: news('lifestyle'))
-        available_items = [{**i, 'economics': economy.item_economics(i)} for i in catalog]
+        deals = showroom.on_sale(live, 'item', {str(i['id']): i.get('base_price') for i in catalog})
+
+        def on_show(i):     # on a deal, what it loses in value is counted from the lower price
+            deal = deals.get(str(i['id']))
+            if not deal:
+                return {**i, 'economics': economy.item_economics(i)}
+            return {**i, 'economics': economy.item_economics({**i, 'base_price': deal['deal_price']}), 'deal': deal}
+        available_items = [on_show(i) for i in catalog]
         active_luxury = [li for li in all_active if li.get('category') == 'luxury']
         
         return jsonify({

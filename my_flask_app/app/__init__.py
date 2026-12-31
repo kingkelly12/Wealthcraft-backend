@@ -59,6 +59,7 @@ def create_app(config_name='default'):
     from app.routes.life_routes import life_bp
     from app.routes.cast_routes import texts_bp, roommates_bp
     from app.routes.staybnb_routes import staybnb_bp
+    from app.routes.business_routes import business_bp
     from app.routes.startup_routes import startup_bp
     from app.routes.rich_list_routes import rich_list_bp
     from app.routes.squad_routes import squads_bp
@@ -96,6 +97,7 @@ def create_app(config_name='default'):
     app.register_blueprint(texts_bp, url_prefix='/api/texts')
     app.register_blueprint(roommates_bp, url_prefix='/api/roommates')
     app.register_blueprint(staybnb_bp, url_prefix='/api/staybnb')
+    app.register_blueprint(business_bp, url_prefix='/api/business')
     app.register_blueprint(startup_bp, url_prefix='/api/startup')
     app.register_blueprint(rich_list_bp, url_prefix='/api/rich-list')
     app.register_blueprint(squads_bp, url_prefix='/api/squads')
